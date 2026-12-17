@@ -1,0 +1,51 @@
+package cz.darkwest.airouter
+
+import android.app.Application
+import cz.darkwest.airouter.data.AppDb
+import cz.darkwest.airouter.data.KeyRepo
+import cz.darkwest.airouter.data.SettingsStore
+import cz.darkwest.airouter.net.ChatClient
+import cz.darkwest.airouter.report.AppLog
+import cz.darkwest.airouter.report.BugReporter
+import cz.darkwest.airouter.router.Catalog
+import cz.darkwest.airouter.router.ChatEngine
+import cz.darkwest.airouter.router.RateGuard
+import cz.darkwest.airouter.update.Updater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+class App : Application() {
+    lateinit var c: Container
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        AppLog.init(this)
+        c = Container(this)
+        c.startup()
+    }
+}
+
+/** Ruční DI – jednoduché a bez magie. */
+class Container(app: Application) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val db = AppDb.create(app)
+    val settings = SettingsStore(app)
+    val keys = KeyRepo(db.keyDao())
+    val client = ChatClient()
+    val guard = RateGuard(db.logDao(), db.limitDao())
+    val catalog = Catalog(db.modelDao(), db.chainDao(), keys, client, settings)
+    val engine = ChatEngine(this)
+    val updater = Updater(client, settings)
+    val reporter = BugReporter(client)
+
+    fun startup() {
+        scope.launch {
+            runCatching { db.messageDao().markInterrupted() }
+            runCatching { guard.prune() }
+            updater.check(false)
+        }
+    }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- zlatý šestiúhelník (El Dorado) -->
+    <path android:strokeColor="#FFC940" android:strokeWidth="3" android:fillColor="#00000000" android:strokeLineJoin="round"
+        android:pathData="M54,23 L81,38.5 L81,69.5 L54,85 L27,69.5 L27,38.5 Z" />
+    <path android:strokeColor="#66FFC940" android:strokeWidth="1" android:fillColor="#00000000"
+        android:pathData="M54,28 L76.5,41 L76.5,67 L54,80 L31.5,67 L31.5,41 Z" />
+    <!-- písmeno A jako obvod -->
+    <path android:strokeColor="#FFC940" android:strokeWidth="4.5" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M37,70 L47,39 L57,70 M41.2,58 L52.8,58" />
+    <!-- písmeno I -->
+    <path android:strokeColor="#FFC940" android:strokeWidth="4.5" android:fillColor="#00000000" android:strokeLineCap="round"
+        android:pathData="M68,41 L68,68" />
+    <!-- uzly obvodu -->
+    <path android:fillColor="#00E5FF" android:pathData="M47,39 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#00E5FF" android:pathData="M68,39 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#00E5FF" android:pathData="M68,70 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#3FFFA8" android:pathData="M37,70 m-2.8,0 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
+    <path android:fillColor="#3FFFA8" android:pathData="M57,70 m-2.8,0 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
+</vector>

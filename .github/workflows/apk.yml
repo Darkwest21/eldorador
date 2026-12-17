@@ -1,0 +1,61 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Podpisový klíč ze secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Chybí secret KEYSTORE_B64 (Settings → Secrets and variables → Actions)"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/airouter.keystore
+          ls -l $RUNNER_TEMP/airouter.keystore
+      - name: Build APK
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          gradle assembleRelease --no-daemon --stacktrace \
+            -Pvcode=${{ github.run_number }} \
+            -Pandroid.injected.signing.store.file=$RUNNER_TEMP/airouter.keystore \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASS" \
+            -Pandroid.injected.signing.key.alias=airouter \
+            -Pandroid.injected.signing.key.password="$KEYSTORE_PASS"
+      - name: Play Protect pojistka (zakázaná oprávnění)
+        run: |
+          F=$(find app/build/intermediates -name AndroidManifest.xml -path "*merged_manifest*" | head -1)
+          echo "kontroluji $F"; grep -o 'uses-permission[^>]*name="[^"]*"' "$F" || true
+          if grep -E "REQUEST_INSTALL_PACKAGES|QUERY_ALL_PACKAGES|READ_SMS|RECEIVE_SMS|SEND_SMS|BIND_ACCESSIBILITY_SERVICE|BIND_NOTIFICATION_LISTENER_SERVICE|SYSTEM_ALERT_WINDOW|READ_CONTACTS|READ_CALL_LOG|REQUEST_DELETE_PACKAGES" "$F"; then echo "::error::Rizikové oprávnění v manifestu – Play Protect by appku mohl označit jako škodlivou"; exit 1; fi
+      - name: Kontrola APK (podpis, ne-debug)
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          ls -l $APK
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          "$BT"/apksigner verify --print-certs $APK | head -5
+          "$BT"/aapt dump badging $APK | grep -i "application-debuggable" && { echo "::error::APK je debuggable"; exit 1; } || echo "APK není debuggable"
+          cp $APK eldorador.apk
+      - name: Zveřejnit release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git log -1 --pretty=%B > notes.md
+          gh release create "v1.0.${{ github.run_number }}" eldorador.apk --latest \
+            --title "Eldorador 1.0.${{ github.run_number }}" --notes-file notes.md
