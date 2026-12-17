@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.darkwest.airouter.BuildConfig
 import cz.darkwest.airouter.core.Category
+import cz.darkwest.airouter.core.KeyInfo
 import cz.darkwest.airouter.core.Mode
 import cz.darkwest.airouter.core.Presets
 import cz.darkwest.airouter.core.ProviderId
@@ -374,7 +375,13 @@ fun KeysScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         SubHeader("API klíče", { vm.go(Screen.SETTINGS) })
         ScrollPage {
-            Dim("Všechny služby mají bezplatný tarif bez platební karty. Klepni na Získat klíč, zkopíruj ho a vlož sem. Víc klíčů ze stejného účtu limit nezvedne – lepší je víc různých služeb.")
+            Panel {
+                Text("K čemu jsou API klíče", color = Hud.Cyan, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Spacer(Modifier.height(4.dp))
+                Dim("Klíč je tvůj bezplatný vstupní průkaz ke službě. Podle něj služba pozná, že dotaz posíláš ty, a hlídá ti limity zdarma. Appka ho má zašifrovaný v telefonu a posílá ho jen té jedné službě.")
+                Spacer(Modifier.height(6.dp))
+                Dim("Stačí jeden klíč. Nejlepší start: Groq + Gemini – oba zdarma a bez karty. Každý další klíč = víc záloh a víc dotazů denně zdarma. Nic se neplatí; služby, které chtějí kartu, prostě přeskoč.")
+            }
             ProviderId.entries.forEach { p ->
                 val mine = keys.filter { it.provider == p.name }
                 Spacer(Modifier.height(12.dp))
@@ -386,6 +393,13 @@ fun KeysScreen(vm: AppViewModel) {
                         }
                         Text(if (open == p.name) "−" else "+", color = Hud.Cyan, fontSize = 22.sp)
                     }
+                    val info = KeyInfo.of(p)
+                    Spacer(Modifier.height(6.dp))
+                    HudChip(info.badge, if (info.recommended) Hud.Green else Hud.Muted, active = info.recommended)
+                    Spacer(Modifier.height(6.dp))
+                    Dim("Proč klíč: ${info.why}")
+                    Dim("Co získáš: ${info.gain}")
+                    Text("Cena: ${info.price}", color = if (info.price.startsWith("Zdarma")) Hud.Green else Hud.Yellow, fontSize = 13.sp, lineHeight = 18.sp)
                     mine.forEach { k ->
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {

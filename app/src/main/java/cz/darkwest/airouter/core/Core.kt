@@ -59,3 +59,39 @@ object Presets {
 
     fun byId(id: String) = all.firstOrNull { it.id == id } ?: all.first()
 }
+
+/** Vysvětlení na obrazovce klíčů: proč je klíč potřeba, co přinese a jestli je zdarma. */
+object KeyInfo {
+    data class Info(val badge: String, val recommended: Boolean, val why: String, val gain: String, val price: String)
+
+    fun of(p: ProviderId): Info = when (p) {
+        ProviderId.GROQ -> Info("DOPORUČENO", true,
+            "Groq podle klíče pozná, že dotazy posíláš ty, a hlídá ti bezplatné limity.",
+            "Nejrychlejší odpovědi. Router ho používá hlavně na rychlé dotazy a kód.",
+            "Zdarma, bez platební karty.")
+        ProviderId.GEMINI -> Info("DOPORUČENO", true,
+            "Google podle klíče počítá tvoji denní bezplatnou kvótu.",
+            "Modely Gemini s obrovským kontextem – dlouhé texty, dokumenty a uvažování.",
+            "Zdarma, bez karty, stačí Google účet.")
+        ProviderId.OPENROUTER -> Info("VOLITELNÉ", false,
+            "Jeden klíč otevře desítky bezplatných modelů od různých firem.",
+            "Záloha, když ostatní narazí na limit, a modely, které jinde nejsou.",
+            "Zdarma, ale jen asi 50 dotazů denně. Nic nedobíjej, appka bere jen modely :free.")
+        ProviderId.CEREBRAS -> Info("VOLITELNÉ", false,
+            "Bez klíče se k jejich modelům nedostaneš.",
+            "Další velmi rychlá záloha ke Groqu s velkou denní kvótou.",
+            "Může chtít platební kartu (neověřeno). Když ji chce, přeskoč – appka funguje i bez něj.")
+        ProviderId.MISTRAL -> Info("VOLITELNÉ", false,
+            "Bez klíče se k modelům Mistral nedostaneš.",
+            "Další záloha, hlavně Codestral na programování.",
+            "Free plán možná na API nestačí (neověřeno). Když bude chtít platbu, přeskoč.")
+        ProviderId.NVIDIA -> Info("VOLITELNÉ", false,
+            "Klíč odemkne katalog modelů hostovaných u NVIDIE.",
+            "Další modely do zálohy (Nemotron, DeepSeek, Llama…).",
+            "Zdarma, ale registrace často chce ověření telefonem a někdy zlobí.")
+        ProviderId.CUSTOM -> Info("JEN POKUD MÁŠ", false,
+            "Jen když máš jiný OpenAI-kompatibilní server, třeba vlastní AI doma.",
+            "Připojení vlastního nebo jiného bezplatného endpointu.",
+            "Běžně ho nepotřebuješ.")
+    }
+}
