@@ -10,6 +10,7 @@ import cz.darkwest.airouter.report.BugReporter
 import cz.darkwest.airouter.router.Catalog
 import cz.darkwest.airouter.router.ChatEngine
 import cz.darkwest.airouter.router.RateGuard
+import cz.darkwest.airouter.update.UpdateDownloader
 import cz.darkwest.airouter.update.Updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,8 +41,10 @@ class Container(app: Application) {
     val engine = ChatEngine(this)
     val updater = Updater(client, settings)
     val reporter = BugReporter(client)
+    val downloader = UpdateDownloader(app, scope)
 
     fun startup() {
+        downloader.cleanup()
         scope.launch {
             runCatching { db.messageDao().markInterrupted() }
             runCatching { guard.prune() }

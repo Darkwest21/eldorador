@@ -264,6 +264,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .onFailure { toast("Kontrola selhala: " + describe(it)) }
     }
 
+    val updStatus = c.downloader.status
+
+    /** Stáhne aktualizaci přes systémové Stažené; když to nejde, otevře prohlížeč. */
+    fun downloadUpdate(ctx: Context) {
+        val up = update.value ?: return
+        if (!c.downloader.start(up)) openUrl(ctx, up.apkUrl)
+    }
+
     fun skipUpdate(n: Int) = c.settings.update { it.copy(skipUpdate = n) }
 
     fun loadReleases() = viewModelScope.launch {

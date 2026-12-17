@@ -65,6 +65,7 @@ fun ChatScreen(vm: AppViewModel) {
     val cooldowns by vm.cooldowns.collectAsStateWithLifecycle()
     val conv by vm.currentConv.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
+    val updStatus by vm.updStatus.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
 
     var input by rememberSaveable { mutableStateOf("") }
@@ -128,10 +129,10 @@ fun ChatScreen(vm: AppViewModel) {
             if (up.number != settings.skipUpdate) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().hudFrame(Hud.Green, Hud.Green).padding(12.dp)) {
                     Text("Nová verze ${up.tag}", color = Hud.Green, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Dim("Stáhne se z GitHubu${if (up.size > 0) " (%.1f MB)".format(up.size / 1048576.0) else ""}. Otevři ji a dej Aktualizovat – vlákna i klíče zůstanou.")
+                    Dim(updStatus ?: "Stáhne se z GitHubu${if (up.size > 0) " (%.1f MB)".format(up.size / 1048576.0) else ""} do Stažených. Pak dej Aktualizovat – vlákna i klíče zůstanou a soubor se po instalaci sám smaže.")
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        HudButton("Stáhnout", { vm.openUrl(ctx, up.apkUrl) }, color = Hud.Green, filled = true)
+                        HudButton("Stáhnout", { vm.downloadUpdate(ctx) }, color = Hud.Green, filled = true)
                         HudButton("Co je nového", { vm.go(Screen.CHANGELOG) }, color = Hud.CyanDim)
                         HudButton("Později", { vm.skipUpdate(up.number) }, color = Hud.Muted)
                     }

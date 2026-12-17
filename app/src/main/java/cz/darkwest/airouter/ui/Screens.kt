@@ -303,6 +303,7 @@ fun SettingsScreen(vm: AppViewModel) {
     val keys by vm.keys.collectAsStateWithLifecycle()
     val models by vm.models.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
+    val updStatus by vm.updStatus.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         SubHeader("Nastavení", { vm.go(Screen.CHAT) })
@@ -315,13 +316,14 @@ fun SettingsScreen(vm: AppViewModel) {
             Panel {
                 Text("Verze ${BuildConfig.VERSION_NAME}", color = Hud.Text, fontSize = 15.sp)
                 if (update != null) Text("Je k dispozici ${update?.tag}", color = Hud.Green, fontSize = 13.sp)
+                updStatus?.let { Dim(it) }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HudButton("Zkontrolovat", { vm.checkUpdate() }, filled = true)
                     HudButton("Co je nového", { vm.go(Screen.CHANGELOG) }, color = Hud.CyanDim)
                 }
                 Spacer(Modifier.height(6.dp))
-                Dim("Nové verze se stahují z GitHubu. Appka je kontroluje sama při spuštění.")
+                Dim("Nové verze se stahují z GitHubu do Stažených a po instalaci se instalační soubor sám smaže.")
             }
 
             SectionTitle("Podpora")
@@ -551,7 +553,7 @@ fun ChangelogScreen(vm: AppViewModel) {
             HudLabel("NAINSTALOVÁNO: ${BuildConfig.VERSION_NAME}", Hud.Green, 12)
             update?.let { up ->
                 Spacer(Modifier.height(8.dp))
-                HudButton("Stáhnout ${up.tag}", { vm.openUrl(ctx, up.apkUrl) }, color = Hud.Green, filled = true, modifier = Modifier.fillMaxWidth())
+                HudButton("Stáhnout ${up.tag}", { vm.downloadUpdate(ctx) }, color = Hud.Green, filled = true, modifier = Modifier.fillMaxWidth())
             }
             when {
                 releases == null -> Dim("Načítám…", Modifier.padding(top = 12.dp))
