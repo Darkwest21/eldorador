@@ -1,22 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- zlatý šestiúhelník (El Dorado) -->
-    <path android:strokeColor="#FFC940" android:strokeWidth="3" android:fillColor="#00000000" android:strokeLineJoin="round"
-        android:pathData="M54,23 L81,38.5 L81,69.5 L54,85 L27,69.5 L27,38.5 Z" />
-    <path android:strokeColor="#66FFC940" android:strokeWidth="1" android:fillColor="#00000000"
-        android:pathData="M54,28 L76.5,41 L76.5,67 L54,80 L31.5,67 L31.5,41 Z" />
-    <!-- písmeno A jako obvod -->
-    <path android:strokeColor="#FFC940" android:strokeWidth="4.5" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M37,70 L47,39 L57,70 M41.2,58 L52.8,58" />
-    <!-- písmeno I -->
-    <path android:strokeColor="#FFC940" android:strokeWidth="4.5" android:fillColor="#00000000" android:strokeLineCap="round"
-        android:pathData="M68,41 L68,68" />
-    <!-- uzly obvodu -->
-    <path android:fillColor="#00E5FF" android:pathData="M47,39 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
-    <path android:fillColor="#00E5FF" android:pathData="M68,39 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
-    <path android:fillColor="#00E5FF" android:pathData="M68,70 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
-    <path android:fillColor="#3FFFA8" android:pathData="M37,70 m-2.8,0 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
-    <path android:fillColor="#3FFFA8" android:pathData="M57,70 m-2.8,0 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <path android:pathData="M38,30 L78,30 L78,70 L70,78 L30,78 L30,38 Z" android:strokeColor="#263FFFA8" android:strokeWidth="3" android:fillColor="#00000000"/>
+  <path android:pathData="M38,30 L78,30 L78,70 L70,78 L30,78 L30,38 Z" android:strokeColor="#3FFFA8" android:strokeWidth="1.1" android:fillColor="#00000000"/>
+  <path android:pathData="M39,32.8 L52,32.8 L54,34.8 L60,34.8" android:strokeColor="#403FFFA8" android:strokeWidth="2.6" android:strokeLineCap="round" android:fillColor="#00000000"/>
+  <path android:pathData="M39,32.8 L52,32.8 L54,34.8 L60,34.8" android:strokeColor="#3FFFA8" android:strokeWidth="1" android:strokeLineCap="round" android:fillColor="#00000000"/>
+  <path android:pathData="M75.5,40 L75.5,51 L73.8,53 L73.8,61 L75.5,63 L75.5,67" android:strokeColor="#CCFFC940" android:strokeWidth="0.6" android:fillColor="#00000000"/>
+  <path android:pathData="M74.60,40 a0.9,0.9 0 1,0 1.80,0 a0.9,0.9 0 1,0 -1.80,0 ZM74.60,67 a0.9,0.9 0 1,0 1.80,0 a0.9,0.9 0 1,0 -1.80,0 Z" android:fillColor="#FFC940"/>
+  <path android:pathData="M48,75.2 L60,75.2" android:strokeColor="#40FFC940" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000"/>
+  <path android:pathData="M48,75.2 L66,75.2" android:strokeColor="#FFC940" android:strokeWidth="0.9" android:strokeLineCap="round" android:fillColor="#00000000"/>
+  <path android:pathData="M33.45,37.0 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM33.45,38.6 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM33.45,40.2 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM35.05,37.0 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM35.05,38.6 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM35.05,40.2 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM36.65,37.0 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM36.65,38.6 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM36.65,40.2 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM38.25,37.0 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM38.25,38.6 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM38.25,40.2 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM39.85,37.0 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM39.85,38.6 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM39.85,40.2 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 Z" android:fillColor="#B23FFFA8"/>
+  <path android:pathData="M65.45,68.0 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM65.45,69.6 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM65.45,71.2 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM67.05,68.0 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM67.05,69.6 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM67.05,71.2 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM68.65,68.0 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM68.65,69.6 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM68.65,71.2 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM70.25,68.0 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM70.25,69.6 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM70.25,71.2 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM71.85,68.0 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM71.85,69.6 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 ZM71.85,71.2 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 Z" android:fillColor="#B2FFC940"/>
+  <group android:translateY="0.8"><path android:pathData="M50.554761904761904 64.07777777777778H36.16V45.92222222222223H50.554761904761904V49.55333333333334H40.82857142857143V53.05476190476191H48.47984126984127V56.68587301587302H40.82857142857143V60.44666666666667H50.554761904761904ZM59.373174603174604 60.44666666666667H68.84V64.07777777777778H54.70460317460317V45.92222222222223H59.373174603174604Z" android:fillColor="#403FFFA8"/></group>
+  <path android:pathData="M50.554761904761904 64.07777777777778H36.16V45.92222222222223H50.554761904761904V49.55333333333334H40.82857142857143V53.05476190476191H48.47984126984127V56.68587301587302H40.82857142857143V60.44666666666667H50.554761904761904ZM59.373174603174604 60.44666666666667H68.84V64.07777777777778H54.70460317460317V45.92222222222223H59.373174603174604Z" android:fillColor="#3FFFA8"/>
 </vector>
