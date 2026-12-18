@@ -295,13 +295,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val speaking = c.speaker.speaking
     val speakIndex = c.speaker.current
+    val speakWord = c.speaker.word
+    val voices = c.speaker.voices
+    val activeVoice = c.speaker.activeVoice
+    fun refreshVoices() = c.speaker.refreshVoices()
+    fun previewVoice(name: String) {
+        c.settings.update { it.copy(ttsVoice = name) }
+        c.speaker.rate = settings.value.ttsRate; c.speaker.pitch = settings.value.ttsPitch
+        c.speaker.preview(name)
+    }
     private val _listen = MutableSharedFlow<Unit>(extraBufferCapacity = 2)
     /** Požadavek otevřít rozpoznávání řeči (hands-free smyčka). */
     val listenRequests: SharedFlow<Unit> = _listen
     private var lastSpoken = Long.MAX_VALUE
 
-    fun speak(parts: List<String>, from: Int, tag: String = "reader") {
-        c.speaker.rate = settings.value.ttsRate
+    fun speak(parts: List<cz.darkwest.airouter.voice.SpeechPart>, from: Int, tag: String = "reader") {
+        val st = settings.value
+        c.speaker.rate = st.ttsRate
+        c.speaker.pitch = st.ttsPitch
+        c.speaker.preferredVoice = st.ttsVoice
         c.speaker.speak(parts, from, tag)
     }
     fun stopSpeaking() = c.speaker.stop()
@@ -335,11 +347,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 when (m.status) {
                     cz.darkwest.airouter.data.MsgStatus.OK -> if (m.content.isNotBlank()) {
                         lastSpoken = m.id
-                        speak(cz.darkwest.airouter.voice.SpeechText.chunks(m.content), 0, "auto")
+                        speak(cz.darkwest.airouter.voice.SpeechText.parts(m.content), 0, "auto")
                     }
                     cz.darkwest.airouter.data.MsgStatus.ERROR, cz.darkwest.airouter.data.MsgStatus.PARTIAL -> {
                         lastSpoken = m.id
-                        speak(listOf("Odpověď se nepovedla. Zkus to prosím znovu."), 0, "auto")
+                        speak(cz.darkwest.airouter.voice.SpeechText.simple("Odpověď se nepovedla. Zkus to prosím znovu."), 0, "auto")
                     }
                 }
             }

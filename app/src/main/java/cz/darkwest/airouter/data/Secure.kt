@@ -101,6 +101,8 @@ data class AppSettings(
     val readerScale: Float = 1.3f,
     val readerSpeed: Float = 40f,
     val ttsRate: Float = 1.0f,
+    val ttsPitch: Float = 1.0f,
+    val ttsVoice: String = "",
     val handsFree: Boolean = false,
 )
 
