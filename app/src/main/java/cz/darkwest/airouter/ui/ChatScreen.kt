@@ -97,6 +97,24 @@ fun ChatScreen(vm: AppViewModel) {
                 vm.setMode(next)
                 vm.toast("Režim ${next.label}")
             }
+            val wm = settings.webMode
+            val wc = when (wm) { cz.darkwest.airouter.net.WebSearch.ON -> Hud.Green; cz.darkwest.airouter.net.WebSearch.OFF -> Hud.Muted; else -> Hud.Cyan }
+            Box(
+                Modifier.padding(start = 4.dp).border(1.dp, wc, RectangleShape)
+                    .clickable {
+                        val next = when (wm) {
+                            cz.darkwest.airouter.net.WebSearch.AUTO -> cz.darkwest.airouter.net.WebSearch.ON
+                            cz.darkwest.airouter.net.WebSearch.ON -> cz.darkwest.airouter.net.WebSearch.OFF
+                            else -> cz.darkwest.airouter.net.WebSearch.AUTO
+                        }
+                        vm.updateSettings { it.copy(webMode = next) }
+                        vm.toast(when (next) {
+                            cz.darkwest.airouter.net.WebSearch.ON -> "Web: hledám u každého dotazu"
+                            cz.darkwest.airouter.net.WebSearch.OFF -> "Web: vypnuto"
+                            else -> "Web: hledám, když dotaz zní na aktuální fakta"
+                        })
+                    }.padding(horizontal = 8.dp, vertical = 7.dp),
+            ) { Text("🌐 " + cz.darkwest.airouter.net.WebSearch.label(wm), color = wc, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             Box(
                 Modifier.padding(horizontal = 4.dp).border(1.dp, Hud.CyanDim, RectangleShape)
                     .clickable { vm.go(Screen.HISTORY) }.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -364,6 +382,8 @@ private fun UserBubble(m: MessageEntity) {
 private fun AnswerPanel(vm: AppViewModel, m: MessageEntity, convRunning: Boolean, compact: Boolean = false) {
     val clip = LocalClipboardManager.current
     val streaming = m.status == MsgStatus.STREAMING && convRunning
+    val activeMap by vm.active.collectAsStateWithLifecycle()
+    val searching = streaming && activeMap[m.convId] == "web"
     val frame = when (m.status) {
         MsgStatus.ERROR -> Hud.Red
         MsgStatus.PARTIAL -> Hud.Yellow
@@ -371,6 +391,7 @@ private fun AnswerPanel(vm: AppViewModel, m: MessageEntity, convRunning: Boolean
     }
     Column(Modifier.fillMaxWidth().hudFrame(frame, if (m.status == MsgStatus.ERROR) Hud.Red else Hud.Cyan).padding(14.dp)) {
         if (m.content.isNotEmpty()) SelectionContainer { MarkdownText(m.content) }
+        else if (searching) HudLabel("▸ 🌐 hledám na webu…", Hud.Green, 12)
         else if (streaming) HudLabel("▸ přemýšlím…", Hud.CyanDim, 12)
 
         if (m.status == MsgStatus.ERROR && !streaming) {

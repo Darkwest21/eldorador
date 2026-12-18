@@ -140,6 +140,9 @@ fun RouterScreen(vm: AppViewModel) {
                     singleLine = false, minLines = 3)
             } else if (Presets.byId(s.preset).prompt.isNotBlank()) Dim(Presets.byId(s.preset).prompt)
 
+            SectionTitle("Hledání na webu")
+            Panel { WebSettings(vm) }
+
             SectionTitle("Pravidla pro AI")
             Panel { RulesSettings(vm) }
 

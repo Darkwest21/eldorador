@@ -161,7 +161,7 @@ private fun VoiceRow(label: String, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun KeyBox(vm: AppViewModel, name: String, has: Boolean, url: String, steps: List<String>, note: String? = null) {
+internal fun KeyBox(vm: AppViewModel, name: String, has: Boolean, url: String, steps: List<String>, note: String? = null) {
     val ctx = LocalContext.current
     var raw by remember { mutableStateOf("") }
     HudLabel("◢ JAK ZÍSKAT KLÍČ", Hud.CyanDim, 11)

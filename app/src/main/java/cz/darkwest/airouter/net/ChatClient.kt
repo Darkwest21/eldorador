@@ -220,6 +220,16 @@ class ChatClient {
         }
     }
 
+    suspend fun postJson(url: String, body: String, headers: Map<String, String>): String = withContext(Dispatchers.IO) {
+        val b = Request.Builder().url(url).post(body.toRequestBody("application/json".toMediaType()))
+        headers.forEach { (k, v) -> b.header(k, v) }
+        http.newCall(b.build()).execute().use { res ->
+            val txt = res.body?.string().orEmpty()
+            if (!res.isSuccessful) throw ApiException(res.code, txt, null)
+            txt
+        }
+    }
+
     suspend fun postText(url: String, text: String, headers: Map<String, String>) = withContext(Dispatchers.IO) {
         val b = Request.Builder().url(url).post(text.toRequestBody("text/plain; charset=utf-8".toMediaType()))
         headers.forEach { (k, v) -> b.header(k, v) }

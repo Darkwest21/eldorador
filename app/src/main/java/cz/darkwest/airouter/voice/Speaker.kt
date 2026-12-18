@@ -69,7 +69,9 @@ object SpeechText {
     }
 
     fun parts(md: String): List<SpeechPart> {
-        val noCode = codeRx.replace(md, "\n(Tady je ukázka kódu, tu přeskočím.)\n")
+        // seznam webových zdrojů a čísla citací [1] se nečtou
+        val body = md.substringBefore("\n---\n🌐").replace(Regex("""\s?\[\d+(?:[,–-]\s?\d+)*]"""), "")
+        val noCode = codeRx.replace(body, "\n(Tady je ukázka kódu, tu přeskočím.)\n")
         val out = mutableListOf<SpeechPart>()
         val lines = noCode.lines()
         for ((i, raw) in lines.withIndex()) {

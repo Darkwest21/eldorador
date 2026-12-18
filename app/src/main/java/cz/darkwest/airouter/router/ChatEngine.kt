@@ -15,6 +15,8 @@ import cz.darkwest.airouter.net.ChatRequest
 import cz.darkwest.airouter.net.EmptyResponseException
 import cz.darkwest.airouter.net.FirstTokenTimeout
 import cz.darkwest.airouter.net.Net
+import cz.darkwest.airouter.net.WebResult
+import cz.darkwest.airouter.net.WebSearch
 import kotlinx.coroutines.coroutineScope
 import cz.darkwest.airouter.report.AppLog
 import kotlinx.coroutines.CancellationException
@@ -105,7 +107,9 @@ class ChatEngine(private val c: Container) {
         val aId = msgs.insert(
             MessageEntity(convId = convId, role = "assistant", content = "", createdAt = now(), status = MsgStatus.STREAMING, category = cat.name)
         )
-        run(convId, aId, cands, msgs.list(convId).filter { it.id != aId }, s, "", emptyList())
+        val history = msgs.list(convId).filter { it.id != aId }
+        val web = webFor(convId, history, s, cat)
+        run(convId, aId, cands, history, s, "", emptyList(), web)
     }
 
     /** Znovu vygeneruje chybovou nebo nepovedenou odpověď. */
@@ -122,7 +126,8 @@ class ChatEngine(private val c: Container) {
                     single(ProviderId.of(m.provider), m.model)
                 else candidates(cat, s, if (mode == Mode.COMPARE) Mode.AUTO else mode, emptySet())
                 msgs.update(m.copy(content = "", status = MsgStatus.STREAMING, error = null, fallbackFrom = null))
-                run(m.convId, m.id, cands, history, s, "", emptyList())
+                val web = webFor(m.convId, history, s, cat)
+                run(m.convId, m.id, cands, history, s, "", emptyList(), web)
             }
         }
     }
@@ -225,11 +230,29 @@ class ChatEngine(private val c: Container) {
     }
 
     /** Preset + moje pravidla + pravidla pro konkrétní model, poskládané do jedné system zprávy. */
-    private fun systemPrompt(s: AppSettings, cand: Candidate): String? {
+    private fun systemPrompt(s: AppSettings, cand: Candidate, web: WebResult? = null): String? {
         val preset = if (s.preset == "CUSTOM") s.customSystem else Presets.byId(s.preset).prompt
         val model = s.modelRules[cz.darkwest.airouter.data.Rules.key(cand.provider.name, cand.model)].orEmpty()
-        return listOf(preset, s.globalRules, model).map { it.trim() }.filter { it.isNotEmpty() }
+        val date = "Dnes je ${WebSearch.today()}."
+        val webPart = web?.takeIf { it.ok }?.prompt().orEmpty()
+        return listOf(date, preset, s.globalRules, model, webPart).map { it.trim() }.filter { it.isNotEmpty() }
             .joinToString("\n\n").ifBlank { null }
+    }
+
+    /** Hledání na webu před odpovědí (Tavily). Vrací null, když se hledat nemá. */
+    private suspend fun webFor(convId: Long, history: List<MessageEntity>, s: AppSettings, cat: Category): WebResult? {
+        val users = history.filter { it.role == "user" }
+        val text = users.lastOrNull()?.content ?: return null
+        if (!WebSearch.wanted(s.webMode, text, cat == Category.CODE)) return null
+        _active.update { it + (convId to "web") }
+        val q = WebSearch.query(text, users.dropLast(1).lastOrNull()?.content)
+        return WebSearch.search(c.client, c.keys, q)
+    }
+
+    private fun webNote(web: WebResult?): String = when {
+        web == null -> ""
+        web.ok -> web.footer()
+        else -> "\n\n---\n🌐 _Hledání na webu nevyšlo (${web.problem}). Odpověď je bez ověření z internetu._"
     }
 
     // ---------------------------------------------------------------- běh s fallbackem
@@ -242,6 +265,7 @@ class ChatEngine(private val c: Container) {
         s: AppSettings,
         prefix: String,
         extra: List<ChatMsg>,
+        web: WebResult? = null,
     ) {
         if (cands.isEmpty()) {
             finish(aId) {
@@ -265,7 +289,7 @@ class ChatEngine(private val c: Container) {
             var netRetried = false
             while (attempt < 3 && !nextCandidate) {
                 attempt++
-                val messages = ContextBuilder.build(history, systemPrompt(s, cand), (cand.ctx * ctxFactor).toInt(), s.maxTokens) + extra
+                val messages = ContextBuilder.build(history, systemPrompt(s, cand, web), (cand.ctx * ctxFactor).toInt(), s.maxTokens) + extra
                 val req = ChatRequest(cand.provider, c.catalog.baseUrl(cand.provider), cand.key, cand.model, messages,
                     s.temperature.toDouble(), s.maxTokens, reasoning)
                 val start = now()
@@ -297,7 +321,7 @@ class ChatEngine(private val c: Container) {
                     val fb = first
                     finish(aId) {
                         it.copy(
-                            content = sb.toString(), status = MsgStatus.OK, error = null,
+                            content = sb.toString() + webNote(web), status = MsgStatus.OK, error = null,
                             provider = cand.provider.name, model = cand.model, latencyMs = ms,
                             fallbackFrom = if (fb != null && fb != cand) fb.label else null,
                         )
@@ -423,9 +447,10 @@ class ChatEngine(private val c: Container) {
             status = MsgStatus.STREAMING, compareGroup = userId, selected = true, provider = pa?.name, model = ma))
         val bId = msgs.insert(MessageEntity(convId = convId, role = "assistant", content = "", createdAt = now(),
             status = MsgStatus.STREAMING, compareGroup = userId, selected = false, provider = pb?.name, model = mb))
+        val web = webFor(convId, history, s, Heuristic.classify(history.lastOrNull { it.role == "user" }?.content.orEmpty()))
         supervisorScope {
-            launch { run(convId, aId, single(pa, ma), history, s, "", emptyList()) }
-            launch { run(convId, bId, single(pb, mb), history, s, "", emptyList()) }
+            launch { run(convId, aId, single(pa, ma), history, s, "", emptyList(), web) }
+            launch { run(convId, bId, single(pb, mb), history, s, "", emptyList(), web) }
         }
     }
 }

@@ -91,7 +91,7 @@ class BackupManager(private val db: AppDb, private val keys: KeyRepo, private va
             if (k.key in existing) continue
             val p = ProviderId.of(k.provider)
             if (p == null) {
-                if (k.provider.startsWith("TTS_")) { keys.setNamed(k.provider, k.label, k.key); addedKeys++ }
+                if (k.provider.startsWith("TTS_") || k.provider.startsWith("WEB_")) { keys.setNamed(k.provider, k.label, k.key); addedKeys++ }
                 continue
             }
             val id = keys.add(p, k.label, k.key)

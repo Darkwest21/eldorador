@@ -122,6 +122,7 @@ data class AppSettings(
     val azureVoice: String = "cs-CZ-AntoninNeural",
     val elevenVoice: String = "",
     val instantVoice: Boolean = true,
+    val webMode: String = "AUTO",
     val globalRules: String = Rules.DEFAULT,
     val modelRules: Map<String, String> = emptyMap(),
 )

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,10 +93,29 @@ fun parseMarkdown(src: String): List<MdBlock> {
     return out
 }
 
+private val linkRx = Regex("""\[([^\]\n]+)]\((https?://[^)\s]+)\)|https?://[^\s)\]>]+""")
+private val linkStyle = androidx.compose.ui.text.TextLinkStyles(
+    SpanStyle(color = Hud.Cyan, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
+)
+
+/** Odkazy (i [text](url)) jsou klikací a otevřou se v hlavním prohlížeči. */
+private fun AnnotatedString.Builder.appendLinked(t: String) {
+    var last = 0
+    for (m in linkRx.findAll(t)) {
+        append(t.substring(last, m.range.first))
+        val url = (m.groupValues[2].ifEmpty { m.value }).trimEnd('.', ',', ';', ':')
+        val label = m.groupValues[1].ifEmpty { url }
+        withLink(androidx.compose.ui.text.LinkAnnotation.Url(url, linkStyle)) { append(label) }
+        if (m.groupValues[2].isEmpty() && url.length < m.value.length) append(m.value.substring(url.length))
+        last = m.range.last + 1
+    }
+    append(t.substring(last))
+}
+
 fun inlineMd(s: String): AnnotatedString = buildAnnotatedString {
     var last = 0
     for (m in inlineRx.findAll(s)) {
-        append(s.substring(last, m.range.first))
+        appendLinked(s.substring(last, m.range.first))
         val g = m.groupValues
         when {
             g[1].isNotEmpty() -> withStyle(SpanStyle(fontFamily = Hud.Mono, background = Hud.Code, color = Hud.Cyan)) { append(" ${g[1]} ") }
@@ -105,7 +125,7 @@ fun inlineMd(s: String): AnnotatedString = buildAnnotatedString {
         }
         last = m.range.last + 1
     }
-    append(s.substring(last))
+    appendLinked(s.substring(last))
 }
 
 @Composable

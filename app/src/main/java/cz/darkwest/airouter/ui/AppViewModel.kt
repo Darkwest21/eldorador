@@ -343,8 +343,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun resumeSpeaking() = c.premium.resume()
 
     fun saveTtsKey(name: String, raw: String) = viewModelScope.launch {
-        c.keys.setNamed(name, if (name == cz.darkwest.airouter.voice.Tts.KEY_AZURE) "Azure hlas" else "ElevenLabs hlas", raw)
-        toast(if (raw.isBlank()) "Klíč smazán" else "Klíč uložen – zkus ▶ Vyzkoušet hlas")
+        val label = when (name) {
+            cz.darkwest.airouter.voice.Tts.KEY_AZURE -> "Azure hlas"
+            cz.darkwest.airouter.net.WebSearch.KEY_TAVILY -> "Tavily hledání"
+            else -> "ElevenLabs hlas"
+        }
+        c.keys.setNamed(name, label, raw)
+        toast(if (raw.isBlank()) "Klíč smazán" else if (name.startsWith("WEB_")) "Klíč uložen" else "Klíč uložen – zkus ▶ Vyzkoušet hlas")
     }
 
     fun testVoice() = speak(
