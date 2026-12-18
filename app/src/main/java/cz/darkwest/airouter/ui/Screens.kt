@@ -310,6 +310,7 @@ fun SettingsScreen(vm: AppViewModel) {
     val models by vm.models.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
     val updStatus by vm.updStatus.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
     var backupMode by remember { mutableStateOf<String?>(null) }
     var pass1 by remember { mutableStateOf("") }
@@ -333,7 +334,11 @@ fun SettingsScreen(vm: AppViewModel) {
             SectionTitle("Aktualizace")
             Panel {
                 Text("Verze ${BuildConfig.VERSION_NAME}", color = Hud.Text, fontSize = 15.sp)
-                if (update != null) Text("Je k dispozici ${update?.tag}", color = Hud.Green, fontSize = 13.sp)
+                if (update != null) {
+                    Text("Je k dispozici ${update?.tag}", color = Hud.Green, fontSize = 13.sp)
+                    Spacer(Modifier.height(8.dp))
+                    HudButton("Stáhnout ${update?.tag}", { vm.downloadUpdate(ctx) }, color = Hud.Green, filled = true, modifier = Modifier.fillMaxWidth())
+                }
                 updStatus?.let { Dim(it) }
                 Spacer(Modifier.height(10.dp))
                 val cdUntil by vm.checkCooldownUntil.collectAsStateWithLifecycle()

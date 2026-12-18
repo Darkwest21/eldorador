@@ -49,7 +49,7 @@ class Updater(private val client: ChatClient, private val settings: SettingsStor
 
     /** @return dostupná novější verze, nebo null. */
     suspend fun check(force: Boolean): Result<UpdateInfo?> = runCatching {
-        if (!force && System.currentTimeMillis() - settings.value.lastUpdateCheck < 3 * 3600_000L) return@runCatching _available.value
+        if (!force && System.currentTimeMillis() - settings.value.lastUpdateCheck < 10 * 60_000L) return@runCatching _available.value
         val info = try {
             toInfo(json.decodeFromString(GhRelease.serializer(),
                 client.getPublic("https://api.github.com/repos/$repo/releases/latest", "application/vnd.github+json")))

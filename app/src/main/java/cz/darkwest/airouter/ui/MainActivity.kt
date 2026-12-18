@@ -45,6 +45,11 @@ class MainActivity : ComponentActivity() {
         setContent { HudTheme { AppRoot(vm) } }
     }
 
+    override fun onResume() {
+        super.onResume()
+        vm.autoCheck()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)

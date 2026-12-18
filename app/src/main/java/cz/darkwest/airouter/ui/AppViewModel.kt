@@ -382,6 +382,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         AppLog.d("backup", if (r.isSuccess) "import OK" else "import chyba ${r.exceptionOrNull()?.javaClass?.simpleName}")
     }
 
+    /** Tichá kontrola při každém otevření appky (max. jednou za 10 min). */
+    fun autoCheck() = viewModelScope.launch { c.updater.check(false) }
+
     fun skipUpdate(n: Int) = c.settings.update { it.copy(skipUpdate = n) }
 
     fun loadReleases() = viewModelScope.launch {
