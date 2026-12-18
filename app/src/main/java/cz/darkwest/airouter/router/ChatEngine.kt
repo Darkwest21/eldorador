@@ -13,6 +13,9 @@ import cz.darkwest.airouter.net.ApiException
 import cz.darkwest.airouter.net.ChatMsg
 import cz.darkwest.airouter.net.ChatRequest
 import cz.darkwest.airouter.net.EmptyResponseException
+import cz.darkwest.airouter.net.FirstTokenTimeout
+import cz.darkwest.airouter.net.Net
+import kotlinx.coroutines.coroutineScope
 import cz.darkwest.airouter.report.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -40,6 +43,8 @@ data class Candidate(
 }
 
 private enum class Action { NEXT, RETRY_NO_REASONING, RETRY_SHORTER, ABORT }
+
+private const val FIRST_TOKEN_MS = 20_000L
 
 /**
  * Srdce aplikace: klasifikace, výběr kandidátů, streamování a tichý fallback.
@@ -252,6 +257,7 @@ class ChatEngine(private val c: Container) {
             var ctxFactor = 1.0
             var attempt = 0
             var nextCandidate = false
+            var netRetried = false
             while (attempt < 3 && !nextCandidate) {
                 attempt++
                 val messages = ContextBuilder.build(history, systemPrompt(s), (cand.ctx * ctxFactor).toInt(), s.maxTokens) + extra
@@ -262,13 +268,21 @@ class ChatEngine(private val c: Container) {
                 var got = false
                 var lastFlush = 0L
                 try {
-                    c.client.stream(req).collect { d ->
-                        got = true
-                        sb.append(d)
-                        val t = now()
-                        if (t - lastFlush > 90) {
-                            lastFlush = t
-                            msgs.setContent(aId, sb.toString())
+                    coroutineScope {
+                        // Když model do 20 s nezačne odpovídat, jdeme na dalšího (jen před prvním slovem).
+                        val watchdog = launch { delay(FIRST_TOKEN_MS); if (!got) throw FirstTokenTimeout((FIRST_TOKEN_MS / 1000).toInt()) }
+                        try {
+                            c.client.stream(req).collect { d ->
+                                got = true
+                                sb.append(d)
+                                val t = now()
+                                if (t - lastFlush > 90) {
+                                    lastFlush = t
+                                    msgs.setContent(aId, sb.toString())
+                                }
+                            }
+                        } finally {
+                            watchdog.cancel()
                         }
                     }
                     if (!got) throw EmptyResponseException()
@@ -308,6 +322,18 @@ class ChatEngine(private val c: Container) {
                         }
                         return
                     }
+                    if (Net.isNetworkDrop(e)) {
+                        // Výpadek sítě (přepnutí Wi-Fi/data, uspaný telefon): počkáme a zkusíme stejný model znovu.
+                        if (!netRetried && Net.waitOnline(c.appContext, 15_000)) {
+                            netRetried = true
+                            AppLog.d("engine", "síť zpět, zkouším znovu ${cand.label}")
+                            continue
+                        }
+                        if (!Net.online(c.appContext)) {
+                            finish(aId) { it.copy(status = MsgStatus.ERROR, content = prefix, error = "Nejsi připojen k internetu. Až bude síť, dej Zkusit znovu.") }
+                            return
+                        }
+                    }
                     failures += "${cand.label}: ${describe(e)}"
                     when (handle(e, cand, reasoning != null, ctxFactor)) {
                         Action.RETRY_NO_REASONING -> reasoning = null
@@ -337,7 +363,6 @@ class ChatEngine(private val c: Container) {
     }
 
     private suspend fun handle(e: Throwable, cand: Candidate, hadReasoning: Boolean, ctxFactor: Double): Action {
-        if (e is UnknownHostException) return Action.ABORT
         if (e !is ApiException) return Action.NEXT
         val body = e.body.lowercase()
         return when (e.code) {
@@ -414,6 +439,8 @@ fun describe(e: Throwable): String = when (e) {
     }
     is SocketTimeoutException -> "vypršel čas"
     is UnknownHostException -> "bez internetu"
+    is FirstTokenTimeout -> e.message ?: "pomalá odpověď"
+    is java.io.IOException -> "výpadek spojení"
     is EmptyResponseException -> "prázdná odpověď"
     else -> (e.message ?: e.javaClass.simpleName).take(80)
 }

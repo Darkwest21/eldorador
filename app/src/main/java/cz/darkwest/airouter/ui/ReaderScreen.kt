@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -48,6 +50,10 @@ fun ReaderScreen(vm: AppViewModel, text: String) {
     val scale = s.readerScale
     val speed = s.readerSpeed
 
+    val scope = rememberCoroutineScope()
+    // Ruční posunutí prstem automatické posouvání zastaví.
+    val dragged by scroll.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragged) { if (dragged) playing = false }
     LaunchedEffect(playing, speed) {
         if (!playing) return@LaunchedEffect
         val density = 2.5f
@@ -68,7 +74,7 @@ fun ReaderScreen(vm: AppViewModel, text: String) {
                 Spacer(Modifier.weight(1f))
                 RBtn("A−") { vm.updateSettings { it.copy(readerScale = (it.readerScale - 0.1f).coerceAtLeast(0.8f)) } }
                 RBtn("A+") { vm.updateSettings { it.copy(readerScale = (it.readerScale + 0.1f).coerceAtMost(2.6f)) } }
-                RBtn(if (playing) "■" else "▶", if (playing) Hud.Yellow else Hud.Green) { playing = !playing }
+                RBtn(if (playing) "■ STOP" else "▶ START", if (playing) Hud.Yellow else Hud.Green) { playing = !playing }
                 RBtn("⏱") { showSpeed = !showSpeed }
             }
             if (showSpeed) {
@@ -79,8 +85,28 @@ fun ReaderScreen(vm: AppViewModel, text: String) {
                     Dim("Pomalé čtení ← → rychlé čtení. Velikost písma: ${(scale * 100).roundToInt()} %")
                 }
             }
-            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 18.dp, vertical = 12.dp)) {
-                SelectionContainer { MarkdownText(text, scale = scale) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                Box(
+                    Modifier.fillMaxSize().verticalScroll(scroll)
+                        .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { if (playing) playing = false }
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                ) {
+                    MarkdownText(text, scale = scale)
+                }
+                // Při pauze velké tlačítko na pokračování; klepnutí do textu posouvání zastaví.
+                if (!playing && scroll.maxValue > 0) {
+                    Box(
+                        Modifier.align(Alignment.BottomEnd).padding(18.dp).glow(Hud.Green, 12.dp)
+                            .background(Hud.Bg).border(1.dp, Hud.Green, RectangleShape)
+                            .clickable {
+                                if (scroll.value >= scroll.maxValue) scope.launch { scroll.scrollTo(0) }
+                                playing = true
+                            }
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                    ) {
+                        Text(if (scroll.value >= scroll.maxValue) "↺ OD ZAČÁTKU" else "▶ POKRAČOVAT", color = Hud.Green, fontFamily = Hud.Mono, fontSize = 15.sp)
+                    }
+                }
             }
         }
     }
