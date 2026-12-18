@@ -100,6 +100,8 @@ data class AppSettings(
     val lastConv: Long = 0,
     val readerScale: Float = 1.3f,
     val readerSpeed: Float = 40f,
+    val ttsRate: Float = 1.0f,
+    val handsFree: Boolean = false,
 )
 
 class SettingsStore(ctx: Context) {

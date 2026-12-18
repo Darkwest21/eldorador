@@ -20,6 +20,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +53,14 @@ fun ReaderScreen(vm: AppViewModel, text: String) {
     var showSpeed by remember { mutableStateOf(false) }
     val scale = s.readerScale
     val speed = s.readerSpeed
+    val autoSpeak by vm.readerSpeak.collectAsStateWithLifecycle()
+    var voice by remember { mutableStateOf(autoSpeak) }
+    val parts = remember(text) { cz.darkwest.airouter.voice.SpeechText.chunks(text) }
+    val speaking by vm.speaking.collectAsStateWithLifecycle()
+    val idx by vm.speakIndex.collectAsStateWithLifecycle()
+    var lastIdx by remember { mutableStateOf(0) }
+    LaunchedEffect(idx) { if (idx >= 0) lastIdx = idx }
+    LaunchedEffect(Unit) { if (autoSpeak) vm.speak(parts, 0) }
 
     val scope = rememberCoroutineScope()
     // Ruční posunutí prstem automatické posouvání zastaví.
@@ -74,17 +86,51 @@ fun ReaderScreen(vm: AppViewModel, text: String) {
                 Spacer(Modifier.weight(1f))
                 RBtn("A−") { vm.updateSettings { it.copy(readerScale = (it.readerScale - 0.1f).coerceAtLeast(0.8f)) } }
                 RBtn("A+") { vm.updateSettings { it.copy(readerScale = (it.readerScale + 0.1f).coerceAtMost(2.6f)) } }
-                RBtn(if (playing) "■ STOP" else "▶ START", if (playing) Hud.Yellow else Hud.Green) { playing = !playing }
+                if (voice) {
+                    RBtn(if (speaking) "■" else "🔊", if (speaking) Hud.Yellow else Hud.Green) {
+                        if (speaking) vm.stopSpeaking() else vm.speak(parts, if (lastIdx >= parts.lastIndex) 0 else lastIdx)
+                    }
+                } else {
+                    RBtn(if (playing) "■ STOP" else "▶ START", if (playing) Hud.Yellow else Hud.Green) { playing = !playing }
+                }
+                RBtn(if (voice) "TEXT" else "🔊") { voice = !voice; playing = false; if (!voice) vm.stopSpeaking() }
                 RBtn("⏱") { showSpeed = !showSpeed }
             }
             if (showSpeed) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    if (voice) {
+                        HudSlider("Rychlost hlasu", "%.1f×".format(s.ttsRate), s.ttsRate, 0.5f..2.0f) { v ->
+                            vm.updateSettings { it.copy(ttsRate = (v * 10).roundToInt() / 10f) }
+                        }
+                        Dim("Změna se projeví od další věty – klepni na ■ a 🔊.")
+                    } else
                     HudSlider("Rychlost posouvání", "${speed.roundToInt()}", speed, 5f..150f) { v ->
                         vm.updateSettings { it.copy(readerSpeed = v) }
                     }
                     Dim("Pomalé čtení ← → rychlé čtení. Velikost písma: ${(scale * 100).roundToInt()} %")
                 }
             }
+            if (voice) {
+                val ls = rememberLazyListState()
+                LaunchedEffect(idx) { if (idx >= 0) ls.animateScrollToItem((idx - 1).coerceAtLeast(0)) }
+                LazyColumn(
+                    state = ls, modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    itemsIndexed(parts) { i, p ->
+                        val on = i == idx
+                        Text(
+                            p, color = if (on) Hud.Bg else Hud.Text, fontSize = 15.sp * scale, lineHeight = 22.sp * scale,
+                            modifier = Modifier.fillMaxWidth()
+                                .background(if (on) Hud.Green else androidx.compose.ui.graphics.Color.Transparent)
+                                .clickable { lastIdx = i; vm.speak(parts, i) }
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                Dim("Klepnutím na větu začneš číst od ní.", Modifier.padding(horizontal = 18.dp, vertical = 6.dp))
+            } else
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Box(
                     Modifier.fillMaxSize().verticalScroll(scroll)

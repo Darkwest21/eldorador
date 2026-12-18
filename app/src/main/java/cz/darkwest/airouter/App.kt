@@ -44,6 +44,7 @@ class Container(app: Application) {
     val reporter = BugReporter(client)
     val downloader = UpdateDownloader(app, scope)
     val backup = BackupManager(db, keys, settings)
+    val speaker = cz.darkwest.airouter.voice.Speaker(app)
     val appContext: android.content.Context = app
 
     fun startup() {

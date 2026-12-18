@@ -286,8 +286,65 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Text otevřený ve čtečce přes celou obrazovku. */
     val readerText = MutableStateFlow<String?>(null)
-    fun openReader(t: String) { readerText.value = t }
-    fun closeReader() { readerText.value = null }
+    /** Má čtečka hned začít číst nahlas? */
+    val readerSpeak = MutableStateFlow(false)
+    fun openReader(t: String, speak: Boolean = false) { readerSpeak.value = speak; readerText.value = t }
+    fun closeReader() { readerText.value = null; if (!settings.value.handsFree) c.speaker.stop() }
+
+    // ------------------------------------------------------------ hlas: čtení nahlas a hands-free
+
+    val speaking = c.speaker.speaking
+    val speakIndex = c.speaker.current
+    private val _listen = MutableSharedFlow<Unit>(extraBufferCapacity = 2)
+    /** Požadavek otevřít rozpoznávání řeči (hands-free smyčka). */
+    val listenRequests: SharedFlow<Unit> = _listen
+    private var lastSpoken = Long.MAX_VALUE
+
+    fun speak(parts: List<String>, from: Int, tag: String = "reader") {
+        c.speaker.rate = settings.value.ttsRate
+        c.speaker.speak(parts, from, tag)
+    }
+    fun stopSpeaking() = c.speaker.stop()
+
+    fun setHandsFree(on: Boolean) {
+        lastSpoken = messages.value.lastOrNull()?.id ?: 0L
+        c.settings.update { it.copy(handsFree = on) }
+        if (on) {
+            toast("Hands-free zapnuto: mluv, appka odpoví nahlas a zase poslouchá")
+            _listen.tryEmit(Unit)
+        } else {
+            c.speaker.stop()
+            toast("Hands-free vypnuto")
+        }
+        AppLog.d("voice", "hands-free $on")
+    }
+
+    init {
+        viewModelScope.launch {
+            c.speaker.problem.collect { toast(it) }
+        }
+        viewModelScope.launch {
+            c.speaker.finished.collect { tag -> if (tag == "auto" && settings.value.handsFree) _listen.tryEmit(Unit) }
+        }
+        viewModelScope.launch {
+            messages.collect { list ->
+                if (!settings.value.handsFree) return@collect
+                val m = list.lastOrNull() ?: return@collect
+                if (m.role != "assistant" || m.id <= lastSpoken && lastSpoken != Long.MAX_VALUE) return@collect
+                if (lastSpoken == Long.MAX_VALUE) { lastSpoken = m.id; return@collect }
+                when (m.status) {
+                    cz.darkwest.airouter.data.MsgStatus.OK -> if (m.content.isNotBlank()) {
+                        lastSpoken = m.id
+                        speak(cz.darkwest.airouter.voice.SpeechText.chunks(m.content), 0, "auto")
+                    }
+                    cz.darkwest.airouter.data.MsgStatus.ERROR, cz.darkwest.airouter.data.MsgStatus.PARTIAL -> {
+                        lastSpoken = m.id
+                        speak(listOf("Odpověď se nepovedla. Zkus to prosím znovu."), 0, "auto")
+                    }
+                }
+            }
+        }
+    }
 
     val updStatus = c.downloader.status
 

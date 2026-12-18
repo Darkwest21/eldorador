@@ -1,5 +1,10 @@
 package cz.darkwest.airouter.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -92,6 +97,7 @@ fun ChatScreen(vm: AppViewModel) {
                 vm.setMode(next)
                 vm.toast("Režim ${next.label}")
             }
+            IconText("🎧", if (settings.handsFree) Hud.Green else Hud.Muted) { vm.setHandsFree(!settings.handsFree) }
             IconText("≡") { vm.go(Screen.HISTORY) }
             IconText("⚙") { vm.go(Screen.SETTINGS) }
         }
@@ -208,8 +214,43 @@ fun ChatScreen(vm: AppViewModel) {
             }
         }
 
+        // ---------------------------------------------------- hlas
+        val speaking by vm.speaking.collectAsStateWithLifecycle()
+        val listenLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+            val t = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
+            when {
+                t.isNullOrBlank() -> if (settings.handsFree) vm.toast("Nic jsem neslyšel – klepni na 🎤")
+                settings.handsFree -> vm.send(t.orEmpty())
+                else -> input = (input.trimEnd() + " " + t.orEmpty()).trim()
+            }
+        }
+        fun listen() {
+            vm.stopSpeaking()
+            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "cs-CZ")
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, if (settings.handsFree) "Hands-free: mluv…" else "Mluv…")
+            try { listenLauncher.launch(i) } catch (e: ActivityNotFoundException) { vm.toast("Rozpoznávání řeči v telefonu chybí (aplikace Google)") }
+        }
+        LaunchedEffect(Unit) { vm.listenRequests.collect { listen() } }
+        if (speaking) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).hudFrame(Hud.Green, null).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HudLabel("🔊 ČTU NAHLAS${if (settings.handsFree) " · HANDS-FREE" else ""}", Hud.Green, 11, Modifier.weight(1f))
+                SmallAction("■ Stop", Hud.Yellow) { vm.stopSpeaking() }
+            }
+        }
+
         // ---------------------------------------------------- vstup
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom) {
+            Box(
+                Modifier.size(48.dp).border(1.dp, if (settings.handsFree) Hud.Green else Hud.CyanFaint, RectangleShape)
+                    .clickable { listen() },
+                contentAlignment = Alignment.Center,
+            ) { Text("🎤", fontSize = 20.sp) }
+            Spacer(Modifier.width(8.dp))
             HudField(
                 input, { input = it }, if (providersWithKeys.isEmpty()) "> nejdřív přidej API klíč" else "> zadej dotaz…",
                 Modifier.weight(1f), singleLine = false, maxLines = 6,
@@ -232,9 +273,9 @@ fun ChatScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun IconText(t: String, onClick: () -> Unit) {
+private fun IconText(t: String, color: Color = Hud.Cyan, onClick: () -> Unit) {
     Box(Modifier.size(44.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(t, color = Hud.Cyan, fontSize = 22.sp)
+        Text(t, color = color, fontSize = 22.sp)
     }
 }
 
@@ -334,6 +375,7 @@ private fun AnswerPanel(vm: AppViewModel, m: MessageEntity, convRunning: Boolean
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 if (m.content.isNotBlank()) SmallAction("⛶ Číst", Hud.Green) { vm.openReader(m.content) }
+                if (m.content.isNotBlank()) SmallAction("🔊 Nahlas", Hud.Green) { vm.openReader(m.content, speak = true) }
                 if (m.content.isNotBlank()) SmallAction("Kopírovat") { clip.setText(AnnotatedString(m.content)); vm.toast("Zkopírováno") }
                 when (m.status) {
                     MsgStatus.ERROR -> SmallAction("Zkusit znovu", Hud.Red) { vm.retry(m.id) }
