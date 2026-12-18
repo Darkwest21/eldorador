@@ -65,7 +65,9 @@ fun AppRoot(vm: AppViewModel) {
     LaunchedEffect(Unit) {
         vm.toast.collect { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
     }
-    BackHandler(enabled = screen != Screen.CHAT) { vm.back() }
+    val readerOpen by vm.readerText.collectAsStateWithLifecycle()
+    BackHandler(enabled = screen != Screen.CHAT && readerOpen == null) { vm.back() }
+    BackHandler(enabled = readerOpen != null) { vm.closeReader() }
 
     Box(Modifier.fillMaxSize().hudBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -84,6 +86,8 @@ fun AppRoot(vm: AppViewModel) {
             }
             if (screen.isTab) BottomNav(screen) { vm.go(it) }
         }
+        val reader by vm.readerText.collectAsStateWithLifecycle()
+        reader?.let { ReaderScreen(vm, it) }
         if (busy != null) {
             Row(
                 Modifier.align(Alignment.TopCenter).padding(top = 64.dp).hudFrame(Hud.Cyan, null, Hud.Bg.copy(alpha = 0.95f))

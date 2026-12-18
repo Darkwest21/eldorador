@@ -22,7 +22,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -337,6 +340,21 @@ fun SettingsScreen(vm: AppViewModel) {
                     HudButton("Zkontrolovat", { vm.checkUpdate() }, filled = true)
                     HudButton("Co je nového", { vm.go(Screen.CHANGELOG) }, color = Hud.CyanDim)
                 }
+                val cs by vm.checkState.collectAsStateWithLifecycle()
+                val res by vm.checkResult.collectAsStateWithLifecycle()
+                val prog by animateFloatAsState(
+                    when (cs) { 1 -> 0.85f; 2 -> 1f; else -> 0f },
+                    tween(if (cs == 1) 1400 else 250), label = "upd",
+                )
+                if (cs != 0) {
+                    Spacer(Modifier.height(10.dp))
+                    LinearProgressIndicator(
+                        progress = { prog },
+                        modifier = Modifier.fillMaxWidth().height(4.dp).glow(Hud.Yellow, 6.dp),
+                        color = Hud.Yellow, trackColor = Hud.Yellow.copy(alpha = 0.15f),
+                    )
+                }
+                res?.let { Spacer(Modifier.height(6.dp)); Text(it, color = if (it.startsWith("Kontrola")) Hud.Red else Hud.Yellow, fontSize = 13.sp) }
                 Spacer(Modifier.height(6.dp))
                 Dim("Nové verze se stahují z GitHubu do Stažených a po instalaci se instalační soubor sám smaže.")
             }

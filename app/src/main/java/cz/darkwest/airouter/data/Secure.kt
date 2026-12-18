@@ -98,6 +98,8 @@ data class AppSettings(
     val skipUpdate: Int = 0,
     val oauthVerifier: String = "",
     val lastConv: Long = 0,
+    val readerScale: Float = 1.3f,
+    val readerSpeed: Float = 40f,
 )
 
 class SettingsStore(ctx: Context) {

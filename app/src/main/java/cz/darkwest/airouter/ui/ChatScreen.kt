@@ -333,6 +333,7 @@ private fun AnswerPanel(vm: AppViewModel, m: MessageEntity, convRunning: Boolean
         if (!streaming && !compact) {
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                if (m.content.isNotBlank()) SmallAction("⛶ Číst", Hud.Green) { vm.openReader(m.content) }
                 if (m.content.isNotBlank()) SmallAction("Kopírovat") { clip.setText(AnnotatedString(m.content)); vm.toast("Zkopírováno") }
                 when (m.status) {
                     MsgStatus.ERROR -> SmallAction("Zkusit znovu", Hud.Red) { vm.retry(m.id) }
@@ -390,6 +391,7 @@ private fun ComparePanel(vm: AppViewModel, list: List<MessageEntity>) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (!m.selected) SmallAction("Vybrat jako hlavní", Hud.Green) { vm.choose(m.id) }
                         else HudLabel("★ HLAVNÍ ODPOVĚĎ – navazuje se na ni", Hud.Green, 10, Modifier.padding(vertical = 8.dp))
+                        if (m.content.isNotBlank()) SmallAction("⛶", Hud.Green) { vm.openReader(m.content) }
                         if (m.content.isNotBlank()) SmallAction("Kopírovat") { clip.setText(AnnotatedString(m.content)); vm.toast("Zkopírováno") }
                         if (m.status == MsgStatus.ERROR) SmallAction("Zkusit znovu", Hud.Red) { vm.retry(m.id) }
                     }

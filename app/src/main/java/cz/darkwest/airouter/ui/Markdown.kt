@@ -109,33 +109,33 @@ fun inlineMd(s: String): AnnotatedString = buildAnnotatedString {
 }
 
 @Composable
-fun MarkdownText(text: String, modifier: Modifier = Modifier) {
+fun MarkdownText(text: String, modifier: Modifier = Modifier, scale: Float = 1f) {
     val blocks = remember(text) { parseMarkdown(text) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         blocks.forEach { b ->
             when (b) {
-                is MdBlock.Para -> Text(inlineMd(b.text), color = Hud.Text, fontSize = 15.sp, lineHeight = 22.sp)
+                is MdBlock.Para -> Text(inlineMd(b.text), color = Hud.Text, fontSize = 15.sp * scale, lineHeight = 22.sp * scale)
                 is MdBlock.Head -> Text(
                     inlineMd(b.text), color = Hud.Cyan, fontWeight = FontWeight.Bold,
-                    fontSize = when (b.level) { 1 -> 20.sp; 2 -> 18.sp; else -> 16.sp },
+                    fontSize = when (b.level) { 1 -> 20.sp; 2 -> 18.sp; else -> 16.sp } * scale,
                 )
                 is MdBlock.Bullet -> Row {
-                    Text(b.marker, color = Hud.Cyan, fontSize = 15.sp, fontFamily = Hud.Mono)
+                    Text(b.marker, color = Hud.Cyan, fontSize = 15.sp * scale, fontFamily = Hud.Mono)
                     Spacer(Modifier.width(8.dp))
-                    Text(inlineMd(b.text), color = Hud.Text, fontSize = 15.sp, lineHeight = 22.sp)
+                    Text(inlineMd(b.text), color = Hud.Text, fontSize = 15.sp * scale, lineHeight = 22.sp * scale)
                 }
                 is MdBlock.Quote -> Text(
-                    inlineMd(b.text), color = Hud.TextDim, fontSize = 14.sp, fontStyle = FontStyle.Italic,
+                    inlineMd(b.text), color = Hud.TextDim, fontSize = 14.sp * scale, fontStyle = FontStyle.Italic,
                     modifier = Modifier.drawBehind { drawLine(Hud.CyanFaint, Offset(0f, 0f), Offset(0f, size.height), 6f) }.padding(start = 10.dp),
                 )
-                is MdBlock.Code -> CodeBlock(b.lang, b.code)
+                is MdBlock.Code -> CodeBlock(b.lang, b.code, scale)
             }
         }
     }
 }
 
 @Composable
-fun CodeBlock(lang: String, code: String) {
+fun CodeBlock(lang: String, code: String, scale: Float = 1f) {
     val clip = LocalClipboardManager.current
     Column(
         Modifier
@@ -150,7 +150,7 @@ fun CodeBlock(lang: String, code: String) {
             }
         }
         Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 10.dp, bottom = 10.dp)) {
-            Text(code, color = Color7DF9FF, fontFamily = Hud.Mono, fontSize = 12.5.sp, lineHeight = 18.sp, softWrap = false)
+            Text(code, color = Color7DF9FF, fontFamily = Hud.Mono, fontSize = 12.5.sp * scale, lineHeight = 18.sp * scale, softWrap = false)
         }
     }
 }

@@ -1,0 +1,96 @@
+package cz.darkwest.airouter.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+
+/** Čtečka přes celou obrazovku: větší písmo, automatické posouvání s nastavitelnou rychlostí. */
+@Composable
+fun ReaderScreen(vm: AppViewModel, text: String) {
+    val s by vm.settings.collectAsStateWithLifecycle()
+    val scroll = rememberScrollState()
+    var playing by remember { mutableStateOf(false) }
+    var showSpeed by remember { mutableStateOf(false) }
+    val scale = s.readerScale
+    val speed = s.readerSpeed
+
+    LaunchedEffect(playing, speed) {
+        if (!playing) return@LaunchedEffect
+        val density = 2.5f
+        while (playing) {
+            if (scroll.value >= scroll.maxValue) { playing = false; break }
+            scroll.scrollBy(speed * density * 0.016f)
+            delay(16)
+        }
+    }
+
+    Box(Modifier.fillMaxSize().hudBackground().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Row(
+                Modifier.fillMaxWidth().background(Hud.Bg.copy(alpha = 0.9f)).padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RBtn("‹ ZPĚT") { vm.closeReader() }
+                Spacer(Modifier.weight(1f))
+                RBtn("A−") { vm.updateSettings { it.copy(readerScale = (it.readerScale - 0.1f).coerceAtLeast(0.8f)) } }
+                RBtn("A+") { vm.updateSettings { it.copy(readerScale = (it.readerScale + 0.1f).coerceAtMost(2.6f)) } }
+                RBtn(if (playing) "■" else "▶", if (playing) Hud.Yellow else Hud.Green) { playing = !playing }
+                RBtn("⏱") { showSpeed = !showSpeed }
+            }
+            if (showSpeed) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    HudSlider("Rychlost posouvání", "${speed.roundToInt()}", speed, 5f..150f) { v ->
+                        vm.updateSettings { it.copy(readerSpeed = v) }
+                    }
+                    Dim("Pomalé čtení ← → rychlé čtení. Velikost písma: ${(scale * 100).roundToInt()} %")
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 18.dp, vertical = 12.dp)) {
+                SelectionContainer { MarkdownText(text, scale = scale) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RBtn(t: String, color: androidx.compose.ui.graphics.Color = Hud.Cyan, onClick: () -> Unit) {
+    Box(
+        Modifier.padding(horizontal = 3.dp).border(1.dp, color.copy(alpha = 0.6f), RectangleShape)
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(t, color = color, fontSize = 15.sp, fontFamily = Hud.Mono) }
+}

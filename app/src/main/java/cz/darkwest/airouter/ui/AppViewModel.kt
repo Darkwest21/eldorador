@@ -258,13 +258,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------ aktualizace a hlášení
 
+    /** 0 = nic, 1 = hledám, 2 = hotovo */
+    val checkState = MutableStateFlow(0)
+    val checkResult = MutableStateFlow<String?>(null)
+
     fun checkUpdate() = viewModelScope.launch {
-        busy.value = "Hledám aktualizaci…"
+        if (checkState.value == 1) return@launch
+        checkResult.value = null
+        checkState.value = 1
         val r = c.updater.check(true)
-        busy.value = null
-        r.onSuccess { toast(if (it == null) "Máš nejnovější verzi ${BuildConfig.VERSION_NAME}" else "Nová verze ${it.tag} je připravená") }
-            .onFailure { toast("Kontrola selhala: " + describe(it)) }
+        checkState.value = 2
+        checkResult.value = r.fold(
+            { if (it == null) "Máš nejnovější verzi ${BuildConfig.VERSION_NAME}" else "Nová verze ${it.tag} je připravená" },
+            { "Kontrola selhala: " + describe(it) },
+        )
+        kotlinx.coroutines.delay(900)
+        checkState.value = 0
     }
+
+    /** Text otevřený ve čtečce přes celou obrazovku. */
+    val readerText = MutableStateFlow<String?>(null)
+    fun openReader(t: String) { readerText.value = t }
+    fun closeReader() { readerText.value = null }
 
     val updStatus = c.downloader.status
 
