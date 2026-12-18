@@ -207,6 +207,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------ modely a řetězce
 
     fun refreshModels() = viewModelScope.launch {
+        if (busy.value != null || System.currentTimeMillis() < refreshCooldownUntil.value) return@launch
+        refreshCooldownUntil.value = System.currentTimeMillis() + 60_000
         busy.value = "Načítám katalog…"
         val r = c.catalog.refreshAll()
         busy.value = null
@@ -262,8 +264,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val checkState = MutableStateFlow(0)
     val checkResult = MutableStateFlow<String?>(null)
 
+    /** Pojistka proti opakovanému klepání: kontrola max. jednou za 30 s, katalog jednou za 60 s. */
+    val checkCooldownUntil = MutableStateFlow(0L)
+    val refreshCooldownUntil = MutableStateFlow(0L)
+
     fun checkUpdate() = viewModelScope.launch {
         if (checkState.value == 1) return@launch
+        if (System.currentTimeMillis() < checkCooldownUntil.value) return@launch
+        checkCooldownUntil.value = System.currentTimeMillis() + 30_000
         checkResult.value = null
         checkState.value = 1
         val r = c.updater.check(true)

@@ -336,8 +336,10 @@ fun SettingsScreen(vm: AppViewModel) {
                 if (update != null) Text("Je k dispozici ${update?.tag}", color = Hud.Green, fontSize = 13.sp)
                 updStatus?.let { Dim(it) }
                 Spacer(Modifier.height(10.dp))
+                val cdUntil by vm.checkCooldownUntil.collectAsStateWithLifecycle()
+                val left = rememberSecondsLeft(cdUntil)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HudButton("Zkontrolovat", { vm.checkUpdate() }, filled = true)
+                    HudButton(if (left > 0) "Znovu za $left s" else "Zkontrolovat", { vm.checkUpdate() }, filled = left == 0, enabled = left == 0)
                     HudButton("Co je nového", { vm.go(Screen.CHANGELOG) }, color = Hud.CyanDim)
                 }
                 val cs by vm.checkState.collectAsStateWithLifecycle()
@@ -542,7 +544,11 @@ fun ModelsScreen(vm: AppViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         SubHeader("Katalog modelů", { vm.go(Screen.SETTINGS) }) {
-            Box(Modifier.padding(end = 8.dp)) { HudButton("Načíst", { vm.refreshModels() }, filled = true) }
+            val rcd by vm.refreshCooldownUntil.collectAsStateWithLifecycle()
+            val rLeft = rememberSecondsLeft(rcd)
+            Box(Modifier.padding(end = 8.dp)) {
+                HudButton(if (rLeft > 0) "$rLeft s" else "Načíst", { vm.refreshModels() }, filled = rLeft == 0, enabled = rLeft == 0)
+            }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
             item {
@@ -672,4 +678,19 @@ fun ChangelogScreen(vm: AppViewModel) {
             }
         }
     }
+}
+
+
+/** Počet zbývajících sekund do času [until], obnovuje se každou sekundu. */
+@Composable
+fun rememberSecondsLeft(until: Long): Int {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(until) {
+        while (true) {
+            now = System.currentTimeMillis()
+            if (now >= until) break
+            kotlinx.coroutines.delay(500)
+        }
+    }
+    return ((until - now + 999) / 1000).toInt().coerceAtLeast(0)
 }
