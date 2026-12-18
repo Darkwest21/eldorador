@@ -45,6 +45,7 @@ class Container(app: Application) {
     val downloader = UpdateDownloader(app, scope)
     val backup = BackupManager(db, keys, settings)
     val speaker = cz.darkwest.airouter.voice.Speaker(app)
+    val premium = cz.darkwest.airouter.voice.PremiumTts(app, client.http, keys, settings, scope)
     val appContext: android.content.Context = app
 
     fun startup() {

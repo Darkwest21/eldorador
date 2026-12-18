@@ -67,6 +67,17 @@ class KeyRepo(private val dao: KeyDao) {
 
     suspend fun secret(k: ApiKeyEntity): String? = Crypto.decrypt(k.cipher, k.iv)
 
+    /** Klíče, které nepatří chatovacím službám (např. hlasy TTS_AZURE, TTS_ELEVEN). Vždy jen jeden na jméno. */
+    suspend fun setNamed(name: String, label: String, raw: String) {
+        dao.byProvider(name).forEach { dao.delete(it.id) }
+        if (raw.isBlank()) return
+        val (ct, iv) = Crypto.encrypt(raw.trim())
+        dao.insert(ApiKeyEntity(provider = name, label = label, cipher = ct, iv = iv))
+    }
+
+    suspend fun secretByName(name: String): String? =
+        dao.byProvider(name).firstOrNull { it.enabled }?.let { secret(it) }
+
     /** Zapnuté klíče poskytovatele, které jdou dešifrovat. */
     suspend fun usable(p: ProviderId): List<Pair<ApiKeyEntity, String>> =
         dao.byProvider(p.name).filter { it.enabled }.mapNotNull { k -> secret(k)?.let { k to it } }
@@ -104,6 +115,12 @@ data class AppSettings(
     val ttsPitch: Float = 1.0f,
     val ttsVoice: String = "",
     val handsFree: Boolean = false,
+    val ttsEngine: String = "auto",
+    val geminiVoice: String = "Charon",
+    val geminiTtsModel: String = "",
+    val azureRegion: String = "westeurope",
+    val azureVoice: String = "cs-CZ-AntoninNeural",
+    val elevenVoice: String = "",
 )
 
 class SettingsStore(ctx: Context) {

@@ -27,6 +27,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -289,34 +293,70 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Má čtečka hned začít číst nahlas? */
     val readerSpeak = MutableStateFlow(false)
     fun openReader(t: String, speak: Boolean = false) { readerSpeak.value = speak; readerText.value = t }
-    fun closeReader() { readerText.value = null; if (!settings.value.handsFree) c.speaker.stop() }
+    fun closeReader() { readerText.value = null; if (!settings.value.handsFree) stopSpeaking() }
 
     // ------------------------------------------------------------ hlas: čtení nahlas a hands-free
 
-    val speaking = c.speaker.speaking
-    val speakIndex = c.speaker.current
+    val speaking: StateFlow<Boolean> = combine(c.speaker.speaking, c.premium.speaking) { a, b -> a || b }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val speakIndex: StateFlow<Int> = combine(c.speaker.current, c.premium.current, c.premium.speaking) { a, b, ps -> if (ps) b else a }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, -1)
     val speakWord = c.speaker.word
+    val premiumPaused = c.premium.paused
+    val premiumPreparing = c.premium.preparing
+    val premiumEngine = c.premium.engine
     val voices = c.speaker.voices
     val activeVoice = c.speaker.activeVoice
     fun refreshVoices() = c.speaker.refreshVoices()
     fun previewVoice(name: String) {
-        c.settings.update { it.copy(ttsVoice = name) }
+        c.settings.update { it.copy(ttsVoice = name, ttsEngine = cz.darkwest.airouter.voice.Tts.PHONE) }
+        c.premium.stop()
         c.speaker.rate = settings.value.ttsRate; c.speaker.pitch = settings.value.ttsPitch
         c.speaker.preview(name)
     }
-    private val _listen = MutableSharedFlow<Unit>(extraBufferCapacity = 2)
-    /** Požadavek otevřít rozpoznávání řeči (hands-free smyčka). */
-    val listenRequests: SharedFlow<Unit> = _listen
-    private var lastSpoken = Long.MAX_VALUE
 
-    fun speak(parts: List<cz.darkwest.airouter.voice.SpeechPart>, from: Int, tag: String = "reader") {
+    private fun phoneSpeak(parts: List<cz.darkwest.airouter.voice.SpeechPart>, from: Int, tag: String) {
         val st = settings.value
         c.speaker.rate = st.ttsRate
         c.speaker.pitch = st.ttsPitch
         c.speaker.preferredVoice = st.ttsVoice
         c.speaker.speak(parts, from, tag)
     }
-    fun stopSpeaking() = c.speaker.stop()
+
+    /** Čte prémiovým hlasem (Gemini/Azure/ElevenLabs), když je k dispozici, jinak hlasem telefonu. */
+    fun speak(parts: List<cz.darkwest.airouter.voice.SpeechPart>, from: Int, tag: String = "reader") {
+        if (parts.isEmpty()) return
+        c.speaker.stop()
+        c.premium.stop()
+        viewModelScope.launch {
+            val st = settings.value
+            val order = c.premium.order(st.ttsEngine)
+            if (order.isEmpty()) phoneSpeak(parts, from, tag)
+            else c.premium.play(parts, from, tag, order, st.ttsRate)
+        }
+    }
+
+    fun stopSpeaking() { c.speaker.stop(); c.premium.stop() }
+
+    /** ❚❚: prémiový hlas se pozastaví (bez nové syntézy), telefon se zastaví a pokračuje od stejné věty. */
+    fun pauseSpeaking() { if (c.premium.speaking.value) c.premium.pause() else c.speaker.stop() }
+    fun resumeSpeaking() = c.premium.resume()
+
+    fun saveTtsKey(name: String, raw: String) = viewModelScope.launch {
+        c.keys.setNamed(name, if (name == cz.darkwest.airouter.voice.Tts.KEY_AZURE) "Azure hlas" else "ElevenLabs hlas", raw)
+        toast(if (raw.isBlank()) "Klíč smazán" else "Klíč uložen – zkus ▶ Vyzkoušet hlas")
+    }
+
+    fun testVoice() = speak(
+        cz.darkwest.airouter.voice.SpeechText.parts(
+            "Dobrý večer. Vítejte u čtení odpovědí. Takhle bude znít každá odpověď: klidně, srozumitelně a s přirozenými pauzami.\n\nPřeji příjemný poslech."
+        ), 0, "preview",
+    )
+
+    private val _listen = MutableSharedFlow<Unit>(extraBufferCapacity = 2)
+    /** Požadavek otevřít rozpoznávání řeči (hands-free smyčka). */
+    val listenRequests: SharedFlow<Unit> = _listen
+    private var lastSpoken = Long.MAX_VALUE
 
     fun setHandsFree(on: Boolean) {
         lastSpoken = messages.value.lastOrNull()?.id ?: 0L
@@ -325,7 +365,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             toast("Hands-free zapnuto: mluv, appka odpoví nahlas a zase poslouchá")
             _listen.tryEmit(Unit)
         } else {
-            c.speaker.stop()
+            stopSpeaking()
             toast("Hands-free vypnuto")
         }
         AppLog.d("voice", "hands-free $on")
@@ -337,6 +377,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             c.speaker.finished.collect { tag -> if (tag == "auto" && settings.value.handsFree) _listen.tryEmit(Unit) }
+        }
+        viewModelScope.launch {
+            c.premium.finished.collect { tag -> if (tag == "auto" && settings.value.handsFree) _listen.tryEmit(Unit) }
+        }
+        viewModelScope.launch { c.premium.problem.collect { toast(it) } }
+        viewModelScope.launch {
+            // prémiové hlasy došly → dočte hlas telefonu od stejné věty
+            c.premium.fallback.collect { fb -> phoneSpeak(fb.parts, fb.from, fb.tag) }
+        }
+        viewModelScope.launch {
+            // změna rychlosti za chodu: pokračuje se od aktuální věty, nezačíná se znovu
+            settings.map { it.ttsRate to it.ttsPitch }.distinctUntilChanged().drop(1).collect { (r, pi) ->
+                c.premium.setRate(r)
+                if (c.speaker.speaking.value) {
+                    c.speaker.rate = r; c.speaker.pitch = pi
+                    c.speaker.restartFromCurrent()
+                }
+            }
         }
         viewModelScope.launch {
             messages.collect { list ->

@@ -88,8 +88,12 @@ class BackupManager(private val db: AppDb, private val keys: KeyRepo, private va
         val existing = db.keyDao().list().mapNotNull { keys.secret(it) }.toSet()
         var addedKeys = 0
         for (k in d.keys) {
-            val p = ProviderId.of(k.provider) ?: continue
             if (k.key in existing) continue
+            val p = ProviderId.of(k.provider)
+            if (p == null) {
+                if (k.provider.startsWith("TTS_")) { keys.setNamed(k.provider, k.label, k.key); addedKeys++ }
+                continue
+            }
             val id = keys.add(p, k.label, k.key)
             if (!k.enabled) keys.setEnabled(id, false)
             addedKeys++

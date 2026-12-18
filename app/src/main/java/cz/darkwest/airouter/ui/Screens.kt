@@ -367,16 +367,7 @@ fun SettingsScreen(vm: AppViewModel) {
             }
 
             SectionTitle("Čtení nahlas")
-            Panel {
-                Dim("Přehrávač se otevře tlačítkem 🔊 NAHLAS pod každou odpovědí v chatu. Tady si nastavíš hlas a rychlost.")
-                Spacer(Modifier.height(8.dp))
-                val st by vm.settings.collectAsStateWithLifecycle()
-                HudSlider("Rychlost hlasu", "%.1f×".format(st.ttsRate), st.ttsRate, 0.5f..2.0f) { v ->
-                    vm.updateSettings { it.copy(ttsRate = (v * 10).roundToInt() / 10f) }
-                }
-                LaunchedEffect(Unit) { vm.refreshVoices() }
-                VoicePanel(vm)
-            }
+            Panel { VoiceSettings(vm) }
 
             SectionTitle("Záloha")
             Panel {

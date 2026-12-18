@@ -257,5 +257,11 @@ class Speaker(private val ctx: Context) {
         finishAll(false)
     }
 
+    /** Změna rychlosti/výšky za chodu: pokračuj přesně od věty, která se právě čte. */
+    fun restartFromCurrent() {
+        if (!_speaking.value || parts.isEmpty()) return
+        speak(parts, _current.value.coerceAtLeast(0), tag)
+    }
+
     fun refreshVoices() = ensure { tts?.let { loadVoices(it) } }
 }

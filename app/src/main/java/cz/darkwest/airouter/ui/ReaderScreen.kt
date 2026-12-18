@@ -158,13 +158,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.VoicePlayer(vm: AppVi
     LaunchedEffect(Unit) { if (autoStart && parts.isNotEmpty()) vm.speak(parts, 0) }
     LaunchedEffect(dragged) { if (dragged && speaking) follow = false }
     LaunchedEffect(idx, follow) { if (follow && idx >= 0) ls.animateScrollToItem((idx - 1).coerceAtLeast(0)) }
-    // změna rychlosti/výšky za běhu: plynule pokračuj od aktuální věty
-    var firstRate by remember { mutableStateOf(true) }
-    LaunchedEffect(s.ttsRate, s.ttsPitch) {
-        if (firstRate) { firstRate = false; return@LaunchedEffect }
-        delay(350)
-        if (speaking) vm.speak(parts, pos)
-    }
+    val paused by vm.premiumPaused.collectAsStateWithLifecycle()
+    val preparing by vm.premiumPreparing.collectAsStateWithLifecycle()
+    val engine by vm.premiumEngine.collectAsStateWithLifecycle()
 
     fun play(from: Int) { follow = true; vm.speak(parts, from.coerceIn(0, (parts.size - 1).coerceAtLeast(0))) }
 
@@ -229,14 +225,26 @@ private fun androidx.compose.foundation.layout.ColumnScope.VoicePlayer(vm: AppVi
         Bar((cur + if (speaking) 1 else 0) / total.toFloat(), Hud.Green)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HudLabel("VĚTA ${cur + 1} / $total", Hud.TextDim, 11, Modifier.weight(1f))
+            HudLabel(
+                when {
+                    preparing -> "⏳ PŘIPRAVUJI HLAS…"
+                    speaking && engine.isNotBlank() && s.ttsEngine != cz.darkwest.airouter.voice.Tts.PHONE ->
+                        "🎙 ${cz.darkwest.airouter.voice.Tts.label(engine).uppercase()} · VĚTA ${cur + 1}/$total"
+                    else -> "VĚTA ${cur + 1} / $total"
+                },
+                if (preparing) Hud.Yellow else Hud.TextDim, 11, Modifier.weight(1f),
+            )
             HudLabel(if (remainingSec >= 60) "ZBÝVÁ ~${remainingSec / 60} MIN ${remainingSec % 60} S" else "ZBÝVÁ ~$remainingSec S", Hud.TextDim, 11)
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             RoundBtn("⏮", 52) { play(cur - 1) }
-            RoundBtn(if (speaking) "❚❚" else "▶", 72, if (speaking) Hud.Yellow else Hud.Green) {
-                if (speaking) vm.stopSpeaking() else play(if (pos >= total - 1 && idx < 0 && pos > 0) 0 else pos)
+            RoundBtn(if (speaking && !paused) "❚❚" else "▶", 72, if (speaking && !paused) Hud.Yellow else Hud.Green) {
+                when {
+                    speaking && !paused -> vm.pauseSpeaking()
+                    speaking && paused -> vm.resumeSpeaking()
+                    else -> play(if (pos >= total - 1 && idx < 0 && pos > 0) 0 else pos)
+                }
             }
             RoundBtn("⏭", 52) { play(cur + 1) }
         }
