@@ -366,6 +366,18 @@ fun SettingsScreen(vm: AppViewModel) {
                 Dim("Nové verze se stahují z GitHubu do Stažených a po instalaci se instalační soubor sám smaže.")
             }
 
+            SectionTitle("Čtení nahlas")
+            Panel {
+                Dim("Přehrávač se otevře tlačítkem 🔊 NAHLAS pod každou odpovědí v chatu. Tady si nastavíš hlas a rychlost.")
+                Spacer(Modifier.height(8.dp))
+                val st by vm.settings.collectAsStateWithLifecycle()
+                HudSlider("Rychlost hlasu", "%.1f×".format(st.ttsRate), st.ttsRate, 0.5f..2.0f) { v ->
+                    vm.updateSettings { it.copy(ttsRate = (v * 10).roundToInt() / 10f) }
+                }
+                LaunchedEffect(Unit) { vm.refreshVoices() }
+                VoicePanel(vm)
+            }
+
             SectionTitle("Záloha")
             Panel {
                 Dim("Šifrovaná záloha klíčů, nastavení, řetězců a vláken do souboru (třeba na Disk). Bez hesla je k ničemu – heslo si dobře zapamatuj, obnovit ho nejde.")

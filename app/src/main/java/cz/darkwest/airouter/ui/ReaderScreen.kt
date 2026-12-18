@@ -260,7 +260,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.VoicePlayer(vm: AppVi
 }
 
 @Composable
-private fun VoicePanel(vm: AppViewModel) {
+fun VoicePanel(vm: AppViewModel) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val voices by vm.voices.collectAsStateWithLifecycle()
     val active by vm.activeVoice.collectAsStateWithLifecycle()

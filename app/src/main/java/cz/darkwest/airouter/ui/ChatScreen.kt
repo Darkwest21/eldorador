@@ -395,7 +395,7 @@ private fun AnswerPanel(vm: AppViewModel, m: MessageEntity, convRunning: Boolean
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 if (m.content.isNotBlank()) SmallAction("⛶ Číst", Hud.Green) { vm.openReader(m.content) }
-                if (m.content.isNotBlank()) SmallAction("🔊 Nahlas", Hud.Green) { vm.openReader(m.content, speak = true) }
+                if (m.content.isNotBlank()) SmallAction("🔊 NAHLAS", Hud.Green) { vm.openReader(m.content, speak = true) }
                 if (m.content.isNotBlank()) SmallAction("Kopírovat") { clip.setText(AnnotatedString(m.content)); vm.toast("Zkopírováno") }
                 when (m.status) {
                     MsgStatus.ERROR -> SmallAction("Zkusit znovu", Hud.Red) { vm.retry(m.id) }
