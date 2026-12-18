@@ -224,8 +224,13 @@ class ChatEngine(private val c: Container) {
         return ok + full + if (ok.isEmpty() && full.isEmpty()) cooling else emptyList()
     }
 
-    private fun systemPrompt(s: AppSettings): String? =
-        if (s.preset == "CUSTOM") s.customSystem.ifBlank { null } else Presets.byId(s.preset).prompt.ifBlank { null }
+    /** Preset + moje pravidla + pravidla pro konkrétní model, poskládané do jedné system zprávy. */
+    private fun systemPrompt(s: AppSettings, cand: Candidate): String? {
+        val preset = if (s.preset == "CUSTOM") s.customSystem else Presets.byId(s.preset).prompt
+        val model = s.modelRules[cz.darkwest.airouter.data.Rules.key(cand.provider.name, cand.model)].orEmpty()
+        return listOf(preset, s.globalRules, model).map { it.trim() }.filter { it.isNotEmpty() }
+            .joinToString("\n\n").ifBlank { null }
+    }
 
     // ---------------------------------------------------------------- běh s fallbackem
 
@@ -260,7 +265,7 @@ class ChatEngine(private val c: Container) {
             var netRetried = false
             while (attempt < 3 && !nextCandidate) {
                 attempt++
-                val messages = ContextBuilder.build(history, systemPrompt(s), (cand.ctx * ctxFactor).toInt(), s.maxTokens) + extra
+                val messages = ContextBuilder.build(history, systemPrompt(s, cand), (cand.ctx * ctxFactor).toInt(), s.maxTokens) + extra
                 val req = ChatRequest(cand.provider, c.catalog.baseUrl(cand.provider), cand.key, cand.model, messages,
                     s.temperature.toDouble(), s.maxTokens, reasoning)
                 val start = now()

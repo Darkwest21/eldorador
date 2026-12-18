@@ -39,7 +39,7 @@ import java.security.SecureRandom
 
 enum class Screen(val title: String) {
     CHAT("Chat"), ROUTER("Router"), LIMITS("Limity"), SETTINGS("Nastavení"), KEYS("API klíče"),
-    MODELS("Katalog modelů"), HISTORY("Vlákna"), REPORT("Nahlásit chybu"), CHANGELOG("Co je nového");
+    MODELS("Katalog modelů"), HISTORY("Chaty"), REPORT("Nahlásit chybu"), CHANGELOG("Co je nového");
 
     val isTab get() = this == CHAT || this == ROUTER || this == LIMITS
 }

@@ -121,7 +121,27 @@ data class AppSettings(
     val azureRegion: String = "westeurope",
     val azureVoice: String = "cs-CZ-AntoninNeural",
     val elevenVoice: String = "",
+    val globalRules: String = Rules.DEFAULT,
+    val modelRules: Map<String, String> = emptyMap(),
 )
+
+/** Vlastní pravidla pro AI – globální a pro jednotlivé modely (klíč „PROVIDER/modelId“). */
+object Rules {
+    const val DEFAULT = "Odpovídej česky, stručně, jasně a přehledně.\n" +
+        "Fakta si ověřuj. Co nevíš jistě, označ jako (neověřeno).\n" +
+        "Když něco nevíš, řekni to – nic si nevymýšlej."
+    val quick = listOf(
+        "Stručně" to "Odpovídej stručně, bez zbytečné vaty.",
+        "Přehledně" to "Piš přehledně – krátké body, nejdůležitější nahoře.",
+        "Česky" to "Odpovídej vždy česky.",
+        "Ověřuj" to "Fakta si ověřuj a nepiš nic, čím si nejsi jistý, jako jistotu.",
+        "Neověřené" to "Co nemáš ověřené, označ jako (neověřeno).",
+        "Nevymýšlej" to "Když něco nevíš, napiš to – nic si nevymýšlej.",
+        "Lepší nápad" to "Když znáš lepší nebo jednodušší řešení, navrhni ho.",
+        "Bez omáčky" to "Žádné úvody ani shrnutí na konci, rovnou k věci.",
+    )
+    fun key(provider: String, model: String) = "$provider/$model"
+}
 
 class SettingsStore(ctx: Context) {
     private val sp = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)

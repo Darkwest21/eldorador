@@ -140,6 +140,9 @@ fun RouterScreen(vm: AppViewModel) {
                     singleLine = false, minLines = 3)
             } else if (Presets.byId(s.preset).prompt.isNotBlank()) Dim(Presets.byId(s.preset).prompt)
 
+            SectionTitle("Pravidla pro AI")
+            Panel { RulesSettings(vm) }
+
             SectionTitle("Chytrá klasifikace")
             HudSwitchRow(
                 "Klasifikace přes AI", "Před dotazem se zeptá nejrychlejšího modelu na kategorii (max 3,5 s). Přesnější, ale spotřebuje 1 dotaz z kvóty navíc. Vypnuté = okamžitá lokální pravidla.",

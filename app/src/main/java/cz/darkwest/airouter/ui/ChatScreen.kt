@@ -97,7 +97,10 @@ fun ChatScreen(vm: AppViewModel) {
                 vm.setMode(next)
                 vm.toast("Režim ${next.label}")
             }
-            IconText("≡") { vm.go(Screen.HISTORY) }
+            Box(
+                Modifier.padding(horizontal = 4.dp).border(1.dp, Hud.CyanDim, RectangleShape)
+                    .clickable { vm.go(Screen.HISTORY) }.padding(horizontal = 10.dp, vertical = 7.dp),
+            ) { Text("CHAT", color = Hud.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
             IconText("⚙") { vm.go(Screen.SETTINGS) }
         }
 
