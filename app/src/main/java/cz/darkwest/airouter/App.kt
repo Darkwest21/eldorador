@@ -2,6 +2,7 @@ package cz.darkwest.airouter
 
 import android.app.Application
 import cz.darkwest.airouter.data.AppDb
+import cz.darkwest.airouter.data.BackupManager
 import cz.darkwest.airouter.data.KeyRepo
 import cz.darkwest.airouter.data.SettingsStore
 import cz.darkwest.airouter.net.ChatClient
@@ -42,6 +43,8 @@ class Container(app: Application) {
     val updater = Updater(client, settings)
     val reporter = BugReporter(client)
     val downloader = UpdateDownloader(app, scope)
+    val backup = BackupManager(db, keys, settings)
+    val appContext: android.content.Context = app
 
     fun startup() {
         downloader.cleanup()

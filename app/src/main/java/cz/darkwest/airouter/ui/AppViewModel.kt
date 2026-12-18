@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cz.darkwest.airouter.App
@@ -162,8 +161,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteKey(id: Long) = viewModelScope.launch { c.keys.delete(id); toast("Klíč smazán") }
 
     fun openUrl(ctx: Context, url: String) {
-        runCatching { CustomTabsIntent.Builder().build().launchUrl(ctx, Uri.parse(url)) }
-            .onFailure { toast("Nelze otevřít odkaz") }
+        // Vždy v hlavním prohlížeči, ne uvnitř appky.
+        runCatching {
+            ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { toast("Nelze otevřít odkaz") }
     }
 
     /** „Přihlásit přes OpenRouter“ – OAuth PKCE, klíč se uloží sám. */
@@ -270,6 +272,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun downloadUpdate(ctx: Context) {
         val up = update.value ?: return
         if (!c.downloader.start(up)) openUrl(ctx, up.apkUrl)
+    }
+
+    // ------------------------------------------------------------ záloha
+
+    fun exportBackup(uri: Uri, password: String) = viewModelScope.launch {
+        busy.value = "Šifruji zálohu…"
+        val r = runCatching {
+            val bytes = c.backup.export(password)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                c.appContext.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("Soubor nejde zapsat")
+            }
+        }
+        busy.value = null
+        toast(if (r.isSuccess) "Záloha uložena. Heslo si dobře zapamatuj." else "Záloha selhala: ${r.exceptionOrNull()?.message}")
+        AppLog.d("backup", if (r.isSuccess) "export OK" else "export chyba ${r.exceptionOrNull()?.javaClass?.simpleName}")
+    }
+
+    fun importBackup(uri: Uri, password: String) = viewModelScope.launch {
+        busy.value = "Obnovuji zálohu…"
+        val r = runCatching {
+            val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                c.appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Soubor nejde přečíst")
+            }
+            c.backup.import(bytes, password)
+        }
+        busy.value = null
+        toast(r.getOrElse { "Obnova selhala: ${it.message}" })
+        AppLog.d("backup", if (r.isSuccess) "import OK" else "import chyba ${r.exceptionOrNull()?.javaClass?.simpleName}")
     }
 
     fun skipUpdate(n: Int) = c.settings.update { it.copy(skipUpdate = n) }

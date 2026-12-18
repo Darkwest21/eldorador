@@ -1,5 +1,7 @@
 package cz.darkwest.airouter.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -306,6 +308,18 @@ fun SettingsScreen(vm: AppViewModel) {
     val update by vm.update.collectAsStateWithLifecycle()
     val updStatus by vm.updStatus.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
+    var backupMode by remember { mutableStateOf<String?>(null) }
+    var pass1 by remember { mutableStateOf("") }
+    var pass2 by remember { mutableStateOf("") }
+    var pendingPass by remember { mutableStateOf("") }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) vm.exportBackup(uri, pendingPass)
+        pendingPass = ""
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importBackup(uri, pendingPass)
+        pendingPass = ""
+    }
     Column(Modifier.fillMaxSize()) {
         SubHeader("Nastavení", { vm.go(Screen.CHAT) })
         ScrollPage {
@@ -327,14 +341,57 @@ fun SettingsScreen(vm: AppViewModel) {
                 Dim("Nové verze se stahují z GitHubu do Stažených a po instalaci se instalační soubor sám smaže.")
             }
 
+            SectionTitle("Záloha")
+            Panel {
+                Dim("Šifrovaná záloha klíčů, nastavení, řetězců a vláken do souboru (třeba na Disk). Bez hesla je k ničemu – heslo si dobře zapamatuj, obnovit ho nejde.")
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HudButton("Zálohovat", { backupMode = "export" }, filled = true, modifier = Modifier.weight(1f))
+                    HudButton("Obnovit", { backupMode = "import" }, color = Hud.CyanDim, modifier = Modifier.weight(1f))
+                }
+            }
+
             SectionTitle("Podpora")
             MenuRow("Nahlásit chybu", "Text se dá zkopírovat nebo poslat vývojáři") { vm.go(Screen.REPORT) }
 
             SectionTitle("Soukromí")
-            Dim("Klíče jsou zašifrované klíčem z Android Keystore a nikam se neposílají, jen v hlavičce dotazu danému API. Záloha appky je vypnutá. Free tiery mohou dotazy používat ke zlepšování modelů – hesla a data zákazníků do chatu nepiš.")
+            Dim("Klíče jsou zašifrované klíčem z Android Keystore a nikam se neposílají, jen v hlavičce dotazu danému API. Automatická záloha Androidu je vypnutá – použij šifrovanou zálohu výše. Free tiery mohou dotazy používat ke zlepšování modelů – hesla a data zákazníků do chatu nepiš.")
             Spacer(Modifier.height(12.dp))
             HudButton("Smazat všechna vlákna", { confirmDelete = true }, color = Hud.Red, modifier = Modifier.fillMaxWidth())
         }
+    }
+    backupMode?.let { mode ->
+        val exp = mode == "export"
+        AlertDialog(
+            onDismissRequest = { backupMode = null; pass1 = ""; pass2 = "" },
+            containerColor = Hud.Bg,
+            title = { Text(if (exp) "Heslo k záloze" else "Heslo ze zálohy", color = Hud.Cyan) },
+            text = {
+                Column {
+                    Dim(if (exp) "Zvol heslo aspoň 8 znaků. Bez něj zálohu nikdo neotevře – ani ty." else "Zadej heslo, kterým jsi zálohu zašifroval. Pak vyber soubor.")
+                    Spacer(Modifier.height(8.dp))
+                    HudField(pass1, { pass1 = it }, "Heslo", password = true)
+                    if (exp) { Spacer(Modifier.height(6.dp)); HudField(pass2, { pass2 = it }, "Heslo znovu", password = true) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    when {
+                        exp && pass1.length < 8 -> vm.toast("Heslo musí mít aspoň 8 znaků")
+                        exp && pass1 != pass2 -> vm.toast("Hesla se neshodují")
+                        pass1.isEmpty() -> vm.toast("Zadej heslo")
+                        else -> {
+                            pendingPass = pass1
+                            backupMode = null; pass1 = ""; pass2 = ""
+                            val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                            if (exp) exportLauncher.launch("eldorador-zaloha-$stamp.eldo")
+                            else importLauncher.launch(arrayOf("*/*"))
+                        }
+                    }
+                }) { Text(if (exp) "VYBRAT KAM ULOŽIT" else "VYBRAT SOUBOR", color = Hud.Cyan) }
+            },
+            dismissButton = { TextButton(onClick = { backupMode = null; pass1 = ""; pass2 = "" }) { Text("ZPĚT", color = Hud.Muted) } },
+        )
     }
     if (confirmDelete) {
         AlertDialog(
@@ -418,6 +475,15 @@ fun KeysScreen(vm: AppViewModel) {
                         Spacer(Modifier.height(10.dp))
                         Dim(p.note)
                         Spacer(Modifier.height(8.dp))
+                        HudLabel("◢ JAK ZÍSKAT KLÍČ", Hud.CyanDim, 11)
+                        Spacer(Modifier.height(4.dp))
+                        KeyInfo.of(p).steps.forEachIndexed { i, st ->
+                            Row(Modifier.padding(vertical = 2.dp)) {
+                                HudLabel("${i + 1}.", Hud.Cyan, 12, Modifier.width(22.dp))
+                                Text(st, color = Hud.Text, fontSize = 13.sp, lineHeight = 18.sp)
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
                         if (p == ProviderId.CUSTOM) {
                             HudField(s.customBaseUrl, { u -> vm.updateSettings { it.copy(customBaseUrl = u.trim()) } }, "https://…/v1")
                             Spacer(Modifier.height(6.dp))

@@ -118,6 +118,9 @@ interface ConversationDao {
 
     @Query("DELETE FROM conversations")
     suspend fun deleteAll()
+
+    @Query("SELECT * FROM conversations ORDER BY id")
+    suspend fun list(): List<ConversationEntity>
 }
 
 @Dao
@@ -157,6 +160,9 @@ interface MessageDao {
 
     @Query("SELECT COUNT(*) FROM messages")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM messages ORDER BY id")
+    suspend fun listAll(): List<MessageEntity>
 }
 
 @Dao
@@ -221,6 +227,9 @@ abstract class ChainDao {
     @Query("SELECT * FROM chains ORDER BY category, position")
     abstract fun all(): Flow<List<ChainEntity>>
 
+    @Query("SELECT * FROM chains ORDER BY category, position")
+    abstract suspend fun list(): List<ChainEntity>
+
     @Query("SELECT * FROM chains WHERE category = :category ORDER BY position")
     abstract suspend fun byCategory(category: String): List<ChainEntity>
 
@@ -259,6 +268,9 @@ interface LogDao {
 interface LimitDao {
     @Query("SELECT * FROM limits")
     fun all(): Flow<List<LimitEntity>>
+
+    @Query("SELECT * FROM limits")
+    suspend fun list(): List<LimitEntity>
 
     @Query("SELECT * FROM limits WHERE provider = :provider")
     suspend fun get(provider: String): LimitEntity?

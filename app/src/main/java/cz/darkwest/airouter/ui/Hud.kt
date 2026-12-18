@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -105,8 +107,20 @@ fun Modifier.hudFrame(color: Color = Hud.CyanFaint, corners: Color? = Hud.Cyan, 
         }
     }
 
-fun Modifier.glow(color: Color, radius: Dp = 10.dp) =
-    this.shadow(radius, RectangleShape, ambientColor = color, spotColor = color)
+/** Neonová záře kolem prvku – kreslí se jen ven, uvnitř nic nezatmaví. */
+fun Modifier.glow(color: Color, radius: Dp = 10.dp) = this.drawBehind {
+    val r = radius.toPx() * 0.6f
+    val steps = 5
+    for (i in 1..steps) {
+        val sOff = r * i / steps
+        drawRect(
+            color.copy(alpha = 0.16f * (steps - i + 1) / steps),
+            topLeft = Offset(-sOff, -sOff),
+            size = Size(size.width + 2 * sOff, size.height + 2 * sOff),
+            style = Stroke(width = r / steps + 0.5f),
+        )
+    }
+}
 
 @Composable
 fun HudLabel(text: String, color: Color = Hud.CyanDim, size: Int = 11, modifier: Modifier = Modifier) =

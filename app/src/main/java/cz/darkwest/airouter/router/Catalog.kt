@@ -29,6 +29,11 @@ class Catalog(
         RegexOption.IGNORE_CASE,
     )
 
+    /** Záložní modely, když služba neumí vypsat seznam (názvy neověřené). */
+    private val seeds = mapOf(
+        ProviderId.COHERE to listOf("command-a-03-2025", "command-r-plus-08-2024", "command-r7b-12-2024"),
+    )
+
     private fun guessCtx(id: String): Int {
         val s = id.lowercase()
         return when {
@@ -51,8 +56,9 @@ class Catalog(
         val base = baseUrl(p)
         require(base.startsWith("http")) { "Chybí adresa endpointu" }
         val now = System.currentTimeMillis()
-        val remote = client.listModels(p, base, key)
-            .filter { it.free && !nonChat.containsMatchIn(it.id) }
+        val remote = runCatching { client.listModels(p, base, key) }.getOrElse { e ->
+            seeds[p]?.map { cz.darkwest.airouter.net.RemoteModel(it, null, true, false) } ?: throw e
+        }.filter { it.free && !nonChat.containsMatchIn(it.id) }
         val old = models.byProvider(p.name).associateBy { it.modelId }
         models.upsert(remote.map { r ->
             val o = old[r.id]
