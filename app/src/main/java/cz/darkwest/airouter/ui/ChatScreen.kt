@@ -97,9 +97,29 @@ fun ChatScreen(vm: AppViewModel) {
                 vm.setMode(next)
                 vm.toast("Režim ${next.label}")
             }
-            IconText("🎧", if (settings.handsFree) Hud.Green else Hud.Muted) { vm.setHandsFree(!settings.handsFree) }
             IconText("≡") { vm.go(Screen.HISTORY) }
             IconText("⚙") { vm.go(Screen.SETTINGS) }
+        }
+
+        // ---------------------------------------------------- hands-free stav (vždy jasně vidět)
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                .then(if (settings.handsFree) Modifier.glow(Hud.Green, 10.dp).background(Hud.Green.copy(alpha = 0.18f)) else Modifier)
+                .border(1.dp, if (settings.handsFree) Hud.Green else Hud.CyanFaint, RectangleShape)
+                .clickable { vm.setHandsFree(!settings.handsFree) }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (settings.handsFree) "🎧 HANDS-FREE ZAPNUTO · odpovědi čte nahlas" else "🔇 Hands-free vypnuto · appka nemluví",
+                color = if (settings.handsFree) Hud.Green else Hud.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                if (settings.handsFree) "VYPNOUT" else "ZAPNOUT",
+                color = if (settings.handsFree) Hud.Yellow else Hud.CyanDim, fontFamily = Hud.Mono, fontSize = 12.sp,
+                modifier = Modifier.border(1.dp, if (settings.handsFree) Hud.Yellow else Hud.CyanFaint, RectangleShape).padding(horizontal = 10.dp, vertical = 6.dp),
+            )
         }
 
         // ---------------------------------------------------- kvóty

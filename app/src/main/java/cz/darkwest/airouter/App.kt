@@ -48,6 +48,8 @@ class Container(app: Application) {
     val appContext: android.content.Context = app
 
     fun startup() {
+        // Hands-free se po spuštění appky vždy vypne, aby nezačala nečekaně mluvit.
+        if (settings.value.handsFree) settings.update { it.copy(handsFree = false) }
         downloader.cleanup()
         scope.launch {
             runCatching { db.messageDao().markInterrupted() }
