@@ -129,6 +129,13 @@ fun VoiceSettings(vm: AppViewModel) {
         }
     }
 
+    if (st.ttsEngine != Tts.PHONE) {
+        Spacer(Modifier.height(10.dp))
+        HudSwitchRow(
+            "Okamžitý start", "Gemini a ElevenLabs se chystají pár vteřin. Zapnuté = první větu hned přečte telefon a AI hlas plynule naváže. Azure startuje skoro hned i bez toho.",
+            st.instantVoice,
+        ) { v -> vm.updateSettings { it.copy(instantVoice = v) } }
+    }
     Spacer(Modifier.height(10.dp))
     HudSlider("Rychlost čtení", "%.1f×".format(st.ttsRate), st.ttsRate, 0.5f..2.0f) { v ->
         vm.updateSettings { it.copy(ttsRate = (v * 10).roundToInt() / 10f) }

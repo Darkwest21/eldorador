@@ -130,6 +130,10 @@ class PremiumTts(
     private val _fallback = MutableSharedFlow<TtsFallback>(extraBufferCapacity = 2)
     val fallback: SharedFlow<TtsFallback> = _fallback
 
+    /** Okamžitý start: hlas telefonu přečte první větu, než dorazí AI zvuk (nastavuje App). */
+    var bridge: (suspend (parts: List<SpeechPart>, from: Int) -> Unit)? = null
+    fun bridgeAt(i: Int) { if (i >= 0) _current.value = i }
+
     private var job: Job? = null
     private var player: MediaPlayer? = null
     private var rate = 1f
@@ -179,9 +183,9 @@ class PremiumTts(
     }
 
     private fun maxChars(engine: String, first: Boolean) = when (engine) {
-        Tts.GEMINI -> if (first) 650 else 3200     // Gemini má malou denní kvótu: velké bloky
-        Tts.ELEVEN -> if (first) 400 else 1200
-        else -> if (first) 500 else 1500
+        Tts.GEMINI -> if (first) 450 else 3200     // Gemini má malou denní kvótu: velké bloky
+        Tts.ELEVEN -> if (first) 250 else 1200
+        else -> if (first) 160 else 1500           // Azure: první věta hned, zbytek po větších blocích
     }
 
     private fun chunk(parts: List<SpeechPart>, start: Int, engine: String, first: Boolean): Int {
@@ -211,6 +215,22 @@ class PremiumTts(
                 var i = from.coerceIn(0, parts.lastIndex)
                 var first = true
                 var pre: Triple<Int, String, Deferred<File?>>? = null
+                // Okamžitý start: pomalejší AI hlas (Gemini/ElevenLabs) se chystá, mezitím čte telefon
+                val e0 = engines.firstOrNull()
+                val br = bridge
+                if (br != null && settings.value.instantVoice && (e0 == Tts.GEMINI || e0 == Tts.ELEVEN)) {
+                    var b = 0; var len = 0
+                    while (i + b < parts.lastIndex && b < 3 && len < 110) { len += parts[i + b].text.length; b++ }
+                    val firstN = chunk(parts, i, e0, true)
+                    if (b > 0 && !cached(e0, parts.subList(i, i + firstN))) {
+                        val at = i + b
+                        val nn = chunk(parts, at, e0, true)
+                        pre = Triple(at, e0, scope.async(Dispatchers.IO) { runCatching { synth(e0, parts.subList(at, at + nn)) }.getOrNull() })
+                        AppLog.d("tts", "okamžitý start: $b vět telefonem, $e0 od věty $at")
+                        br(parts.subList(0, at), i)
+                        i = at
+                    }
+                }
                 while (i <= parts.lastIndex) {
                     val engine = engines.firstOrNull()
                     if (engine == null) {
@@ -312,6 +332,19 @@ class PremiumTts(
 
     private fun sha(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
+    private fun cacheFile(engine: String, block: List<SpeechPart>): File {
+        val st = settings.value
+        val voice = when (engine) {
+            Tts.GEMINI -> st.geminiVoice
+            Tts.AZURE -> st.azureVoice
+            else -> st.elevenVoice
+        }
+        val text = block.joinToString(" ") { it.text }
+        return File(dir, sha("$engine|$voice|$text") + if (engine == Tts.GEMINI) ".wav" else ".mp3")
+    }
+
+    private fun cached(engine: String, block: List<SpeechPart>) = cacheFile(engine, block).let { it.exists() && it.length() > 1000 }
+
     private suspend fun synth(engine: String, block: List<SpeechPart>): File {
         val st = settings.value
         val voice = when (engine) {
@@ -320,7 +353,7 @@ class PremiumTts(
             else -> st.elevenVoice
         }
         val text = block.joinToString(" ") { it.text }
-        val f = File(dir, sha("$engine|$voice|$text") + if (engine == Tts.GEMINI) ".wav" else ".mp3")
+        val f = cacheFile(engine, block)
         if (f.exists() && f.length() > 1000) return f.also { it.setLastModified(System.currentTimeMillis()) }
         val t0 = System.currentTimeMillis()
         val bytes = when (engine) {

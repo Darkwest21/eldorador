@@ -121,6 +121,7 @@ data class AppSettings(
     val azureRegion: String = "westeurope",
     val azureVoice: String = "cs-CZ-AntoninNeural",
     val elevenVoice: String = "",
+    val instantVoice: Boolean = true,
     val globalRules: String = Rules.DEFAULT,
     val modelRules: Map<String, String> = emptyMap(),
 )

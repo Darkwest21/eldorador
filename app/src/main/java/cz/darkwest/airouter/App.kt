@@ -16,6 +16,8 @@ import cz.darkwest.airouter.update.Updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class App : Application() {
@@ -45,7 +47,28 @@ class Container(app: Application) {
     val downloader = UpdateDownloader(app, scope)
     val backup = BackupManager(db, keys, settings)
     val speaker = cz.darkwest.airouter.voice.Speaker(app)
-    val premium = cz.darkwest.airouter.voice.PremiumTts(app, client.http, keys, settings, scope)
+    val premium = cz.darkwest.airouter.voice.PremiumTts(app, client.http, keys, settings, scope).also { p ->
+        // most: telefon čte první větu, než dorazí AI hlas; čeká na dočtení, při zrušení zastaví
+        p.bridge = { list, from ->
+            val st = settings.value
+            speaker.rate = st.ttsRate
+            speaker.pitch = st.ttsPitch
+            speaker.preferredVoice = st.ttsVoice
+            var done = false
+            try {
+                kotlinx.coroutines.coroutineScope {
+                    val mirror = launch { speaker.current.collect { p.bridgeAt(it) } }
+                    val wait = async { speaker.finished.first { it == "__bridge" } }
+                    speaker.speak(list, from, "__bridge")
+                    kotlinx.coroutines.withTimeoutOrNull(60_000) { wait.await() }
+                    wait.cancel(); mirror.cancel()
+                }
+                done = true
+            } finally {
+                if (!done) speaker.stop()
+            }
+        }
+    }
     val appContext: android.content.Context = app
 
     fun startup() {
