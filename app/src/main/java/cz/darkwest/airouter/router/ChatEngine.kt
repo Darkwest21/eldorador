@@ -257,6 +257,7 @@ class ChatEngine(private val c: Container) {
     private suspend fun webFor(convId: Long, history: List<MessageEntity>, s: AppSettings, cat: Category): WebResult? {
         val users = history.filter { it.role == "user" }
         val text = users.lastOrNull()?.content ?: return null
+        if (!users.last().images.isNullOrBlank()) return null  // dotaz k fotce: web nepomůže, jen zdržuje a mate
         if (!WebSearch.wanted(s.webMode, text, cat == Category.CODE)) return null
         _active.update { it + (convId to "web") }
         val q = WebSearch.query(text, users.dropLast(1).lastOrNull()?.content)
@@ -281,6 +282,8 @@ class ChatEngine(private val c: Container) {
         extra: List<ChatMsg>,
         web: WebResult? = null,
     ) {
+        val vision = needsVision(history)
+        val firstMs = if (vision) 60_000L else FIRST_TOKEN_MS  // zpracování fotky trvá déle
         val imgCache = HashMap<String, String?>()
         val imgOf: (MessageEntity) -> List<String> = { m ->
             cz.darkwest.airouter.data.Images.split(m.images).mapNotNull { n ->
@@ -304,6 +307,8 @@ class ChatEngine(private val c: Container) {
             if (first == null) first = cand
             _active.update { it + (convId to cand.tag) }
             var reasoning: String? = if (s.reasoning != "off") s.reasoning else null
+            // fotka: Gemini jinak dlouho „přemýšlí“ – stačí nízké uvažování, odpoví rychleji
+            if (vision && reasoning == null && cand.provider == ProviderId.GEMINI) reasoning = "low"
             var ctxFactor = 1.0
             var attempt = 0
             var nextCandidate = false
@@ -320,7 +325,7 @@ class ChatEngine(private val c: Container) {
                 try {
                     coroutineScope {
                         // Když model do 20 s nezačne odpovídat, jdeme na dalšího (jen před prvním slovem).
-                        val watchdog = launch { delay(FIRST_TOKEN_MS); if (!got) throw FirstTokenTimeout((FIRST_TOKEN_MS / 1000).toInt()) }
+                        val watchdog = launch { delay(firstMs); if (!got) throw FirstTokenTimeout((firstMs / 1000).toInt()) }
                         try {
                             c.client.stream(req).collect { d ->
                                 got = true

@@ -152,7 +152,7 @@ object Vision {
         return when (p) {
             ProviderId.GEMINI -> (has("gemini") || has("gemma-3")) && geminiNo.none { it in id }
             ProviderId.GROQ -> has("llama-4", "vision")
-            ProviderId.MISTRAL -> has("pixtral", "mistral-small", "mistral-medium")
+            ProviderId.MISTRAL -> has("pixtral-12b", "mistral-small")  // medium/large chtějí předplatné
             ProviderId.OPENROUTER, ProviderId.NVIDIA -> has("vl", "vision", "gemma-3", "llama-4", "gemini", "pixtral", "mistral-small-3", "multimodal", "phi-4-multimodal")
             ProviderId.COHERE -> has("vision")
             else -> false
@@ -169,8 +169,7 @@ object Vision {
             p == ProviderId.GEMINI && has("lite") -> 80
             has("maverick") -> 78
             has("scout") -> 74
-            has("pixtral-large", "mistral-medium") -> 72
-            has("qwen") && has("vl") -> 68
+                        has("qwen") && has("vl") -> 68
             has("mistral-small") -> 62
             has("gemma-3") -> 55
             else -> 45
