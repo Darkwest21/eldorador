@@ -46,6 +46,7 @@ data class MessageEntity(
     val compareGroup: Long? = null,
     val selected: Boolean = true,
     val category: String? = null,
+    val images: String? = null,
 )
 
 @Entity(tableName = "api_keys")
@@ -151,6 +152,9 @@ interface MessageDao {
 
     @Query("UPDATE messages SET selected = 1 WHERE id = :id")
     suspend fun select(id: Long)
+
+    @Query("SELECT images FROM messages WHERE images IS NOT NULL")
+    suspend fun allImages(): List<String>
 
     @Query("DELETE FROM messages WHERE convId = :convId")
     suspend fun deleteConv(convId: Long)
@@ -284,7 +288,7 @@ interface LimitDao {
         ConversationEntity::class, MessageEntity::class, ApiKeyEntity::class, ModelEntity::class,
         ChainEntity::class, RequestLogEntity::class, LimitEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDb : RoomDatabase() {
@@ -297,8 +301,16 @@ abstract class AppDb : RoomDatabase() {
     abstract fun limitDao(): LimitDao
 
     companion object {
+        /** v2: fotky u zpráv – jen přidá sloupec, nic se nemaže. */
+        private val M1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE messages ADD COLUMN images TEXT")
+            }
+        }
+
         fun create(ctx: Context): AppDb =
             Room.databaseBuilder(ctx, AppDb::class.java, "airouter.db")
+                .addMigrations(M1_2)
                 .fallbackToDestructiveMigration()
                 .build()
     }

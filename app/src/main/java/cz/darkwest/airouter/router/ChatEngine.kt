@@ -92,9 +92,10 @@ class ChatEngine(private val c: Container) {
         jobs[convId]?.cancel()
     }
 
-    fun send(convId: Long, text: String) = launchFor(convId) {
+    fun send(convId: Long, text: String, images: List<String> = emptyList()) = launchFor(convId) {
         val s = c.settings.value
-        val userId = msgs.insert(MessageEntity(convId = convId, role = "user", content = text, createdAt = now()))
+        val userId = msgs.insert(MessageEntity(convId = convId, role = "user", content = text, createdAt = now(),
+            images = images.joinToString("\n").ifBlank { null }))
         convs.touch(convId, now())
         val mode = Mode.entries.firstOrNull { it.name == s.mode } ?: Mode.AUTO
         AppLog.d("engine", "odesílám (${mode.name}, ${text.length} znaků)")
@@ -103,7 +104,7 @@ class ChatEngine(private val c: Container) {
             return@launchFor
         }
         val cat = classify(text, s, mode)
-        val cands = candidates(cat, s, mode, exclude = emptySet())
+        val cands = candidates(cat, s, mode, exclude = emptySet(), vision = needsVision(msgs.list(convId)))
         val aId = msgs.insert(
             MessageEntity(convId = convId, role = "assistant", content = "", createdAt = now(), status = MsgStatus.STREAMING, category = cat.name)
         )
@@ -124,7 +125,7 @@ class ChatEngine(private val c: Container) {
                 val mode = Mode.entries.firstOrNull { it.name == s.mode } ?: Mode.AUTO
                 val cands = if (m.compareGroup != null && m.provider != null && m.model != null)
                     single(ProviderId.of(m.provider), m.model)
-                else candidates(cat, s, if (mode == Mode.COMPARE) Mode.AUTO else mode, emptySet())
+                else candidates(cat, s, if (mode == Mode.COMPARE) Mode.AUTO else mode, emptySet(), needsVision(history))
                 msgs.update(m.copy(content = "", status = MsgStatus.STREAMING, error = null, fallbackFrom = null))
                 val web = webFor(m.convId, history, s, cat)
                 run(m.convId, m.id, cands, history, s, "", emptyList(), web)
@@ -142,7 +143,7 @@ class ChatEngine(private val c: Container) {
                 val lastUser = history.lastOrNull { it.role == "user" }?.content.orEmpty()
                 val cat = Category.entries.firstOrNull { it.name == m.category } ?: Heuristic.classify(lastUser)
                 val exclude = setOfNotNull(if (m.provider != null && m.model != null) "${m.provider}|${m.model}" else null)
-                val cands = candidates(cat, s, Mode.AUTO, exclude)
+                val cands = candidates(cat, s, Mode.AUTO, exclude, needsVision(history))
                 val partial = m.content
                 msgs.update(m.copy(status = MsgStatus.STREAMING, error = null))
                 val extra = listOf(
@@ -206,12 +207,25 @@ class ChatEngine(private val c: Container) {
         return out
     }
 
-    suspend fun candidates(cat: Category, s: AppSettings, mode: Mode, exclude: Set<String>): List<Candidate> {
+    /** Je v posledních dotazech fotka? Pak musí odpovídat model, který vidí obrázky. */
+    private fun needsVision(history: List<MessageEntity>) =
+        history.filter { it.role == "user" }.takeLast(3).any { !it.images.isNullOrBlank() }
+
+    suspend fun candidates(cat: Category, s: AppSettings, mode: Mode, exclude: Set<String>, vision: Boolean = false): List<Candidate> {
         val out = mutableListOf<Candidate>()
-        if (mode == Mode.MANUAL) addModel(out, ProviderId.of(s.manualProvider), s.manualModel)
-        for (e in c.catalog.chain(cat)) addModel(out, ProviderId.of(e.provider), e.modelId)
-        if (out.isEmpty()) {
-            for (other in Category.entries) for (e in c.catalog.chain(other)) addModel(out, ProviderId.of(e.provider), e.modelId)
+        if (vision) {
+            // fotka: ruční model jen když vidí, jinak nejlepší „vidící“ modely napříč poskytovateli
+            val mp = ProviderId.of(s.manualProvider)
+            if (mode == Mode.MANUAL && mp != null && cz.darkwest.airouter.core.Vision.ok(mp, s.manualModel)) addModel(out, mp, s.manualModel)
+            val pool = c.catalog.visionPool()
+            val groups = pool.groupBy { it.provider }.values.map { it.take(2) }
+            for (round in 0 until 2) for (g in groups) g.getOrNull(round)?.let { addModel(out, ProviderId.of(it.provider), it.modelId) }
+        } else {
+            if (mode == Mode.MANUAL) addModel(out, ProviderId.of(s.manualProvider), s.manualModel)
+            for (e in c.catalog.chain(cat)) addModel(out, ProviderId.of(e.provider), e.modelId)
+            if (out.isEmpty()) {
+                for (other in Category.entries) for (e in c.catalog.chain(other)) addModel(out, ProviderId.of(e.provider), e.modelId)
+            }
         }
         val now = now()
         val ok = mutableListOf<Candidate>()
@@ -267,11 +281,18 @@ class ChatEngine(private val c: Container) {
         extra: List<ChatMsg>,
         web: WebResult? = null,
     ) {
+        val imgCache = HashMap<String, String?>()
+        val imgOf: (MessageEntity) -> List<String> = { m ->
+            cz.darkwest.airouter.data.Images.split(m.images).mapNotNull { n ->
+                imgCache.getOrPut(n) { cz.darkwest.airouter.data.Images.dataUrl(c.appContext, n) }
+            }
+        }
         if (cands.isEmpty()) {
             finish(aId) {
                 it.copy(
                     status = MsgStatus.ERROR, content = prefix,
-                    error = "Žádný dostupný model. Přidej API klíč (Nastavení → API klíče) nebo počkej, až se uvolní limity.",
+                    error = if (needsVision(history)) "Žádný dostupný model, který vidí fotky. Nejlepší je Gemini klíč (zdarma) – umí číst text z fotky i překládat. Umí to i Groq (Llama 4) a Mistral."
+                        else "Žádný dostupný model. Přidej API klíč (Nastavení → API klíče) nebo počkej, až se uvolní limity.",
                 )
             }
             return
@@ -289,7 +310,7 @@ class ChatEngine(private val c: Container) {
             var netRetried = false
             while (attempt < 3 && !nextCandidate) {
                 attempt++
-                val messages = ContextBuilder.build(history, systemPrompt(s, cand, web), (cand.ctx * ctxFactor).toInt(), s.maxTokens) + extra
+                val messages = ContextBuilder.build(history, systemPrompt(s, cand, web), (cand.ctx * ctxFactor).toInt(), s.maxTokens, imgOf) + extra
                 val req = ChatRequest(cand.provider, c.catalog.baseUrl(cand.provider), cand.key, cand.model, messages,
                     s.temperature.toDouble(), s.maxTokens, reasoning)
                 val start = now()
@@ -415,6 +436,7 @@ class ChatEngine(private val c: Container) {
                 Action.NEXT
             }
             400, 422 -> when {
+                listOf("image", "vision", "multimodal", "image_url").any { it in body } -> Action.NEXT  // model nevidí fotky – jen přeskočit
                 listOf("context", "too long", "maximum", "length", "tokens").any { it in body } && ctxFactor > 0.2 -> Action.RETRY_SHORTER
                 hadReasoning -> Action.RETRY_NO_REASONING
                 else -> {

@@ -285,15 +285,19 @@ fun ChatScreen(vm: AppViewModel) {
         }
 
         // ---------------------------------------------------- vstup
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom) {
+        val pending by vm.pendingImages.collectAsStateWithLifecycle()
+        PendingPhotos(vm, canSend = !isRunning)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom) {
+            AttachButton(vm, 44.dp)
+            Spacer(Modifier.width(6.dp))
             Box(
-                Modifier.size(48.dp).border(1.dp, if (settings.handsFree) Hud.Green else Hud.CyanFaint, RectangleShape)
+                Modifier.size(44.dp).border(1.dp, if (settings.handsFree) Hud.Green else Hud.CyanFaint, RectangleShape)
                     .clickable { listen() },
                 contentAlignment = Alignment.Center,
             ) { Text("🎤", fontSize = 20.sp) }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             HudField(
-                input, { input = it }, if (providersWithKeys.isEmpty()) "> nejdřív přidej API klíč" else "> zadej dotaz…",
+                input, { input = it }, if (providersWithKeys.isEmpty()) "> nejdřív přidej API klíč" else if (pending.isNotEmpty()) "> co s fotkou?" else "> zadej dotaz…",
                 Modifier.weight(1f), singleLine = false, maxLines = 6,
             )
             Spacer(Modifier.width(8.dp))
@@ -303,7 +307,7 @@ fun ChatScreen(vm: AppViewModel) {
                     .border(1.dp, if (isRunning) Hud.Red else Hud.Cyan, RectangleShape)
                     .clickable {
                         if (isRunning) vm.stop()
-                        else if (input.isNotBlank()) { vm.send(input); input = "" }
+                        else if (input.isNotBlank() || pending.isNotEmpty()) { vm.send(input); input = "" }
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -367,7 +371,9 @@ private fun EmptyState(vm: AppViewModel, noKeys: Boolean) {
 
 @Composable
 private fun UserBubble(m: MessageEntity) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+    val photos = cz.darkwest.airouter.data.Images.split(m.images)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        if (photos.isNotEmpty()) MessagePhotos(photos)
         SelectionContainer {
             Text(
                 m.content, color = Hud.Text, fontSize = 15.sp, lineHeight = 21.sp,

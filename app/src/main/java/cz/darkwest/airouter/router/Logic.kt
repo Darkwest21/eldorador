@@ -53,17 +53,23 @@ object Heuristic {
  * jedna system zpráva na začátku a oříznutí nejstarších zpráv, aby se vešly do kontextu modelu.
  */
 object ContextBuilder {
-    fun build(history: List<MessageEntity>, system: String?, contextLength: Int, maxTokens: Int): List<ChatMsg> {
+    fun build(
+        history: List<MessageEntity>, system: String?, contextLength: Int, maxTokens: Int,
+        images: (MessageEntity) -> List<String> = { emptyList() },
+    ): List<ChatMsg> {
         val usable = history.filter {
             it.role == "user" ||
                 (it.role == "assistant" && it.selected && it.content.isNotBlank() &&
                     (it.status == MsgStatus.OK || it.status == MsgStatus.PARTIAL))
         }
+        // fotky posíláme jen u posledních 3 dotazů – na doplňující otázky k fotce stačí, víc by zbytečně žralo limit
+        val withImg = usable.filter { it.role == "user" && !it.images.isNullOrBlank() }.takeLast(3).map { it.id }.toSet()
         val merged = mutableListOf<ChatMsg>()
         for (m in usable) {
+            val imgs = if (m.id in withImg) images(m) else emptyList()
             val last = merged.lastOrNull()
-            if (last != null && last.role == m.role) merged[merged.lastIndex] = ChatMsg(m.role, last.content + "\n\n" + m.content)
-            else merged += ChatMsg(m.role, m.content)
+            if (last != null && last.role == m.role) merged[merged.lastIndex] = ChatMsg(m.role, last.content + "\n\n" + m.content, last.images + imgs)
+            else merged += ChatMsg(m.role, m.content, imgs)
         }
         while (merged.isNotEmpty() && merged.first().role != "user") merged.removeAt(0)
 
@@ -73,11 +79,11 @@ object ContextBuilder {
         var used = 0
         var dropped = false
         for (m in merged.asReversed()) {
-            val t = Tokens.of(m.content) + 4
+            val t = Tokens.of(m.content) + 4 + m.images.size * 1100
             if (used + t > budget) {
                 if (out.isEmpty()) {
                     val keepChars = max(800, (budget - used) * 3)
-                    out.addFirst(ChatMsg(m.role, "…" + m.content.takeLast(keepChars)))
+                    out.addFirst(m.copy(content = "…" + m.content.takeLast(keepChars)))
                 }
                 dropped = true
                 break

@@ -78,6 +78,10 @@ class Container(app: Application) {
         scope.launch {
             runCatching { db.messageDao().markInterrupted() }
             runCatching { guard.prune() }
+            runCatching {
+                val used = db.messageDao().allImages().flatMap { cz.darkwest.airouter.data.Images.split(it) }.toSet()
+                cz.darkwest.airouter.data.Images.cleanup(app, used)
+            }
             updater.check(false)
         }
     }

@@ -174,6 +174,16 @@ class Catalog(
         }
     }
 
+    /** Modely, které vidí fotky, seřazené od nejlepšího (jen poskytovatelé s klíčem). */
+    suspend fun visionPool(): List<ModelEntity> {
+        val withKeys = keys.providersWithKeys().map { it.name }.toSet()
+        val now = System.currentTimeMillis()
+        return models.list().filter {
+            val p = ProviderId.of(it.provider)
+            p != null && !it.hidden && it.free && it.provider in withKeys && it.brokenUntil < now && cz.darkwest.airouter.core.Vision.ok(p, it.modelId)
+        }.sortedByDescending { cz.darkwest.airouter.core.Vision.score(ProviderId.of(it.provider)!!, it.modelId) }
+    }
+
     suspend fun chain(cat: Category) = chains.byCategory(cat.name)
     suspend fun setChain(cat: Category, list: List<ChainEntity>) = chains.replace(cat.name, list)
     suspend fun model(p: String, id: String) = models.get(p, id)

@@ -33,7 +33,7 @@ class ApiException(val code: Int, val body: String, val retryAfterSec: Long?) :
 
 class EmptyResponseException : Exception("Prázdná odpověď")
 
-data class ChatMsg(val role: String, val content: String)
+data class ChatMsg(val role: String, val content: String, val images: List<String> = emptyList())
 
 data class ChatRequest(
     val provider: ProviderId,
@@ -63,7 +63,18 @@ class ChatClient {
     private fun body(r: ChatRequest, stream: Boolean): String = buildJsonObject {
         put("model", r.model)
         putJsonArray("messages") {
-            r.messages.forEach { m -> addJsonObject { put("role", m.role); put("content", m.content) } }
+            r.messages.forEach { m ->
+                addJsonObject {
+                    put("role", m.role)
+                    if (m.images.isEmpty()) put("content", m.content)
+                    else putJsonArray("content") {
+                        addJsonObject { put("type", "text"); put("text", m.content.ifBlank { "Co je na obrázku?" }) }
+                        m.images.forEach { url ->
+                            addJsonObject { put("type", "image_url"); putJsonObject("image_url") { put("url", url) } }
+                        }
+                    }
+                }
+            }
         }
         put("temperature", r.temperature)
         put("max_tokens", r.maxTokens)

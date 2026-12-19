@@ -141,3 +141,42 @@ object KeyInfo {
             listOf("Zadej adresu endpointu končící /v1 a klíč, který ti dal ten server."))
     }
 }
+
+/** Které modely vidí obrázky (podle názvu – API to většinou neříkají). */
+object Vision {
+    private val geminiNo = listOf("tts", "embedding", "imagen", "image-generation", "-image", "live", "native-audio", "aqa", "veo")
+
+    fun ok(p: ProviderId, model: String): Boolean {
+        val id = model.lowercase()
+        fun has(vararg k: String) = k.any { it in id }
+        return when (p) {
+            ProviderId.GEMINI -> (has("gemini") || has("gemma-3")) && geminiNo.none { it in id }
+            ProviderId.GROQ -> has("llama-4", "vision")
+            ProviderId.MISTRAL -> has("pixtral", "mistral-small", "mistral-medium")
+            ProviderId.OPENROUTER, ProviderId.NVIDIA -> has("vl", "vision", "gemma-3", "llama-4", "gemini", "pixtral", "mistral-small-3", "multimodal", "phi-4-multimodal")
+            ProviderId.COHERE -> has("vision")
+            else -> false
+        }
+    }
+
+    /** Pořadí pro fotky: nejlepší čtení textu a překlad nahoře. */
+    fun score(p: ProviderId, model: String): Int {
+        val id = model.lowercase()
+        fun has(vararg k: String) = k.any { it in id }
+        var sc = when {
+            p == ProviderId.GEMINI && has("flash") && !has("lite") -> 100
+            p == ProviderId.GEMINI && has("pro") -> 85
+            p == ProviderId.GEMINI && has("lite") -> 80
+            has("maverick") -> 78
+            has("scout") -> 74
+            has("pixtral-large", "mistral-medium") -> 72
+            has("qwen") && has("vl") -> 68
+            has("mistral-small") -> 62
+            has("gemma-3") -> 55
+            else -> 45
+        }
+        Regex("""(\d+(?:\.\d+)?)""").find(id.substringAfter("gemini-", ""))?.value?.toDoubleOrNull()?.let { if (p == ProviderId.GEMINI) sc += (it * 2).toInt() }
+        if (has("preview", "exp")) sc -= 3
+        return sc
+    }
+}

@@ -84,16 +84,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------ chat
 
+    /** Přiložené fotky čekající na odeslání (jména souborů). */
+    val pendingImages = MutableStateFlow<List<String>>(emptyList())
+    val importing = MutableStateFlow(0)
+
+    fun attach(uri: android.net.Uri, deleteAfter: java.io.File? = null) = viewModelScope.launch {
+        if (pendingImages.value.size >= 4) { toast("Najednou max 4 fotky"); return@launch }
+        importing.value++
+        val name = cz.darkwest.airouter.data.Images.import(c.appContext, uri)
+        importing.value--
+        deleteAfter?.delete()
+        if (name == null) toast("Fotku se nepodařilo načíst") else pendingImages.value = pendingImages.value + name
+    }
+
+    fun removePending(name: String) {
+        pendingImages.value = pendingImages.value - name
+        cz.darkwest.airouter.data.Images.file(c.appContext, name).delete()
+    }
+
     fun send(text: String) {
-        val t = text.trim()
+        val imgs = pendingImages.value
+        val t = text.trim().ifEmpty { if (imgs.isNotEmpty()) "Co je na fotce? Popiš to stručně." else "" }
         if (t.isEmpty()) return
+        pendingImages.value = emptyList()
         viewModelScope.launch {
             var id = currentConv.value
             if (id == 0L || c.db.conversationDao().get(id) == null) {
-                id = c.engine.newConversation(t)
+                id = c.engine.newConversation(if (imgs.isNotEmpty()) "📷 $t" else t)
                 selectConv(id)
             }
-            c.engine.send(id, t)
+            c.engine.send(id, t, imgs)
         }
     }
 
