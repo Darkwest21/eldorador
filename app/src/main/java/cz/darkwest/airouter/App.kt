@@ -80,7 +80,7 @@ class Container(app: Application) {
             runCatching { guard.prune() }
             runCatching {
                 val used = db.messageDao().allImages().flatMap { cz.darkwest.airouter.data.Images.split(it) }.toSet()
-                cz.darkwest.airouter.data.Images.cleanup(app, used)
+                cz.darkwest.airouter.data.Images.cleanup(appContext, used)
             }
             updater.check(false)
         }
