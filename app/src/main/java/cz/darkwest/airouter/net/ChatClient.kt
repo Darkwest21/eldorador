@@ -52,7 +52,7 @@ data class RemoteModel(val id: String, val context: Int?, val free: Boolean, val
 class ChatClient {
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
+        .readTimeout(90, TimeUnit.SECONDS)  // fotky a uvažování: první bajty můžou trvat dlouho, hlídá to watchdog
         .writeTimeout(30, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()

@@ -150,9 +150,9 @@ object Vision {
         val id = model.lowercase()
         fun has(vararg k: String) = k.any { it in id }
         return when (p) {
-            ProviderId.GEMINI -> (has("gemini") || has("gemma-3")) && geminiNo.none { it in id }
-            ProviderId.GROQ -> has("llama-4", "vision")
-            ProviderId.MISTRAL -> has("pixtral-12b", "mistral-small")  // medium/large chtějí předplatné
+            ProviderId.GEMINI -> (has("gemini") || Regex("gemma-[3-9]").containsMatchIn(id)) && geminiNo.none { it in id }
+            ProviderId.GROQ -> has("llama-4", "vision", "-vl")
+            ProviderId.MISTRAL -> has("pixtral-12b")  // small/medium teď chtějí předplatné (402)
             ProviderId.OPENROUTER, ProviderId.NVIDIA -> has("vl", "vision", "gemma-3", "llama-4", "gemini", "pixtral", "mistral-small-3", "multimodal", "phi-4-multimodal")
             ProviderId.COHERE -> has("vision")
             else -> false
@@ -165,6 +165,7 @@ object Vision {
         fun has(vararg k: String) = k.any { it in id }
         var sc = when {
             p == ProviderId.GEMINI && has("flash") && !has("lite") -> 100
+            p == ProviderId.GEMINI && has("gemma") -> 76
             p == ProviderId.GEMINI && has("pro") -> 85
             p == ProviderId.GEMINI && has("lite") -> 80
             has("maverick") -> 78

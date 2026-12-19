@@ -218,8 +218,9 @@ class ChatEngine(private val c: Container) {
             val mp = ProviderId.of(s.manualProvider)
             if (mode == Mode.MANUAL && mp != null && cz.darkwest.airouter.core.Vision.ok(mp, s.manualModel)) addModel(out, mp, s.manualModel)
             val pool = c.catalog.visionPool()
-            val groups = pool.groupBy { it.provider }.values.map { it.take(2) }
-            for (round in 0 until 2) for (g in groups) g.getOrNull(round)?.let { addModel(out, ProviderId.of(it.provider), it.modelId) }
+            // Gemini (nejlepší na fotky) dostane víc pokusů: různé verze mají oddělené limity i přetížení
+            val groups = pool.groupBy { it.provider }.map { (p, l) -> l.take(if (p == ProviderId.GEMINI.name) 5 else 2) }
+            for (round in 0 until 5) for (g in groups) g.getOrNull(round)?.let { addModel(out, ProviderId.of(it.provider), it.modelId) }
         } else {
             if (mode == Mode.MANUAL) addModel(out, ProviderId.of(s.manualProvider), s.manualModel)
             for (e in c.catalog.chain(cat)) addModel(out, ProviderId.of(e.provider), e.modelId)
@@ -313,6 +314,7 @@ class ChatEngine(private val c: Container) {
             var attempt = 0
             var nextCandidate = false
             var netRetried = false
+            var busyRetried = false
             while (attempt < 3 && !nextCandidate) {
                 attempt++
                 val messages = ContextBuilder.build(history, systemPrompt(s, cand, web), (cand.ctx * ctxFactor).toInt(), s.maxTokens, imgOf) + extra
@@ -388,6 +390,14 @@ class ChatEngine(private val c: Container) {
                             finish(aId) { it.copy(status = MsgStatus.ERROR, content = prefix, error = "Nejsi připojen k internetu. Až bude síť, dej Zkusit znovu.") }
                             return
                         }
+                    }
+                    // přetížený server („high demand“, 503) bývá za pár vteřin OK – jednou to zkusíme znovu
+                    if (e is ApiException && (e.code == 503 || e.code == 500) && !busyRetried &&
+                        listOf("high demand", "overloaded", "unavailable", "try again", "temporarily").any { it in e.body.lowercase() }) {
+                        busyRetried = true
+                        AppLog.d("engine", "${cand.label} přetížený, za 3 s znovu")
+                        delay(3000)
+                        continue
                     }
                     failures += "${cand.label}: ${describe(e)}"
                     when (handle(e, cand, reasoning != null, ctxFactor)) {

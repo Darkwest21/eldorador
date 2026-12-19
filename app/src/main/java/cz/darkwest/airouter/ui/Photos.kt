@@ -102,7 +102,13 @@ fun PhotoViewer(name: String, onClose: () -> Unit) {
 fun MessagePhotos(names: List<String>) {
     var open by remember { mutableStateOf<String?>(null) }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
-        names.forEach { n -> PhotoThumb(n, if (names.size == 1) 180.dp else 96.dp) { open = n } }
+        if (names.size == 1) {
+            val img = rememberPhoto(names[0], 900)
+            Box(Modifier.width(260.dp).border(1.dp, Hud.CyanDim, RectangleShape).clickable { open = names[0] }) {
+                if (img != null) Image(img, null, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+                else Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) { Text("📷", color = Hud.Muted) }
+            }
+        } else names.forEach { n -> PhotoThumb(n, 96.dp) { open = n } }
     }
     open?.let { PhotoViewer(it) { open = null } }
 }
