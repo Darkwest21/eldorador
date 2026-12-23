@@ -1,0 +1,5 @@
+Android 14
+instalace: Success
+restart: pid 2936 -> 4920
+Stažené soubory: []
+chyby skriptů: 0
