@@ -1,0 +1,168 @@
+12-23 23:24:46.240  2460  2460 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-23 23:24:46.263  2460  2460 I AndroidRuntime: Using default boot image
+12-23 23:24:46.263  2460  2460 I AndroidRuntime: Leaving lock profiling enabled
+12-23 23:24:46.503  2460  2460 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-23 23:24:47.194  2460  2460 I AndroidRuntime: VM exiting with result code 0.
+12-23 23:24:48.089  2550  2550 V GodotActivity: Creating new Godot fragment instance.
+12-23 23:24:48.102  2550  2550 V Godot   : Initializing Godot plugin registry
+12-23 23:24:48.103  2550  2550 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-23 23:24:48.104  2550  2550 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-23 23:24:48.621  2550  2550 V Godot   : Godot native layer initialization completed: true
+12-23 23:24:48.621  2550  2550 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-23 23:24:49.618  2550  2550 V Godot   : Godot native layer setup completed
+12-23 23:24:49.618  2550  2550 V Godot   : OnInitRenderView: GodotFragment{ae6cf3c} (31217b92-bc26-4d5c-bc8b-54389f9ff7e9 id=0x7f07002c)
+12-23 23:24:49.667  2550  2550 D Godot   : Render view should be transparent: false
+12-23 23:24:49.670  2550  2550 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-23 23:24:49.670  2550  2550 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-23 23:24:49.674  2550  2550 V Godot   : OnStart: GodotFragment{ae6cf3c} (31217b92-bc26-4d5c-bc8b-54389f9ff7e9 id=0x7f07002c)
+12-23 23:24:49.716  2550  2550 V Godot   : OnResume: GodotFragment{ae6cf3c} (31217b92-bc26-4d5c-bc8b-54389f9ff7e9 id=0x7f07002c)
+12-23 23:24:50.809  2550  2682 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-23 23:24:56.182  2550  2682 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-23 23:24:56.194  2550  2682 I godot   : 
+12-23 23:24:58.099  2550  2682 V Godot   : OnGodotSetupCompleted
+12-23 23:24:58.106  2550  2682 V Godot   : OnGodotMainLoopStarted
+12-23 23:25:40.835  2550  2550 V Godot   : OnDestroy: GodotFragment{ae6cf3c} (31217b92-bc26-4d5c-bc8b-54389f9ff7e9 id=0x7f07002c)
+12-23 23:25:40.981  2550  2682 V Godot   : OnGodotTerminating
+12-23 23:25:41.094  2550  2682 D GodotRenderer: Destroying Godot Engine
+12-23 23:25:41.163  2550  2550 V Godot   : OnPause: GodotFragment{ae6cf3c} (31217b92-bc26-4d5c-bc8b-54389f9ff7e9 id=0x7f07002c)
+12-23 23:25:41.375  5010  5010 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-23 23:25:42.085  5037  5037 V GodotActivity: Creating new Godot fragment instance.
+12-23 23:25:42.177  5037  5037 V Godot   : Initializing Godot plugin registry
+12-23 23:25:42.177  5037  5037 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-23 23:25:42.177  5037  5037 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-23 23:25:42.384  5037  5037 V Godot   : Godot native layer initialization completed: true
+12-23 23:25:42.384  5037  5037 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-23 23:25:42.852  5037  5037 V Godot   : Godot native layer setup completed
+12-23 23:25:42.852  5037  5037 V Godot   : OnInitRenderView: GodotFragment{ae6cf3c} (e3458cc6-a96e-427a-903a-6a99a7a5ddad id=0x7f07002c)
+12-23 23:25:42.860  5037  5037 D Godot   : Render view should be transparent: false
+12-23 23:25:42.863  5037  5037 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-23 23:25:42.863  5037  5037 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-23 23:25:42.867  5037  5037 V Godot   : OnStart: GodotFragment{ae6cf3c} (e3458cc6-a96e-427a-903a-6a99a7a5ddad id=0x7f07002c)
+12-23 23:25:42.884  5037  5037 V Godot   : OnResume: GodotFragment{ae6cf3c} (e3458cc6-a96e-427a-903a-6a99a7a5ddad id=0x7f07002c)
+12-23 23:25:43.202  5037  5132 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-23 23:25:44.487  5037  5132 E godot   : WARNING: Failed to load cached shader, recompiling.
+12-23 23:25:44.494  5037  5132 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-23 23:25:45.952  5037  5132 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-23 23:25:45.965  5037  5132 I godot   : 
+12-23 23:25:48.537  5037  5132 V Godot   : OnGodotSetupCompleted
+12-23 23:25:48.562  5037  5132 V Godot   : OnGodotMainLoopStarted
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: FATAL EXCEPTION: lowpool[18]
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: Process: com.google.android.gms.persistent, PID: 1166
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: java.lang.IllegalStateException: czwg.sizeOf() is reporting inconsistent results!
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at android.util.LruCache.trimToSize(LruCache.java:205)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at android.util.LruCache.evictAll(LruCache.java:323)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at czwh.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at czwc.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1480)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at czwb.i(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at czvx.h(:com.google.android.gms@242335041@24.23.35 (190800-646585959):18)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at czvx.f(:com.google.android.gms@242335041@24.23.35 (190800-646585959):11)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at boey.hj(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at bofh.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):97)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at angs.c(:com.google.android.gms@242335041@24.23.35 (190800-646585959):50)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at angs.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):76)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at anmg.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 	Suppressed: emtl: 
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 		at tk_trace.51-CommitToConfigurationOperationCall(Unknown Source:0)
+12-23 23:26:05.580  1166  5360 E AndroidRuntime: 		at tk_trace.core-PhenotypeUpdateOperation_onHandleIntentWithRedelivery(Unknown Source:0)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: FATAL EXCEPTION: lowpool[21]
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: Process: com.google.android.gms.persistent, PID: 1166
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: java.lang.IllegalStateException: czwg.sizeOf() is reporting inconsistent results!
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at android.util.LruCache.trimToSize(LruCache.java:205)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at android.util.LruCache.evictAll(LruCache.java:323)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at czwh.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at czxo.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):159)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at czxh.i(:com.google.android.gms@242335041@24.23.35 (190800-646585959):6)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at czvx.h(:com.google.android.gms@242335041@24.23.35 (190800-646585959):18)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at czvx.f(:com.google.android.gms@242335041@24.23.35 (190800-646585959):11)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at boey.hj(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at bofh.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):97)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at angs.c(:com.google.android.gms@242335041@24.23.35 (190800-646585959):50)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at angs.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):97)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at anmg.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 	Suppressed: emtl: 
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 		at tk_trace.51-RegisterOperationCall(Unknown Source:0)
+12-23 23:26:05.587  1166  5460 E AndroidRuntime: 		at tk_trace.phenotype-PhenotypeChimeraService-IPhenotypeService_1(Unknown Source:0)
+12-23 23:26:05.591  1166  1172 E AndroidRuntime: FATAL EXCEPTION: ReferenceQueueDaemon
+12-23 23:26:05.591  1166  1172 E AndroidRuntime: Process: com.google.android.gms.persistent, PID: 1166
+12-23 23:26:05.591  1166  1172 E AndroidRuntime: java.lang.NullPointerException: Attempt to read from field 'java.lang.ref.ReferenceQueue java.lang.ref.Reference.queue' on a null object reference in method 'void java.lang.ref.ReferenceQueue.enqueuePending(java.lang.ref.Reference, java.util.concurrent.atomic.AtomicInteger)'
+12-23 23:26:05.591  1166  1172 E AndroidRuntime: 	at java.lang.ref.ReferenceQueue.enqueuePending(ReferenceQueue.java:239)
+12-23 23:26:05.591  1166  1172 E AndroidRuntime: 	at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:260)
+12-23 23:26:05.591  1166  1172 E AndroidRuntime: 	at java.lang.Daemons$Daemon.run(Daemons.java:131)
+12-23 23:26:05.591  1166  1172 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: FATAL EXCEPTION: lowpool[22]
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: Process: com.google.android.gms.persistent, PID: 1166
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: java.lang.IllegalStateException: czwg.sizeOf() is reporting inconsistent results!
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at android.util.LruCache.trimToSize(LruCache.java:205)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at android.util.LruCache.evictAll(LruCache.java:323)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at czwh.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at czxo.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):159)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at czxh.i(:com.google.android.gms@242335041@24.23.35 (190800-646585959):6)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at czvx.h(:com.google.android.gms@242335041@24.23.35 (190800-646585959):18)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at czvx.f(:com.google.android.gms@242335041@24.23.35 (190800-646585959):11)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at boey.hj(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at bofh.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):97)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at angs.c(:com.google.android.gms@242335041@24.23.35 (190800-646585959):50)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at angs.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):76)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at anmg.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 	Suppressed: emtl: 
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 		at tk_trace.51-RegisterOperationCall(Unknown Source:0)
+12-23 23:26:05.594  1166  5461 E AndroidRuntime: 		at tk_trace.phenotype-PhenotypeChimeraService-IPhenotypeService_1(Unknown Source:0)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: FATAL EXCEPTION: lowpool[23]
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: Process: com.google.android.gms.persistent, PID: 1166
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: java.lang.IllegalStateException: czwg.sizeOf() is reporting inconsistent results!
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at android.util.LruCache.trimToSize(LruCache.java:205)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at android.util.LruCache.evictAll(LruCache.java:323)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at czwh.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at czxo.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):159)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at czxh.i(:com.google.android.gms@242335041@24.23.35 (190800-646585959):6)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at czvx.h(:com.google.android.gms@242335041@24.23.35 (190800-646585959):18)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at czvx.f(:com.google.android.gms@242335041@24.23.35 (190800-646585959):11)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at boey.hj(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at bofh.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):97)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at angs.c(:com.google.android.gms@242335041@24.23.35 (190800-646585959):50)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at angs.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):97)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at anmg.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 	Suppressed: emtl: 
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 		at tk_trace.51-RegisterOperationCall(Unknown Source:0)
+12-23 23:26:05.600  1166  5462 E AndroidRuntime: 		at tk_trace.phenotype-PhenotypeChimeraService-IPhenotypeService_1(Unknown Source:0)
+12-23 23:26:51.833  5996  5996 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-23 23:26:51.836  5996  5996 I AndroidRuntime: Using default boot image
+12-23 23:26:51.836  5996  5996 I AndroidRuntime: Leaving lock profiling enabled
+12-23 23:26:51.917  5996  5996 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-23 23:26:51.943  5996  5996 I AndroidRuntime: VM exiting with result code 0.
+12-23 23:26:52.610  6009  6009 V GodotActivity: Creating new Godot fragment instance.
+12-23 23:26:52.625  6009  6009 V Godot   : Initializing Godot plugin registry
+12-23 23:26:52.625  6009  6009 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-23 23:26:52.637  6009  6009 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-23 23:26:52.804  6009  6009 V Godot   : Godot native layer initialization completed: true
+12-23 23:26:52.804  6009  6009 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-23 23:26:53.961  6009  6009 V Godot   : Godot native layer setup completed
+12-23 23:26:53.962  6009  6009 V Godot   : OnInitRenderView: GodotFragment{ae6cf3c} (0e877fdf-3500-4804-9cac-852e8e5fd008 id=0x7f07002c)
+12-23 23:26:53.976  6009  6009 D Godot   : Render view should be transparent: false
+12-23 23:26:53.977  6009  6009 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-23 23:26:53.977  6009  6009 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-23 23:26:53.981  6009  6009 V Godot   : OnStart: GodotFragment{ae6cf3c} (0e877fdf-3500-4804-9cac-852e8e5fd008 id=0x7f07002c)
+12-23 23:26:53.982  6009  6009 V Godot   : OnResume: GodotFragment{ae6cf3c} (0e877fdf-3500-4804-9cac-852e8e5fd008 id=0x7f07002c)
+12-23 23:26:54.432  6009  6037 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-23 23:26:55.074  6009  6037 E godot   : WARNING: Failed to load cached shader, recompiling.
+12-23 23:26:55.074  6009  6037 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-23 23:26:55.793  6009  6037 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-23 23:26:55.802  6009  6037 I godot   : 
+12-23 23:26:56.925  6009  6037 V Godot   : OnGodotSetupCompleted
+12-23 23:26:56.934  6009  6037 V Godot   : OnGodotMainLoopStarted
