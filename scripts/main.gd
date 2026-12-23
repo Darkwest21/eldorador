@@ -10,6 +10,7 @@ var lives: int
 var selected: Resource = null
 var traps: Dictionary = {}
 var units: Dictionary = {}
+var picked: Unit = null
 var game_over: bool = false
 
 @onready var map: GameMap = $Map
@@ -35,9 +36,11 @@ func _ready() -> void:
 	economy.setup(config.start_food, config.food_per_second)
 	waves.setup(config)
 	waves.spawn_requested.connect(_spawn_enemy)
+	waves.skipped.connect(_on_wait_skipped)
 	hud.build_selected.connect(_on_build_selected)
 	hud.next_wave_pressed.connect(waves.start_next_wave)
 	hud.restart_pressed.connect(_restart)
+	hud.upgrade_pressed.connect(_upgrade_picked)
 	hud.settings_opened.connect(func() -> void: get_tree().paused = true)
 	hud.settings_closed.connect(_on_settings_closed)
 
@@ -62,9 +65,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if units.has(cell):
-		preview.inspect(units[cell])
-		hud.set_hint("Dosah: " + units[cell].data.display_name)
-	elif selected == null:
+		_pick(units[cell])
+		return
+	_pick(null)
+	if selected == null:
 		preview.clear()
 		hud.set_hint("")
 	elif touch and selected is UnitData and preview.cell != cell:
@@ -74,6 +78,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.set_hint("Ťukni znovu a postavíš")
 	else:
 		_try_build(cell)
+
+
+func _pick(unit: Unit) -> void:
+	picked = unit
+	hud.show_upgrade(unit)
+	if unit != null:
+		preview.inspect(unit)
+
+
+func _upgrade_picked() -> void:
+	if picked == null or not picked.can_upgrade():
+		return
+	if not economy.spend(picked.upgrade_price()):
+		hud.set_hint("Málo jídla")
+		return
+	picked.upgrade()
+	_pick(picked)
 
 
 func _can_place(cell: Vector2i) -> bool:
@@ -122,6 +143,14 @@ func _place(node: Node2D, cell: Vector2i) -> void:
 	entities.add_child(node)
 
 
+## Jídlo, které by za přeskočený čas přibylo samo.
+func _on_wait_skipped(seconds: float) -> void:
+	var bonus := roundi(seconds * CONFIG.food_per_second)
+	if bonus > 0:
+		economy.add(bonus)
+		hud.set_hint("+%d jídla za přeskočené čekání" % bonus)
+
+
 func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var enemy: Enemy = ENEMY.instantiate()
 	enemy.setup(data, map.lane_points(randi() % 2), hp_multiplier)
@@ -134,6 +163,7 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 
 func _on_build_selected(data: Resource) -> void:
 	selected = data
+	_pick(null)
 	preview.clear()
 	hud.set_hint("")
 

@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal build_selected(data: Resource)
 signal next_wave_pressed
+signal upgrade_pressed
 signal restart_pressed
 signal settings_opened
 signal settings_closed
@@ -12,6 +13,7 @@ var _lives: Label
 var _wave: Label
 var _next: Button
 var _hint: Label
+var _upgrade: Button
 var _gear: GearButton
 var _panel: SettingsPanel
 var _over: Control
@@ -35,6 +37,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		button.toggle_mode = true
 		button.pressed.connect(_on_build_pressed.bind(button, data))
 		_build_buttons.append(button)
+	_upgrade = _button(bottom, "Vylepšit")
+	_upgrade.visible = false
+	_upgrade.pressed.connect(func() -> void: upgrade_pressed.emit())
 	_hint = _label(bottom)
 
 	_gear = GearButton.new()
@@ -76,6 +81,16 @@ func _notification(what: int) -> void:
 
 func set_hint(text: String) -> void:
 	_hint.text = text
+
+
+## Tlačítko vylepšení pro vybranou jednotku, null = schovat.
+func show_upgrade(unit: Unit) -> void:
+	_upgrade.visible = unit != null
+	if unit == null:
+		return
+	_upgrade.disabled = not unit.can_upgrade()
+	_upgrade.text = "Vylepšit (%d)" % unit.upgrade_price() if unit.can_upgrade() else "Nejvyšší úroveň"
+	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
 
 
 func set_food(value: int) -> void:

@@ -11,3 +11,23 @@ extends Resource
 ## Rychlost střely v dlaždicích za sekundu. 0 = útok na blízko.
 @export var projectile_speed: float = 0.0
 @export var color: Color = Color.WHITE
+
+@export_group("Vylepšení")
+@export var max_level: int = 3
+## Cena dalšího vylepšení = upgrade_cost × současná úroveň.
+@export var upgrade_cost: int = 40
+## O kolik se za každou úroveň zvýší zranění (0.5 = o 50 %) a dosah (v dlaždicích).
+@export var damage_per_level: float = 0.5
+@export var range_per_level: float = 0.25
+
+@export_group("Náhoda")
+## Šance na zvláštní útok (0.1 = 1 z 10).
+@export var special_chance: float = 0.0
+@export var special_name: String = ""
+## Násobek zranění při zvláštním útoku.
+@export var special_damage: float = 1.0
+## Poloměr zásahu do okolí v dlaždicích. 0 = jen cíl.
+@export var special_radius: float = 0.0
+## Zpomalení cíle (0.5 = poloviční rychlost) a jak dlouho trvá.
+@export var special_slow: float = 0.0
+@export var special_slow_time: float = 0.0

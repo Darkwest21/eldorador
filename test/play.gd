@@ -42,6 +42,39 @@ func press(text: String) -> void:
 	check("tlačítko " + text, false)
 
 
+## Zvláštní útoky se zkouší se stoprocentní šancí na kopii dat.
+func _special_checks() -> void:
+	var wolf: EnemyData = load("res://data/enemies/wolf.tres")
+	var path := PackedVector2Array([Vector2(300, 300), Vector2(900, 300)])
+	var pair: Array = []
+	for i in 2:
+		var enemy: Enemy = load("res://scenes/enemy.tscn").instantiate()
+		enemy.setup(wolf, path, 20.0)
+		enemy.add_to_group("enemies")
+		main.entities.add_child(enemy)
+		pair.append(enemy)
+	for file in ["club", "stone"]:
+		var data: UnitData = load("res://data/units/%s.tres" % file).duplicate()
+		data.special_chance = 1.0
+		var unit: Unit = load("res://scenes/unit.tscn").instantiate()
+		unit.setup(data)
+		unit.position = Vector2(300, 260)
+		main.entities.add_child(unit)
+		unit._process(0.0)
+		if file == "club":
+			check("kyj: rána zasáhne oba dvojnásobnou silou",
+				pair.all(func(e: Enemy) -> bool: return is_equal_approx(e.max_hp - e.hp, data.damage * 2.0)))
+		else:
+			for node in main.entities.get_children():
+				if node is Projectile:
+					node._process(10.0)
+			check("kámen: hovno zpomalí cíl", pair.any(func(e: Enemy) -> bool: return e.is_slowed()))
+		unit.queue_free()
+	for enemy in pair:
+		enemy.remove_from_group("enemies")
+		enemy.queue_free()
+
+
 func shot(name: String) -> void:
 	root.get_texture().get_image().save_png("/tmp/shot_%s.png" % name)
 
@@ -64,20 +97,47 @@ func _process(_delta: float) -> bool:
 			check("do údolí jednotka nejde", main.units.size() == 1 and not main.preview.valid)
 			click(tile(7, 4), -1)
 			check("ťuknutí na jednotku ukáže dosah", main.preview.inspected != null)
+		10:
 			press("Kyj")
 			click(tile(4, 4))
 			check("myší se staví hned", main.units.size() == 2)
 			press("Ostrý")
 			click(tile(2, 2), -1)
 			check("past jedním ťuknutím", main.traps.size() == 1)
+		13:
+			click(tile(7, 4), -1)
+		15:
+			var stone: Unit = main.picked
+			check("ťuknutí na jednotku nabídne vylepšení", main.hud._upgrade.visible and stone.level == 1)
+			main.set_meta("food", main.economy.food)
+			press("Vylepšit")
+		17:
+			var stone: Unit = main.picked
+			check("vylepšení zvýší sílu a dosah a stojí jídlo",
+				stone.level == 2 and stone.damage() > stone.data.damage
+				and stone.attack_range() > stone.data.attack_range
+				and main.economy.food == int(main.get_meta("food")) - 50)
+			shot("vylepseni")
+			press("Vylepšit")
+		19:
+			var stone: Unit = main.picked
+			check("nejvyšší úroveň už vylepšit nejde", stone.level == 3 and main.hud._upgrade.disabled)
+			click(tile(10, 0), -1)
+			check("ťuknutí jinam tlačítko schová", not main.hud._upgrade.visible)
+		22:
+			_special_checks()
 			click(main.hud._gear.get_global_rect().get_center())
 			check("kolečko otevře nastavení a zastaví hru", paused and main.hud._panel.visible)
-		12:
+		26:
 			shot("nastaveni")
 			press("3×")
 			press("Zpět")
 			check("rychlost 3× a hra běží", Engine.time_scale == 3.0 and not paused)
+			var food: int = main.economy.food
+			var saved: float = main.waves.countdown
 			press("Další vlna")
+			check("přeskočení čekání přidá jídlo",
+				saved > 0.0 and main.economy.food - food == roundi(saved * 0.5))
 		60:
 			shot("hra")
 	if not done and (main.game_over or frame > 6000):

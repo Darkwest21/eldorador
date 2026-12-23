@@ -11,6 +11,8 @@ var hp: float
 ## Ujetá vzdálenost v pixelech, podle ní jednotky vybírají cíl.
 var travelled: float = 0.0
 var alive: bool = true
+var _slow: float = 0.0
+var _slow_left: float = 0.0
 
 var _points: PackedVector2Array
 var _next: int = 1
@@ -29,6 +31,11 @@ func _process(delta: float) -> void:
 	if not alive:
 		return
 	var step := data.speed * GameMap.TILE * delta
+	if _slow_left > 0.0:
+		step *= 1.0 - _slow
+		_slow_left -= delta
+		if _slow_left <= 0.0:
+			queue_redraw()
 	while step > 0.0 and _next < _points.size():
 		var distance := position.distance_to(_points[_next])
 		var moved := minf(step, distance)
@@ -51,6 +58,16 @@ func _process(delta: float) -> void:
 		entered_cell.emit(self, cell)
 
 
+func slow(amount: float, time: float) -> void:
+	_slow = amount
+	_slow_left = time
+	queue_redraw()
+
+
+func is_slowed() -> bool:
+	return _slow_left > 0.0
+
+
 func take_damage(amount: float) -> void:
 	if not alive:
 		return
@@ -64,6 +81,8 @@ func take_damage(amount: float) -> void:
 
 func _draw() -> void:
 	draw_circle(Vector2.ZERO, data.radius, data.color)
+	if _slow_left > 0.0:
+		draw_circle(Vector2(0, -2), data.radius * 0.45, Color(0.42, 0.27, 0.1))
 	var width := data.radius * 2.0
 	var top := Vector2(-data.radius, -data.radius - 9.0)
 	draw_rect(Rect2(top, Vector2(width, 4)), Color(0.2, 0, 0))

@@ -36,9 +36,9 @@ func clear() -> void:
 func _draw() -> void:
 	if Settings.show_ranges:
 		for node in get_tree().get_nodes_in_group("units"):
-			_range((node as Unit).position, (node as Unit).data.attack_range, OK_COLOR, 0.07)
+			_range((node as Unit).position, (node as Unit).attack_range(), OK_COLOR, 0.07)
 	if inspected != null:
-		_range(inspected.position, inspected.data.attack_range, OK_COLOR, 0.2)
+		_range(inspected.position, inspected.attack_range(), OK_COLOR, 0.2)
 	if data == null:
 		return
 	var color := OK_COLOR if valid else BAD_COLOR

@@ -4,6 +4,8 @@ extends Node
 
 signal spawn_requested(data: EnemyData, hp_multiplier: float)
 signal wave_started(number: int)
+## Hráč pustil vlnu dřív, seconds = kolik čekání přeskočil.
+signal skipped(seconds: float)
 
 var wave: int = 0
 ## Zbývá sekund do automatického startu, -1 = neodpočítává se.
@@ -26,6 +28,12 @@ func is_spawning() -> bool:
 func start_next_wave() -> void:
 	if is_spawning():
 		return
+	# Odpočet běží jen se zapnutými automatickými vlnami. Když ještě ani nezačal
+	# (nepřátelé z minulé vlny žijí), přeskakuje se celá pauza.
+	if Settings.auto_wave:
+		var saved := countdown if countdown >= 0.0 else _config.wave_pause
+		if saved > 0.0:
+			skipped.emit(saved)
 	wave += 1
 	countdown = -1.0
 	for resource in _config.enemies:
