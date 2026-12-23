@@ -1,0 +1,26 @@
+Android 16, API 36
+ABI: x86_64,arm64-v8a
+Stránka paměti: 4096
+== Vezar-0.1 instalace: Performing Streamed Install Success 
+Starting: Intent { cmp=cz.vezar.hra/com.godot.game.GodotApp }
+Status: timeout
+LaunchState: UNKNOWN (-1)
+Activity: cz.vezar.hra/com.godot.game.GodotApp
+WaitTime: 14135
+Complete
+běží: pid=2435
+    primaryCpuAbi=arm64-v8a
+    versionCode=1 minSdk=21 targetSdk=34
+    versionName=0.1
+== Vezar-0.2 instalace: Performing Streamed Install Success 
+Starting: Intent { cmp=cz.vezar.hra/com.godot.game.GodotAppLauncher }
+Status: ok
+LaunchState: COLD
+Activity: cz.vezar.hra/com.godot.game.GodotApp
+TotalTime: 7402
+WaitTime: 7438
+Complete
+běží: pid=4411
+    primaryCpuAbi=arm64-v8a
+    versionCode=2 minSdk=24 targetSdk=36
+    versionName=0.2

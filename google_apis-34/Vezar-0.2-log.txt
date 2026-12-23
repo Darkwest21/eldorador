@@ -1,0 +1,300 @@
+12-23 21:28:35.527  1725  2570 D MediaGrants: Removed 0 media_grants for 0 user for cz.vezar.hra. Reason: Package orphaned
+12-23 21:28:35.780  1536  1536 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=cz.vezar.hra fieldId=0 fieldName=null extras=null}, true)
+12-23 21:28:35.899   519  2332 W WindowManager: Failed to deliver inset control state change to w=Window{1a80cfe u0 cz.vezar.hra/com.godot.game.GodotApp EXITING}
+12-23 21:28:36.384   519  1954 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:36.384   519  1954 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:36.397   519   541 I ActivityTaskManager: Destroy timeout of remove-task, attempt to kill Task{f4aee4e #8 type=standard A=10192:cz.vezar.hra}
+12-23 21:28:36.405   519  2125 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:36.405   519  2125 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:36.556   519   547 W system_server: Long monitor contention with owner binder:519_7 (885) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1195) waiters=3 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 170ms
+12-23 21:28:36.777   836   836 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_FULLY_REMOVED for cz.vezar.hra for u0
+12-23 21:28:36.976  1095  1095 D Launcher.Model: package removed received cz.vezar.hra
+12-23 21:28:36.985  1667  1667 I AiAiEcho: AppFetcherImplV2 onPackageRemoved cz.vezar.hra.
+12-23 21:28:37.076   519  2391 W system_server: Long monitor contention with owner PackageInstaller (590) at com.android.server.pm.InstallSource com.android.server.pm.PackageInstallerSession.getInstallSource()(PackageInstallerSession.java:3829) waiters=0 in int com.android.server.pm.PackageInstallerSession.getInstallerUid() for 1.139s
+12-23 21:28:37.522  5530  5613 I BlockstoreStorage: Clearing all the Blockstore Data for package cz.vezar.hra [CONTEXT service_id=258 ]
+12-23 21:28:37.673  5530  5565 E WorkSourceUtil: Could not find package: cz.vezar.hra
+12-23 21:28:38.322   519  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:38.323   519  2389 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:38.522  5530  5613 W SQLiteLog: (28) double-quoted string literal: "cz.vezar.hra"
+12-23 21:28:38.613  5530  5574 I Icing   : doRemovePackageData cz.vezar.hra
+12-23 21:28:38.740   519  2391 W system_server: Long monitor contention with owner PackageInstaller (590) at void com.android.server.pm.PackageInstallerSession.parseApkAndExtractNativeLibraries()(PackageInstallerSession.java:2703) waiters=0 in int com.android.server.pm.PackageInstallerSession.getInstallerUid() for 1.596s
+12-23 21:28:38.746   519   572 I PackageManager: Integrity check passed for file:///data/app/vmdl1698248852.tmp
+12-23 21:28:38.749  1095  1129 D PackageUpdatedTask: Removing app iconcz.vezar.hra
+12-23 21:28:38.772  1095  1129 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=3 removedPackages=[cz.vezar.hra] removedComponents=[]]
+12-23 21:28:39.211   519   572 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:39.216   519   572 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:39.224   519  2020 W system_server: Long monitor contention with owner binder:519_16 (2368) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1195) waiters=1 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 115ms
+12-23 21:28:39.224   519  1003 W system_server: Long monitor contention with owner binder:519_16 (2368) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1195) waiters=2 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 108ms
+12-23 21:28:39.280  5716  5716 W ziparchive: Unable to open '/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/base.dm': No such file or directory
+12-23 21:28:39.280  5716  5716 W ziparchive: Unable to open '/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/base.dm': No such file or directory
+12-23 21:28:39.362  5716  5716 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/base.apk --oat-fd=8 --oat-location=/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:36 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:0.2,app-version-code:2,art-version:340818082
+12-23 21:28:39.362  5716  5716 I artd    : Opened FDs: 7:/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/base.apk 8:/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/oat/x86_64/base.odex.50eEHO.tmp 9:/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/oat/x86_64/base.vdex.Wshnca.tmp 10:/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/oat/x86_64/base.odex.swap.G9vXA5.tmp 
+12-23 21:28:39.416  5902  5902 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/base.apk --oat-fd=8 --oat-location=/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:36 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:0.2,app-version-code:2,art-version:340818082
+12-23 21:28:39.416  5902  5902 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:0.2,app-version-code:2,art-version:340818082
+12-23 21:28:40.176   519   572 I ArtService: Dexopt result: [packageName = cz.vezar.hra] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=820, dex2oatCpuTimeMillis=310, sizeBytes=5248968, sizeBeforeBytes=0}
+12-23 21:28:40.178   519   572 V BackupManagerService: [UserID:0] restoreAtInstall pkg=cz.vezar.hra token=2 restoreSet=0
+12-23 21:28:40.189   519   572 D PackageInstallerSession: Marking session 1698248852 as applied
+12-23 21:28:40.249   519   803 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10193, mPackageName='cz.vezar.hra, mAppProcessToken='null'}
+12-23 21:28:40.253  1052  1052 D CarrierSvcBindHelper: onPackageAdded: cz.vezar.hra
+12-23 21:28:40.281  1052  1364 D ImsResolver: maybeAddedImsService, packageName: cz.vezar.hra
+12-23 21:28:40.291   519   519 V GameManagerService_GamePackageConfiguration: No android.game_mode_config meta-data found for package cz.vezar.hra
+12-23 21:28:40.292   519   519 V GameManagerService: Package configuration not found for cz.vezar.hra
+12-23 21:28:40.364   519   939 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=cz.vezar.hra/com.godot.game.GodotAppLauncher} with LAUNCH_SINGLE_INSTANCE_PER_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-23 21:28:40.369  1052  1052 D CarrierSvcBindHelper: onPackageModified: cz.vezar.hra
+12-23 21:28:40.420   836   836 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: cz.vezar.hra, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-23 21:28:40.445  1052  1364 D ImsResolver: maybeAddedImsService, packageName: cz.vezar.hra
+12-23 21:28:40.448   834   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@76257f1 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=cz.vezar.hra/com.godot.game.GodotAppLauncher } baseActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} topActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} origActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotAppLauncher} realActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} numActivities=1 lastActiveTime=121546 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@1110fd6} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{c9b2257 com.godot.game.GodotAppLauncher} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-23 21:28:40.482  5924  5924 I cz.vezar.hra: Using CollectorTypeCC GC.
+12-23 21:28:40.482  5924  5924 W cz.vezar.hra: Unexpected CPU variant for x86: x86_64.
+12-23 21:28:40.482  5924  5924 W cz.vezar.hra: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-23 21:28:40.504   519   549 I ActivityManager: Start proc 5924:cz.vezar.hra/u0a193 for next-top-activity {cz.vezar.hra/com.godot.game.GodotAppLauncher}
+12-23 21:28:40.639   519   751 D CoreBackPreview: Window{1ae6efb u0 Splash Screen cz.vezar.hra}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d345bad, mPriority=0, mIsAnimationCallback=false}
+12-23 21:28:41.108  5924  5924 D nativeloader: Configuring clns-6 for other apk /data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/lib/arm64:/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/cz.vezar.hra
+12-23 21:28:41.193  5924  5924 V GraphicsEnvironment: ANGLE GameManagerService for cz.vezar.hra: false
+12-23 21:28:41.193  5924  5924 V GraphicsEnvironment: cz.vezar.hra is not listed in per-application setting
+12-23 21:28:41.213   519   538 V WindowManager: Sent Transition #10 createdAt=12-23 21:28:40.342 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=cz.vezar.hra/com.godot.game.GodotAppLauncher } baseActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} topActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} origActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotAppLauncher} realActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} numActivities=1 lastActiveTime=121546 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{cf880cd Task{34b2198 #9 type=standard A=10193:cz.vezar.hra}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{89b7d82 com.godot.game.GodotAppLauncher} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-23 21:28:41.214   519   538 V WindowManager:     info={id=10 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{cf880cd Task{34b2198 #9 type=standard A=10193:cz.vezar.hra}}} m=OPEN f=NONE leash=Surface(name=Task=9)/@0xb26ac91 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 endFixedRotation=1},{WCT{RemoteToken{67045db Task{b07fe14 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x3abab89 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-23 21:28:41.428  5530  5629 I BlockstoreStorage: Clearing Blockstore Data for package cz.vezar.hra [CONTEXT service_id=258 ]
+12-23 21:28:41.576   519   538 V WindowManager:     info={id=11 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{cf880cd Task{34b2198 #9 type=standard A=10193:cz.vezar.hra}}} m=CHANGE f=NONE p=WCT{RemoteToken{cccf645 DefaultTaskDisplayArea@101239813}} leash=Surface(name=Task=9)/@0xb26ac91 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{cccf645 DefaultTaskDisplayArea@101239813}} m=CHANGE f=NONE p=WCT{RemoteToken{4ac119a Display{#0 state=ON size=2400x1080 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x9aa1690 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{4ac119a Display{#0 state=ON size=2400x1080 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x6ea13f0 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:3}]}
+12-23 21:28:41.956   519   547 W PackageManager: Failed registering loading progress callback. Package is fully loaded.
+12-23 21:28:41.957  1667  1667 I AiAiEcho: AppFetcherImplV2 updateApps package:[cz.vezar.hra], userId:[0], reason:[package is added.].
+12-23 21:28:42.185  5924  5924 D GodotActivity: Project command line parameters: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-23 21:28:42.187  5924  5924 D GodotActivity: Launch intent Intent { flg=0x10000000 cmp=cz.vezar.hra/com.godot.game.GodotAppLauncher } with parameters []
+12-23 21:28:42.191  5924  5924 V GodotActivity: Creating new Godot fragment instance.
+12-23 21:28:42.280  1667  1667 I AiAiEcho: AppFetcherImpl onPackageChanged cz.vezar.hra.
+12-23 21:28:42.280  1667  3379 I AiAiEcho: AppIndexer Package:[cz.vezar.hra] UserProfile:[0] Enabled:[true].
+12-23 21:28:42.281  1667  3379 I AiAiEcho: AppFetcherImplV2 updateApps package:[cz.vezar.hra], userId:[0], reason:[package is updated.].
+12-23 21:28:42.283  5924  5924 V Godot   : Initializing Godot plugin registry
+12-23 21:28:42.283  5924  5924 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-23 21:28:42.283  5924  5924 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-23 21:28:42.510  5924  5924 V Godot   : Godot native layer initialization completed: true
+12-23 21:28:42.510  5924  5924 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-23 21:28:43.528  5924  5924 V Godot   : Godot native layer setup completed
+12-23 21:28:43.529  5924  5924 V Godot   : OnInitRenderView: GodotFragment{e3f74b6} (07321924-2967-46d4-8acc-0776e3cdfd62 id=0x7f07002c)
+12-23 21:28:43.543  5924  5924 D Godot   : Render view should be transparent: false
+12-23 21:28:43.544  5924  5924 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-23 21:28:43.544  5924  5924 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-23 21:28:43.558  5924  5924 V Godot   : OnStart: GodotFragment{e3f74b6} (07321924-2967-46d4-8acc-0776e3cdfd62 id=0x7f07002c)
+12-23 21:28:43.560  5924  5924 V Godot   : OnResume: GodotFragment{e3f74b6} (07321924-2967-46d4-8acc-0776e3cdfd62 id=0x7f07002c)
+12-23 21:28:43.567   519  2388 D CoreBackPreview: Window{ed9eeae u0 cz.vezar.hra/com.godot.game.GodotAppLauncher}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d57b0e5, mPriority=0, mIsAnimationCallback=false}
+12-23 21:28:43.857  5924  5953 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-23 21:28:43.856  5924  5924 W cz.vezar.hra: type=1400 audit(0.0:49): avc:  denied  { getattr } for  comm=474C546872656164203436 path="/dev/pmsg0" dev="tmpfs" ino=465 scontext=u:r:untrusted_app:s0:c193,c256,c512,c768 tcontext=u:object_r:pmsg_device:s0 tclass=chr_file permissive=0 app=cz.vezar.hra
+12-23 21:28:44.108   519   538 W system_server: Failed to determine oat file name for dex location /data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/base.apk: Dalvik cache directory does not exist
+12-23 21:28:44.109   519   538 W ziparchive: Unable to open '/data/app/~~VEjMKUKxdhP9Yt3sT1zKmw==/cz.vezar.hra-UhJHQiFae9UiIIo-LCpvAg==/base.dm': No such file or directory
+12-23 21:28:44.109   519   538 I ActivityTaskManager: Displayed cz.vezar.hra/com.godot.game.GodotAppLauncher for user 0: +3s755ms
+12-23 21:28:44.123   519  2388 I ImeTracker: cz.vezar.hra:b3d879af: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-23 21:28:44.123   519  2388 I ImeTracker: cz.vezar.hra:b3d879af: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-23 21:28:44.143   519  2368 D CoreBackPreview: Window{1ae6efb u0 Splash Screen cz.vezar.hra EXITING}: Setting back callback null
+12-23 21:28:44.144   519  1954 W InputManager-JNI: Input channel object '1ae6efb Splash Screen cz.vezar.hra (client)' was disposed without first being removed with the input manager!
+12-23 21:28:44.158  1536  1536 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=cz.vezar.hra fieldId=0 fieldName=null extras=null}, false)
+12-23 21:28:44.728  5924  5957 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[GodotAppLauncher]#1) as ready
+12-23 21:28:44.729  5924  5957 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[GodotAppLauncher]#2) as ready
+12-23 21:28:44.729  5924  5957 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(SurfaceView[cz.vezar.hra/com.godot.game.GodotAppLauncher]#0) as ready
+12-23 21:28:46.941  5924  5953 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-23 21:28:46.947  5924  5953 D cz.vezar.hra: PlayerBase::PlayerBase()
+12-23 21:28:46.947  5924  5953 D cz.vezar.hra: TrackPlayerBase::TrackPlayerBase()
+12-23 21:28:46.968  5924  5953 I godot   : 
+12-23 21:28:48.571  5924  5953 V Godot   : OnGodotSetupCompleted
+12-23 21:28:48.713  5924  5953 V Godot   : OnGodotMainLoopStarted
+12-23 21:28:49.479  5924  5976 D ProfileInstaller: Installing profile for cz.vezar.hra
+12-23 21:28:52.934   519  1195 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:52.939   519  1195 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:52.941   519  1195 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:52.941   519  1195 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:53.209   519  2257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:53.209   519  2257 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:53.210   519  2257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:53.211   519  2257 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:54.809   519  1003 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:54.809   519  1003 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:54.811   519  1003 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:54.811   519  1003 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:54.948  5530  6020 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6034)
+12-23 21:28:54.948  5530  6020 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3097)
+12-23 21:28:54.948  5530  6020 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:388)
+12-23 21:28:54.948  5530  6020 W PeoplePU: 	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:3012)
+12-23 21:28:54.948  5530  6020 W PeoplePU: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6334)
+12-23 21:28:55.285   519  1837 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:55.285   519  1837 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:55.287   519  1837 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:55.287   519  1837 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:57.096   519  2393 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:57.097   519  2393 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:57.102   519  2393 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:57.102   519  2393 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:01.489   519  1954 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:01.489   519  1954 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:01.490   519  1954 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:01.490   519  1954 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:01.491   519  1954 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:01.491   519  1954 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:01.491   519  1954 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:01.491   519  1954 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:01.518   519  2219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:01.518   519  2219 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:01.673   519   821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:01.673   519   821 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:01.675   519  2219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:01.675   519  2219 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:01.966   519  2219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:01.966   519  2219 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:01.974   519  1818 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:01.974   519  1818 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:04.991  5530  5974 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6034)
+12-23 21:29:04.991  5530  5974 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3097)
+12-23 21:29:04.991  5530  5974 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:388)
+12-23 21:29:04.991  5530  5974 W PeoplePU: 	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:3012)
+12-23 21:29:04.991  5530  5974 W PeoplePU: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6334)
+12-23 21:29:04.994  5530  5974 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6034)
+12-23 21:29:04.994  5530  5974 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3097)
+12-23 21:29:04.995  5530  5974 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6034)
+12-23 21:29:04.995  5530  5974 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3097)
+12-23 21:29:05.030   519  1954 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:05.030   519  1954 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:06.784   519  2020 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:06.784   519  2020 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:07.073   519  2020 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:07.073   519  2020 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:07.120   519   592 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:07.120   519   592 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:07.943   519  2386 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:07.943   519  2386 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:07.972   519   751 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:07.973   519   751 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:10.443   519  2020 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:10.444   519  2020 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:10.455   519  1837 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:10.455   519  1837 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:17.134   519  2390 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:17.134   519  2390 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:17.143   519  2378 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:17.143   519  2378 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.857   519  2393 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.857   519  2393 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.858   519   535 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.858   519   535 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.863   519  2390 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.863   519  2390 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.865   519   902 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.865   519   902 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.868   519  2390 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.868   519  2390 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.870   519   535 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.870   519   535 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.904   519  2219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.904   519  2219 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.907   519   535 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.907   519   535 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.911   519  1930 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.912   519  1930 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.912   519   534 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.912   519   534 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.913   519  2378 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.913   519  2378 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.913   519   591 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.913   519   591 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.914   519  2332 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.914   519  2332 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.914   519  2257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.914   519  2257 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.915   519  2368 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.915   519  2368 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.915   519  2125 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.915   519  2125 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.916   519  2322 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.916   519  2322 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.916   519  2391 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.916   519  2391 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.917   519  2387 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.917   519  2387 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.944   519   902 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.945   519   902 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.978   519   535 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.978   519   535 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:31.982   519  2393 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:31.982   519  2393 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.066   519   535 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.066   519   535 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.126   519   821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.126   519   821 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.131   519  2219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.131   519  2219 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.132   519  1818 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.132   519  1818 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.509   519  2392 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.509   519  2392 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.514   519   592 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.514   519   592 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.515   519  1818 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.515   519  1818 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.633   519  2020 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.633   519  2020 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.639  5530  6225 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6034)
+12-23 21:29:32.639  5530  6225 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3097)
+12-23 21:29:32.639  5530  6225 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:388)
+12-23 21:29:32.639  5530  6225 W PeoplePU: 	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:3012)
+12-23 21:29:32.639  5530  6225 W PeoplePU: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6334)
+12-23 21:29:32.644  5530  6225 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6034)
+12-23 21:29:32.644  5530  6225 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3097)
+12-23 21:29:32.644  5530  6225 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6034)
+12-23 21:29:32.644  5530  6225 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3097)
+12-23 21:29:32.848   519  1818 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.848   519  1818 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.979   519  1818 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.980   519  1818 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.998   519  1818 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.998   519  1818 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:32.998   519  1818 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.998   519  1818 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.003   519  1818 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.003   519  1818 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.094   519  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.094   519  2389 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.101   519  2392 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.101   519  2392 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.102   519  2392 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.102   519  2392 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.102   519  2392 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.103   519  2392 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.103   519  2392 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.103   519  2392 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.104   519  2392 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.104   519  2392 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.283   519  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.283   519  2389 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.284   519   535 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.284   519   535 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.285   519  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.288   519  2389 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.288   519   535 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.288   519   535 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.289   519  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.289   519  2389 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.294   519   535 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.294   519   535 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.294   519  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.294   519  2389 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.295   519  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.295   519  2389 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.298   519  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.298   519  2389 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:33.305   519  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:33.305   519  2389 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:34.151   519  2387 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:34.151   519  2387 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:34.151   519  2332 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:34.151   519  2332 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:34.152   519  2332 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:34.152   519  2332 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:34.194   519   939 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:34.194   519   939 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:34.195   519   939 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:34.195   519   939 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:34.807   519  1003 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:34.807   519  1003 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:34.822   519   592 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:34.822   519   592 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:44.829   519  2386 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:44.829   519  2386 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:44.838   519  2392 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:44.838   519  2392 D PackageManager: Clear ephemeral installer activity

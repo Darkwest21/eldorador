@@ -1,0 +1,232 @@
+12-23 21:29:08.681   663   790 V StorageManagerService: Package cz.vezar.hra does not have legacy storage
+12-23 21:29:08.866  1190  1190 D CarrierSvcBindHelper: onPackageRemoved: cz.vezar.hra
+12-23 21:29:08.871  1190  1442 I SatelliteAppTracker: onPackageRemoved : cz.vezar.hra
+12-23 21:29:09.005   663   970 I AppWidgetServiceImpl: removeHostsAndProvidersForPackageLocked() pkg=cz.vezar.hra userId=0
+12-23 21:29:09.030   663   985 D ShortcutService: removing package: cz.vezar.hra userId=0
+12-23 21:29:09.087   663   761 I RollbackManager: broadcast=ACTION_PACKAGE_FULLY_REMOVED pkg=cz.vezar.hra
+12-23 21:29:09.175   663  1858 W WindowManager: Exception thrown during dispatchAppVisibility Window{46953db u0 cz.vezar.hra/com.godot.game.GodotApp EXITING}
+12-23 21:29:09.281   663   684 V WindowManager: Sent Transition (#13) createdAt=12-23 21:29:07.900 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=7 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=cz.vezar.hra/com.godot.game.GodotApp } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} numActivities=0 lastActiveTime=73111 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{2512564 Task{4b6e480 #7 type=standard A=10216:cz.vezar.hra}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(71, 978 - 1009, 1422) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 13 }
+12-23 21:29:09.281   663   684 V WindowManager:         {WCT{RemoteToken{2512564 Task{4b6e480 #7 type=standard A=10216:cz.vezar.hra}}} m=CLOSE f=NONE leash=Surface(name=Task=7)/@0x9601aed sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 2400, 1080) epz=Point(2400, 1080) d=0 taskParent=-1},
+12-23 21:29:09.778   663  1223 W system_server: Long monitor contention with owner binder:663_C (1341) at com.android.server.pm.PackageInstallerSession com.android.server.pm.PackageInstallerService.openSessionInternal(int)(PackageInstallerService.java:1213) waiters=0 in android.content.pm.PackageInstaller$SessionInfo com.android.server.pm.PackageInstallerService.getSessionInfo(int) for 452ms
+12-23 21:29:09.778   663   937 W WifiService: Couldn't get PackageInfo for package:cz.vezar.hra
+12-23 21:29:09.780   663   937 D WifiService: Remove settings for package:cz.vezar.hra
+12-23 21:29:09.780   663   937 D WifiConfigManager: Remove all networks for app ApplicationInfo{40929fa cz.vezar.hra}
+12-23 21:29:09.780   663   937 V WifiScanRequestProxy: Clearing scan request timestamps for uid=10216, packageName=cz.vezar.hra
+12-23 21:29:09.780   663   744 W system_server: Long monitor contention with owner binder:663_C (1341) at com.android.server.pm.PackageInstallerSession com.android.server.pm.PackageInstallerService.openSessionInternal(int)(PackageInstallerService.java:1213) waiters=1 in com.android.server.pm.PackageInstallerSession com.android.server.pm.PackageInstallerService.getSession(int) for 441ms
+12-23 21:29:09.795   663   937 I PasspointManager: No app ops listener found for cz.vezar.hra
+12-23 21:29:09.796   663   937 W WifiService: Couldn't get PackageInfo for package:cz.vezar.hra
+12-23 21:29:09.796   663   937 D WifiService: Remove settings for package:cz.vezar.hra
+12-23 21:29:09.796   663   937 D WifiConfigManager: Remove all networks for app ApplicationInfo{e2964e4 cz.vezar.hra}
+12-23 21:29:09.796   663   937 V WifiScanRequestProxy: Clearing scan request timestamps for uid=10216, packageName=cz.vezar.hra
+12-23 21:29:09.796   663   937 I PasspointManager: No app ops listener found for cz.vezar.hra
+12-23 21:29:10.132   663   663 I Telecom : CarModeTracker: Package cz.vezar.hra is not tracked.: SSH.oR@ASA🔒
+12-23 21:29:10.155   663   688 W ActivityTaskManager: Unable to send transaction to client proc cz.vezar.hra: no app thread
+12-23 21:29:10.246  1344  3244 I ProximityAuth: [RecentAppsMediator] Package removed: (user=UserHandle{0}) cz.vezar.hra
+12-23 21:29:10.284  1752  4294 I Blockstore: [PackageIntentOperation] Deleted restore credential for package cz.vezar.hra is successful: true [CONTEXT service_id=258 ]
+12-23 21:29:10.288  1752  4294 I Blockstore: [DataStoreImpl] Clearing all the Blockstore Data for package cz.vezar.hra [CONTEXT service_id=258 ]
+12-23 21:29:10.296  1752  4294 I Blockstore: [DataStoreImpl] Removing Blockstore data for packages [cz.vezar.hra] [CONTEXT service_id=258 ]
+12-23 21:29:11.121   663   693 D LauncherAppsService: onPackageRemoved: triggering onPackageRemoved for user=UserHandle{0}, packageName=cz.vezar.hra
+12-23 21:29:11.121   663   693 D LauncherAppsService: onPackageRemoved: triggering onPackageRemoved for user=UserHandle{0}, packageName=cz.vezar.hra
+12-23 21:29:11.121   663   693 D LauncherAppsService: onPackageRemoved: triggering onPackageRemoved for user=UserHandle{0}, packageName=cz.vezar.hra
+12-23 21:29:11.121   663   693 D LauncherAppsService: onPackageRemoved: Skipping - appId not allowed for user=UserHandle{0}, packageName=cz.vezar.hra
+12-23 21:29:11.128  1704  1704 I AiAiEcho: AppFetcherImplV2 onPackageRemoved cz.vezar.hra.
+12-23 21:29:11.816  1752  4316 I Icing   : doRemovePackageData cz.vezar.hra
+12-23 21:29:11.846   663   663 I ConditionProviders: Disallowing condition provider cz.vezar.hra (userSet: true)
+12-23 21:29:11.878  1305  1338 D LauncherAppsCallbackImpl: onPackageRemoved triggered for packageName=cz.vezar.hra, user=UserHandle{0}
+12-23 21:29:11.879  1305  1338 D PackageUpdatedTask: Package updated: mOp=REMOVE packages=[cz.vezar.hra], user=UserHandle{0}
+12-23 21:29:12.232  1305  1338 D PackageUpdatedTask: REMOVE: removing package=cz.vezar.hra
+12-23 21:29:12.232  1305  1338 D PackageUpdatedTask: OP_REMOVE: removing packages=[cz.vezar.hra]
+12-23 21:29:12.233  1305  1338 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=3 removedPackages=[cz.vezar.hra] removedComponents=[]]
+12-23 21:29:12.280  1656  2123 D MediaProvider: Deleted 0 Android/media items belonging to cz.vezar.hra on /data/user/0/com.google.android.providers.media.module/databases/external.db
+12-23 21:29:12.281  1656  2123 I FuseDaemon: Successfully deleted rows in leveldb for owner_id:  and ownerPackageIdentifier: cz.vezar.hra::0
+12-23 21:29:12.531  1656  2123 D MediaGrants: Removed 0 media_grants for 0 user for [cz.vezar.hra]. Reason: Package orphaned
+12-23 21:29:13.073  1028  1028 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_FULLY_REMOVED for cz.vezar.hra for u0
+12-23 21:29:13.377   663  1341 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2449)
+12-23 21:29:13.377   663  1341 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2198)
+12-23 21:29:13.377   663  1341 E SystemServiceRegistry: 	at android.content.pm.PackageInstaller$Session.commit(PackageInstaller.java:1988)
+12-23 21:29:13.377   663  1341 E SystemServiceRegistry: 	at com.android.server.pm.PackageManagerShellCommand.doCommitSession(PackageManagerShellCommand.java:4316)
+12-23 21:29:13.377   663  1341 E SystemServiceRegistry: 	at com.android.server.pm.PackageManagerShellCommand.doRunInstall(PackageManagerShellCommand.java:1641)
+12-23 21:29:13.377   663  1341 E SystemServiceRegistry: 	at com.android.server.pm.PackageManagerShellCommand.runInstall(PackageManagerShellCommand.java:1562)
+12-23 21:29:13.377   663  1341 E SystemServiceRegistry: 	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:246)
+12-23 21:29:13.377   663  1341 E SystemServiceRegistry: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+12-23 21:29:13.377   663  1341 E SystemServiceRegistry: 	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+12-23 21:29:13.377   663  1341 E SystemServiceRegistry: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+12-23 21:29:13.428  1752  4293 W SQLiteLog: (28) double-quoted string literal: "cz.vezar.hra"
+12-23 21:29:14.664   663  1392 W system_server: Long monitor contention with owner PackageInstaller (744) at com.android.server.pm.InstallSource com.android.server.pm.PackageInstallerSession.getInstallSource()(PackageInstallerSession.java:4401) waiters=0 in android.content.pm.PackageInstaller$SessionInfo com.android.server.pm.PackageInstallerSession.generateInfoInternal(boolean, boolean) for 1.117s
+12-23 21:29:16.184   663   686 D NativeLibraryHelper: Punching extracted elf file libgodot_android.so on fs:61267
+12-23 21:29:16.249   663   744 W system_server: Long monitor contention with owner android.io (686) at void com.android.server.pm.PackageInstallerSession.extractNativeLibraries()(PackageInstallerSession.java:3123) waiters=0 in java.lang.String com.android.server.pm.PackageInstallerSession.getPackageName() for 1.572s
+12-23 21:29:16.250   663  1392 W system_server: Long monitor contention with owner android.io (686) at void com.android.server.pm.PackageInstallerSession.extractNativeLibraries()(PackageInstallerSession.java:3123) waiters=1 in android.content.pm.PackageInstaller$SessionInfo com.android.server.pm.PackageInstallerSession.generateInfoInternal(boolean, boolean) for 1.573s
+12-23 21:29:16.266   663   744 D InstallDependencyHelper: No missing dependency for cz.vezar.hra
+12-23 21:29:16.801   663  2297 I ArtService: Adjusting the compiler filter for 'cz.vezar.hra' from 'speed-profile' to 'verify' because there is no valid profile
+12-23 21:29:16.802  4245  4245 I artd    : GetBestInfo: /data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/base.apk has no usable artifacts
+12-23 21:29:16.841  4245  4245 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/base.apk --oat-fd=8 --oat-location=/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:36 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-name:cz.vezar.hra,app-version-name:0.2,app-version-code:2,art-version:360527520
+12-23 21:29:16.841  4245  4245 I artd    : Opened FDs: 7:/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/base.apk 8:/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/oat/x86_64/base.odex.hEkzeO.tmp 9:/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/oat/x86_64/base.vdex.zjKNAD.tmp 10:/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/oat/x86_64/base.odex.swap.ZlXvHb.tmp 
+12-23 21:29:16.953  4370  4370 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/base.apk --oat-fd=8 --oat-location=/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:36 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-name:cz.vezar.hra,app-version-name:0.2,app-version-code:2,art-version:360527520
+12-23 21:29:16.957  4370  4370 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg== --compiler-filter=verify --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-name:cz.vezar.hra,app-version-name:0.2,app-version-code:2,art-version:360527520
+12-23 21:29:17.314   663  2297 I ArtService: Dexopt result: [packageName = cz.vezar.hra] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=463, dex2oatCpuTimeMillis=210, sizeBytes=5249124, sizeBeforeBytes=0, extendedStatusFlags=[]}
+12-23 21:29:17.423   663   719 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:17.423   663   719 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:17.433   663  1852 W system_server: Long monitor contention with owner PackageManager (719) at void com.android.server.pm.InstallPackageHelper.updateSettingsInternalLI(com.android.server.pm.pkg.AndroidPackage, int[], com.android.server.pm.InstallRequest)(InstallPackageHelper.java:2756) waiters=0 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 113ms
+12-23 21:29:17.465   663   719 D BackupManagerService: [UserID:0] restoreAtInstall pkg=cz.vezar.hra token=2 restoreSet=0
+12-23 21:29:17.472   663   719 I PackageManager: installation completed for package:cz.vezar.hra. Final code path: /data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==
+12-23 21:29:17.472   663   719 I AppsFilter: interaction: PackageSetting{ff9d03f com.android.microdroid.empty_payload/10194} -> PackageSetting{5251d65 cz.vezar.hra/10217} BLOCKED
+12-23 21:29:17.473   663   986 D BackgroundInstallControlService: handlePackageAdd: checking cz.vezar.hra
+12-23 21:29:17.473   663   986 D BackgroundInstallControlService: handlePackageAdd cz.vezar.hra: installer (null) doesn't have INSTALL_PACKAGES permission, skipping
+12-23 21:29:17.473   663   719 D PackageInstallerSession: Marking session 846119467 as applied
+12-23 21:29:17.478  1305  1338 D SessionCommitReceiver: Removing unneeded PromiseIcon for package: cz.vezar.hra, install reason: 0, alreadyAddedPromiseIcon: false
+12-23 21:29:17.488   663   694 D ActivityManager: sync unfroze 2905 com.google.android.packageinstaller for 3
+12-23 21:29:17.491   663   985 D ShortcutService: adding package: cz.vezar.hra userId=0
+12-23 21:29:17.497  1028  1028 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: cz.vezar.hra, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-23 21:29:17.498  1190  1190 D CarrierSvcBindHelper: onPackageAdded: cz.vezar.hra
+12-23 21:29:17.548   524  2885 D NativePermissionController: updatePackagesForUid, UidPackageState{uid: 10217, packageNames: [cz.vezar.hra]}
+12-23 21:29:17.553  1190  1442 I SatelliteAppTracker: onPackageAdded : cz.vezar.hra
+12-23 21:29:17.556   663   663 V GameManagerService_GamePackageConfiguration: No android.game_mode_config meta-data found for package cz.vezar.hra
+12-23 21:29:17.560   663   994 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10217, mPackageName='cz.vezar.hra, mAppProcessToken='null'}
+12-23 21:29:17.562   663   693 D LauncherAppsService: onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=cz.vezar.hra
+12-23 21:29:17.562   663   693 D LauncherAppsService: onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=cz.vezar.hra
+12-23 21:29:17.562   663   693 D LauncherAppsService: onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=cz.vezar.hra
+12-23 21:29:17.562   663   693 D LauncherAppsService: onPackageAdded: Skipping - package filtered for user=UserHandle{0}, packageName=cz.vezar.hra
+12-23 21:29:17.562   663   693 W PackageManager: Failed registering loading progress callback. Package is fully loaded.
+12-23 21:29:17.564   663   663 V GameManagerService: Inactive package config for cz.vezar.hra:[Name:cz.vezar.hra Modes: {}]
+12-23 21:29:17.564   663   663 V GameManagerService: Package configuration not found for cz.vezar.hra
+12-23 21:29:17.566  1704  1704 I AiAiEcho: AppFetcherImplV2 updateApps package:[cz.vezar.hra], userId:[0], reason:[package is added.].
+12-23 21:29:17.570  1305  1338 D LauncherAppsCallbackImpl: onPackageAdded triggered for packageName=cz.vezar.hra, user=UserHandle{0}
+12-23 21:29:17.570  1305  1338 D PackageUpdatedTask: Package updated: mOp=ADD packages=[cz.vezar.hra], user=UserHandle{0}
+12-23 21:29:17.577   663   663 I AppsFilter: interaction: PackageSetting{be0d96e com.android.microdroid.empty_payload/10194} -> PackageSetting{a10480f cz.vezar.hra/10217} BLOCKED
+12-23 21:29:17.580  1190  1442 I SatelliteAppTracker: onPackageModified : cz.vezar.hra
+12-23 21:29:17.584   663   985 D ShortcutService: changing package: cz.vezar.hra userId=0
+12-23 21:29:17.702  1190  1440 D ImsResolver: maybeAddedImsService, packageName: cz.vezar.hra
+12-23 21:29:17.702  1190  1440 V ImsResolver: searchForImsServices: package=cz.vezar.hra, users=[UserHandle{0}]
+12-23 21:29:17.703  1190  1440 V ImsResolver: searchForImsServices: package=cz.vezar.hra, users=[UserHandle{0}]
+12-23 21:29:17.705  1190  1190 W VvmPkgInstalledRcvr: carrierVvmPkgAdded: carrier vvm packages doesn't contain cz.vezar.hra
+12-23 21:29:17.706  1190  1190 D CarrierSvcBindHelper: onPackageModified: cz.vezar.hra
+12-23 21:29:17.787  1752  4397 I Blockstore: [DataStoreImpl] Clearing Blockstore Data for package cz.vezar.hra [CONTEXT service_id=258 ]
+12-23 21:29:18.380   663  1141 W system_server: Long monitor contention with owner PackageManager (719) at void com.android.server.pm.PackageManagerService.writeSettings(boolean)(PackageManagerService.java:1642) waiters=0 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 429ms
+12-23 21:29:18.395   663  1858 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=0 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 441ms
+12-23 21:29:18.400   663  1831 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=1 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 445ms
+12-23 21:29:18.400   663  1853 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=2 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 445ms
+12-23 21:29:18.400   663  1517 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=4 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 444ms
+12-23 21:29:18.417   663  1392 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=5 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 461ms
+12-23 21:29:18.423   663  1829 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=6 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 462ms
+12-23 21:29:18.427  1190  1190 D SatelliteController: packageStateChanged: package:cz.vezar.hra DefaultSmsPackageName:com.google.android.apps.messaging
+12-23 21:29:18.428   663  1341 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=7 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 448ms
+12-23 21:29:18.428   663   955 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=8 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 161ms
+12-23 21:29:18.429  1190  1440 D ImsResolver: maybeAddedImsService, packageName: cz.vezar.hra
+12-23 21:29:18.429  1190  1440 V ImsResolver: searchForImsServices: package=cz.vezar.hra, users=[UserHandle{0}]
+12-23 21:29:18.431  1190  1440 V ImsResolver: searchForImsServices: package=cz.vezar.hra, users=[UserHandle{0}]
+12-23 21:29:18.436   663  1857 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=11 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 141ms
+12-23 21:29:18.471  1344  4108 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) cz.vezar.hra
+12-23 21:29:18.600   663   693 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=13 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 302ms
+12-23 21:29:18.602   663  1128 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=cz.vezar.hra/com.godot.game.GodotAppLauncher} with LAUNCH_SINGLE_INSTANCE_PER_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-23 21:29:18.603  1025  1083 V WindowManagerShell: Transition requested (#15): android.os.BinderProxy@edc7ac TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10217 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=cz.vezar.hra/com.godot.game.GodotAppLauncher } baseActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} topActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} origActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotAppLauncher} realActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} numActivities=1 lastActiveTime=162330 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@31c9c75} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{258740a com.godot.game.GodotAppLauncher} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(71, 1003 - 1009, 1461) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 15 }
+12-23 21:29:18.615   663  1829 I AppsFilter: interaction: PackageSetting{be0d96e com.android.microdroid.empty_payload/10194} -> PackageSetting{b3beed2 cz.vezar.hra/10217} BLOCKED
+12-23 21:29:18.619   663   765 W system_server: Long monitor contention with owner RoleControllerService (1141) at com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean)(PackageManagerService.java:1228) waiters=16 in com.android.server.pm.Computer com.android.server.pm.PackageManagerService.snapshotComputer(boolean) for 273ms
+12-23 21:29:18.626   663   970 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10217 package cz.vezar.hra isStopped false
+12-23 21:29:18.662   663   695 I ActivityManager: Start proc 4411:cz.vezar.hra/u0a217 for next-top-activity {cz.vezar.hra/com.godot.game.GodotAppLauncher}
+12-23 21:29:18.802  4411  4411 I cz.vezar.hra: Using CollectorTypeCMC GC.
+12-23 21:29:18.808  4411  4411 W cz.vezar.hra: Unexpected CPU variant for x86: x86_64.
+12-23 21:29:18.808  4411  4411 W cz.vezar.hra: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+12-23 21:29:19.617  4411  4411 D nativeloader: Configuring clns-9 for other apk /data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/lib/arm64:/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/cz.vezar.hra
+12-23 21:29:19.669   663   684 V WindowManager: Sent Transition (#15) createdAt=12-23 21:29:17.774 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10217 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=cz.vezar.hra/com.godot.game.GodotAppLauncher } baseActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} topActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} origActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotAppLauncher} realActivity=ComponentInfo{cz.vezar.hra/com.godot.game.GodotApp} numActivities=1 lastActiveTime=162330 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{ec38644 Task{4a656d0 #8 type=standard A=10217:cz.vezar.hra}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{8c1132d com.godot.game.GodotAppLauncher} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(71, 1003 - 1009, 1461) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 15 }
+12-23 21:29:19.669   663   684 V WindowManager:         {WCT{RemoteToken{ec38644 Task{4a656d0 #8 type=standard A=10217:cz.vezar.hra}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x4f6fe11 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 endFixedRotation=1 taskParent=-1},
+12-23 21:29:19.671  1704  2337 I AiAiEcho: AppIndexer Package:[cz.vezar.hra] UserProfile:[0] Enabled:[true].
+12-23 21:29:19.671  1704  2337 I AiAiEcho: AppFetcherImplV2 updateApps package:[cz.vezar.hra], userId:[0], reason:[package is updated.].
+12-23 21:29:19.777  1305  1338 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[cz.vezar.hra], user=UserHandle{0}
+12-23 21:29:19.833  4411  4411 I cz.vezar.hra: AssetManager2(0x70d143754618) locale list changing from [] to [en-US]
+12-23 21:29:19.867  4411  4411 V GraphicsEnvironment: cz.vezar.hra is not listed in per-application setting
+12-23 21:29:19.867  4411  4411 V GraphicsEnvironment: cz.vezar.hra is not listed in ANGLE allowlist or settings, returning default
+12-23 21:29:20.555   663   684 V WindowManager:         {WCT{RemoteToken{ec38644 Task{4a656d0 #8 type=standard A=10217:cz.vezar.hra}}} m=CHANGE f=NONE p=WCT{RemoteToken{8aac58a DefaultTaskDisplayArea@9377071}} leash=Surface(name=Task=8)/@0x4f6fe11 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) epz=Point(2400, 1080) d=0 r=0->1:-1 taskParent=-1},
+12-23 21:29:20.869  4411  4411 I cz.vezar.hra: AssetManager2(0x70d143757818) locale list changing from [] to [en-US]
+12-23 21:29:21.248  4411  4411 D GodotActivity: Project command line parameters: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-23 21:29:21.279  4411  4411 D GodotActivity: Launch intent Intent { flg=0x10000000 xflg=0x5 cmp=cz.vezar.hra/com.godot.game.GodotAppLauncher } with parameters []
+12-23 21:29:21.308  4411  4411 V GodotActivity: Creating new Godot fragment instance.
+12-23 21:29:21.460  4411  4411 V Godot   : Initializing Godot plugin registry
+12-23 21:29:21.468  4411  4411 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-23 21:29:21.468  4411  4411 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-23 21:29:23.046  4411  4411 D nativeloader: Load /data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/lib/arm64/libgodot_android.so using class loader ns clns-9 (caller=/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/base.apk): ok
+12-23 21:29:23.105  4411  4411 V Godot   : Godot native layer initialization completed: true
+12-23 21:29:23.106  4411  4411 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-23 21:29:24.461  4411  4411 V Godot   : Godot native layer setup completed
+12-23 21:29:24.461  4411  4411 V Godot   : OnInitRenderView: GodotFragment{67ef302} (735adee1-23cd-48af-932d-f47ece6b55b7 id=0x7f07002c)
+12-23 21:29:24.492  4411  4411 D Godot   : Render view should be transparent: false
+12-23 21:29:24.496  4411  4411 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-23 21:29:24.496  4411  4411 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-23 21:29:24.504  4411  4411 V Godot   : OnStart: GodotFragment{67ef302} (735adee1-23cd-48af-932d-f47ece6b55b7 id=0x7f07002c)
+12-23 21:29:24.512  4411  4411 V Godot   : OnResume: GodotFragment{67ef302} (735adee1-23cd-48af-932d-f47ece6b55b7 id=0x7f07002c)
+12-23 21:29:24.536   663  1654 D CoreBackPreview: Window{cd830c8 u0 cz.vezar.hra/com.godot.game.GodotAppLauncher}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1598547, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-23 21:29:24.536   663  1654 D CoreBackPreview: Window{cd830c8 u0 cz.vezar.hra/com.godot.game.GodotAppLauncher}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5a39174, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+12-23 21:29:25.007  4411  4442 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-23 21:29:25.008  4411  4411 W cz.vezar.hra: type=1400 audit(0.0:41): avc:  denied  { getattr } for  comm=474C546872656164203437 path="/dev/pmsg0" dev="tmpfs" ino=805 scontext=u:r:untrusted_app:s0:c217,c256,c512,c768 tcontext=u:object_r:pmsg_device:s0 tclass=chr_file permissive=0 app=cz.vezar.hra
+12-23 21:29:25.076  4411  4411 W InteractionJankMonitor: Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=cz.vezar.hra
+12-23 21:29:25.008  4411  4411 W cz.vezar.hra: type=1400 audit(0.0:42): avc:  denied  { getattr } for  comm=474C546872656164203437 path="/dev/pmsg0" dev="tmpfs" ino=805 scontext=u:r:untrusted_app:s0:c217,c256,c512,c768 tcontext=u:object_r:pmsg_device:s0 tclass=chr_file permissive=0 app=cz.vezar.hra
+12-23 21:29:25.008  4411  4411 W cz.vezar.hra: type=1400 audit(0.0:43): avc:  denied  { getattr } for  comm=474C546872656164203437 path="/dev/pmsg0" dev="tmpfs" ino=805 scontext=u:r:untrusted_app:s0:c217,c256,c512,c768 tcontext=u:object_r:pmsg_device:s0 tclass=chr_file permissive=0 app=cz.vezar.hra
+12-23 21:29:25.098   663   684 W system_server: Failed to determine oat file name for dex location /data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/base.apk: Dalvik cache directory does not exist
+12-23 21:29:25.102   663   684 I ActivityTaskManager: Displayed cz.vezar.hra/com.godot.game.GodotAppLauncher for user 0: +7s402ms
+12-23 21:29:25.174   663   785 I ImeTracker: cz.vezar.hra:ca11de4f: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-23 21:29:25.177  4411  4411 I ImeTracker: cz.vezar.hra:ca11de4f: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-23 21:29:25.280  1557  1557 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=cz.vezar.hra, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-23 21:29:25.304   663  1829 W PackageConfigPersister: App-specific configuration not found for packageName: cz.vezar.hra and userId: 0
+12-23 21:29:25.938  4411  4451 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[GodotAppLauncher]#1) as ready
+12-23 21:29:25.938  4411  4451 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[GodotAppLauncher]#2) as ready
+12-23 21:29:25.939  4411  4451 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(SurfaceView[cz.vezar.hra/com.godot.game.GodotAppLauncher]#0) as ready
+12-23 21:29:26.394  4411  4459 D ProfileInstaller: Installing profile for cz.vezar.hra
+12-23 21:29:27.505   663   766 D ActivityManager: freezing 2905 com.google.android.packageinstaller
+12-23 21:29:28.385  4411  4442 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-23 21:29:28.392  4411  4442 D cz.vezar.hra: PlayerBase::PlayerBase()
+12-23 21:29:28.392  4411  4442 D cz.vezar.hra: TrackPlayerBase::TrackPlayerBase()
+12-23 21:29:28.450   663  1134 E AppOps  : attributionTag  not declared in manifest of cz.vezar.hra
+12-23 21:29:28.453   663  1814 E AppOps  : attributionTag  not declared in manifest of cz.vezar.hra
+12-23 21:29:28.457  4411  4442 I godot   : 
+12-23 21:29:32.521   663  1830 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:32.522   663  1830 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:34.152   663  1128 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:34.156   663  1128 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:34.334  4411  4442 V Godot   : OnGodotSetupCompleted
+12-23 21:29:35.674  4411  4442 V Godot   : OnGodotMainLoopStarted
+12-23 21:29:35.957   663  1229 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:35.957   663  1229 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:51.008  4524  4540 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemjob.SystemJobService
+12-23 21:29:51.355  4524  4548 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+12-23 21:29:57.072   663  1341 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:57.072   663  1341 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:58.044   663   679 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:58.044   663   679 D PackageManager: Clear ephemeral installer activity
+12-23 21:29:59.790   663  1844 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:29:59.791   663  1844 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:00.766   663  1814 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:00.766   663  1814 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:01.291   663  1852 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:01.291   663  1852 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:01.293  4663  4895 D WM-PackageManagerHelper: androidx.work.impl.background.systemjob.SystemJobService enabled
+12-23 21:30:01.841  4663  4957 I BugleRcs: android.content.pm.PackageManager$NameNotFoundException: com.google.android.ims
+12-23 21:30:01.841  4663  4957 I BugleRcs: 	at android.app.ApplicationPackageManager.getPackageInfoAsUser(ApplicationPackageManager.java:280)
+12-23 21:30:01.841  4663  4957 I BugleRcs: 	at android.app.ApplicationPackageManager.getPackageInfo(ApplicationPackageManager.java:240)
+12-23 21:30:01.841  4663  4957 I BugleRcs: 	at android.app.ApplicationPackageManager.getPackageInfo(ApplicationPackageManager.java:234)
+12-23 21:30:02.264   663   679 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:02.264   663   679 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:02.684   663  1844 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:02.684   663  1844 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:03.650   663  2313 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:03.650   663  2313 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:03.650  4663  5023 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
+12-23 21:30:03.776   663  1814 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:03.776   663  1814 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:04.154   663  1229 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:04.154   663  1229 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:04.165   663  1229 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:04.165   663  1229 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:04.166   663  1229 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:04.166   663  1229 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:04.167   663  1229 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:04.167   663  1229 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:04.169   663  1229 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:04.169   663  1229 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:04.185   663  1229 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:04.185   663  1229 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:04.769   663  1229 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:04.769   663  1229 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:06.614   663   678 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:06.614   663   678 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:15.968   663   678 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:30:15.968   663   678 D PackageManager: Clear ephemeral installer activity
+12-23 21:30:31.920  5304  5304 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~RfWC74fs118fgKaz9w6uJA==/cz.vezar.hra-cLxxm3q6hc6cVsEpl3Zxgg==/oat/x86_64/base.odex) is kOatUpToDate with filter 'verify' executable 'false'

@@ -1,0 +1,26 @@
+Android 15, API 35
+ABI: x86_64,arm64-v8a
+Stránka paměti: 16384
+== Vezar-0.1 instalace: Performing Streamed Install Success 
+Starting: Intent { cmp=cz.vezar.hra/com.godot.game.GodotApp }
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: cz.vezar.hra/com.godot.game.GodotApp
+WaitTime: 3330
+Complete
+běží: pid=
+    primaryCpuAbi=arm64-v8a
+    versionCode=1 minSdk=21 targetSdk=34
+    versionName=0.1
+== Vezar-0.2 instalace: Performing Streamed Install Success 
+Starting: Intent { cmp=cz.vezar.hra/com.godot.game.GodotAppLauncher }
+Status: ok
+LaunchState: COLD
+Activity: cz.vezar.hra/com.godot.game.GodotApp
+TotalTime: 2425
+WaitTime: 2427
+Complete
+běží: pid=6130
+    primaryCpuAbi=arm64-v8a
+    versionCode=2 minSdk=24 targetSdk=36
+    versionName=0.2

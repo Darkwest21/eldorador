@@ -1,0 +1,300 @@
+12-23 21:27:38.491   557  1563 D PackageManager: Clear ephemeral installer activity
+12-23 21:27:39.547  3302  5156 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:27:39.547  3302  5156 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:27:39.547  3302  5156 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:385)
+12-23 21:27:39.547  3302  5156 W PeoplePU: 	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:3160)
+12-23 21:27:39.547  3302  5156 W PeoplePU: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6545)
+12-23 21:27:39.548  3302  5156 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:27:39.548  3302  5156 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:27:39.549  3302  5156 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:27:39.549  3302  5156 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:27:40.862  3302  3719 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:27:40.862  3302  3719 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:27:40.862  3302  3719 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:385)
+12-23 21:27:40.862  3302  3719 W PeoplePU: 	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:3160)
+12-23 21:27:40.862  3302  3719 W PeoplePU: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6545)
+12-23 21:27:40.863  3302  3719 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:27:40.863  3302  3719 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:27:40.865  3302  3719 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:27:40.865  3302  3719 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:27:47.787   557  1487 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:27:47.787   557  1487 D PackageManager: Clear ephemeral installer activity
+12-23 21:27:52.146  3302  5566 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:27:52.146  3302  5566 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:27:52.146  3302  5566 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:385)
+12-23 21:27:52.146  3302  5566 W PeoplePU: 	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:3160)
+12-23 21:27:52.146  3302  5566 W PeoplePU: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6545)
+12-23 21:27:52.146  3302  5566 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:27:52.146  3302  5566 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:27:52.147  3302  5566 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:27:52.147  3302  5566 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:27:57.789   557   612 I AppsFilter: interaction: PackageSetting{da149c8 cz.vezar.hra/10207} -> PackageSetting{50b280e com.google.android.apps.messaging/10142} BLOCKED
+12-23 21:27:58.641  5634  5634 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-23 21:27:58.641  5634  5634 F DEBUG   : Build fingerprint: 'google/sdk_gphone16k_x86_64/emu64xa16k:15/AE3A.240806.043/12960925:userdebug/dev-keys'
+12-23 21:27:58.642  5634  5634 F DEBUG   : Revision: '0'
+12-23 21:27:58.642  5634  5634 F DEBUG   : ABI: 'x86_64'
+12-23 21:27:58.642  5634  5634 F DEBUG   : Timestamp: 2026-12-23 21:27:58.477095227+0000
+12-23 21:27:58.642  5634  5634 F DEBUG   : Process uptime: 27s
+12-23 21:27:58.642  5634  5634 F DEBUG   : Page size: 16384 bytes
+12-23 21:27:58.643  5634  5634 F DEBUG   : Cmdline: com.google.android.apps.messaging
+12-23 21:27:58.643  5634  5634 F DEBUG   : pid: 5218, tid: 5299, name: Blocking Thread  >>> com.google.android.apps.messaging <<<
+12-23 21:27:58.643  5634  5634 F DEBUG   : uid: 10142
+12-23 21:27:58.643  5634  5634 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000040
+12-23 21:27:58.643  5634  5634 F DEBUG   : Cause: null pointer dereference
+12-23 21:27:58.643  5634  5634 F DEBUG   :     rax 0000000000000000  rbx 0000000000000010  rcx 0000777266b616a4  rdx 0000777389b3b710
+12-23 21:27:58.643  5634  5634 F DEBUG   :     r8  0000000000000000  r9  000000000000000a  r10 0000000070c48d38  r11 0000000000000246
+12-23 21:27:58.643  5634  5634 F DEBUG   :     r12 0000777266b616a4  r13 00007772625f8014  r14 0000777371794800  r15 00007772625f7ff8
+12-23 21:27:58.643  5634  5634 F DEBUG   :     rdi 00007772ac5f7be8  rsi 0000000000000000
+12-23 21:27:58.643  5634  5634 F DEBUG   :     rbp 0000000000000000  rsp 00007772625f7fa8  rip 000077737201b312
+12-23 21:27:58.643  5634  5634 F DEBUG   : 25 total frames
+12-23 21:27:58.643  5634  5634 F DEBUG   : backtrace:
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #00 pc 0000000000a87312  /apex/com.android.art/lib64/libart.so (NterpGetShorty+2) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #01 pc 0000000000208a91  /apex/com.android.art/lib64/libart.so (nterp_helper+289) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #02 pc 00000000002a56a4  /product/priv-app/PrebuiltBugle/PrebuiltBugle.apk (cxtw.c+20)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #03 pc 00000000002089a8  /apex/com.android.art/lib64/libart.so (nterp_helper+56) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #04 pc 00000000002a4c04  /product/priv-app/PrebuiltBugle/PrebuiltBugle.apk (cxtu.a+56)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #05 pc 000000000020a565  /apex/com.android.art/lib64/libart.so (nterp_helper+7157) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #06 pc 00000000002a59b4  /product/priv-app/PrebuiltBugle/PrebuiltBugle.apk (cxub.a+12)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #07 pc 0000000000041f7d  [anon_shmem:dalvik-jit-code-cache] (offset 0x2000000) (dkqe.a+237)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #08 pc 000000000009dcd0  [anon_shmem:dalvik-jit-code-cache] (offset 0x2000000) (dqoh.d+160)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #09 pc 0000000000032796  [anon_shmem:dalvik-jit-code-cache] (offset 0x2000000) (dqoj.run+678)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #10 pc 000000000008dad5  [anon_shmem:dalvik-jit-code-cache] (offset 0x2000000) (dqso.run+437)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #11 pc 000000000010b9c3  [anon_shmem:dalvik-jit-code-cache] (offset 0x2000000) (crzm.run+115)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #12 pc 000000000028a1c1  /system/framework/x86_64/boot.oat (java.util.concurrent.ThreadPoolExecutor.runWorker+769) (BuildId: 68b5d9df423be4ebd4a6c38087fc90e635afb135)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #13 pc 000000000028795b  /system/framework/x86_64/boot.oat (java.util.concurrent.ThreadPoolExecutor$Worker.run+59) (BuildId: 68b5d9df423be4ebd4a6c38087fc90e635afb135)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #14 pc 000000000020a5ca  /apex/com.android.art/lib64/libart.so (nterp_helper+7258) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #15 pc 00000000005c5f46  /product/priv-app/PrebuiltBugle/PrebuiltBugle.apk (cryq.run+10)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #16 pc 000000000015c3ba  /system/framework/x86_64/boot.oat (java.lang.Thread.run+74) (BuildId: 68b5d9df423be4ebd4a6c38087fc90e635afb135)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #17 pc 000000000020986d  /apex/com.android.art/lib64/libart.so (nterp_helper+3837) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #18 pc 00000000005c814a  /product/priv-app/PrebuiltBugle/PrebuiltBugle.apk (csaw.run+126)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #19 pc 0000000000212154  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+756) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #20 pc 0000000000563fd5  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+181) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #21 pc 00000000009b5243  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback(void*)+1427) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #22 pc 00000000009b4ca5  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallbackWithUffdGc(void*)+5) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #23 pc 000000000006d62a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58) (BuildId: eb58b4d427279994f00c0e1818477e4f)
+12-23 21:27:58.643  5634  5634 F DEBUG   :       #24 pc 0000000000060348  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+56) (BuildId: eb58b4d427279994f00c0e1818477e4f)
+12-23 21:28:00.014  5658  5684 I BugleRcs: android.content.pm.PackageManager$NameNotFoundException: com.google.android.ims
+12-23 21:28:00.014  5658  5684 I BugleRcs: 	at android.app.ApplicationPackageManager.getPackageInfoAsUser(ApplicationPackageManager.java:273)
+12-23 21:28:00.014  5658  5684 I BugleRcs: 	at android.app.ApplicationPackageManager.getPackageInfo(ApplicationPackageManager.java:233)
+12-23 21:28:00.014  5658  5684 I BugleRcs: 	at android.app.ApplicationPackageManager.getPackageInfo(ApplicationPackageManager.java:227)
+12-23 21:28:00.075  5658  5672 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemjob.SystemJobService
+12-23 21:28:00.165   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:00.165   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:01.166   557   612 I AppsFilter: interaction: PackageSetting{da149c8 cz.vezar.hra/10207} -> PackageSetting{f9e8206 com.google.android.apps.messaging/10142} BLOCKED
+12-23 21:28:08.885   557  1844 I AppsFilter: interaction: PackageSetting{da149c8 cz.vezar.hra/10207} -> PackageSetting{1b4e5df com.google.android.calendar/10157} BLOCKED
+12-23 21:28:08.990  3808  3920 W A       : android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tv.dreamx
+12-23 21:28:08.990  3808  3920 W A       : 	at android.app.ApplicationPackageManager.getPackageInfoAsUser(ApplicationPackageManager.java:273)
+12-23 21:28:08.990  3808  3920 W A       : 	at android.app.ApplicationPackageManager.getPackageInfo(ApplicationPackageManager.java:233)
+12-23 21:28:08.990  3808  3920 W A       : 	at android.app.ApplicationPackageManager.getPackageInfo(ApplicationPackageManager.java:227)
+12-23 21:28:08.990  3808  3920 W A       : android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tv.launcherx
+12-23 21:28:08.990  3808  3920 W A       : 	at android.app.ApplicationPackageManager.getPackageInfoAsUser(ApplicationPackageManager.java:273)
+12-23 21:28:08.990  3808  3920 W A       : 	at android.app.ApplicationPackageManager.getPackageInfo(ApplicationPackageManager.java:233)
+12-23 21:28:08.990  3808  3920 W A       : 	at android.app.ApplicationPackageManager.getPackageInfo(ApplicationPackageManager.java:227)
+12-23 21:28:09.198   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:09.198   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:09.207   557  1836 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:09.207   557  1836 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:09.208   557  1836 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:09.208   557  1836 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:09.247   557  1563 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:09.247   557  1563 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:09.377   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:09.377   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:10.201   557   612 I AppsFilter: interaction: PackageSetting{da149c8 cz.vezar.hra/10207} -> PackageSetting{dbaf80c com.google.android.calendar/10157} BLOCKED
+12-23 21:28:10.403   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:10.403   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:10.477  1193  1225 W PackageManager: Failure retrieving text 0x7f130786 in package com.android.systemui
+12-23 21:28:10.477  1193  1225 W PackageManager: android.content.res.Resources$NotFoundException: String resource ID #0x7f130786
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at android.content.res.Resources.getText(Resources.java:466)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at android.app.ApplicationPackageManager.getText(ApplicationPackageManager.java:2405)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at android.appwidget.AppWidgetProviderInfo.loadDescription(AppWidgetProviderInfo.java:484)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at com.android.launcher3.model.WidgetItem.<init>(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:4)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at com.android.launcher3.model.WidgetsModel.update(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:72)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at com.android.launcher3.p0.execute(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:16)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at com.android.launcher3.LauncherModel.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at com.android.launcher3.t0.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:12)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at android.os.Looper.loop(Looper.java:317)
+12-23 21:28:10.477  1193  1225 W PackageManager: 	at android.os.HandlerThread.run(HandlerThread.java:85)
+12-23 21:28:11.096  3302  5885 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:28:11.096  3302  5885 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:28:11.096  3302  5885 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:385)
+12-23 21:28:11.096  3302  5885 W PeoplePU: 	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:3160)
+12-23 21:28:11.096  3302  5885 W PeoplePU: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6545)
+12-23 21:28:11.097  3302  5885 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:28:11.097  3302  5885 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:28:11.099  3302  5885 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:28:11.099  3302  5885 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:28:11.124  1352  1363 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/base.apk' with 1 weak references
+12-23 21:28:11.127  1352  1363 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk' with 1 weak references
+12-23 21:28:11.405   557   612 I AppsFilter: interaction: PackageSetting{da149c8 cz.vezar.hra/10207} -> PackageSetting{7a248d5 com.google.android.calendar/10157} BLOCKED
+12-23 21:28:11.434  1193  1225 W PackageManager: Failure retrieving text 0x7f130786 in package com.android.systemui
+12-23 21:28:11.434  1193  1225 W PackageManager: android.content.res.Resources$NotFoundException: String resource ID #0x7f130786
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at android.content.res.Resources.getText(Resources.java:466)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at android.app.ApplicationPackageManager.getText(ApplicationPackageManager.java:2405)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at android.appwidget.AppWidgetProviderInfo.loadDescription(AppWidgetProviderInfo.java:484)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at com.android.launcher3.model.WidgetItem.<init>(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:4)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at com.android.launcher3.model.WidgetsModel.update(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:72)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at com.android.launcher3.p0.execute(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:16)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at com.android.launcher3.LauncherModel.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at com.android.launcher3.t0.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:12)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at android.os.Looper.loop(Looper.java:317)
+12-23 21:28:11.434  1193  1225 W PackageManager: 	at android.os.HandlerThread.run(HandlerThread.java:85)
+12-23 21:28:15.198   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.198   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.200   557  1844 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.200   557  1844 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.200   557  1844 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.200   557  1844 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.201   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.201   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.201   557  1844 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.201   557  1844 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.201   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.201   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.208   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.208   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.209   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.209   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.216   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.216   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.217   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.217   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.224   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.224   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.224   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.224   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.224   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.224   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.225   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.225   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.225   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.225   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.226   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.226   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.226   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.226   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.226   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.226   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.227   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.227   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.227   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.227   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.227   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.227   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.227   557  1841 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.227   557  1841 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.244   557  1841 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.244   557  1841 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.249   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.249   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.250   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.251   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.264   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.264   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.287   557  1844 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.287   557  1844 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.287   557  1844 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.288   557  1844 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.288   557  1844 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.288   557  1844 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.308   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.308   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.315   557  1563 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.315   557  1563 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.317   557  1841 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.317   557  1841 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.367   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.367   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.372   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.372   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.376  3302  5905 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:28:15.376  3302  5905 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:28:15.376  3302  5905 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:385)
+12-23 21:28:15.376  3302  5905 W PeoplePU: 	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:3160)
+12-23 21:28:15.376  3302  5905 W PeoplePU: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6545)
+12-23 21:28:15.380  3302  5905 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:28:15.380  3302  5905 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:28:15.380  3302  5905 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-23 21:28:15.380  3302  5905 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-23 21:28:15.393   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.393   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.396   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.396   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.397   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.397   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.407   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.407   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.409   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.409   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.411   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.411   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.412   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.412   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.432   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.432   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.433   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.433   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.438   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.438   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.438   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.438   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.439   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.439   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.439   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.439   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.439   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.439   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.466   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.466   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.469   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.469   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.469   557  1043 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.469   557  1043 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.470   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.470   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.471   557  1561 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.471   557  1561 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.474   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.476   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.478   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.479   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.480   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.480   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.481   557  1821 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.481   557  1821 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.485   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.485   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.493   557  1841 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.493   557  1841 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.598  3302  3312 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/base.apk' with 1 weak references
+12-23 21:28:15.615   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.615   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.618   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.618   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:15.618   557  1840 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-23 21:28:15.618   557  1840 D PackageManager: Clear ephemeral installer activity
+12-23 21:28:19.143  5988  5990 I artd    : Dex parent of /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/base.apk is not writable: Permission denied
+12-23 21:28:19.143  5988  5990 I artd    : GetBestInfo checking odex in dalvik-cache (/data/dalvik-cache/x86_64/data@app@~~XfMkTjxugynbcenSIdElYA==@cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==@base.apk@classes.dex)
+12-23 21:28:19.143  5988  5990 I artd    : Loading /data/dalvik-cache/x86_64/data@app@~~XfMkTjxugynbcenSIdElYA==@cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==@base.apk@classes.dex with executable: 0
+12-23 21:28:19.143  5988  5990 I artd    : OatFileAssistant test for existing oat file /data/dalvik-cache/x86_64/data@app@~~XfMkTjxugynbcenSIdElYA==@cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==@base.apk@classes.dex: File /data/dalvik-cache/x86_64/data@app@~~XfMkTjxugynbcenSIdElYA==@cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==@base.apk@classes.vdex does not exist.
+12-23 21:28:19.143  5988  5990 I artd    : GetBestInfo checking odex next to the dex file (/data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/oat/x86_64/base.odex)
+12-23 21:28:19.143  5988  5990 I artd    : Loading /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/oat/x86_64/base.odex with executable: 0
+12-23 21:28:19.143  5988  5990 I artd    : OatFileAssistant test for existing oat file /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/oat/x86_64/base.odex: File /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/oat/x86_64/base.vdex does not exist.
+12-23 21:28:19.143  5988  5990 I artd    : GetBestInfo checking vdex in dalvik-cache (/data/dalvik-cache/x86_64/data@app@~~XfMkTjxugynbcenSIdElYA==@cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==@base.apk@classes.vdex)
+12-23 21:28:19.143  5988  5990 I artd    : unable to open vdex file /data/dalvik-cache/x86_64/data@app@~~XfMkTjxugynbcenSIdElYA==@cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==@base.apk@classes.vdex: File /data/dalvik-cache/x86_64/data@app@~~XfMkTjxugynbcenSIdElYA==@cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==@base.apk@classes.vdex does not exist.
+12-23 21:28:19.143  5988  5990 I artd    : OatFileAssistant test for existing oat file /data/dalvik-cache/x86_64/data@app@~~XfMkTjxugynbcenSIdElYA==@cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==@base.apk@classes.vdex: File /data/dalvik-cache/x86_64/data@app@~~XfMkTjxugynbcenSIdElYA==@cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==@base.apk@classes.vdex does not exist.
+12-23 21:28:19.143  5988  5990 I artd    : GetBestInfo checking vdex next to the dex file (/data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/oat/x86_64/base.vdex)
+12-23 21:28:19.143  5988  5990 I artd    : unable to open vdex file /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/oat/x86_64/base.vdex: File /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/oat/x86_64/base.vdex does not exist.
+12-23 21:28:19.143  5988  5990 I artd    : OatFileAssistant test for existing oat file /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/oat/x86_64/base.vdex: File /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/oat/x86_64/base.vdex does not exist.
+12-23 21:28:19.143  5988  5990 I artd    : GetBestInfo checking dm (/data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/base.dm)
+12-23 21:28:19.143  5988  5990 W ziparchive: Unable to open '/data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/base.dm': No such file or directory
+12-23 21:28:19.143  5988  5990 I artd    : OatFileAssistant test for existing oat file /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/base.dm: I/O error
+12-23 21:28:19.143  5988  5990 I artd    : GetBestInfo checking dm (/data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/base.dm)
+12-23 21:28:19.143  5988  5990 W ziparchive: Unable to open '/data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/base.dm': No such file or directory
+12-23 21:28:19.143  5988  5990 I artd    : OatFileAssistant test for existing oat file /data/app/~~XfMkTjxugynbcenSIdElYA==/cz.vezar.hra-DP66QrpezSGUEpkgQx__ng==/base.dm: I/O error
