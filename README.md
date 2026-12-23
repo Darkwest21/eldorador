@@ -32,3 +32,9 @@ Nový nepřítel = nový `.tres` v `data/enemies/` a přidat do `enemies` v `dat
 GitHub Actions („Test na Androidu“) vezme APK z větve `apk`, nainstaluje ho do virtuálního
 Androidu, spustí a výsledek i s obrázky uloží do větve `vysledky`.
 Původní Eldorador je ve větvi `eldorador-zaloha`.
+
+## Vydání nové verze
+1. Zvyš `BUILD` a `NAME` ve `scripts/version.gd` (při novém APK i `config/build` a `version/*`).
+2. `nastroje/sestavit.sh vystup` (GODOT, KLIC, HESLO, NEWS v proměnných prostředí).
+3. `Vezar-<build>.pck` a `verze.json` přidej do větve `aktualizace`. Hra se aktualizuje sama uvnitř.
+Nové APK je potřeba jen při změně Godotu, oprávnění nebo `scripts/boot.gd`.

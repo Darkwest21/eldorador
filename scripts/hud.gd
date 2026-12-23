@@ -4,17 +4,24 @@ extends CanvasLayer
 signal build_selected(data: Resource)
 signal next_wave_pressed
 signal restart_pressed
+signal settings_opened
+signal settings_closed
 
 var _food: Label
 var _lives: Label
 var _wave: Label
 var _next: Button
+var _hint: Label
+var _gear: GearButton
+var _panel: SettingsPanel
 var _over: Control
 var _over_text: Label
 var _build_buttons: Array[Button] = []
 
 
-func setup(config: GameConfig) -> void:
+func setup(config: GameConfig, updater: Updater) -> void:
+	# Rozhraní musí reagovat i při zastavené hře.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var top := _row(Vector2(16, 8))
 	_food = _label(top)
 	_lives = _label(top)
@@ -28,6 +35,14 @@ func setup(config: GameConfig) -> void:
 		button.toggle_mode = true
 		button.pressed.connect(_on_build_pressed.bind(button, data))
 		_build_buttons.append(button)
+	_hint = _label(bottom)
+
+	_gear = GearButton.new()
+	_gear.position = Vector2(1200, 8)
+	_gear.custom_minimum_size = Vector2(64, 56)
+	_gear.focus_mode = Control.FOCUS_NONE
+	_gear.pressed.connect(_open_settings)
+	add_child(_gear)
 
 	_over = ColorRect.new()
 	(_over as ColorRect).color = Color(0, 0, 0, 0.75)
@@ -42,6 +57,26 @@ func setup(config: GameConfig) -> void:
 	_over_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(box, "Hrát znovu").pressed.connect(func() -> void: restart_pressed.emit())
 
+	_panel = SettingsPanel.new()
+	add_child(_panel)
+	_panel.setup(updater)
+	_panel.closed.connect(func() -> void: settings_closed.emit())
+	_panel.restart_pressed.connect(func() -> void: restart_pressed.emit())
+	updater.changed.connect(func() -> void: _gear.highlight = updater.has_offer())
+
+
+## Tlačítko Zpět v telefonu zavře nastavení, jinak hru.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _panel != null and _panel.visible:
+			_panel.close()
+		else:
+			get_tree().quit()
+
+
+func set_hint(text: String) -> void:
+	_hint.text = text
+
 
 func set_food(value: int) -> void:
 	_food.text = "Jídlo: %d" % value
@@ -54,12 +89,17 @@ func set_lives(value: int) -> void:
 func set_wave(number: int, countdown: float, spawning: bool) -> void:
 	_wave.text = "Vlna: %d" % number
 	_next.disabled = spawning
-	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 else "Další vlna"
+	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 and Settings.auto_wave else "Další vlna"
 
 
 func show_game_over(wave: int) -> void:
 	_over_text.text = "Konec hry\nDošel(a) jsi do vlny %d" % wave
 	_over.visible = true
+
+
+func _open_settings() -> void:
+	_panel.open()
+	settings_opened.emit()
 
 
 func _on_build_pressed(button: Button, data: Resource) -> void:

@@ -48,6 +48,8 @@ func _process(delta: float) -> void:
 			var multiplier := 1.0 + _config.hp_growth_per_wave * (wave - 1)
 			spawn_requested.emit(data, multiplier)
 	elif countdown >= 0.0:
+		if not Settings.auto_wave:
+			return
 		countdown -= delta
 		if countdown <= 0.0:
 			start_next_wave()

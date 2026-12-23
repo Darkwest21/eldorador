@@ -1,63 +1,88 @@
 extends SceneTree
-## Zkušební hra: skutečné kliky, několik vln, obrázek a konec hry.
+## Zkouška hry: stavění myší i prstem, dosah, nastavení, vlny, konec hry.
 
 var main: Node
 var frame := 0
-var shot_done := false
+var fails := 0
+var done := false
 
 
 func _initialize() -> void:
+	DirAccess.remove_absolute("user://nastaveni.cfg")
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
 
 
-func click(pos: Vector2) -> void:
+func check(name: String, ok: bool) -> void:
+	print(("OK    " if ok else "CHYBA ") + name)
+	fails += 0 if ok else 1
+
+
+func click(pos: Vector2, device: int = 0) -> void:
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = pressed
 		event.position = pos
 		event.global_position = pos
+		event.device = device
 		root.push_input(event, true)
 
 
-func cell_pos(x: int, y: int) -> Vector2:
+func tile(x: int, y: int) -> Vector2:
 	return Vector2(x * 64 + 32, 72 + y * 64 + 32)
 
 
-func button(text: String) -> Button:
+func press(text: String) -> void:
 	for node in main.find_children("*", "Button", true, false):
-		if node.text.begins_with(text):
-			return node
-	return null
+		if node.text.begins_with(text) and node.is_visible_in_tree():
+			click(node.get_global_rect().get_center())
+			return
+	check("tlačítko " + text, false)
 
 
-func build(name: String, x: int, y: int) -> void:
-	var b := button(name)
-	click(b.get_global_rect().get_center())
-	click(cell_pos(x, y))
-	click(b.get_global_rect().get_center())
+func shot(name: String) -> void:
+	root.get_texture().get_image().save_png("/tmp/shot_%s.png" % name)
 
 
 func _process(_delta: float) -> bool:
 	frame += 1
-	if frame == 5:
-		main.economy.add(100)
-		build("Kyj", 4, 4)
-		build("Kámen", 7, 4)
-		build("Ostrý", 2, 2)
-		print("po stavbě: jídlo=", main.economy.food, " obsazeno=", main.map.occupied.size())
-		build("Kyj", 2, 3)  # do údolí nesmí
-		print("po neplatné stavbě: obsazeno=", main.map.occupied.size())
-		click(button("Další vlna").get_global_rect().get_center())
-		Engine.time_scale = 4.0
-	if frame == 150 and not shot_done:
-		shot_done = true
-		root.get_texture().get_image().save_png("/tmp/gd/shot.png")
-	if frame % 200 == 0:
-		print("snímek ", frame, " vlna=", main.waves.wave, " jídlo=", main.economy.food, " životy=", main.lives)
-	if paused or frame > 3000:
-		print("konec: paused=", paused, " vlna=", main.waves.wave, " životy=", main.lives)
-		return true
+	match frame:
+		5:
+			main.economy.add(500)
+			press("Kámen")
+			click(tile(7, 4), -1)
+			check("první ťuknutí jen ukáže dosah",
+				main.units.is_empty() and main.preview.data != null)
+		8:
+			shot("dosah")
+			click(tile(7, 4), -1)
+			check("druhé ťuknutí postaví", main.units.size() == 1 and main.preview.data == null)
+			click(tile(3, 3), -1)
+			click(tile(3, 3), -1)
+			check("do údolí jednotka nejde", main.units.size() == 1 and not main.preview.valid)
+			click(tile(7, 4), -1)
+			check("ťuknutí na jednotku ukáže dosah", main.preview.inspected != null)
+			press("Kyj")
+			click(tile(4, 4))
+			check("myší se staví hned", main.units.size() == 2)
+			press("Ostrý")
+			click(tile(2, 2), -1)
+			check("past jedním ťuknutím", main.traps.size() == 1)
+			click(main.hud._gear.get_global_rect().get_center())
+			check("kolečko otevře nastavení a zastaví hru", paused and main.hud._panel.visible)
+		12:
+			shot("nastaveni")
+			press("3×")
+			press("Zpět")
+			check("rychlost 3× a hra běží", Engine.time_scale == 3.0 and not paused)
+			press("Další vlna")
+		60:
+			shot("hra")
+	if not done and (main.game_over or frame > 6000):
+		done = true
+		check("konec hry, vlna %d" % main.waves.wave, main.game_over and paused)
+		print("chyb: ", fails)
+		quit(1 if fails else 0)
 	return false

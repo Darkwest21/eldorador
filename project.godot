@@ -3,8 +3,11 @@ config_version=5
 [application]
 
 config/name="Věžář"
-run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.2")
+config/build=3
+config/update_url="https://raw.githubusercontent.com/Darkwest21/eldorador/aktualizace"
+config/quit_on_go_back=false
+run/main_scene="res://scenes/boot.tscn"
+config/features=PackedStringArray("4.7")
 
 [display]
 

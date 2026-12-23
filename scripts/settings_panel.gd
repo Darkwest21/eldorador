@@ -1,0 +1,146 @@
+class_name SettingsPanel
+extends ColorRect
+## Nastavení. Aktualizace jsou vždycky úplně dole.
+
+signal closed
+signal restart_pressed
+
+var _updater: Updater
+var _speed_buttons: Array[Button] = []
+var _update_text: Label
+var _update_button: Button
+var _check_button: Button
+
+
+func setup(updater: Updater) -> void:
+	_updater = updater
+	color = Color(0, 0, 0, 0.8)
+	size = Vector2(1280, 720)
+	visible = false
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(290, 20)
+	panel.size = Vector2(700, 680)
+	panel.add_theme_stylebox_override("panel", _flat(Color(0.16, 0.19, 0.15)))
+	add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	margin.add_child(box)
+
+	var head := _row(box)
+	_label(head, "Nastavení", 34).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(head, "Zpět do hry").pressed.connect(close)
+
+	var speeds := _row(box)
+	_label(speeds, "Rychlost hry", 26).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for value in [1, 2, 3]:
+		var button := _button(speeds, "%d×" % value)
+		button.toggle_mode = true
+		button.pressed.connect(_set_speed.bind(value))
+		_speed_buttons.append(button)
+	_set_speed(Settings.speed)
+
+	_switch(box, "Spouštět vlny automaticky", Settings.auto_wave,
+		func(on: bool) -> void: Settings.auto_wave = on)
+	_switch(box, "Ukazovat dosah všech jednotek", Settings.show_ranges,
+		func(on: bool) -> void: Settings.show_ranges = on)
+	_button(box, "Začít hru znovu").pressed.connect(func() -> void: restart_pressed.emit())
+
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(space)
+	box.add_child(HSeparator.new())
+
+	if _updater.is_supported():
+		_switch(box, "Hledat aktualizace jednou denně", Settings.auto_update,
+			func(on: bool) -> void: Settings.auto_update = on)
+	_update_text = _label(box, "", 22)
+	_update_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_button = _button(box, "Aktualizovat")
+	_update_button.pressed.connect(_updater.install)
+	var bottom := _row(box)
+	_label(bottom, "Verze " + Version.NAME, 22).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_check_button = _button(bottom, "Zkontrolovat aktualizaci")
+	_check_button.visible = _updater.is_supported()
+	_check_button.pressed.connect(_updater.check)
+	_updater.changed.connect(_show_update)
+	_show_update()
+
+
+func open() -> void:
+	visible = true
+
+
+func close() -> void:
+	visible = false
+	Settings.save_all()
+	closed.emit()
+
+
+func _set_speed(value: int) -> void:
+	Settings.speed = value
+	for i in _speed_buttons.size():
+		_speed_buttons[i].button_pressed = i + 1 == value
+
+
+func _show_update() -> void:
+	var text := _updater.message
+	if _updater.has_offer() and text == "":
+		text = "Je tu nová verze %s. %s" % [_updater.offer["name"], _updater.offer.get("news", "")]
+	_update_text.text = text
+	_update_text.visible = text != ""
+	_update_button.visible = _updater.has_offer() and not _updater.busy
+	_check_button.disabled = _updater.busy
+
+
+func _row(parent: Node) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	parent.add_child(row)
+	return row
+
+
+func _label(parent: Node, text: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	parent.add_child(label)
+	return label
+
+
+func _button(parent: Node, text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(88, 56)
+	button.add_theme_font_size_override("font_size", 24)
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_stylebox_override("normal", _flat(Color(0.3, 0.35, 0.28)))
+	button.add_theme_stylebox_override("hover", _flat(Color(0.35, 0.41, 0.33)))
+	button.add_theme_stylebox_override("pressed", _flat(Color(0.75, 0.5, 0.15)))
+	button.add_theme_stylebox_override("disabled", _flat(Color(0.2, 0.23, 0.19)))
+	parent.add_child(button)
+	return button
+
+
+func _flat(fill: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	return style
+
+
+func _switch(parent: Node, text: String, on: bool, action: Callable) -> void:
+	var button := CheckButton.new()
+	button.text = text
+	button.button_pressed = on
+	button.custom_minimum_size = Vector2(0, 56)
+	button.add_theme_font_size_override("font_size", 26)
+	button.focus_mode = Control.FOCUS_NONE
+	button.toggled.connect(action)
+	parent.add_child(button)

@@ -6,29 +6,40 @@ const ENEMY := preload("res://scenes/enemy.tscn")
 const UNIT := preload("res://scenes/unit.tscn")
 const TRAP := preload("res://scenes/trap.tscn")
 
-@onready var map: GameMap = $Map
-@onready var entities: Node2D = $Map/Entities
-@onready var economy: Economy = $Economy
-@onready var waves: WaveManager = $Waves
-@onready var hud: Hud = $Hud
-
 var lives: int
 var selected: Resource = null
 var traps: Dictionary = {}
+var units: Dictionary = {}
+var game_over: bool = false
+
+@onready var map: GameMap = $Map
+@onready var entities: Node2D = $Map/Entities
+@onready var preview: BuildPreview = $Map/Preview
+@onready var economy: Economy = $Economy
+@onready var waves: WaveManager = $Waves
+@onready var updater: Updater = $Updater
+@onready var hud: Hud = $Hud
+
+
+func _enter_tree() -> void:
+	Settings.load_all()
 
 
 func _ready() -> void:
 	var config: GameConfig = CONFIG
+	Engine.time_scale = Settings.speed
 	lives = config.base_lives
-	hud.setup(config)
+	hud.setup(config, updater)
 	hud.set_lives(lives)
 	economy.food_changed.connect(hud.set_food)
 	economy.setup(config.start_food, config.food_per_second)
 	waves.setup(config)
 	waves.spawn_requested.connect(_spawn_enemy)
-	hud.build_selected.connect(func(data: Resource) -> void: selected = data)
+	hud.build_selected.connect(_on_build_selected)
 	hud.next_wave_pressed.connect(waves.start_next_wave)
 	hud.restart_pressed.connect(_restart)
+	hud.settings_opened.connect(func() -> void: get_tree().paused = true)
+	hud.settings_closed.connect(_on_settings_closed)
 
 
 func _process(_delta: float) -> void:
@@ -37,27 +48,72 @@ func _process(_delta: float) -> void:
 
 # Na Androidu se ťuknutí převádí na kliknutí myší, stačí tedy jedna obsluha.
 func _unhandled_input(event: InputEvent) -> void:
-	var click := event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+	var mouse := event as InputEventMouse
+	if mouse == null:
 		return
-	if selected != null:
-		_try_build(map.cell_at((map.make_input_local(click) as InputEventMouseButton).position))
+	var touch := event.device == InputEvent.DEVICE_ID_EMULATION
+	var cell := map.cell_at((map.make_input_local(mouse) as InputEventMouse).position)
+	var click := event as InputEventMouseButton
+	if click == null:
+		# Myš ukazuje náhled už při najetí, prst při posouvání.
+		if selected != null and event is InputEventMouseMotion:
+			_show_preview(cell)
+		return
+	if not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if units.has(cell):
+		preview.inspect(units[cell])
+		hud.set_hint("Dosah: " + units[cell].data.display_name)
+	elif selected == null:
+		preview.clear()
+		hud.set_hint("")
+	elif touch and selected is UnitData and preview.cell != cell:
+		# První ťuknutí ukáže dosah, druhé na stejné místo staví.
+		_show_preview(cell)
+		if preview.valid:
+			hud.set_hint("Ťukni znovu a postavíš")
+	else:
+		_try_build(cell)
+
+
+func _can_place(cell: Vector2i) -> bool:
+	return map.can_place_unit(cell) if selected is UnitData else map.can_place_trap(cell)
+
+
+func _show_preview(cell: Vector2i) -> void:
+	if not map.is_inside(cell):
+		preview.clear()
+		return
+	if cell == preview.cell:
+		return
+	var placeable := _can_place(cell)
+	preview.show_build(cell, selected, placeable)
+	hud.set_hint("" if placeable else "Sem to postavit nejde")
 
 
 func _try_build(cell: Vector2i) -> void:
-	if selected is UnitData and map.can_place_unit(cell):
-		if economy.spend(selected.cost):
-			var unit: Unit = UNIT.instantiate()
-			unit.setup(selected)
-			_place(unit, cell)
-	elif selected is TrapData and map.can_place_trap(cell):
-		if economy.spend(selected.cost):
-			var trap: Trap = TRAP.instantiate()
-			trap.setup(selected)
-			_place(trap, cell)
-			traps[cell] = trap
-			# Past leží pod nepřáteli.
-			entities.move_child(trap, 0)
+	if not _can_place(cell):
+		_show_preview(cell)
+		hud.set_hint("Sem to postavit nejde")
+		return
+	if not economy.spend(selected.cost):
+		hud.set_hint("Málo jídla")
+		return
+	if selected is UnitData:
+		var unit: Unit = UNIT.instantiate()
+		unit.setup(selected)
+		unit.add_to_group("units")
+		_place(unit, cell)
+		units[cell] = unit
+	else:
+		var trap: Trap = TRAP.instantiate()
+		trap.setup(selected)
+		_place(trap, cell)
+		traps[cell] = trap
+		# Past leží pod nepřáteli.
+		entities.move_child(trap, 0)
+	preview.clear()
+	hud.set_hint("")
 
 
 func _place(node: Node2D, cell: Vector2i) -> void:
@@ -76,6 +132,12 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	entities.add_child(enemy)
 
 
+func _on_build_selected(data: Resource) -> void:
+	selected = data
+	preview.clear()
+	hud.set_hint("")
+
+
 func _on_enemy_died(enemy: Enemy) -> void:
 	enemy.remove_from_group("enemies")
 	economy.add(enemy.data.reward)
@@ -91,12 +153,18 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 	lives = maxi(lives - enemy.data.base_damage, 0)
 	hud.set_lives(lives)
 	if lives == 0:
+		game_over = true
 		hud.show_game_over(waves.wave)
-		# Rozhraní musí reagovat i při zastavené hře.
-		hud.process_mode = Node.PROCESS_MODE_ALWAYS
 		get_tree().paused = true
 
 
+func _on_settings_closed() -> void:
+	Engine.time_scale = Settings.speed
+	preview.queue_redraw()
+	get_tree().paused = game_over
+
+
 func _restart() -> void:
+	Settings.save_all()
 	get_tree().paused = false
 	get_tree().reload_current_scene()

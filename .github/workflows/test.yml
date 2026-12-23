@@ -46,9 +46,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: vysledky }
       - uses: actions/download-artifact@v4
-        with: { path: v, merge-multiple: true }
+        with: { path: "beh-${{ github.run_number }}", merge-multiple: true }
       - run: |
-          cd v && git init -q -b vysledky && git add . 
+          git add .
           git -c user.name=test -c user.email=test@users.noreply.github.com commit -qm "Výsledky testu ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" vysledky
+          git push -q origin vysledky
