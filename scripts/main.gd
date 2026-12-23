@@ -148,7 +148,7 @@ func _on_wait_skipped(seconds: float) -> void:
 	var bonus := roundi(seconds * CONFIG.food_per_second)
 	if bonus > 0:
 		economy.add(bonus)
-		hud.set_hint("+%d jídla za přeskočené čekání" % bonus)
+		hud.set_hint("+%d jídla navíc" % bonus)
 
 
 func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
