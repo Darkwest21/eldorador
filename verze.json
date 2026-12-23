@@ -1,7 +1,7 @@
 {
- "build": 999,
- "name": "9.9-test",
- "file": "Vezar-999.pck",
- "news": "Zkušební verze.",
- "sha256": "170198ae98f193cc51189541de8cd9b3e350d7023c1f41eb94ba0e778b3b90f3"
+ "build": 4,
+ "name": "0.4",
+ "file": "Vezar-4.pck",
+ "news": "Vylepšování jednotek, náhodné útoky a jídlo za přeskočené čekání.",
+ "sha256": "a7ffa5a167c008deba314788e42b673f43934edb42f3de4bbb4cef251bd96764"
 }
