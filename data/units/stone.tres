@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Kámen"
+cost = 60
+damage = 8.0
+attack_range = 3.5
+cooldown = 1.6
+projectile_speed = 7.0
+color = Color(0.25, 0.45, 0.75, 1)

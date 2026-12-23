@@ -1,0 +1,56 @@
+class_name WaveManager
+extends Node
+## Skládá vlny z dat nepřátel a spouští je.
+
+signal spawn_requested(data: EnemyData, hp_multiplier: float)
+signal wave_started(number: int)
+
+var wave: int = 0
+## Zbývá sekund do automatického startu, -1 = neodpočítává se.
+var countdown: float = -1.0
+
+var _config: GameConfig
+var _queue: Array[EnemyData] = []
+var _spawn_timer: float = 0.0
+
+
+func setup(config: GameConfig) -> void:
+	_config = config
+	countdown = config.wave_pause
+
+
+func is_spawning() -> bool:
+	return not _queue.is_empty()
+
+
+func start_next_wave() -> void:
+	if is_spawning():
+		return
+	wave += 1
+	countdown = -1.0
+	for resource in _config.enemies:
+		var data := resource as EnemyData
+		if wave < data.first_wave:
+			continue
+		var count := data.base_count + int(data.count_per_wave * (wave - data.first_wave))
+		for i in count:
+			_queue.append(data)
+	_spawn_timer = 0.0
+	wave_started.emit(wave)
+
+
+func _process(delta: float) -> void:
+	if is_spawning():
+		_spawn_timer -= delta
+		if _spawn_timer <= 0.0:
+			var data: EnemyData = _queue.pop_front()
+			_spawn_timer = data.spawn_interval
+			var multiplier := 1.0 + _config.hp_growth_per_wave * (wave - 1)
+			spawn_requested.emit(data, multiplier)
+	elif countdown >= 0.0:
+		countdown -= delta
+		if countdown <= 0.0:
+			start_next_wave()
+	elif get_tree().get_nodes_in_group("enemies").is_empty():
+		# Vlna je poražená, začíná pauza.
+		countdown = _config.wave_pause

@@ -1,6 +1,5 @@
-.gradle/
-build/
-local.properties
+.godot/
+*.apk
+*.idsig
 *.keystore
-*.jks
-.idea/
+*.heslo.txt

@@ -1,24 +1,34 @@
-# Eldorador
+# Věžář
 
-Bezplatný lokální AI router a multi-model klient pro Android (Kotlin + Jetpack Compose).
-Žádný vlastní server, žádné předplatné – appka mluví přímo s free tiery
-Groq, Gemini, OpenRouter (:free), Cerebras, Mistral, NVIDIA a libovolným OpenAI-kompatibilním endpointem.
+Jednoduchá tower defense v Godotu 4.7.2 (GDScript).
 
-## Co umí
-- **Auto režim** – lokální klasifikace dotazu (rychlé / kód / dlouhý text / uvažování), volitelně přes AI s timeoutem 3,5 s
-- **Tichý fallback** – při 429, 402/403/404, 5xx, timeoutu nebo prázdné odpovědi jde na dalšího kandidáta; u každé odpovědi vidíš, kdo odpověděl, fallback a latenci
-- **Hlídání limitů** – vlastní počítadla RPM/RPD, „chladnutí“ po 429, reset podle časové zóny poskytovatele
-- **Compare mode** – jeden dotaz dvěma modelům paralelně, výběr hlavní odpovědi
-- **Streamování (SSE)**, Markdown, kopírování bloků kódu
-- **Klíče šifrované Android Keystore** (AES-256-GCM), záloha appky vypnutá
-- **Aktualizace z GitHub Releases** a **hlášení chyb** s kopírováním textu
+## Spuštění
+1. Stáhni Godot 4 (standardní verze, ne .NET) z https://godotengine.org
+2. V Project Manageru dej **Import** a vyber `project.godot`.
+3. Spusť klávesou **F5**.
 
-## Build
-Každý push do `main` sestaví podepsané APK přes GitHub Actions a vydá release `v1.0.<číslo buildu>`.
-Text commitu se použije jako poznámky k verzi („Co je nového“ v appce).
+## Ovládání
+Dole vyber Kyj, Kámen nebo Ostrý kůl a klikni/ťukni na dlaždici.
+Jednotky patří na trávu, kůl do údolí.
 
-Potřebné secrets (Settings → Secrets and variables → Actions):
-- `KEYSTORE_B64` – podpisový klíč v base64
-- `KEYSTORE_PASS` – heslo ke klíči (alias `airouter`)
+## Export (ověř podle aktuální dokumentace Godotu)
+Nejdřív: Editor -> Manage Export Templates -> stáhnout šablony.
 
-**Podpisový klíč nikdy neměň** – jinak by Android odmítl aktualizaci přes starou verzi.
+**Windows:** Project -> Export -> Add -> Windows Desktop -> Export Project.
+
+**Android:**
+1. Nainstaluj OpenJDK 17 a Android SDK (nejsnáz přes Android Studio).
+2. Editor -> Editor Settings -> Export -> Android: nastav cesty k Javě a SDK.
+3. Project -> Export -> Add -> Android -> Export Project (APK).
+
+## Struktura
+- `data/` – všechna čísla (jednotky, past, nepřátelé, `game.tres`)
+- `scripts/data/` – popis, co který datový soubor obsahuje
+- `scripts/`, `scenes/` – hra
+
+Nový nepřítel = nový `.tres` v `data/enemies/` a přidat do `enemies` v `data/game.tres`.
+
+## Test instalace
+GitHub Actions („Test na Androidu“) vezme APK z větve `apk`, nainstaluje ho do virtuálního
+Androidu, spustí a výsledek i s obrázky uloží do větve `vysledky`.
+Původní Eldorador je ve větvi `eldorador-zaloha`.

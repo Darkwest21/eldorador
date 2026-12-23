@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.AIRouter" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/hud_bg</item>
-        <item name="android:statusBarColor">@color/hud_bg</item>
-        <item name="android:navigationBarColor">@color/hud_bg</item>
-    </style>
-</resources>
