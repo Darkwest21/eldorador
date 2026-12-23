@@ -1,0 +1,5 @@
+Android 15
+instalace: Success
+restart: pid 3069 -> 3069
+Stažené soubory: []
+chyby skriptů: 0
