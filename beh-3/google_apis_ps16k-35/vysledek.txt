@@ -1,0 +1,7 @@
+Android 15, stránka 16384
+Vezar-0.2: Performing Streamed Install Success 
+Vezar-0.3: Performing Streamed Install Success 
+    versionName=0.3
+Vezar-0.3-test: Performing Streamed Install Success 
+restart: pid 6004 -> 6260
+Stažené soubory: []
