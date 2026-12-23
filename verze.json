@@ -1,7 +1,7 @@
 {
- "build": 3,
- "name": "0.3",
- "file": "Vezar-3.pck",
- "news": "Nastavení, dosah jednotek a aktualizace přímo ve hře.",
- "sha256": "853a4589abb77e9a89c53ffd8aa102635f6e8ba76333b690c4e23c165d7f31e0"
+ "build": 4,
+ "name": "0.4",
+ "file": "Vezar-4.pck",
+ "news": "Vylepšování jednotek, náhodné útoky a jídlo za přeskočené čekání.",
+ "sha256": "a8ea06c7aeb712d7965cb8e41f4695dbea0e0d99ea1d5209378a7f294bb10326"
 }
