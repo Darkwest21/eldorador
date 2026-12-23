@@ -18,7 +18,7 @@ OLD=$(adb shell pidof $P)
 tap 640 580 30; shot 2-po-aktualizaci
 log "restart: pid $OLD -> $(adb shell pidof $P)"
 tap 1232 36 6; shot 3-verze
-tap 820 648 4
+tap 866 72 4
 tap 348 684; tap 480 360; tap 480 360 3; shot 4-postaveno
 tap 480 360 3; shot 5-vybrana
 tap 812 684 3; shot 6-vylepsena

@@ -75,6 +75,18 @@ func _special_checks() -> void:
 		enemy.queue_free()
 
 
+## Když vlna začne sama po odpočtu, žádné jídlo navíc nepatří.
+func _auto_wave_check() -> void:
+	var waves: WaveManager = load("res://scripts/wave_manager.gd").new()
+	main.add_child(waves)
+	waves.setup(load("res://data/game.tres"))
+	var bonus: Array[float] = []
+	waves.skipped.connect(func(seconds: float) -> void: bonus.append(seconds))
+	waves._process(100.0)
+	check("samotný start vlny jídlo nepřidá", waves.wave == 1 and bonus.is_empty())
+	waves.queue_free()
+
+
 func shot(name: String) -> void:
 	root.get_texture().get_image().save_png("/tmp/shot_%s.png" % name)
 
@@ -140,6 +152,7 @@ func _process(_delta: float) -> bool:
 				saved > 0.0 and main.economy.food - food == roundi(saved * 0.5))
 		60:
 			shot("hra")
+			_auto_wave_check()
 	if not done and (main.game_over or frame > 6000):
 		done = true
 		check("konec hry, vlna %d" % main.waves.wave, main.game_over and paused)

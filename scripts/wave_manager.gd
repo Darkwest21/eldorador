@@ -60,6 +60,8 @@ func _process(delta: float) -> void:
 			return
 		countdown -= delta
 		if countdown <= 0.0:
+			# Vlna začíná sama, nic se nepřeskočilo.
+			countdown = 0.0
 			start_next_wave()
 	elif get_tree().get_nodes_in_group("enemies").is_empty():
 		# Vlna je poražená, začíná pauza.
