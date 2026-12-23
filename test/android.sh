@@ -4,6 +4,7 @@ OUT=$1; mkdir -p "$OUT"; P=cz.vezar.hra; R="$OUT/vysledek.txt"
 log() { echo "$*" | tee -a "$R"; }
 log "Android $(adb shell getprop ro.build.version.release)"
 adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put global hide_error_dialogs 1
 start() { adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep "$1"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 tap() { python3 -c "
