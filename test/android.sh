@@ -6,6 +6,7 @@ OUT=$1; mkdir -p "$OUT"; P=cz.vezar.hra
   echo "ABI: $(adb shell getprop ro.product.cpu.abilist)"
   echo "Stránka paměti: $(adb shell getconf PAGE_SIZE)"
 } | tee "$OUT/vysledek.txt"
+adb shell settings put secure immersive_mode_confirmations confirmed
 for APK in apk/*.apk; do
   N=$(basename "$APK" .apk)
   adb uninstall $P >/dev/null 2>&1
