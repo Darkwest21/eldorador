@@ -13,6 +13,8 @@ var _cooldown: float = 0.0
 var _swing: float = 0.0
 var _swing_to := Vector2.ZERO
 var _smash: float = 0.0
+## Kam jednotka kouká (obrázky koukají doprava).
+var _angle: float = PI / 2.0
 
 
 func damage() -> float:
@@ -50,7 +52,18 @@ func setup(unit_data: UnitData) -> void:
 	data = unit_data
 
 
+func _ready() -> void:
+	# Na začátku kouká směrem k údolí.
+	_angle = PI / 2.0 if position.y < GameMap.ROWS * GameMap.TILE / 2.0 else -PI / 2.0
+
+
 func _process(delta: float) -> void:
+	var seen := _find_target()
+	if seen != null:
+		var wanted := (seen.position - position).angle()
+		if absf(angle_difference(_angle, wanted)) > 0.01:
+			_angle = lerp_angle(_angle, wanted, minf(delta * 12.0, 1.0))
+			queue_redraw()
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	if _swing > 0.0:
 		_swing -= delta
@@ -60,7 +73,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if _cooldown > 0.0:
 		return
-	var target := _find_target()
+	var target := seen
 	if target == null:
 		return
 	_cooldown = data.cooldown
@@ -125,15 +138,21 @@ func _find_target() -> Enemy:
 
 
 func _draw() -> void:
+	draw_circle(Vector2(3, 6), 20.0, Color(0, 0, 0, 0.22))
 	var texture := Art.of(data)
 	if texture != null:
-		draw_texture_rect(texture, Rect2(-32, -36, 64, 64), false)
+		# Při úderu nablízko se postava vysune dopředu.
+		var lunge := Vector2.from_angle(_angle) * (10.0 if _swing > 0.0 else 0.0)
+		draw_set_transform(lunge, _angle, Vector2.ONE)
+		draw_texture_rect(texture, Rect2(-42, -42, 84, 84), false)
+		draw_set_transform(Vector2.ZERO)
 	else:
 		draw_rect(Rect2(-20, -20, 40, 40), data.color)
 	# Tečky = úroveň.
 	for i in level - 1:
-		draw_circle(Vector2(-12 + i * 12, 24), 4.5, Color(1, 0.85, 0.1))
+		draw_circle(Vector2(-6 + i * 12, 28), 5.5, Color(0.17, 0.11, 0.07))
+		draw_circle(Vector2(-6 + i * 12, 28), 4.0, Color(1, 0.85, 0.1))
 	if _smash > 0.0:
 		draw_arc(_swing_to, data.special_radius * GameMap.TILE, 0.0, TAU, 48, Color(1, 0.6, 0.1), 6.0, true)
 	if _swing > 0.0:
-		draw_line(Vector2.ZERO, _swing_to, Color(0.35, 0.2, 0.08), 7.0)
+		draw_arc(Vector2.ZERO, _swing_to.length(), _angle - 0.7, _angle + 0.7, 16, Color(1, 1, 1, 0.7), 5.0, true)

@@ -8,7 +8,7 @@ signal entered_cell(enemy: Enemy, cell: Vector2i)
 const Art := preload("res://scripts/art.gd")
 
 var data: EnemyData
-var _facing: float = 1.0
+var _angle: float = 0.0
 var max_hp: float
 var hp: float
 ## Ujetá vzdálenost v pixelech, podle ní jednotky vybírají cíl.
@@ -34,9 +34,9 @@ func _process(delta: float) -> void:
 	if not alive:
 		return
 	if _next < _points.size():
-		var dx := _points[_next].x - position.x
-		if absf(dx) > 1.0 and signf(dx) != _facing:
-			_facing = signf(dx)
+		var wanted := (_points[_next] - position).angle()
+		if absf(angle_difference(_angle, wanted)) > 0.01:
+			_angle = lerp_angle(_angle, wanted, minf(delta * 10.0, 1.0))
 			queue_redraw()
 	var step := data.speed * GameMap.TILE * delta
 	if _slow_left > 0.0:
@@ -90,9 +90,10 @@ func take_damage(amount: float) -> void:
 func _draw() -> void:
 	var texture := Art.of(data)
 	if texture != null:
-		# Obrázky koukají doprava, doleva se zrcadlí.
-		var size := data.radius * 3.0
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(_facing, 1.0))
+		# Pohled shora, obrázky koukají doprava.
+		var size := data.radius * 3.5
+		draw_circle(Vector2(3, 5), data.radius * 0.8, Color(0, 0, 0, 0.22))
+		draw_set_transform(Vector2.ZERO, _angle, Vector2.ONE)
 		draw_texture_rect(texture, Rect2(-size / 2.0, -size / 2.0, size, size), false)
 		draw_set_transform(Vector2.ZERO)
 	else:

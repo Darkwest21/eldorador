@@ -76,6 +76,13 @@ func _draw() -> void:
 			var spot := rect.position + Vector2(10 + seed_value % 44, 14 + (seed_value / 50) % 40)
 			if path_tiles.has(cell):
 				draw_circle(spot, 2.5 + seed_value % 2, Color(0.55, 0.45, 0.3))
+				# Okraj údolí tam, kde sousedí tráva.
+				for side in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var near: Vector2i = cell + side
+					if is_inside(near) and not path_tiles.has(near):
+						var edge := rect.get_center() + Vector2(side) * (TILE / 2.0 - 3.0)
+						var along := Vector2(side).orthogonal() * (TILE / 2.0)
+						draw_line(edge - along, edge + along, Color(0.5, 0.39, 0.24), 6.0)
 			elif seed_value % 3 == 0:
 				for blade in [-5, 0, 5]:
 					draw_line(spot, spot + Vector2(blade, -8), Color(0.22, 0.4, 0.18), 2.0)

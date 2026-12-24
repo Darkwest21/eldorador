@@ -1,110 +1,249 @@
-# Všechny obrázky v jednom stylu: ploché barvy, silný tmavý obrys, pohled lehce shora, stín dole.
+# Všechny obrázky v jednom stylu: tmavý obrys, měkké stínování.
+# Bojiště: pohled shora, postavy koukají doprava (hra je otáčí za cílem).
+# EM: pohled šikmo shora, stín je součástí obrázku.
 import pathlib
+
 O = '#2b1d12'
-def svg(name, body, shadow=(32, 54, 20, 6)):
-    cx, cy, rx, ry = shadow
+SKIN, WOOD, DARK = '#eabd8e', '#a8753f', '#6b4a2f'
+STONE, BRONZE, HIDE = '#a7a7a0', '#d6a04c', '#c9a06a'
+
+
+def shade(c, k):
+    r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+    t = 255 if k > 0 else 0
+    return '#%02x%02x%02x' % tuple(round(v + (t - v) * abs(k)) for v in (r, g, b))
+
+
+class Svg:
+    def __init__(self):
+        self.defs = {}
+
+    def grad(self, c):
+        """Světlo zleva shora."""
+        key = 'g' + c[1:]
+        self.defs[key] = (f'<radialGradient id="{key}" cx="0.38" cy="0.32" r="0.75">'
+                          f'<stop offset="0" stop-color="{shade(c, 0.28)}"/><stop offset="0.6" stop-color="{c}"/>'
+                          f'<stop offset="1" stop-color="{shade(c, -0.28)}"/></radialGradient>')
+        return f'url(#{key})'
+
+
+def save(name, s, body, px=128, stroke=2.0):
     pathlib.Path(f'art/{name}.svg').write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">'
-        f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="#000" opacity="0.25"/>'
-        f'<g stroke="{O}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">{body}</g></svg>')
-def man(tunic, hair, weapon):
-    return (f'<path d="M24 46 L23 55 L29 55 L30 47 Z" fill="#6b4a2f"/><path d="M40 46 L41 55 L35 55 L34 47 Z" fill="#6b4a2f"/>'
-            f'<path d="M20 30 Q32 24 44 30 L42 48 Q32 52 22 48 Z" fill="{tunic}"/>'
-            f'<path d="M22 42 Q32 46 42 42" fill="none"/>'
-            f'<circle cx="32" cy="19" r="11" fill="#e8b98a"/>'
-            f'<path d="M21 19 Q20 6 32 7 Q45 6 43 20 Q38 12 30 14 Q25 15 21 19 Z" fill="{hair}"/>'
-            f'<circle cx="28.5" cy="20" r="1.2" fill="{O}" stroke="none"/><circle cx="36" cy="20" r="1.2" fill="{O}" stroke="none"/>'
-            + weapon +
-            f'<circle cx="19" cy="39" r="4" fill="#e8b98a"/><circle cx="45" cy="39" r="4" fill="#e8b98a"/>')
-svg('club', man('#a0522d', '#3b2414', '<path d="M44 40 L50 18 Q55 8 60 13 Q62 20 55 24 L48 41 Z" fill="#8a5a2b"/>'))
-svg('stone', man('#4f7a9a', '#c98a2e', '<path d="M45 34 L46 26 L54 23 L59 29 L55 35 Z" fill="#9a9a96"/>'))
-svg('sling', man('#5f7f4a', '#7a3d1e',
-    '<path d="M45 39 Q50 18 56 14 M45 39 Q58 26 56 14" fill="none"/><circle cx="56" cy="13" r="5" fill="#9a9a96"/>'))
-svg('atlatl', man('#8a6a3a', '#2e2018',
-    '<path d="M38 52 L57 8" fill="none" stroke="#6b4a2f" stroke-width="3.5"/><path d="M55 9 L60 2 L61 12 Z" fill="#b8b8b2"/>'
-    '<path d="M45 39 L52 27" fill="none" stroke="#c9a06a" stroke-width="4"/>'))
-svg('bow', man('#3f6b3f', '#c9672a',
-    '<path d="M44 16 Q62 36 44 56" fill="none" stroke="#8a5a2b" stroke-width="4"/><path d="M44 16 L44 56" fill="none" stroke-width="1.2"/>'
-    '<path d="M30 39 L58 39" fill="none" stroke="#c9a06a"/><path d="M57 36 L63 39 L57 42 Z" fill="#b8b8b2"/>'))
-svg('crossbow', man('#6a4f7a', '#3b2414',
-    '<path d="M28 37 L56 37 L56 42 L28 42 Z" fill="#8a5a2b"/><path d="M50 25 Q62 39 50 54" fill="none" stroke="#5b5b58" stroke-width="4"/>'
-    '<path d="M50 25 L38 39 L50 54" fill="none" stroke-width="1.2"/>'))
-svg('axe', man('#9a6b3a', '#2e2018',
-    '<path d="M44 46 L55 14" fill="none" stroke="#8a5a2b" stroke-width="4"/><path d="M49 16 Q56 7 63 13 L60 25 L52 22 Z" fill="#9a9a96"/>'))
-svg('spear', man('#8c4a3a', '#7a3d1e',
-    '<path d="M42 56 L55 12" fill="none" stroke="#8a5a2b" stroke-width="3.5"/><path d="M52 14 L58 2 L61 16 Z" fill="#9a9a96"/>'))
-svg('dagger', man('#7a3030', '#c98a2e',
-    '<path d="M46 36 L53 18 L59 14 L58 22 L50 38 Z" fill="#d09a4a"/><path d="M42 34 L54 39" fill="none" stroke="#6b4a2f" stroke-width="4"/>'))
-svg('sword', man('#8a2f2f', '#3b2414',
-    '<path d="M45 35 L55 8 L61 3 L61 11 L51 37 Z" fill="#d8b060"/><path d="M41 33 L55 39" fill="none" stroke="#6b4a2f" stroke-width="4.5"/>'))
-# Stroje.
-def small(tunic, hair, dx, dy, s=0.68):
-    return f'<g transform="translate({dx} {dy}) scale({s})">{man(tunic, hair, "")}</g>'
-WOOD, DARK, IRON = '#a8753f', '#6b4a2f', '#9a9a96'
-svg('gastraphetes', man('#6a5a3a', '#2e2018',
-    f'<path d="M12 41 Q34 22 60 38" fill="none" stroke="{DARK}" stroke-width="4.5"/><path d="M12 41 L34 47 L60 38" fill="none" stroke-width="1.2"/>'
-    f'<path d="M30 28 L38 28 L38 53 L30 53 Z" fill="{WOOD}"/><path d="M34 28 L34 18" fill="none"/><path d="M31 21 L34 14 L37 21 Z" fill="{IRON}"/>'))
-svg('oxybeles', small('#4a6a6a', '#7a3d1e', -4, 14) +
-    f'<path d="M36 36 L28 56 M36 36 L48 56 M36 36 L37 54" fill="none" stroke="{DARK}" stroke-width="3.5"/>'
-    f'<path d="M22 36 L58 26 L60 32 L24 42 Z" fill="{WOOD}"/>'
-    f'<path d="M44 10 Q64 28 54 50" fill="none" stroke="{DARK}" stroke-width="4"/><path d="M44 10 L28 37 L54 50" fill="none" stroke-width="1.2"/>'
-    f'<path d="M57 25 L63 25 L59 32 Z" fill="{IRON}"/>')
-svg('balista',
-    f'<path d="M26 40 L14 56 M32 40 L46 56" fill="none" stroke="{DARK}" stroke-width="4"/>'
-    f'<path d="M6 38 L52 28 L55 36 L9 46 Z" fill="{WOOD}"/>'
-    f'<path d="M34 14 L42 12 L46 30 L38 32 Z M42 34 L50 32 L54 50 L46 52 Z" fill="#c9a06a"/>'
-    f'<path d="M40 20 Q30 14 20 8 M48 44 Q38 52 26 56" fill="none" stroke="{DARK}" stroke-width="4"/>'
-    f'<path d="M20 8 L14 40 L26 56" fill="none" stroke-width="1.4"/>'
-    f'<path d="M50 30 L60 27 L62 33 L54 36 Z" fill="{IRON}"/>', (32, 56, 27, 6))
-svg('catapult',
-    f'<path d="M20 44 L32 20 L44 44" fill="none" stroke="{DARK}" stroke-width="4"/>'
-    f'<path d="M5 42 L59 42 L57 50 L7 50 Z" fill="{WOOD}"/>'
-    f'<path d="M46 44 L14 13" fill="none" stroke="{DARK}" stroke-width="6"/>'
-    f'<circle cx="12" cy="11" r="8" fill="{IRON}"/>'
-    f'<circle cx="16" cy="51" r="8" fill="#8a5a2b"/><circle cx="48" cy="51" r="8" fill="#8a5a2b"/>'
-    f'<circle cx="16" cy="51" r="2" fill="{DARK}"/><circle cx="48" cy="51" r="2" fill="{DARK}"/>', (32, 59, 29, 4))
-# EM.
-svg('worker', man('#7a6a4a', '#5a3a1e', ''))
-svg('tree',
-    '<path d="M28 56 L29 38 L35 38 L36 56 Z" fill="#6b4a2f"/>'
-    '<path d="M32 4 Q46 6 47 17 Q58 24 50 35 Q46 45 32 41 Q18 45 14 35 Q6 24 17 17 Q18 6 32 4 Z" fill="#2f6b33"/>'
-    '<path d="M22 20 Q27 15 32 18 M36 28 Q41 25 45 29" fill="none" stroke="#1f4a24" stroke-width="2"/>', (32, 56, 17, 5))
-svg('rock', '<path d="M7 50 L14 30 L28 22 L40 27 L52 34 L58 50 Z" fill="#9a9a96"/><path d="M28 22 L32 38 L52 34" fill="none"/>', (32, 51, 27, 6))
-svg('berry',
-    '<path d="M10 48 Q4 34 18 30 Q20 18 34 22 Q48 18 50 32 Q62 36 54 50 Q32 56 10 48 Z" fill="#3f7f3a"/>'
-    + ''.join(f'<circle cx="{x}" cy="{y}" r="3.2" fill="#c0303a"/>' for x, y in ((18, 40), (30, 32), (42, 38), (32, 45), (48, 45))), (32, 52, 25, 5))
-svg('deer',
-    '<path d="M18 40 L16 56 L20 56 L24 42 Z M36 42 L38 56 L42 56 L42 40 Z" fill="#6b4a2f"/>'
-    '<ellipse cx="29" cy="37" rx="16" ry="9" fill="#b07a48"/><path d="M39 34 L44 17 L52 19 L47 38 Z" fill="#b07a48"/>'
-    '<ellipse cx="50" cy="19" rx="8" ry="5.5" fill="#b07a48"/>'
-    '<path d="M46 14 L43 4 M44 9 L38 7 M50 14 L55 4 M53 8 L59 8" fill="none" stroke="#6b4a2f"/>'
-    '<circle cx="52" cy="18" r="1.4" fill="#2b1d12"/>')
-svg('sawmill',
-    '<path d="M10 30 L10 54 L14 54 L14 30 Z M46 30 L46 54 L50 54 L50 30 Z" fill="#6b4a2f"/>'
-    '<path d="M4 32 L20 10 L44 10 L58 32 Z" fill="#a97f4c"/>'
-    '<path d="M16 46 L44 46 L44 52 L16 52 Z" fill="#a8753f"/><circle cx="30" cy="40" r="8" fill="#c8c8c2"/><circle cx="30" cy="40" r="2" fill="#2b1d12"/>'
-    '<circle cx="54" cy="50" r="5" fill="#e6c89a"/><circle cx="58" cy="42" r="5" fill="#e6c89a"/>', (32, 55, 29, 6))
-svg('house',
-    '<path d="M12 28 L52 28 L52 54 L12 54 Z" fill="#b8894f"/><path d="M12 36 L52 36 M12 45 L52 45" fill="none" stroke-width="1.5"/>'
-    '<path d="M5 30 L32 6 L59 30 Z" fill="#8a4a2a"/><path d="M27 54 L27 40 L37 40 L37 54 Z" fill="#3a281a"/>', (32, 55, 28, 6))
-svg('wolf',
-    '<path d="M12 34 Q4 30 5 22 Q11 28 17 30 Z" fill="#77797f"/>'
-    '<path d="M18 40 L17 53 L22 53 L24 42 Z M36 42 L37 53 L42 53 L42 40 Z" fill="#5f6167"/>'
-    '<ellipse cx="29" cy="36" rx="17" ry="11" fill="#8b8d94"/>'
-    '<path d="M38 26 L40 14 L46 22 L52 15 L53 26 Q62 30 61 35 L52 39 Q42 41 38 34 Z" fill="#8b8d94"/>'
-    '<circle cx="50" cy="28" r="1.6" fill="#ffd34d" stroke="none"/><circle cx="61" cy="34" r="1.8" fill="#2b1d12"/>')
-svg('boar',
-    '<path d="M16 44 L16 54 L22 54 L23 45 Z M37 45 L38 54 L44 54 L43 43 Z" fill="#4a3022"/>'
-    '<path d="M8 36 Q10 20 30 21 Q44 20 50 30 L60 36 L58 44 L48 45 Q30 52 14 45 Q8 42 8 36 Z" fill="#7a5138"/>'
-    '<path d="M14 26 L18 17 L22 23 L27 14 L31 22 L37 16 L39 25" fill="#4a3022"/>'
-    '<path d="M42 28 L44 19 L50 28 Z" fill="#7a5138"/><ellipse cx="59" cy="40" rx="3.5" ry="4.5" fill="#d79a86"/>'
-    '<path d="M51 43 Q55 49 58 42" fill="none" stroke="#f4ecd8" stroke-width="3"/>'
-    '<circle cx="48" cy="34" r="1.8" fill="#2b1d12"/>', (32, 55, 24, 6))
-svg('stake',
-    '<ellipse cx="32" cy="47" rx="23" ry="9" fill="#7a5c3a"/>'
-    + ''.join(f'<path d="M{x-5} {y} L{x} {y-24} L{x+5} {y} Z" fill="#a8753f"/><path d="M{x-2} {y-15} L{x} {y-24} L{x+2} {y-15} Z" fill="#e6c89a"/>'
-              for x, y in ((21, 45), (43, 45), (32, 40), (27, 52), (39, 52))), (32, 52, 24, 7))
-svg('camp',
-    '<path d="M4 52 L30 10 L58 52 Z" fill="#c9a06a"/><path d="M30 10 L40 52 L58 52 Z" fill="#a97f4c"/>'
-    '<path d="M20 52 L29 30 L38 52 Z" fill="#3a281a"/>'
-    '<path d="M30 10 L26 3 M30 10 L35 3" fill="none" stroke="#6b4a2f" stroke-width="3"/>', (32, 53, 29, 7))
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" viewBox="0 0 64 64">'
+        f'<defs>{"".join(s.defs.values())}</defs>'
+        f'<g stroke="{O}" stroke-width="{stroke}" stroke-linejoin="round" stroke-linecap="round">{body}</g></svg>')
+
+
+def path(d, fill='none', extra=''):
+    return f'<path d="{d}" fill="{fill}" {extra}/>'
+
+
+def ell(cx, cy, rx, ry, fill, extra=''):
+    return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{fill}" {extra}/>'
+
+
+def rod(d, color, w):
+    """Tyč s obrysem."""
+    return (f'<path d="{d}" fill="none" stroke="{O}" stroke-width="{w + 3}"/>'
+            f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{w}"/>')
+
+
+def line(d, w=1.0, color=O):
+    return f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{w}"/>'
+
+
+def poly(pts, fill):
+    return path('M' + ' L'.join(f'{x} {y}' for x, y in pts) + ' Z', fill)
+
+
+# ---------- postava shora ----------
+def head(s, hat, color, x=30, y=32):
+    # Shora je vidět temeno, po stranách uši a vpředu špička nosu.
+    face = ell(x + 8.6, y, 2.4, 2.0, SKIN, 'stroke-width="1.4"')
+    ears = ell(x, y - 8.6, 2.2, 1.8, SKIN, 'stroke-width="1.4"') + ell(x, y + 8.6, 2.2, 1.8, SKIN, 'stroke-width="1.4"')
+    if hat == 'helmet':
+        return (face + ell(x, y, 10, 10, s.grad(BRONZE)) + ell(x, y, 7, 7, 'none', f'stroke="{shade(BRONZE, -0.3)}" stroke-width="1.2"')
+                + rod(f'M{x-10} {y} L{x+9} {y}', '#a2432f', 2.6))
+    if hat == 'cap':
+        return (face + ears + ell(x, y, 8.8, 8.8, s.grad('#8a5a34'))
+                + line(f'M{x-8} {y} L{x+8} {y} M{x} {y-8} L{x} {y+8}', 1.0, shade('#8a5a34', -0.45)) + ell(x, y, 1.8, 1.8, '#c9a06a', 'stroke="none"'))
+    strands = ''.join(line(f'M{x-1} {y} q{dx/2+1} {dy/2} {dx} {dy}', 1.0, shade(color, -0.45))
+                      for dx, dy in ((7, -3), (7, 3), (2, -7), (2, 7), (-6, -5), (-6, 5), (-8, 0)))
+    return face + ears + ell(x, y, 8.6, 8.6, s.grad(color)) + strands
+
+
+def man(s, tunic, weapon='', hat='hair', hair='#5a3a1e', hands=((44, 23), (44, 41)), extra='', fur=False):
+    (ax, ay), (bx, by) = hands
+    body = ell(41, 25, 6, 3.6, DARK) + ell(18, 39, 6, 3.6, DARK)
+    body += rod(f'M29 17 Q38 14 {ax} {ay}', shade(tunic, -0.12), 6.5) + rod(f'M29 47 Q38 50 {bx} {by}', shade(tunic, -0.12), 6.5)
+    body += path('M28 12 Q39 13 40 24 Q42 32 40 40 Q39 51 28 52 Q18 51 19 40 Q17 32 19 24 Q18 13 28 12 Z', s.grad(tunic))
+    body += line('M25 15 Q30 20 37 18 M25 49 Q30 44 37 46', 1.4, shade(tunic, -0.4))
+    if fur:
+        body += ''.join(ell(x, y, 1.8, 1.4, shade(tunic, -0.45), 'stroke="none"') for x, y in ((24, 18), (22, 40), (27, 47), (35, 18), (33, 45), (21, 28)))
+    body += extra + weapon
+    body += ell(ax, ay, 3.6, 3.6, SKIN) + ell(bx, by, 3.6, 3.6, SKIN)
+    return body + head(s, hat, hair)
+
+
+def stone_head(s, pts):
+    return poly(pts, s.grad(STONE))
+
+
+def blade(s, color, pts):
+    return poly(pts, s.grad(color))
+
+
+def unit(name, tunic, make, **kw):
+    s = Svg()
+    weapon = make(s)
+    save(name, s, man(s, tunic, weapon, **kw))
+
+
+unit('club', '#a86a3a', lambda s: path('M41 41 L58 20 Q63 16 63 23 Q63 30 56 31 L46 45 Z', s.grad('#96622f')) + ell(58, 24, 1.3, 1.3, DARK), fur=True, hair='#3b2414')
+unit('axe', '#8f6a44', lambda s: rod('M38 46 L55 22', WOOD, 3.5) + stone_head(s, [(48, 18), (59, 13), (62, 27), (55, 28)]), fur=True, hair='#2e2018')
+unit('spear', '#9a4f3a', lambda s: rod('M16 47 L56 36', WOOD, 3) + stone_head(s, [(54, 32), (64, 34), (55, 40)]), hat='cap', hands=((42, 24), (40, 40)))
+unit('dagger', '#8a3434', lambda s: blade(s, BRONZE, [(45, 38), (61, 36), (63, 40), (46, 44)]) + rod('M45 36 L45 46', DARK, 2.5), hat='cap',
+     extra=ell(40, 16, 7, 7, '#8a5a34') + ell(40, 16, 2.5, 2.5, BRONZE))
+unit('sword', '#7a2a30', lambda s: blade(s, BRONZE, [(45, 37), (61, 32), (64, 35), (62, 39), (46, 44)]) + line('M47 40 L60 36', 1.0, shade(BRONZE, -0.4)) + rod('M44 35 L46 47', DARK, 3), hat='helmet',
+     extra=ell(41, 14, 9, 9, '#a2432f') + ell(41, 14, 6, 6, '#c9a06a') + ell(41, 14, 2.6, 2.6, BRONZE))
+unit('stone', '#4f7a9a', lambda s: stone_head(s, [(43, 36), (50, 34), (54, 40), (50, 47), (43, 45)]), hair='#c98a2e', hands=((43, 22), (45, 43)))
+unit('sling', '#5f7f4a', lambda s: line('M44 41 Q56 56 41 58 M44 41 Q62 50 41 58', 1.6, '#e0c9a0') + stone_head(s, [(36, 55), (43, 54), (45, 60), (38, 62)]), hair='#7a3d1e', hands=((43, 22), (45, 41)))
+unit('atlatl', '#8a6a3a', lambda s: rod('M12 46 L58 44', WOOD, 2.6) + stone_head(s, [(56, 40), (64, 44), (56, 48)]) + rod('M24 48 L44 46', HIDE, 3.5) + poly([(12, 42), (17, 46), (12, 50)], '#d8d0c0'), hat='cap', hands=((42, 22), (38, 46)))
+unit('bow', '#3f6b3f', lambda s: rod('M40 10 Q62 32 40 54', '#8a5a2b', 3.2) + line('M40 10 L32 33 L40 54', 1.0, '#eee6d0') + line('M32 33 L60 32', 2.0, WOOD) + poly([(58, 29), (64, 32), (58, 35)], STONE),
+     hair='#c9672a', hands=((50, 31), (34, 35)), extra=path('M8 40 L24 48 L21 54 L6 46 Z', '#7a4a28') + line('M7 45 L3 43 M8 48 L4 47', 1.6, '#d8d0c0'))
+unit('crossbow', '#6a4f7a', lambda s: path('M30 29 L58 29 L58 36 L30 36 Z', s.grad('#8a5a2b')) + rod('M48 12 Q62 32 48 53', '#5b5b58', 3.6) + line('M48 12 L38 32 L48 53', 1.2, '#eee6d0') + poly([(57, 29), (64, 32), (57, 35)], STONE), hat='helmet', hands=((48, 26), (36, 38)))
+
+# ---------- zvířata shora ----------
+def legs(s, color, pts):
+    return ''.join(ell(x, y, 4, 3, shade(color, -0.25)) for x, y in pts)
+
+
+s = Svg()
+c = '#8d9097'
+save('wolf', s, path('M17 28 Q4 25 2 32 Q6 37 18 36 Z', s.grad('#767980'))
+     + legs(s, c, ((20, 21), (20, 43), (40, 21), (40, 43)))
+     + path('M14 32 Q15 21 29 23 Q37 19 45 24 Q50 32 45 40 Q37 45 29 41 Q15 43 14 32 Z', s.grad(c))
+     + line('M18 32 Q30 29 42 32', 3.0, shade(c, -0.3))
+     + path('M42 24 L45 16 L51 25 Z', s.grad(c)) + path('M42 40 L45 48 L51 39 Z', s.grad(c))
+     + path('M42 26 Q52 23 55 28 L63 30 Q65 32 63 34 L55 36 Q52 41 42 38 Q39 32 42 26 Z', s.grad(c))
+     + ell(54, 28.5, 1.4, 1.4, '#ffd34d', 'stroke="none"') + ell(54, 35.5, 1.4, 1.4, '#ffd34d', 'stroke="none"') + ell(62.5, 32, 2, 2, O))
+s = Svg()
+c = '#80563b'
+save('boar', s, line('M10 32 Q2 30 4 24', 2.5)
+     + legs(s, c, ((18, 17), (18, 47), (40, 18), (40, 46)))
+     + path('M8 32 Q9 17 27 17 Q42 16 47 24 Q52 32 47 40 Q42 48 27 47 Q9 47 8 32 Z', s.grad(c))
+     + path('M12 32 L18 28 L20 31 L25 27 L28 31 L34 27 L36 31 L42 29 L44 32 L42 35 L36 33 L34 37 L28 33 L25 37 L20 33 L18 36 Z', '#3f2a1c')
+     + path('M42 23 L43 14 L50 22 Z', s.grad(c)) + path('M42 41 L43 50 L50 42 Z', s.grad(c))
+     + path('M43 23 Q55 22 61 28 L61 36 Q55 42 43 41 Q39 32 43 23 Z', s.grad('#73492f'))
+     + ell(60, 32, 3.5, 5, '#d79a86') + ell(61, 30, 0.9, 1.1, O) + ell(61, 34, 0.9, 1.1, O)
+     + line('M52 24 Q62 18 63 25', 2.6, '#f4ecd8') + line('M52 40 Q62 46 63 39', 2.6, '#f4ecd8')
+     + ell(51, 27, 1.5, 1.5, O) + ell(51, 37, 1.5, 1.5, O))
+
+# ---------- past a tábor shora ----------
+s = Svg()
+body = ell(32, 32, 27, 27, s.grad('#8a6a44')) + ell(32, 32, 21, 21, '#4a3422', 'stroke="none"')
+for x, y in ((32, 17), (45, 25), (44, 41), (31, 48), (19, 40), (19, 24), (32, 32)):
+    body += ell(x, y, 6.5, 6.5, s.grad(WOOD)) + ell(x - 1, y - 1, 2.6, 2.6, '#f0d9ac', 'stroke="none"') + ell(x - 1, y - 1, 0.9, 0.9, O, 'stroke="none"')
+save('stake', s, body)
+s = Svg()
+body = poly([(20, 4), (44, 4), (58, 20), (58, 42), (44, 58), (20, 58), (6, 42), (6, 20)], s.grad(HIDE))
+body += ''.join(line(f'M32 31 L{x} {y}', 1.3, shade(HIDE, -0.45)) for x, y in ((20, 4), (44, 4), (58, 20), (58, 42), (44, 58), (20, 58), (6, 42), (6, 20)))
+body += path('M6 24 L18 31 L6 38 Z', '#3a281a') + ell(32, 31, 4.5, 4.5, '#3a281a') + rod('M28 27 L37 36 M37 27 L28 36', DARK, 1.6)
+save('camp', s, body, px=192)
+
+# ---------- stroje shora (zatím jen návrh) ----------
+def crew(s, tunic, x, y, k=0.55, **kw):
+    return f'<g transform="translate({x} {y}) scale({k})">{man(s, tunic, **kw)}</g>'
+
+
+s = Svg()
+save('gastraphetes', s, man(s, '#6a5a3a', path('M32 29 L60 29 L60 35 L32 35 Z', s.grad(WOOD)) + path('M30 24 L35 24 L35 40 L30 40 Z', s.grad(DARK))
+     + rod('M46 4 Q66 32 46 60', '#8a5a2b', 4.5) + line('M46 4 L38 32 L46 60', 1.2, '#eee6d0') + poly([(56, 27), (64, 32), (56, 37)], STONE), hat='cap', hands=((47, 25), (44, 39))), px=192)
+s = Svg()
+save('oxybeles', s, rod('M38 32 L22 12 M38 32 L22 52 M38 32 L60 32', DARK, 3)
+     + path('M14 28 L58 28 L58 36 L14 36 Z', s.grad(WOOD)) + rod('M42 3 Q66 32 42 61', '#8a5a2b', 4.5) + line('M42 3 L22 32 L42 61', 1.2, '#eee6d0')
+     + poly([(55, 28), (64, 32), (55, 36)], BRONZE) + ell(17, 32, 4, 4, DARK) + crew(s, '#4a6a6a', -4, 15, hair='#7a3d1e'), px=192)
+s = Svg()
+save('balista', s, path('M8 27 L58 27 L58 37 L8 37 Z', s.grad(WOOD)) + path('M36 8 L48 8 L48 26 L36 26 Z', s.grad(HIDE)) + path('M36 38 L48 38 L48 56 L36 56 Z', s.grad(HIDE))
+     + ell(42, 17, 4, 6, s.grad('#8a5a2b')) + ell(42, 47, 4, 6, s.grad('#8a5a2b')) + line('M38 12 L46 12 M38 22 L46 22 M38 42 L46 42 M38 52 L46 52', 1.6)
+     + rod('M42 16 Q30 12 24 2', DARK, 4) + rod('M42 48 Q30 52 24 62', DARK, 4) + line('M24 2 L16 32 L24 62', 1.4, '#eee6d0')
+     + path('M16 30.5 L62 30.5 L62 33.5 L16 33.5 Z', '#8a8a84') + poly([(56, 27), (64, 32), (56, 37)], STONE) + crew(s, '#7a4a3a', -6, 14, hat='helmet'), px=192)
+s = Svg()
+wheels = ''.join(path(f'M{x} {y} h14 q3 0 3 3 v3 q0 3 -3 3 h-14 q-3 0 -3 -3 v-3 q0 -3 3 -3 Z', s.grad(DARK)) for x, y in ((11, 4), (43, 4), (11, 51), (43, 51)))
+save('catapult', s, wheels + path('M6 12 L60 12 L60 19 L6 19 Z M6 45 L60 45 L60 52 L6 52 Z', s.grad(WOOD)) + path('M12 16 L20 16 L20 48 L12 48 Z M46 16 L54 16 L54 48 L46 48 Z', s.grad('#96622f'))
+     + rod('M36 18 L36 46', '#c9a06a', 4) + rod('M50 32 L20 32', DARK, 5) + ell(16, 32, 10, 10, s.grad(DARK)) + ell(16, 32, 7, 7, s.grad(STONE))
+     + crew(s, '#4a5a7a', 40, 34, k=0.42, hat='cap'), px=192)
+
+# ---------- EM (šikmo shora) ----------
+def shadow(cx, cy, rx, ry):
+    return ell(cx, cy, rx, ry, '#000', 'opacity="0.28" stroke="none"')
+
+
+s = Svg()
+tunic = '#7d6b48'
+save('worker', s, shadow(32, 57, 15, 4)
+     + rod('M28 43 L26 54', '#5a3f2a', 5) + rod('M36 43 L38 54', '#5a3f2a', 5) + ell(25, 55.5, 4.5, 2.5, '#3a281a') + ell(39.5, 55.5, 4.5, 2.5, '#3a281a')
+     + rod('M24 28 Q17 34 19 41', tunic, 5) + rod('M40 28 Q47 34 45 41', tunic, 5)
+     + path('M23 25 Q32 20 41 25 L42 46 Q32 50 22 46 Z', s.grad(tunic)) + line('M23 38 Q32 42 41 38', 3.0, '#4a3020')
+     + ell(19, 42, 3.2, 3.2, SKIN) + ell(45, 42, 3.2, 3.2, SKIN)
+     + ell(32, 15, 9.5, 10, s.grad(SKIN)) + path('M22 17 Q19 3 32 4 Q45 3 42 17 Q40 10 33 10 Q25 9 22 17 Z', s.grad('#5a3a1e'))
+     + ell(28.5, 16, 1.2, 1.4, O, 'stroke="none"') + ell(35.5, 16, 1.2, 1.4, O, 'stroke="none"') + line('M29 21 Q32 23 35 21', 1.2), px=192, stroke=1.6)
+s = Svg()
+c = '#b57b46'
+save('deer', s, shadow(31, 56, 24, 4)
+     + rod('M20 40 L18 54', shade(c, -0.3), 3) + rod('M38 41 L40 54', shade(c, -0.3), 3) + rod('M24 41 L25 55', c, 3) + rod('M43 40 L45 55', c, 3)
+     + path('M12 33 L8 29 L14 29 Z', '#f0e2c4') + path('M11 37 Q12 26 27 29 Q38 28 45 32 Q48 44 35 45 Q13 47 11 37 Z', s.grad(c))
+     + ''.join(ell(x, y, 1.3, 1, '#f0e2c4', 'stroke="none"') for x, y in ((20, 33), (26, 35), (32, 33), (23, 39)))
+     + path('M37 33 Q42 24 43 17 L51 19 Q49 30 46 37 Z', s.grad(c))
+     + path('M41 14 Q46 10 52 15 L60 20 Q60 24 55 23 L46 22 Q40 20 41 14 Z', s.grad(c))
+     + path('M42 14 L36 10 L43 10 Z', s.grad(c)) + line('M46 12 Q42 7 43 1 M44 7 L39 4 M49 12 Q52 6 57 3 M52 7 L59 8', 2.0, '#7a5a34')
+     + ell(50, 17, 1.2, 1.2, O) + ell(59.5, 21, 1.6, 1.4, O), px=192, stroke=1.4)
+
+
+def leaves(s, color, blobs):
+    # Nejdřív obrys celé koruny, pak výplně bez obrysu, ať koruna drží pohromadě.
+    out = ''.join(ell(x, y, r + 1.1, r + 1.1, O, 'stroke="none"') for x, y, r in blobs)
+    return out + ''.join(ell(x, y, r, r, s.grad(color), 'stroke="none"') for x, y, r in blobs)
+
+
+s = Svg()
+save('tree', s, shadow(34, 58, 19, 5)
+     + path('M28 59 Q31 52 30 38 L35 38 Q34 52 38 59 Q33 57 28 59 Z', s.grad('#7a5433'))
+     + leaves(s, '#3d7a35', ((20, 31, 11), (44, 31, 11), (32, 36, 11), (23, 19, 12), (41, 19, 12), (32, 13, 11), (32, 26, 13)))
+     + line('M20 24 q4 -4 8 -1 M36 17 q4 -3 8 1 M27 35 q5 3 9 0 M40 30 q3 3 7 1', 1.1, '#25522a'), px=320, stroke=1.0)
+s = Svg()
+save('tree2', s, shadow(34, 58, 16, 4.5)
+     + path('M29 59 L30 48 L35 48 L36 59 Z', s.grad('#6b4a2f'))
+     + ''.join(path(f'M32 {t} Q{32+w*0.45} {b-6} {32+w} {b} Q{32} {b+6} {32-w} {b} Q{32-w*0.45} {b-6} 32 {t} Z', s.grad(c))
+               for t, b, w, c in ((22, 49, 19, '#24573a'), (12, 37, 16, '#2a6340'), (2, 25, 12, '#317046'))), px=320, stroke=1.0)
+s = Svg()
+save('rock', s, shadow(33, 52, 28, 6)
+     + path('M5 49 L11 34 L23 24 L34 30 L36 50 Q20 55 5 49 Z', s.grad('#9b9c96')) + path('M28 50 L32 34 L44 27 L56 36 L60 49 Q44 55 28 50 Z', s.grad('#8b8d88'))
+     + line('M11 34 L22 37 L34 30 M32 34 L45 39 L56 36', 1.0, '#d4d4cc') + ell(17, 47, 5, 2.2, '#5f8a3a', 'stroke="none"'), px=192, stroke=1.4)
+s = Svg()
+save('berry', s, shadow(32, 52, 25, 5)
+     + leaves(s, '#4b8c3c', ((18, 43, 10), (32, 36, 13), (47, 42, 11), (32, 46, 10)))
+     + ''.join(ell(x, y, 2.8, 2.8, s.grad('#c8323c')) for x, y in ((17, 41), (27, 33), (39, 36), (31, 45), (47, 43), (23, 48), (40, 49))), px=192, stroke=1.0)
+
+
+def logs(s, spots):
+    return ''.join(ell(x, y, 4, 4, s.grad('#c99a5c')) + ell(x, y, 1.8, 1.8, 'none', f'stroke="{DARK}" stroke-width="0.8"') for x, y in spots)
+
+
+s = Svg()
+body = shadow(33, 57, 31, 5)
+body += path('M8 33 L44 33 L44 54 L8 54 Z', '#4a3422') + ''.join(rod(f'M{x} 32 L{x} 55', WOOD, 3) for x in (9, 43))
+body += path('M14 45 L38 45 L38 49 L14 49 Z', s.grad(WOOD)) + rod('M17 49 L15 55 M35 49 L37 55', DARK, 2)
+body += ell(26, 43, 7.5, 7.5, s.grad('#c4c6c0')) + ell(26, 43, 1.8, 1.8, O)
+body += path('M1 35 L15 12 L40 12 L53 35 Z', s.grad('#9a6b3c')) + line('M8 24 L47 24 M15 12 L13 35 M27 12 L27 35 M40 12 L42 35', 0.9, '#5a3a20')
+body += logs(s, ((51, 52), (58, 52), (54.5, 46)))
+save('sawmill', s, body, px=384, stroke=1.2)
+s = Svg()
+body = shadow(33, 57, 31, 5)
+body += path('M9 31 L55 31 L55 56 L9 56 Z', s.grad('#b98d55')) + line('M9 37 L55 37 M9 43 L55 43 M9 49 L55 49', 0.8, '#7a5530')
+body += path('M42 14 L49 14 L49 24 L42 24 Z', s.grad('#9b9c96'))
+body += path('M2 33 L32 7 L62 33 L56 34 L32 14 L8 34 Z', '#6a3820') + path('M8 33 L32 13 L56 33 Z', s.grad('#a5552f'))
+body += line('M19 25 L45 25 M25 20 L39 20 M13 30 L51 30', 0.9, '#6a3820')
+body += path('M26 56 L26 42 Q32 37 38 42 L38 56 Z', '#4a3020') + ell(35, 49, 1, 1, '#d6a04c', 'stroke="none"')
+body += path('M13 40 h9 v8 h-9 Z M43 40 h9 v8 h-9 Z', '#3a281a') + line('M17.5 40 v8 M13 44 h9 M47.5 40 v8 M43 44 h9', 0.9, '#d8b878')
+save('house', s, body, px=384, stroke=1.2)
