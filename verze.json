@@ -1,10 +1,10 @@
 {
- "build": 35,
- "name": "0.35",
- "file": "Vezar-35.pck",
- "news": "Lidé se před prací pomalu převlékají. Menší a úhlednější tlačítka.",
- "sha256": "411963f15a9a64cf08f56bc367cb46f35d60f36b78bcaea465c2b7506c3cb1d6",
+ "build": 36,
+ "name": "0.36",
+ "file": "Vezar-36.pck",
+ "news": "Příkazy jen jako ikonky, Stát je dlaň. Převlékání bez nápisu.",
+ "sha256": "28dbda7f299dc8d32c65398487dbdc78f18e05415b6f5b7e7f28aa737aa355fa",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.35.apk",
- "apk_sha256": "11660f7553f021d0d0d1c645dcc7bdfb5fc8046aeac9ffbf1e3d437a4af9f633"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.36.apk",
+ "apk_sha256": "6a4207fb0f76f0f290bff77d859d055a2430fe8e3d1f812b2dfb1aa7bad4f80e"
 }
