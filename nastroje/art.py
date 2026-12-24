@@ -302,124 +302,255 @@ def shadow(cx, cy, rx, ry):
 LEATHER = '#5e3a20'
 
 
-def axe(s):
-    return (rod('M44.5 55 L49.5 14', WOOD, 1.9)
-            + path('M47 14 Q52 8 59 13.5 Q60 19 57 22 L49 20.5 L47.5 19 Z', s.grad(STONE)) + line('M58 14 Q56 18 57 21', 0.6, '#e4e4dc')
-            + line('M47 15 L52 20 M47.2 19 L51.5 15', 1.2, '#d9c3a0'))
+# ---------- osadníci: realistické postavy (návrh A) ----------
+EDGE = '#33251a'
+
+
+def mix(a, b, k):
+    return '#%02x%02x%02x' % tuple(round(int(a[i:i + 2], 16) * (1 - k) + int(b[i:i + 2], 16) * k) for i in (1, 3, 5))
+
+
+def lit(s, c, k=0.15):
+    """Světlo zleva, stín vpravo."""
+    key = f'l{c[1:]}{int(k * 100)}'
+    s.defs[key] = (f'<linearGradient id="{key}" x1="0" y1="0" x2="1" y2="0.35">'
+                   f'<stop offset="0" stop-color="{shade(c, k)}"/><stop offset="0.45" stop-color="{c}"/>'
+                   f'<stop offset="1" stop-color="{shade(c, -k * 1.6)}"/></linearGradient>')
+    return f'url(#{key})'
+
+
+def form(s, d, c, w=0.55):
+    return path(d, lit(s, c), f'stroke="{EDGE}" stroke-width="{w}"')
+
+
+def thin(d, color, w=0.6, o=1.0):
+    return path(d, 'none', f'stroke="{color}" stroke-width="{w}" opacity="{o}"')
+
+
+def dot(x, y, rx, ry, color, w=0.0):
+    edge = f'stroke="{EDGE}" stroke-width="{w}"' if w else 'stroke="none"'
+    return ell(f'{x:.2f}', f'{y:.2f}', rx, ry, color, edge)
+
+
+def limb(s, pts, widths, c):
+    left, right = [], []
+    for i, (x, y) in enumerate(pts):
+        (ax, ay), (bx, by) = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        dx, dy = bx - ax, by - ay
+        n = math.hypot(dx, dy) or 1
+        nx, ny = -dy / n * widths[i] / 2, dx / n * widths[i] / 2
+        left.append((x + nx, y + ny))
+        right.append((x - nx, y - ny))
+    return form(s, 'M' + ' L'.join(f'{x:.2f} {y:.2f}' for x, y in left + right[::-1]) + ' Z', c)
+
+
+# ---------- nástroje (x, y = ruka, která je drží) ----------
+def haft(d, w=1.7, color='#8a6236'):
+    return (path(d, 'none', f'stroke="{EDGE}" stroke-width="{w + 0.9}"') + path(d, 'none', f'stroke="{color}" stroke-width="{w}"')
+            + path(d, 'none', f'stroke="{shade(color, 0.3)}" stroke-width="{w * 0.3}" opacity="0.8"'))
+
+
+def lashing(x, y, n=4, w=2.6):
+    """Kožené ovázání."""
+    return ''.join(thin(f'M{x - w / 2:.1f} {y + i * 1.1:.1f} l{w} 0.8', '#d9bd8a', 0.55) for i in range(n))
+
+
+def axe(s, x, y):
+    """Kamenná sekera: broušená hlava přivázaná řemenem."""
+    return (haft(f'M{x - 1.2} {y + 7} Q{x - 0.2} {y - 3} {x + 2.2} {y - 17.5}')
+            + form(s, f'M{x + 1.4} {y - 16.6} L{x - 1.6} {y - 15.2} L{x - 1.3} {y - 12.6} L{x + 1.2} {y - 11.8} Z', '#77776f')
+            + form(s, f'M{x + 1.6} {y - 17} L{x + 5.6} {y - 18.2} Q{x + 10.2} {y - 16} {x + 9.4} {y - 9.6} Q{x + 6.4} {y - 12.2} {x + 1.2} {y - 11.6} Z', '#9b9c94')
+            + thin(f'M{x + 8.4} {y - 16.2} Q{x + 9.4} {y - 13} {x + 9} {y - 10.6}', '#e6e6dc', 0.8)
+            + thin(f'M{x + 3.4} {y - 15.6} l2.6 -0.6 M{x + 4} {y - 13.4} l2 0.2', '#66665f', 0.45)
+            + lashing(x + 1.5, y - 16.4, 5, 3.0) + lashing(x - 0.6, y - 1.6, 4, 2.4))
+
+
+def mallet(s, x, y):
+    """Dřevěná palice se dvěma obručemi."""
+    head = (form(s, 'M-5.6 -3.4 Q0 -4.6 5.6 -3.4 Q7 0 5.6 3.4 Q0 4.6 -5.6 3.4 Q-7 0 -5.6 -3.4 Z', '#9a6c3c')
+            + dot(-5.7, 0, 1.3, 3.3, '#c99a62', 0.45) + thin('M-5.7 -1.6 q0.8 1.6 0 3.2', '#7a5230', 0.4)
+            + ''.join(form(s, f'M{a} -4 L{a + 1.4} -4.05 L{a + 1.4} 4.05 L{a} 4 Z', '#5d5f60', 0.35) for a in (-3.6, 2.4))
+            + thin('M-1.6 -1.8 q1.8 0.8 3.4 0 M-1.4 1.8 q1.6 -0.6 3 0', '#6e4a2a', 0.45))
+    return (haft(f'M{x - 0.8} {y + 6} L{x + 1.8} {y - 12}') + f'<g transform="translate({x + 2.1} {y - 14.5}) rotate(9)">{head}</g>'
+            + lashing(x - 0.4, y - 1.4, 3, 2.4))
+
+
+def pick(s, x, y):
+    """Parohový špičák."""
+    return (haft(f'M{x - 0.8} {y + 7} L{x + 1.8} {y - 15}')
+            + form(s, f'M{x - 8} {y - 9} Q{x - 3} {y - 19} {x + 2} {y - 17.4} Q{x + 8} {y - 18} {x + 11} {y - 10} Q{x + 7} {y - 14.4} {x + 2.4} {y - 14} Q{x - 3} {y - 15} {x - 8} {y - 9} Z', '#cdbf9c')
+            + thin(f'M{x - 4} {y - 14.6} Q{x + 1} {y - 17} {x + 6} {y - 15.6}', '#8f8264', 0.45) + lashing(x + 1.7, y - 17, 4, 3.0))
+
+
+def spade(s, x, y):
+    """Dřevěný rýč s okovanou hranou."""
+    return (haft(f'M{x} {y - 15} L{x} {y + 11}') + haft(f'M{x - 3} {y - 15.4} L{x + 3} {y - 15.4}', 1.6)
+            + form(s, f'M{x - 3.6} {y + 9} Q{x} {y + 8} {x + 3.6} {y + 9} L{x + 3.4} {y + 19} Q{x} {y + 23} {x - 3.4} {y + 19} Z', '#9a6c3c')
+            + form(s, f'M{x - 3.45} {y + 17} L{x + 3.45} {y + 17} L{x + 3.4} {y + 19} Q{x} {y + 23} {x - 3.4} {y + 19} Z', '#6f7274', 0.4)
+            + thin(f'M{x} {y + 10} L{x} {y + 16}', '#6e4a2a', 0.45))
+
+
+def staff(s, x, y):
+    return (haft(f'M{x + 0.4} {y + 23} Q{x - 0.8} {y} {x + 1} {y - 25}', 1.8, '#73502f')
+            + form(s, f'M{x - 1.6} {y - 29} L{x + 2.4} {y - 30} L{x + 4} {y - 26.6} L{x + 1.4} {y - 23.6} L{x - 1.6} {y - 25.4} Z', '#9b9c94')
+            + lashing(x + 0.9, y - 25, 4, 3.0)
+            + form(s, f'M{x - 0.4} {y - 21} q-4 2.6 -3.6 8 q3.4 -2.4 3.6 -8 Z', '#8a3b30', 0.35))
+
+
+def basket(s, x, y):
+    """Pletený košík s bobulemi."""
+    body = (haft(f'M{x - 5.2} {y + 4} Q{x - 4.6} {y - 2.4} {x} {y - 0.8} Q{x + 4.6} {y - 2.4} {x + 5.2} {y + 4}', 0.9, '#7a5a30')
+            + ''.join(dot(x + a, y + b, 1.5, 1.5, '#8e2b33', 0.35) + dot(x + a - 0.4, y + b - 0.5, 0.45, 0.4, '#e08890')
+                      for a, b in ((-3.6, 3), (-0.8, 2.2), (2.2, 2.8), (4.2, 3.6), (0.8, 3.8), (-2, 4)))
+            + dot(x - 4.6, y + 3.4, 1.8, 1.0, '#4d7a3a', 0.3)
+            + form(s, f'M{x - 6.4} {y + 4} L{x + 6.4} {y + 4} L{x + 4.8} {y + 11.6} Q{x} {y + 13.4} {x - 4.8} {y + 11.6} Z', '#b08a4e'))
+    weave = ''.join(thin(f'M{x - 6 + i * 0.5} {y + 6 + i * 2} Q{x} {y + 7.4 + i * 2} {x + 6 - i * 0.5} {y + 6 + i * 2}', '#6f5128', 0.55) for i in range(3))
+    weave += ''.join(thin(f'M{x + a} {y + 4.6} L{x + a * 0.8} {y + 11.8}', '#d8b87a', 0.45, 0.8) for a in (-4, -2, 0, 2, 4))
+    return body + weave + haft(f'M{x - 6.4} {y + 4.2} L{x + 6.4} {y + 4.2}', 1.1, '#9a7a44')
+
+
+def bow(s, x, y):
+    """Luk z jednoho kusu dřeva s koženým úchopem."""
+    return (thin(f'M{x - 1} {y - 19} L{x - 1} {y + 19}', '#e9e2cc', 0.5)
+            + haft(f'M{x - 1} {y - 19} Q{x + 5.6} {y - 14} {x + 3.6} {y - 7} Q{x + 1.2} {y - 2} {x + 1.2} {y} Q{x + 1.2} {y + 2} {x + 3.6} {y + 7} Q{x + 5.6} {y + 14} {x - 1} {y + 19}', 1.5)
+            + lashing(x + 1.1, y - 2.4, 4, 2.6))
+
+
+def quiver(s):
+    """Toulec na zádech (kreslí se za postavou)."""
+    arrows = ''.join(haft(f'M{x} 19 L{x - 3.4} {top}', 0.6, '#a98a5a')
+                     + form(s, f'M{x - 3.4} {top} l-1.8 0.6 l0.4 4.4 l1.8 -1.2 Z', '#cfc7b4', 0.35)
+                     + form(s, f'M{x - 3.4} {top} l1.8 -0.4 l1.4 4 l-1.6 -0.4 Z', '#a9a292', 0.35)
+                     for x, top in ((23, 6), (25.4, 5), (27.6, 7)))
+    return (arrows + form(s, 'M19.6 17.6 L27.6 15.4 L34.4 34.6 L28.6 37 Z', '#77502f')
+            + thin('M20.6 20 L28.4 17.8 M26.6 32.8 L33.4 30.4', '#d9bd8a', 0.8))
+
+
+def bow_saw(s, x, y):
+    """Rámová pila: dvě ramena, rozpěra, stáčená šňůra a ozubený list."""
+    teeth = 'M' + f'{x} {y + 4.4} ' + ' '.join(f'L{x + i * 1.6 + 0.8:.1f} {y + 6 + i * 0.22:.1f} L{x + i * 1.6 + 1.6:.1f} {y + 4.6 + i * 0.22:.1f}' for i in range(10))
+    return (thin(f'M{x - 0.6} {y - 6.6} L{x + 16.6} {y - 4.4}', '#d9c9a0', 0.9) + thin(f'M{x - 0.6} {y - 6} L{x + 16.6} {y - 5}', '#a8946c', 0.7)
+            + haft(f'M{x - 0.8} {y - 7.6} Q{x + 1.8} {y - 1} {x} {y + 4.4}') + haft(f'M{x + 16.8} {y - 5.6} Q{x + 14.2} {y + 1} {x + 16} {y + 6.6}')
+            + haft(f'M{x + 0.8} {y - 1.4} L{x + 15} {y + 0.4}', 1.2, '#6f4c2a')
+            + path(f'M{x} {y + 2.8} L{x + 16} {y + 5} L{x + 16} {y + 6.8} L{x} {y + 4.6} Z', '#c3c8cc', f'stroke="{EDGE}" stroke-width="0.35"')
+            + thin(teeth, '#4d4a44', 0.4))
+
+
+def shoulder_log(s, y):
+    """Kmen nesený napříč, y = výška jeho středu."""
+    ends = ''.join(dot(x, y, 2.7, 4.6, '#c99a62', 0.5) + thin(f'M{x} {y - 2.6} a1.6 2.6 0 1 0 0.1 0 M{x} {y - 0.9} a0.6 0.9 0 1 0 0.1 0', '#7a5433', 0.45) for x in (8, 56))
+    return (form(s, f'M8 {y - 4.6} L56 {y - 4.6} L56 {y + 4.6} L8 {y + 4.6} Z', '#77502f')
+            + ''.join(thin(f'M{a} {y + b} q3 0.7 {c} 0', '#4a2f1c', 0.55) for a, b, c in ((12, -2.4, 9), (24, 1.8, 11), (38, -1.6, 10), (16, 2.6, 6), (44, 2.4, 8)))
+            + thin(f'M11 {y - 3.4} L52 {y - 3.4}', '#a9835a', 0.5, 0.8) + ends)
 
 
 def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=True, band='#a2432f', back=None, cloak=None, pose=None, load=None):
     """Osadník šikmo shora. tool se drží v pravé ruce, back se kreslí za zády."""
     s = Svg()
-    # Póza: natočení nohou a paží ve stupních, "dip" = předklon.
+    # Póza: natočení nohou a paží ve stupních, "dip" = předklon, "carry" = ruce drží kmen na ramenou.
     pose = pose or {}
 
     def turn(part, angle, cx, cy):
-        return f'<g transform="rotate({angle} {cx} {cy})">{part}</g>' if angle else part
+        return f'<g transform="rotate({angle:.1f} {cx} {cy})">{part}</g>' if angle else part
 
-    skin, leather = '#dfae80', LEATHER
-    body = shadow(32, 60, 15, 3.2)
+    skin, boot = '#cf9c74', '#5c4028'
+    cloth = mix(fur, '#7d6a52', 0.28)
+    head_y, hr = 10.5, 3.9
+    ry = hr * 1.22
+    sy = head_y + ry + 3.2
+    wy = sy + 11.5
+    hipy = wy + 2.5
+    sh, hip = (6.0, 5.4) if female else (7.6, 4.8)
+    hem = 47 if female else 41
+
+    low = dot(32, 59.5, 11.5, 2.3, '#000').replace('stroke="none"', 'stroke="none" opacity="0.24"')
     if back:
-        body += back(s)
+        low += back(s)
     if cloak:
-        body += path('M24 21 L40 21 Q48 34 47 52 Q32 57 17 52 Q16 34 24 21 Z', s.grad(cloak))
-    # vlasy vzadu
-    body += path('M26 7 Q19 18 21 33 L28 28 L36 28 L43 33 Q45 18 37 7 Z' if female else 'M26 8 Q22 17 24 23 L30 21 L36 21 L40 22 Q41 15 37 8 Z', s.grad(hair))
-    # nohy a boty s ovinkami
-    low = body
-    body = path('M25.5 38 L31.5 39 L29.5 48 L29 55 L24 55 L23.5 48 Z', s.grad(skin)) + path('M32.5 39 L38.5 38 L40 47 L41 55 L36 55 L34.5 48 Z', s.grad(skin))
-    left = path('M25.5 38 L31.5 39 L29.5 48 L29 55 L24 55 L23.5 48 Z', s.grad(skin)) + path('M23.6 49 L29.4 49 L29 56 L30 60 L20.5 60 Q20 57 24 55.5 Z', s.grad(leather)) + line('M23.8 50.5 L29.2 52.5 M29 50.5 L24 54', 0.8, '#d9c3a0')
-    right = path('M32.5 39 L38.5 38 L40 47 L41 55 L36 55 L34.5 48 Z', s.grad(skin)) + path('M35 49 L40.3 49 L41 55.5 Q45 57 44.5 60 L35 60 L36 56 Z', s.grad(leather)) + line('M35.3 50.5 L40.7 52.5 M40.3 50.5 L35.8 54', 0.8, '#d9c3a0')
-    body = low + turn(left, pose.get('ll', 0), 28.5, 38) + turn(right, pose.get('rl', 0), 35.5, 38)
+        low += form(s, f'M{32 - sh} {sy} Q32 {sy - 2.6} {32 + sh} {sy} Q{32 + sh + 4} 34 {32 + sh + 3} 50 Q32 54 {32 - sh - 3} 50 Q{32 - sh - 4} 34 {32 - sh} {sy} Z', mix(cloak, '#6a5c48', 0.25))
+    # nohy s ovinkami a botami
+    body = low
+    for side, key in ((-1, 'll'), (1, 'rl')):
+        x0, x1, x2 = 32 + side * hip * 0.55, 32 + side * hip * 0.62, 32 + side * hip * 0.68
+        knee = hipy + (57 - hipy) * 0.5
+        part = limb(s, [(x0, hipy), (x1, knee), (x1 + side * 0.2, knee + 3), (x2, 56.5)], [4.9, 3.2, 3.7, 2.2], skin)
+        part += form(s, f'M{x2 - 1.5} 53.5 L{x2 + 1.5} 53.5 L{x2 + 1.7 + side * 0.5} 58 Q{x2 + side * 2.6} 60 {x2 + side * 0.6} 60.2 L{x2 - 1.9 + side * 0.4} 59.8 Q{x2 - 2} 57 {x2 - 1.5} 53.5 Z', boot)
+        part += ''.join(thin(f'M{x1 - 1.7} {yy} L{x1 + 1.7} {yy + 1.2}', '#d2bd98', 0.55, 0.85) for yy in (knee + 4, knee + 6.3, knee + 8.6))
+        body += turn(part, pose.get(key, 0) * 0.6, round(x0, 2), round(hipy, 2))
     upper = len(body)
-    # levá paže
-    arm = ('M25 21.5 Q20 23 19.5 29 L17 34 L16.8 41 L19.4 41 L21 35 L24.5 29.5 L27 23.5 Z' if female
-           else 'M23.5 21 Q18 22 17.5 28 L15 33 L15.5 41 L18.8 41 L19.8 34 L23 29 L26 23 Z')
-    body += turn(path(arm, s.grad(skin)) + path('M15.8 37.5 L19.7 38 L19.5 40.3 L16 40.2 Z', leather, 'stroke-width="0.8"') + ell(17.8, 43, 2.3, 2.7, skin), pose.get('la', 0), 25, 23)
-    # krk, trup, kožešina
-    body += path('M29 16 L35 16 L35 21 L40 22 Q42 25 40 29 L38.5 35 L25.5 35 L24 29 Q22 24 25 21.5 L29 20.5 Z', s.grad(skin))
     if female:
-        body += path('M27 21 Q32 25 37 21 L40 23 Q41 27 38 32 L37.5 35 L43 50 L38.5 48.5 L35 51 L31.5 48.5 L27.5 51 L25 48.5 L21 50 L26.5 35 L26 32 Q23 27 24 23 Z', s.grad(fur))
-        body += line('M28 40 l-2 6 M32 40 l0 7 M36 40 l2 6', 0.8, '#5a3718')
-        body += line('M27 21 Q32 25 37 21', 1.6, '#d9b98c')
-    else:
-        body += line('M32 24 L32 30 M27 26 Q30 28 32 25.5', 0.7, '#a9744c')
-        body += path('M35 20.5 L40.5 21.5 Q43 24 40.5 28 L38.5 35 L42 46 L38.5 44 L36 48 L32.5 44.5 L29 48.5 L26.5 44 L22.5 46 L25.5 35 L24 29 L27 29 Q32 27 35 20.5 Z', s.grad(fur))
-        body += line('M27.5 39 l-1 4 M31 40 l0 4 M35 39 l1 4.5 M38 38 l2 4 M36 25 l2 3 M33 30 l1 3', 0.8, '#5a3718')
-        body += line('M24.5 29.5 L27 29 Q32 27 35 20.5', 2.0, '#d9b98c')
+        body += form(s, f'M{32 - hr - 0.6} {head_y - 1} Q{32 - hr - 2.2} {head_y + 9} {32 - hr - 0.8} {sy + 6} L{32 + hr + 0.8} {sy + 6} Q{32 + hr + 2.2} {head_y + 9} {32 + hr + 0.6} {head_y - 1} Z', hair)
+
+    # paže (pod trupem, ať ramena sedí); ruce a nástroj přijdou až nad trup
+    over, held = '', ''
+    for side, key in ((-1, 'la'), (1, 'ra')):
+        shx = 32 + side * (sh - 0.9)
+        busy = tool is not None and side == 1
+        if pose.get('carry'):
+            pts = [(shx, sy + 1.6), (shx + side * 7.5, sy + 5.5), (shx + side * 7, sy - 1.5)]
+        elif load and load != 'shoulders':
+            pts = [(shx, sy + 1.6), (shx + side * 2.6, (sy + load) / 2), (shx + side * 2, load - 1.5)]
+        elif busy:
+            pts = [(shx, sy + 1.6), (shx + 3.0, sy + 8.4), (shx + 5.4, sy + 13.4)]
+        else:
+            pts = [(shx, sy + 1.6), (shx + side * 1.7, sy + 9.4), (shx + side * 1.9, sy + 17)]
+        angle = 0 if pose.get('carry') else pose.get(key, 0)
+        px, py = round(shx, 2), round(sy + 1.6, 2)
+        body += turn(limb(s, pts, [3.9, 2.8, 1.9], skin), angle, px, py)
+        hx, hy = pts[2]
+        if pose.get('carry'):
+            over += dot(hx, hy - 0.6, 1.35, 1.7, skin, 0.45)
+        else:
+            gear = tool(s, round(hx, 2), round(hy + 0.8, 2)) if busy else ''
+            held += turn(gear + dot(hx, hy + 1.0, 1.4, 1.75, skin, 0.45), angle, px, py)
+
+    # krk a trup
+    body += form(s, f'M30.2 {head_y + hr} L33.8 {head_y + hr} L34.2 {sy} L29.8 {sy} Z', skin)
+    hemw = hip + (2.6 if female else 1.0)
+    d = f'M29.8 {sy - 1} Q{32 - sh * 0.7} {sy - 1.2} {32 - sh} {sy + 1.2} L{32 - sh + 1.4} {sy + 5} L{32 - hip * 0.82} {wy} L{32 - hemw} {hem} '
+    for i in range(1, 7):
+        x = 32 - hemw + 2 * hemw * i / 6
+        d += f'L{x - hemw / 6:.2f} {hem + (2.2 if i % 2 else 1.2)} L{x:.2f} {hem - 0.3} '
+    d += f'L{32 + hip * 0.82} {wy} L{32 + sh - 1.4} {sy + 5} L{32 + sh} {sy + 1.2} Q{32 + sh * 0.7} {sy - 1.2} 34.2 {sy - 1} Q32 {sy + 2.2} 29.8 {sy - 1} Z'
+    body += form(s, d, cloth)
+    for a, b, c, e in ((-2.5, sy + 4, -3.2, wy - 1), (2.8, sy + 5, 2.2, wy - 1.5), (-2.0, wy + 4, -3.0, hem - 1), (1.4, wy + 4, 1.8, hem - 0.5), (4.0, wy + 4.5, 4.8, hem - 1)):
+        body += thin(f'M{32 + a} {b} Q{32 + (a + c) / 2 + 0.5} {(b + e) / 2} {32 + c} {e}', shade(cloth, -0.45), 0.55, 0.7)
+    for i in range(46):
+        x, y = 32 - hip + (i * 7.3) % (2 * hip), sy + 3 + (i * 5.1) % (hem - sy - 4)
+        body += thin(f'M{x:.1f} {y:.1f} l{0.3 if i % 2 else -0.3} 1.3', shade(cloth, -0.5 if i % 3 else 0.3), 0.4, 0.8)
+    body += form(s, f'M{32 - sh} {sy + 1.2} Q{32 - sh + 1} {sy - 2} 30.5 {sy - 0.6} L{32 + hip * 0.82} {wy - 1} L{32 + hip * 0.5} {wy} L{32 - sh + 2} {sy + 4.5} Z', shade(cloth, -0.22))
     # opasek a váček
-    body += path('M25.5 34 L38.5 34 L39 37.5 L25 37.5 Z', s.grad(leather)) + ell(32, 35.8, 1.8, 1.8, '#d8c9a8', 'stroke-width="0.8"')
-    body += path('M35.5 37.5 L40 37.5 Q42 42 39.5 44 Q36 45 35 42 Z', s.grad('#b08550'))
-    # náhrdelník
-    body += line('M28.5 20 Q32 26 36.5 20.5', 0.7, leather)
-    if female:
-        body += ''.join(ell(x, y, 1.1, 1.1, c, 'stroke-width="0.4"') for x, y, c in ((30, 22.6, '#c8323c'), (32.4, 23.4, '#f2ead6'), (34.6, 22.6, '#c8323c')))
-    else:
-        body += ''.join(path(f'M{x-0.9} {y} L{x+0.9} {y} L{x} {y+2.6} Z', '#f2ead6', 'stroke-width="0.5"') for x, y in ((30, 22.4), (32.3, 23.2), (34.5, 22.3)))
-    right_arm = tool(s) if tool else ''
-    # pravá paže
-    right_arm += path('M40 21 Q45 22 46.5 27 L50 32 L48.5 38 L45 37.5 L45.5 33 L41.5 30 L38.5 25 Z', s.grad(skin))
-    right_arm += path('M45.2 34.5 L49.2 35 L48.6 37.6 L45 37.2 Z', leather, 'stroke-width="0.8"') + ell(46.8, 39, 2.6, 2.7, skin)
-    body += turn(right_arm, pose.get('ra', 0), 40, 23)
-    # kmen na ramenou leží za hlavou, ruce ho drží shora
+    body += form(s, f'M{32 - hip * 0.86} {wy - 1.2} L{32 + hip * 0.86} {wy - 1.2} L{32 + hip * 0.9} {wy + 1} L{32 - hip * 0.9} {wy + 1} Z', '#5a3d26')
+    body += form(s, f'M30.9 {wy - 1.3} L33.1 {wy - 1.3} L33.1 {wy + 1.1} L30.9 {wy + 1.1} Z', '#b8a27a', 0.3)
+    body += form(s, f'M{32 + hip * 0.35} {wy + 1} l3 0 q0.8 3.4 -1.4 4.2 q-2.3 -0.3 -1.6 -4.2 Z', '#8a6438', 0.4)
+    body += held
     if load == 'shoulders':
-        body += shoulder_log(s, 18) + ell(5, 17, 2.8, 2.9, skin) + ell(57, 18.5, 2.8, 2.9, skin)
+        body += shoulder_log(s, 18) + over
+
     # hlava
-    body += path('M26.5 9 Q27 4.5 32 4.5 Q37.5 4.5 37.5 10 L37 14 Q35.5 18.5 32 19 Q28.5 18.5 27 14 Z', s.grad(skin))
-    if beard:
-        body += path('M27 12.5 Q27.5 19.5 32 20.5 Q36.8 19.5 37 12.5 Q35.5 15.5 33.5 15.2 Q32 14.2 30.5 15.2 Q28.5 15.5 27 12.5 Z', s.grad(hair), 'stroke-width="0.8"')
-        body += line('M30.8 16.6 L33.2 16.6', 0.7, '#e7b98e')
+    body += form(s, f'M32 {head_y - ry} C{32 + hr * 1.1} {head_y - ry} {32 + hr * 1.15} {head_y} {32 + hr * 0.82} {head_y + ry * 0.55} Q{32 + hr * 0.45} {head_y + ry} 32 {head_y + ry} Q{32 - hr * 0.45} {head_y + ry} {32 - hr * 0.82} {head_y + ry * 0.55} C{32 - hr * 1.15} {head_y} {32 - hr * 1.1} {head_y - ry} 32 {head_y - ry} Z', skin)
+    for side in (-1, 1):
+        body += dot(32 + side * hr * 1.02, head_y + 0.3, 0.7, 1.2, skin, 0.3)
+        x = 32 + side * hr * 0.45
+        body += thin(f'M{x - 0.9} {head_y - 0.95} Q{x} {head_y - 1.4} {x + 0.9} {head_y - 0.95}', shade(hair, -0.1), 0.55)
+        body += dot(x, head_y + 0.1, 0.55, 0.42, '#2a1c12')
+    body += thin(f'M32.1 {head_y + 0.2} L32.5 {head_y + 2} L31.5 {head_y + 2.2}', shade(skin, -0.35), 0.45)
+    if beard and not female:
+        by = head_y + ry * 0.3
+        body += form(s, f'M{32 - hr * 0.95} {head_y + 0.6} Q{32 - hr * 0.8} {by + 0.7} 30.6 {by + 0.5} Q32 {by - 0.3} 33.4 {by + 0.5} Q{32 + hr * 0.8} {by + 0.7} {32 + hr * 0.95} {head_y + 0.6} Q{32 + hr * 0.95} {head_y + ry + 1} 32 {head_y + ry + 1.6} Q{32 - hr * 0.95} {head_y + ry + 1} {32 - hr * 0.95} {head_y + 0.6} Z', hair, 0.35)
+        body += thin(f'M31.1 {by + 1.2} L32.9 {by + 1.2}', '#c28a74', 0.55)
     else:
-        body += line('M30.5 16 Q32 17.2 33.6 16', 0.8, '#8a4434')
-    body += line('M28.6 9.6 L30.8 10 M33.4 10 L35.6 9.6', 0.7 if female else 0.9)
-    body += ell(29.9, 11.4, 0.75, 0.85, O, 'stroke="none"') + ell(34.3, 11.4, 0.75, 0.85, O, 'stroke="none"') + line('M32 11.5 L31.4 13.6 L32.6 13.8', 0.6, '#a9744c')
-    body += path('M25.8 11 Q24 2 32 2.5 Q40 2 38.6 12 Q37.5 6.5 34 7 Q30 8.5 26.8 7.5 Z', s.grad(hair))
-    if female:
-        body += path('M26.5 10 Q22 20 24.5 30 L27 29 Q25.5 20 28 12 Z', s.grad(hair), 'stroke-width="0.8"') + line('M23.8 26 L27 25.3', 1.4, band)
-    body += line('M26.3 8 Q32 6.3 38 8', 1.5, band)
+        body += thin(f'M31 {head_y + ry * 0.55} Q32 {head_y + ry * 0.68} 33 {head_y + ry * 0.55}', '#9a4f43', 0.65)
+    body += form(s, f'M{32 - hr * 1.12} {head_y + 0.6} C{32 - hr * 1.5} {head_y - ry * 1.5} {32 + hr * 1.5} {head_y - ry * 1.5} {32 + hr * 1.12} {head_y + 0.6} Q{32 + hr * 0.95} {head_y - ry * 0.45} {32 + hr * 0.35} {head_y - ry * 0.6} Q{32 - hr * 0.3} {head_y - ry * 0.35} {32 - hr * 0.95} {head_y - ry * 0.45} Z', hair)
+    body += ''.join(thin(f'M{32 - hr * 0.8 + i * hr * 0.4:.1f} {head_y - ry * 0.95} q-0.6 1 -0.9 2', shade(hair, 0.25), 0.35, 0.8) for i in range(5))
+    body += thin(f'M{32 - hr * 1.05} {head_y - ry * 0.5} Q32 {head_y - ry * 0.72} {32 + hr * 1.05} {head_y - ry * 0.5}', band, 0.9)
     # kmen v rukou před tělem (zvedání a pokládání)
     if load and load != 'shoulders':
-        body += shoulder_log(s, load) + ell(17.5, load - 1, 2.8, 2.9, skin) + ell(46.5, load - 1, 2.8, 2.9, skin)
+        body += shoulder_log(s, load) + ''.join(dot(32 + side * (sh + 1.1), load - 0.4, 1.4, 1.75, skin, 0.45) for side in (-1, 1))
     dip = pose.get('dip', 0)
     if dip:
-        body = body[:upper] + f'<g transform="translate(0 {dip}) rotate({dip * 1.6} 32 37)">{body[upper:]}</g>'
-    save(name, s, body, px=256, stroke=1.1)
-
-
-def shoulder_log(s, y):
-    "Kmen nesený napříč, y = výška jeho středu."
-    return (path(f'M9 {y - 5.5} L55 {y - 5.5} L55 {y + 5.5} L9 {y + 5.5} Z', s.grad('#8a5a2b'))
-            + line(f'M15 {y - 2} L27 {y - 2} M36 {y + 2} L48 {y + 2}', 0.8, '#5e3d22')
-            + ''.join(ell(x, y, 3.2, 5.5, s.grad('#d6a96a'), 'stroke-width="1"') + ell(x, y, 1.5, 2.7, 'none', 'stroke="#7a5433" stroke-width="0.7"') for x in (9, 55)))
-
-
-def basket(s):
-    return (path('M41 40 L55 40 L53 51 Q48 54 43 51 Z', s.grad('#c49a56')) + line('M42 44 L54 44 M42.5 48 L53.5 48 M45 40 L45.5 52 M50.5 40 L50 52', 0.6, '#7a5a28')
-            + ''.join(ell(x, y, 2.1, 2.1, s.grad('#c8323c'), 'stroke-width="0.6"') for x, y in ((44, 39), (48, 38), (52, 39), (46, 37), (50.5, 36.5)))
-            + line('M42 40 Q48 31 54 40', 1.2, DARK))
-
-
-def bow(s):
-    return rod('M46 10 Q60 34 46 57', '#8a5a2b', 2.0) + line('M46 10 L46 57', 0.6, '#eee6d0')
-
-
-def quiver(s):
-    return (path('M17 17 L24 14 L33 36 L27 39 Z', s.grad('#7a4a28'))
-            + ''.join(line(f'M{x} {y} l-3 -8', 0.9, WOOD) + path(f'M{x-4.6} {y-6} l1.2 -4 l1.8 2.6 Z', '#d8d0c0', 'stroke-width="0.5"') for x, y in ((19.5, 16), (22.5, 15))))
-
-
-def mallet(s):
-    return rod('M45.5 52 L49 22', WOOD, 2.0) + path('M41.5 14 L57 16 L56 26 L40.5 24 Z', s.grad('#96622f')) + line('M45 14.5 L44 24.3 M53 15.5 L52 25.5', 0.8, DARK)
-
-
-def pick(s):
-    return (rod('M45.5 54 L49 18', WOOD, 2.0) + path('M37 23 Q48 9 61 24 Q50 16 40 26 Z', s.grad('#d8cfb4'))
-            + line('M47 16 L51 21 M51 16.5 L47 20.5', 1.1, LEATHER))
-
-
-def staff(s):
-    return (rod('M47 58 L47 9', '#7a5433', 2.0) + ell(47, 8, 3.6, 3.6, s.grad(STONE))
-            + line('M47 11 l-4 7 M47 11 l3 8', 0.7, LEATHER) + path('M41.5 17 l3 0.5 l-2.8 5 Z', '#a2432f', 'stroke-width="0.6"'))
+        body = body[:upper] + f'<g transform="translate(0 {dip}) rotate({dip * 1.6} 32 {hipy})">{body[upper:]}</g>'
+    save(name, s, body, px=256, stroke=0.55)
 
 
 POSES = {'': {}, '_w1': {'ll': 20, 'rl': -20, 'la': -16, 'ra': 14}, '_w2': {'ll': -12, 'rl': 12, 'la': 18, 'ra': -16},
@@ -433,26 +564,14 @@ for suffix, pose in POSES.items():
     settler('hunter' + suffix, fur='#5f6a3a', hair='#2a1c10', tool=bow, beard=True, band='#3f6b3f', back=quiver, pose=pose)
     settler('builder' + suffix, fur='#47688c', tool=mallet, band='#e0b64a', pose=pose)
     settler('builder_woman' + suffix, fur='#47688c', hair='#8a4a1e', tool=mallet, female=True, beard=False, band='#e0b64a', pose=pose)
-def bow_saw(s):
-    "Rámová pila držená vodorovně před sebou."
-    return (rod('M41 30 L41 43', '#8a5a2b', 2.0) + rod('M58 33 L58 46', '#8a5a2b', 2.0) + line('M41 32 L58 35', 1.2, '#6a4526')
-            + path('M40 40 L58 44 L58 47 L40 43 Z', '#cfd3d6', 'stroke-width="0.7"')
-            + ''.join(line(f'M{41 + i * 2.3:.1f} {43.4 + i * 0.52:.1f} l1.2 1.8 l1.2 -1.4', 0.6, '#55524c') for i in range(7)))
-
-
-def spade(s):
-    return (rod('M47 18 L47 50', '#7a5433', 2.0) + rod('M43 18 L51 18', '#7a5433', 1.8)
-            + path('M42.5 48 L51.5 48 L51 57 Q47 62 43 57 Z', s.grad('#9b9c96')))
-
-
 for suffix, pose in (('', {}), ('_w1', POSES['_w1']), ('_w2', POSES['_w2']), ('_a1', {'ra': -9, 'la': -26, 'dip': 4}), ('_a2', {'ra': 12, 'la': -8, 'dip': 5}), ('_am', {'ra': 2, 'la': -17, 'dip': 4.5})):
     settler('sawyer' + suffix, fur='#4d6b34', tool=bow_saw, band='#c9a06a', pose=pose)
 for suffix, pose in POSES.items():
     settler('forester' + suffix, fur='#2f5436', hair='#5a3a1e', tool=spade, band='#8a5a2b', cloak='#3f6b3f', pose={'dip': 5, 'ra': 6} if suffix == '_a2' else ({} if suffix == '_a1' else pose))
-CARRY = {'la': 88, 'ra': -82}
+CARRY = {'carry': 1}
 for suffix in ('', '_w1', '_w2'):
     settler('carrier' + suffix, fur='#4d6b34', tool=None, band='#c9a06a', pose={**POSES[suffix], **CARRY}, load='shoulders')
-for suffix, dip, height in (('_a1', 5, 37), ('_a2', 10, 45)):
+for suffix, dip, height in (('_a1', 5, 36), ('_a2', 8, 41)):
     settler('carrier' + suffix, fur='#4d6b34', tool=None, band='#c9a06a', pose={'dip': dip, 'la': -6, 'ra': 6}, load=height)
 settler('gatherer_a1', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -38, 'ra': -18, 'dip': 6})
 settler('gatherer_a2', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -12, 'ra': -4, 'dip': 2})
@@ -888,11 +1007,13 @@ save('ico_branch', s, rod('M8 56 L48 16', '#8a5a2b', 4.5) + rod('M22 42 L20 20',
 
 # ---------- ikonky příkazů ----------
 s = Svg()
-save('ico_hammer', s, rod('M14 54 L40 24', '#a86f38', 6) + path('M28 12 L40 4 L60 28 L48 36 Z', s.grad('#b9bec4')), px=96, stroke=2.6)
 s = Svg()
-save('ico_axe', s, rod('M14 56 L44 14', '#a86f38', 6) + path('M32 10 Q52 2 58 16 Q62 30 50 36 Q50 24 38 20 Z', s.grad('#b9bec4')), px=96, stroke=2.6)
+save('ico_hammer', s, f'<g transform="translate(32 32) scale(2.4) translate(-1.2 6)">{mallet(s, 0, 0)}</g>', px=96, stroke=0.6)
 s = Svg()
-save('ico_basket', s, line('M14 30 Q32 4 50 30', 4, '#5e3d22') + ''.join(ell(x, y, 6, 6, s.grad('#c8323c')) for x, y in ((20, 30), (32, 26), (44, 30)))
-     + path('M8 30 L56 30 L50 54 Q32 60 14 54 Z', s.grad('#c49a56')) + line('M11 40 L53 40 M14 48 L50 48 M24 32 L26 56 M40 32 L38 56', 2, '#7a5a28'), px=96, stroke=2.6)
+s = Svg()
+save('ico_axe', s, f'<g transform="translate(32 32) scale(2.3) translate(-3.6 6)">{axe(s, 0, 0)}</g>', px=96, stroke=0.6)
+s = Svg()
+s = Svg()
+save('ico_basket', s, f'<g transform="translate(32 32) scale(4.0) translate(0 -5.5)">{basket(s, 0, 0)}</g>', px=96, stroke=0.6)
 s = Svg()
 save('ico_stop', s, path('M22 6 L42 6 L58 22 L58 42 L42 58 L22 58 L6 42 L6 22 Z', s.grad('#c8323c')) + path('M18 27 L46 27 L46 37 L18 37 Z', '#f2ead6'), px=96, stroke=2.6)

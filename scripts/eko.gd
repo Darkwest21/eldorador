@@ -935,7 +935,7 @@ func _draw() -> void:
 	for i in people.size():
 		var person := people[i]
 		var bob := absf(sin(_clock * 7.5 + i)) * 2.5 if person.state in WALKING else 0.0
-		items.append([person.pos.y + 1.0, _picture(person, i), person.pos - Vector2(0, bob), 104.0, person.look, person])
+		items.append([person.pos.y + 1.0, _picture(person, i), person.pos - Vector2(0, bob), 132.0, person.look, person])
 	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for item in items:
 		if selected != null and item.size() > 5 and item[5] == selected:
@@ -962,7 +962,7 @@ func _draw() -> void:
 			_sprite("log", person.target - DROP_STAND + DROP_PILE + Vector2(0, 14), 72.0)
 		var doing: String = {"chop": "kácí…", "sawing": "řeže…", "building": "staví…", "farming": "sbírá…", "planting": "sází…", "tending": "zalévá…"}.get(person.state, "")
 		if doing != "":
-			_text(person.pos + Vector2(-60, -86), doing, Color.WHITE)
+			_text(person.pos + Vector2(-60, -106), doing, Color.WHITE)
 	for cell in training:
 		var info: Dictionary = training[cell]
 		var total: float = RECRUIT[buildings[cell]]["time"]
