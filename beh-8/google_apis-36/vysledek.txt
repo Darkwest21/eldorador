@@ -1,0 +1,5 @@
+Android 16
+instalace: Success
+restart: pid 2818 -> 4378
+Stažené soubory: []
+chyby skriptů: 0
