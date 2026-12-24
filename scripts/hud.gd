@@ -96,11 +96,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	bottom.position.y = 652
 	bottom.add_theme_constant_override("separation", 12)
 	for data in config.units + config.traps:
-		var button := _button(bottom, "%s\n%d" % [data.display_name, data.cost])
-		button.custom_minimum_size = Vector2(158, 64)
-		button.add_theme_font_size_override("font_size", 21)
+		var button := _picture_button(bottom, data.resource_path.get_file().get_basename(), "food", Vector2(104, 64))
+		_price_label(button).text = str(data.cost)
 		button.toggle_mode = true
-		_price(button, button.text, "food", 24)
 		button.pressed.connect(_on_build_pressed.bind(button, data))
 		_build_buttons.append(button)
 	_upgrade = _button(bottom, "Vylepšit")
@@ -126,12 +124,11 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	about.pressed.connect(func() -> void: _info.visible = true)
 	_place_row = _row(Vector2(16, 652))
 	_place_row.visible = false
-	_place_ok = _button(_place_row, "Postavit")
-	_place_ok.custom_minimum_size = Vector2(360, 64)
+	_center(_place_row, 628, 24)
+	_place_ok = _icon_button(_place_row, "ok", Vector2(132, 80))
 	_paint(_place_ok, true)
 	_place_ok.pressed.connect(func() -> void: build_confirmed.emit())
-	var cancel := _button(_place_row, "Zrušit")
-	cancel.custom_minimum_size = Vector2(240, 64)
+	var cancel := _icon_button(_place_row, "cancel", Vector2(96, 80))
 	_paint(cancel, false)
 	cancel.pressed.connect(func() -> void: build_cancelled.emit())
 	_person_row = _row(Vector2(0, 628))
@@ -148,13 +145,16 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		var what: String = item[0]
 		button.pressed.connect(func() -> void: person_command.emit(what))
 		_person_buttons[what] = button
-	_recruit_row = _row(Vector2(16, 656))
+	_recruit_row = _row(Vector2(0, 618))
 	_recruit_row.visible = false
+	_center(_recruit_row, 618, 14)
 	for art in ["worker", "gatherer"]:
-		var button := _button(_recruit_row, "")
+		var button := _picture_button(_recruit_row, "man" if art == "worker" else "woman", "food", Vector2(120, 94))
+		_paint(button, false)
 		button.pressed.connect(func() -> void: recruit_pressed.emit(art))
 		_recruit_buttons.append(button)
-	var back := _button(_recruit_row, "Zpět")
+	var back := _icon_button(_recruit_row, "back", Vector2(84, 94))
+	_paint(back, false)
 	back.pressed.connect(func() -> void: set_recruit(""))
 	_eko_hint = _hint_label()
 	_eko_hint.position.x = 0
@@ -215,6 +215,37 @@ func _paint(button: Button, main_one: bool) -> void:
 			style.set_border_width_all(2)
 			style.border_color = Color(0.95, 0.93, 0.89, 0.22)
 		button.add_theme_stylebox_override(state, style)
+
+
+## Tlačítko jen s ikonkou.
+func _icon_button(parent: Node, icon: String, size: Vector2) -> Button:
+	var button := _button(parent, "")
+	button.custom_minimum_size = size
+	button.icon = Art.named("ico_" + icon)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.add_theme_constant_override("icon_max_width", 52)
+	return button
+
+
+## Tlačítko s obrázkem a cenou vedle něj.
+func _picture_button(parent: Node, art: String, resource: String, size: Vector2) -> Button:
+	var button := _button(parent, "")
+	button.custom_minimum_size = size
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 2)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(row)
+	row.add_child(_picture(art, Vector2(52, 56)))
+	var cost := _label(row)
+	cost.add_theme_font_size_override("font_size", 20)
+	row.add_child(_picture("ico_" + resource, Vector2(20, 20)))
+	return button
+
+
+func _price_label(button: Button) -> Label:
+	return button.get_child(0).get_child(1)
 
 
 ## Dlaždice stavby: obrázek, co dělá, a cena.
@@ -515,7 +546,7 @@ func _bottom() -> void:
 	_recruit_row.visible = normal and _recruit_open
 	_person_row.visible = normal and not _recruit_open and _person != ""
 	_eko_row.visible = normal and not _recruit_open and _person == ""
-	_eko_hint.position.y = 564 if _eko_row.visible else 582 if _person_row.visible else 604
+	_eko_hint.position.y = 564 if _eko_row.visible else 582 if _person_row.visible else 570 if _recruit_row.visible else 582 if _place_row.visible else 604
 
 
 ## Při rozmisťování stavby jsou dole jen Postavit a Zrušit.
@@ -594,8 +625,8 @@ func set_recruit(kind: String) -> void:
 	_recruit_open = EKO.RECRUIT.has(kind) and _in_village
 	if _recruit_open:
 		var cost: int = EKO.RECRUIT[kind]["cost"]
-		_price(_recruit_buttons[0], "Muž  %d" % cost, "food")
-		_price(_recruit_buttons[1], "Žena  %d" % cost, "food")
+		for button in _recruit_buttons:
+			_price_label(button).text = str(cost)
 	_bottom()
 
 

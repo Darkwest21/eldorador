@@ -82,7 +82,7 @@ func _ready() -> void:
 	eko.food.connect(economy.add)
 	eko.hint.connect(hud.set_eko_hint)
 	hud.set_eko(eko.wood)
-	hud.set_eko_hint("Postav pilu, pak ťukni na muže a dej Stavět")
+	hud.set_eko_hint("Postav pilu, pak ťukni na muže a dej kladivo")
 	hud.eko_build.connect(eko.choose)
 	eko.pay = economy.spend
 	eko.building_picked.connect(hud.set_recruit)
@@ -298,7 +298,8 @@ func _on_build_selected(data: Resource) -> void:
 	selected = data
 	_pick(null)
 	preview.clear()
-	hud.set_hint("")
+	# Na tlačítku je jen obrázek, jméno se ukáže po výběru.
+	hud.set_hint(data.display_name if data != null else "")
 
 
 func _on_enemy_died(enemy: Enemy) -> void:

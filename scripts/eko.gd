@@ -281,7 +281,7 @@ func _train(delta: float) -> void:
 		var person := _add_person(art, "Žena" if art == "gatherer" else "Muž", center(cell) + Vector2(randf_range(-50, 50), 50))
 		if _is_woman(person) and _free_farm().x >= 0:
 			_go_farm(person, _free_farm())
-			hint.emit("Přišla žena a jde na farmu")
+			hint.emit("")
 		else:
 			hint.emit("%s: ťukni a dej práci" % ("Nová žena" if _is_woman(person) else "Nový muž"))
 
@@ -303,7 +303,7 @@ func choose(kind: String) -> void:
 	selected = null
 	placing = kind
 	ghost = _free_spot()
-	hint.emit("%s: přetáhni prstem nebo ťukni jinam, pak Postavit" % NAMES[kind])
+	hint.emit("%s: přetáhni prstem nebo ťukni jinam, pak potvrď fajfkou" % NAMES[kind])
 
 
 ## Volné místo uprostřed obrazovky, kde se náhled ukáže hned.
@@ -322,7 +322,7 @@ func _move_ghost(cell: Vector2i) -> void:
 	if cell == ghost or not Rect2i(Vector2i.ZERO, SIZE).has_point(cell):
 		return
 	ghost = cell
-	hint.emit("Teď dej Postavit" if _room_for(cell) else "Tady není dost místa")
+	hint.emit("" if _room_for(cell) else "Tady není dost místa")
 
 
 ## Je bod na obrázku náhledu?
@@ -341,7 +341,7 @@ func confirm_build() -> void:
 func cancel_build() -> void:
 	placing = ""
 	ghost = Vector2i(-1, -1)
-	hint.emit("Stavba zrušena")
+	hint.emit("")
 
 
 func _site_at(point: Vector2) -> Vector2i:
@@ -371,7 +371,7 @@ func tap_at(point: Vector2) -> void:
 				hint.emit("")
 			else:
 				selected = person
-				hint.emit("%s: vyber, co má dělat" % person.title)
+				hint.emit("")
 			return
 	var house := _building_at(point)
 	_pick_building(house)
@@ -385,13 +385,13 @@ func tap_at(point: Vector2) -> void:
 	var site := _site_at(point)
 	if selected == null:
 		if site.x >= 0:
-			hint.emit("Ťukni na člověka a dej Stavět")
+			hint.emit("Ťukni na člověka a dej kladivo")
 		elif things.get(cell, "") in ["tree", "fallen"]:
 			hint.emit("Nejdřív ťukni na člověka")
 		return
 	if site.x >= 0:
 		_go_build(selected, site)
-		hint.emit(selected.title + " jde stavět")
+		hint.emit("")
 		return
 	for place in buildings:
 		if buildings[place] == "farm" and Rect2(center(place) - Vector2(90, 100), Vector2(180, 140)).has_point(point):
@@ -402,7 +402,7 @@ func tap_at(point: Vector2) -> void:
 			else:
 				_release(selected)
 				_go_farm(selected, place)
-				hint.emit(selected.title + " jde na farmu")
+				hint.emit("")
 			return
 	# Strom je vyšší než dlaždice: ťuknutí do koruny patří stromu pod ním.
 	if not things.has(cell):
@@ -427,7 +427,7 @@ func tap_at(point: Vector2) -> void:
 		else:
 			_release(selected)
 			_go_chop(selected, cell)
-			hint.emit(selected.title + (" jde dodělat strom" if _fallen.has(cell) else " jde kácet"))
+			hint.emit("")
 	elif things.has(cell):
 		hint.emit({"rock": "Kámen", "berry": "Bobule", "deer": "Zvěř"}[things[cell]] + " půjde těžit později")
 	else:
@@ -452,7 +452,7 @@ func _place_site(cell: Vector2i) -> void:
 	sites[cell] = {"kind": placing, "progress": 0.0}
 	placing = ""
 	ghost = Vector2i(-1, -1)
-	hint.emit("Základy připravené. Ťukni na člověka a dej Stavět")
+	hint.emit("Základy připravené. Ťukni na člověka a dej kladivo")
 
 
 ## Příkaz z tlačítek pod označeným člověkem.
@@ -469,14 +469,14 @@ func command(what: String) -> void:
 			person.state = "idle"
 			person.farm = Vector2i(-1, -1)
 			person.tree = Vector2i(-1, -1)
-			hint.emit(person.title + " stojí")
+			hint.emit("")
 		"build":
 			var site := _nearest(person, sites.keys())
 			if site.x < 0:
-				hint.emit("Nejdřív umísti stavbu: Zpět a vyber budovu")
+				hint.emit("Nejdřív umísti stavbu: šipka zpět a vyber budovu")
 			else:
 				_go_build(person, site)
-				hint.emit(person.title + " jde stavět")
+				hint.emit("")
 		"chop":
 			var tree := _nearest(person, _fallen.keys())
 			if tree.x < 0:
@@ -488,7 +488,7 @@ func command(what: String) -> void:
 			else:
 				_release(person)
 				_go_chop(person, tree)
-				hint.emit(person.title + " jde kácet")
+				hint.emit("")
 		"farm":
 			var free := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] == "farm" and (not _farm_taken(c) or person.farm == c)))
 			if free.x < 0:
@@ -496,7 +496,7 @@ func command(what: String) -> void:
 			else:
 				_release(person)
 				_go_farm(person, free)
-				hint.emit(person.title + " jde na farmu")
+				hint.emit("")
 
 
 ## Když nosič dostane jiný rozkaz, kmen nezmizí, zůstane ležet.
@@ -845,32 +845,32 @@ func _finish_site(cell: Vector2i) -> void:
 		person.pos += Vector2(0, TILE * 0.4)
 	match kind:
 		"sawmill":
-			hint.emit("Pila stojí. Teď můžeš kácet")
+			hint.emit("")
 		"house":
 			# Žena přijde jen z prvního domečku.
 			if people.any(_is_woman):
-				hint.emit("Domeček stojí")
+				hint.emit("")
 			else:
 				var woman := _add_person("gatherer", "Žena", center(cell) + Vector2(0, 50))
 				var free := _free_farm()
 				if free.x >= 0:
 					_go_farm(woman, free)
-					hint.emit("Přišla žena a jde na farmu")
+					hint.emit("")
 				else:
 					hint.emit("Přišla žena. Postav farmu, ať má kde sbírat")
 		"farm":
-			hint.emit("Farma stojí. Sbírat na ní může jen žena")
+			hint.emit("Na farmě sbírá jen žena")
 			for other in people:
 				if _is_woman(other) and other.state == "idle":
 					_go_farm(other, cell)
-					hint.emit("Žena jde na farmu")
+					hint.emit("")
 					break
 		"townhall":
-			hint.emit("Radnice stojí")
+			hint.emit("")
 		"lodge":
 			var forester := _add_person("forester", "Lesník", center(cell) + Vector2(0, 50))
 			forester.home = cell
-			hint.emit("Hájovna stojí, lesník jde sázet stromy")
+			hint.emit("")
 	# Žena se po stavbě vrátí na volnou farmu.
 	for person in builders:
 		if _is_woman(person) and person.state == "idle" and _free_farm().x >= 0:
@@ -1009,10 +1009,6 @@ func _draw() -> void:
 		# Položený kmen na hromadě u pily.
 		if person.state == "unload" and _done(person, UNLOAD_TIME) >= 0.72:
 			_sprite("log", person.target - DROP_STAND + DROP_PILE + Vector2(0, 14), 72.0)
-		var doing: String = {"chop": "kácí…", "sawing": "řeže…", "building": "staví…", "farming": "sbírá…", "planting": "sází…", "tending": "zalévá…"}.get(person.state, "")
-		# Při převlékání stačí animace, bez nápisu.
-		if doing != "" and person.change <= 0.0:
-			_text(person.pos + Vector2(-60, -84), doing, Color.WHITE)
 	for cell in training:
 		var info: Dictionary = training[cell]
 		var total: float = RECRUIT[buildings[cell]]["time"]
