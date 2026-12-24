@@ -66,15 +66,16 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_evolve = _button(bottom, "Vývoj")
 	_evolve.visible = false
 	_evolve.pressed.connect(func() -> void: evolve_pressed.emit())
-	_hint = _label(bottom)
+	_hint = _hint_label()
 
 	_eko_row = _row(Vector2(16, 656))
 	_eko_row.visible = false
-	for kind in ["sawmill", "house"]:
+	for kind in ["sawmill", "farm", "house"]:
 		var button := _button(_eko_row, "")
 		button.pressed.connect(func() -> void: eko_build.emit(kind))
 		_eko_buttons[kind] = button
-	_eko_hint = _label(_eko_row)
+	_eko_hint = _hint_label()
+	_eko_hint.visible = false
 
 	_gear = GearButton.new()
 	_gear.position = Vector2(1200, 8)
@@ -206,17 +207,19 @@ func _refresh_evolve() -> void:
 
 
 func show_eko(on: bool) -> void:
-	for node in [_food, _lives, _wave, _next, _battle_row]:
+	for node in [_lives, _wave, _next, _battle_row, _hint]:
 		node.visible = not on
 	_wood.visible = on
 	_eko_row.visible = on
+	_eko_hint.visible = on
 	_em.text = "Na bojiště" if on else "EM"
 
 
-func set_eko(wood: int, cost: int) -> void:
+func set_eko(wood: int) -> void:
 	_wood.text = "Dřevo: %d" % wood
-	_eko_buttons["sawmill"].text = "Pila (%d dřeva)" % cost
-	_eko_buttons["house"].text = "Domeček (%d dřeva)" % cost
+	_eko_buttons["sawmill"].text = "Pila (2 dřeva)"
+	_eko_buttons["farm"].text = "Farma (5 dřeva)"
+	_eko_buttons["house"].text = "Domeček (10 dřeva)"
 
 
 func set_eko_hint(text: String) -> void:
@@ -261,6 +264,15 @@ func _on_build_pressed(button: Button, data: Resource) -> void:
 		if other != button:
 			other.button_pressed = false
 	build_selected.emit(data if button.button_pressed else null)
+
+
+## Nápověda leží nad spodní lištou, ať se do ní vejdou všechna tlačítka.
+func _hint_label() -> Label:
+	var label := _label(self)
+	label.position = Vector2(16, 604)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 8)
+	return label
 
 
 func _row(pos: Vector2) -> HBoxContainer:

@@ -81,11 +81,12 @@ func _process(delta: float) -> void:
 	var hit := damage() * (data.special_damage if special else 1.0)
 	if data.projectile_speed > 0.0:
 		var near := _enemies_around(target.position, 1.2)
-		for i in randi_range(data.volley_min, data.volley_max):
+		for i in _volley_size():
 			var projectile: Projectile = PROJECTILE.instantiate()
 			var aim: Enemy = target if i == 0 else near.pick_random()
 			projectile.setup(aim, hit, data.projectile_speed * GameMap.TILE)
 			projectile.kind = data.shot
+			projectile.splash = data.splash
 			if special:
 				projectile.set_slow(data.special_slow, data.special_slow_time)
 			# Kameny ze salvy neletí přesně přes sebe.
@@ -102,6 +103,15 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if special:
 		_shout(data.special_name)
+
+
+func _volley_size() -> int:
+	var roll := randf()
+	for i in data.volley_chances.size():
+		roll -= data.volley_chances[i]
+		if roll < 0.0:
+			return data.volley_min + i
+	return data.volley_min
 
 
 func _enemies_around(center: Vector2, tiles: float) -> Array:

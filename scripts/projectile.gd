@@ -2,6 +2,7 @@ class_name Projectile
 extends Node2D
 
 var kind: String = "stone"
+var splash: float = 0.0
 
 var _target: Enemy
 var _damage: float
@@ -31,7 +32,12 @@ func _process(delta: float) -> void:
 	if position.is_equal_approx(_target.position):
 		if _slow > 0.0:
 			_target.slow(_slow, _slow_time)
-		_target.take_damage(_damage)
+		if splash > 0.0:
+			for node in get_tree().get_nodes_in_group("enemies"):
+				if node.alive and position.distance_to(node.position) <= splash * GameMap.TILE:
+					node.take_damage(_damage)
+		else:
+			_target.take_damage(_damage)
 		queue_free()
 
 
@@ -39,6 +45,9 @@ func _draw() -> void:
 	if _slow > 0.0:
 		draw_circle(Vector2.ZERO, 8, Color(0.42, 0.27, 0.1))
 		draw_circle(Vector2(0, -7), 5, Color(0.42, 0.27, 0.1))
+	elif kind == "boulder":
+		draw_circle(Vector2.ZERO, 13, Color(0.17, 0.11, 0.07))
+		draw_circle(Vector2.ZERO, 10.5, Color(0.6, 0.6, 0.57))
 	elif kind == "stone":
 		draw_circle(Vector2.ZERO, 6, Color(0.35, 0.35, 0.35))
 	else:

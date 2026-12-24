@@ -30,11 +30,14 @@ extends Resource
 @export var shot: String = "stone"
 
 @export_group("Salva")
-## Kolik střel najednou (od–do). Další střely míří na nepřátele poblíž hlavního cíle.
+## Nejmenší počet střel najednou. Další míří na nepřátele poblíž hlavního cíle.
 @export var volley_min: int = 1
-@export var volley_max: int = 1
+## Šance na volley_min, volley_min + 1, ... střel (dohromady 1). Prázdné = vždy volley_min.
+@export var volley_chances: Array[float] = []
 ## Jak velká se jednotka kreslí, v pixelech.
 @export var draw_size: float = 84.0
+## Poloměr, ve kterém střela po dopadu zraní všechny, v dlaždicích. 0 = jen cíl.
+@export var splash: float = 0.0
 
 @export_group("Náhoda")
 ## Šance na zvláštní útok (0.1 = 1 z 10).

@@ -3,6 +3,8 @@ extends Node2D
 
 signal changed(wood: int)
 signal hint(text: String)
+## Jídlo z farmy, jde do zásoby pro boj.
+signal food(amount: int)
 
 const Art := preload("res://scripts/art.gd")
 
@@ -13,9 +15,28 @@ const BAR := 72.0
 const WALK_SPEED := 2.5 * TILE
 const CHOP_TIME := 2.0
 const BUILD_TIME := 3.0
-const FIRST_COST := 2
-const NEXT_COST := 10
-const BUILDINGS := {"sawmill": "Pila", "house": "Domeček"}
+const FARM_TIME := 6.0
+const FARM_FOOD := 3
+const NAMES := {"sawmill": "Pila", "farm": "Farma", "house": "Domeček"}
+const COSTS := {"sawmill": 2, "farm": 5, "house": 10}
+## Kam se nosí dřevo.
+const DROP_OFF := ["sawmill", "house"]
+const WALKING := ["walk", "to_tree", "to_site", "carry", "to_farm"]
+
+
+class Person:
+	var art: String
+	var title: String
+	var pos := Vector2.ZERO
+	var state: String = "idle"
+	var target := Vector2.ZERO
+	var tree := Vector2i(-1, -1)
+	var site := Vector2i.ZERO
+	var site_kind: String = ""
+	var farm := Vector2i(-1, -1)
+	var timer: float = 0.0
+	var look: float = 1.0
+
 
 var wood: int = 2
 ## Vybraná stavba k umístění, "" = nic.
@@ -23,18 +44,15 @@ var placing: String = ""
 var buildings: Dictionary = {}
 ## Co na mapě leží: pole -> "tree", "rock", "berry", "deer".
 var things: Dictionary = {}
+var people: Array[Person] = []
+## Komu hráč právě dává příkazy.
+var selected: Person
 
-var man := Vector2.ZERO
-var _look: float = 1.0
 var _clock: float = 0.0
 var _ground: Node2D
-var _state: String = "idle"
-var _target := Vector2.ZERO
-var _tree := Vector2i(-1, -1)
-var _site := Vector2i.ZERO
-var _site_kind: String = ""
-var _timer: float = 0.0
 var _left: Dictionary = {}
+## Nápisy "+jídlo" nad farmou: [pozice, stáří].
+var _popups: Array = []
 var _press := Vector2.ZERO
 var _pressed: bool = false
 var _dragged: bool = false
@@ -47,12 +65,17 @@ func _ready() -> void:
 	_ground.draw.connect(_draw_ground)
 	add_child(_ground)
 	_generate()
-	man = center(SIZE / 2)
-	_scroll_to(VIEW / 2.0 - man)
+	selected = _add_person("worker", "Dřevorubec", center(SIZE / 2))
+	_scroll_to(VIEW / 2.0 - selected.pos)
 
 
-func cost() -> int:
-	return FIRST_COST if buildings.is_empty() and _site_kind == "" else NEXT_COST
+func _add_person(art: String, title: String, at: Vector2) -> Person:
+	var person := Person.new()
+	person.art = art
+	person.title = title
+	person.pos = at
+	people.append(person)
+	return person
 
 
 func center(cell: Vector2i) -> Vector2:
@@ -95,57 +118,78 @@ func _add(cell: Vector2i, kind: String) -> void:
 
 func choose(kind: String) -> void:
 	placing = kind
-	if kind == "":
-		hint.emit("")
-	elif wood < cost():
+	if wood < COSTS[kind]:
 		placing = ""
-		hint.emit("Potřebuješ %d dřeva" % cost())
+		hint.emit("Potřebuješ %d dřeva" % COSTS[kind])
 	else:
-		hint.emit("%s: ťukni na volné místo" % BUILDINGS[kind])
+		hint.emit("%s: ťukni na volné místo" % NAMES[kind])
 
 
-## Ťuknutí na pole mapy.
-func tap(cell: Vector2i) -> void:
+## Ťuknutí do mapy (souřadnice na mapě v pixelech).
+func tap_at(point: Vector2) -> void:
+	var cell := Vector2i((point / TILE).floor())
 	if not Rect2i(Vector2i.ZERO, SIZE).has_point(cell):
 		return
+	if placing != "":
+		_start_building(cell)
+		return
+	for person in people:
+		if Rect2(person.pos - Vector2(26, 80), Vector2(52, 94)).has_point(point):
+			selected = person
+			hint.emit("Vybráno: " + person.title)
+			return
+	if selected.state in ["to_site", "building"]:
+		hint.emit(selected.title + " právě staví")
+		return
+	for place in buildings:
+		if buildings[place] == "farm" and Rect2(center(place) - Vector2(90, 100), Vector2(180, 140)).has_point(point):
+			if _farm_taken(place) and selected.farm != place:
+				hint.emit("Na téhle farmě už někdo pracuje")
+			else:
+				_go_farm(selected, place)
+				hint.emit(selected.title + " jde na farmu")
+			return
 	# Strom je vyšší než dlaždice: ťuknutí do koruny patří stromu pod ním.
-	if placing == "" and not things.has(cell):
+	if not things.has(cell):
 		for y in [1, 2]:
 			if things.get(cell + Vector2i(0, y), "") == "tree":
 				cell += Vector2i(0, y)
 				break
-	if placing != "":
-		_start_building(cell)
-	elif _state == "to_site" or _state == "building":
-		hint.emit("Člověk právě staví")
-	elif things.get(cell, "") == "tree":
-		if buildings.is_empty():
-			hint.emit("Nejdřív postav pilu nebo domeček, ať je kam nosit")
+	if things.get(cell, "") == "tree":
+		if _drop_offs().is_empty():
+			hint.emit("Nejdřív postav pilu")
 		else:
-			_go_chop(cell)
-			hint.emit("Jde kácet")
+			_go_chop(selected, cell)
+			hint.emit(selected.title + " jde kácet")
 	elif things.has(cell):
 		hint.emit({"rock": "Kámen", "berry": "Bobule", "deer": "Zvěř"}[things[cell]] + " půjde těžit později")
 	else:
-		_state = "walk"
-		_target = center(cell)
+		selected.state = "walk"
+		selected.farm = Vector2i(-1, -1)
+		selected.tree = Vector2i(-1, -1)
+		selected.target = center(cell)
 
 
 func _start_building(cell: Vector2i) -> void:
+	if selected.state in ["to_site", "building"]:
+		hint.emit(selected.title + " ještě staví")
+		return
 	if not _room_for(cell):
 		hint.emit("Tady není dost místa")
 		return
-	if _state == "to_site" or _state == "building":
-		hint.emit("Člověk ještě staví")
+	if wood < COSTS[placing]:
+		hint.emit("Potřebuješ %d dřeva" % COSTS[placing])
+		placing = ""
 		return
-	wood -= cost()
+	wood -= COSTS[placing]
 	changed.emit(wood)
-	_site = cell
-	_site_kind = placing
+	selected.site = cell
+	selected.site_kind = placing
+	selected.farm = Vector2i(-1, -1)
+	selected.state = "to_site"
+	selected.target = center(cell)
 	placing = ""
-	_state = "to_site"
-	_target = center(cell)
-	hint.emit("Jde stavět")
+	hint.emit(selected.title + " jde stavět")
 
 
 ## Stavba je velká: potřebuje volno i po stranách a nad sebou.
@@ -154,80 +198,156 @@ func _room_for(cell: Vector2i) -> bool:
 		for y in [-1, 0]:
 			if things.has(cell + Vector2i(x, y)):
 				return false
-	for other in buildings:
+	var taken: Array = buildings.keys()
+	for person in people:
+		if person.site_kind != "":
+			taken.append(person.site)
+	for other in taken:
 		if absi(other.x - cell.x) <= 2 and absi(other.y - cell.y) <= 1:
 			return false
 	return true
 
 
-func _go_chop(cell: Vector2i) -> void:
-	_tree = cell
-	_state = "to_tree"
-	_target = center(cell)
+func _drop_offs() -> Array:
+	return buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] in DROP_OFF)
 
 
-func _nearest(cells: Array) -> Vector2i:
+func _farm_taken(cell: Vector2i) -> bool:
+	return people.any(func(p: Person) -> bool: return p.farm == cell)
+
+
+func _go_farm(person: Person, cell: Vector2i) -> void:
+	person.farm = cell
+	person.tree = Vector2i(-1, -1)
+	person.state = "to_farm"
+	person.target = center(cell) + Vector2(-24, 12)
+
+
+func _go_chop(person: Person, cell: Vector2i) -> void:
+	person.farm = Vector2i(-1, -1)
+	person.tree = cell
+	person.state = "to_tree"
+	person.target = center(cell)
+
+
+func _nearest(person: Person, cells: Array) -> Vector2i:
 	var best := Vector2i(-1, -1)
 	for cell in cells:
-		if best.x < 0 or man.distance_squared_to(center(cell)) < man.distance_squared_to(center(best)):
+		if best.x < 0 or person.pos.distance_squared_to(center(cell)) < person.pos.distance_squared_to(center(best)):
 			best = cell
 	return best
 
 
+func _next_tree(person: Person) -> void:
+	if things.get(person.tree, "") != "tree":
+		person.tree = _nearest(person, things.keys().filter(func(c: Vector2i) -> bool: return things[c] == "tree"))
+	if person.tree.x < 0:
+		person.state = "idle"
+	else:
+		_go_chop(person, person.tree)
+
+
 func _process(delta: float) -> void:
 	_clock += delta
-	if absf(_target.x - man.x) > 1.0 and _state in ["walk", "to_tree", "to_site", "carry"]:
-		_look = signf(_target.x - man.x)
-	match _state:
-		"walk", "to_tree", "to_site", "carry":
-			man = man.move_toward(_target, WALK_SPEED * delta)
-			if man.is_equal_approx(_target):
-				_arrived()
-		"chop":
-			_timer -= delta
-			if _timer <= 0.0:
-				_chopped()
-		"building":
-			_timer -= delta
-			if _timer <= 0.0:
-				buildings[_site] = _site_kind
-				_site_kind = ""
-				_state = "idle"
-				man += Vector2(0, TILE * 0.7)
-				changed.emit(wood)
-				hint.emit("Hotovo. Ťukni na strom a bude nosit dřevo")
+	for person in people:
+		_update(person, delta)
+	for popup in _popups:
+		popup[1] += delta
+	_popups = _popups.filter(func(p: Array) -> bool: return p[1] < 1.2)
 	if visible:
 		queue_redraw()
 
 
-func _arrived() -> void:
-	match _state:
+func _update(person: Person, delta: float) -> void:
+	if person.state in WALKING:
+		if absf(person.target.x - person.pos.x) > 1.0:
+			person.look = signf(person.target.x - person.pos.x)
+		person.pos = person.pos.move_toward(person.target, WALK_SPEED * delta)
+		if person.pos.is_equal_approx(person.target):
+			_arrived(person)
+		return
+	if person.state == "idle":
+		return
+	person.timer -= delta
+	if person.timer > 0.0:
+		return
+	match person.state:
+		"chop":
+			_chopped(person)
+		"building":
+			_built(person)
+		"farming":
+			person.timer = FARM_TIME
+			food.emit(FARM_FOOD)
+			_popups.append([person.pos + Vector2(0, -90), 0.0])
+
+
+func _arrived(person: Person) -> void:
+	match person.state:
 		"walk":
-			_state = "idle"
+			person.state = "idle"
 		"to_tree":
-			_state = "chop"
+			person.state = "chop"
 			# S pilou jde kácení dvakrát rychleji.
-			_timer = CHOP_TIME / (2.0 if buildings.values().has("sawmill") else 1.0)
+			person.timer = CHOP_TIME / (2.0 if buildings.values().has("sawmill") else 1.0)
 		"to_site":
-			_state = "building"
-			_timer = BUILD_TIME
+			person.state = "building"
+			person.timer = BUILD_TIME
+		"to_farm":
+			person.state = "farming"
+			person.timer = FARM_TIME
 		"carry":
 			wood += 1
 			changed.emit(wood)
-			if things.get(_tree, "") != "tree":
-				_tree = _nearest(things.keys().filter(func(c: Vector2i) -> bool: return things[c] == "tree"))
-			if _tree.x < 0:
-				_state = "idle"
+			_next_tree(person)
+
+
+func _chopped(person: Person) -> void:
+	# Strom mohl mezitím dokácet někdo jiný.
+	if things.get(person.tree, "") != "tree":
+		_next_tree(person)
+		return
+	_left[person.tree] = _left.get(person.tree, 10) - 1
+	if _left[person.tree] <= 0:
+		things.erase(person.tree)
+	person.state = "carry"
+	person.target = center(_nearest(person, _drop_offs()))
+
+
+func _built(person: Person) -> void:
+	var kind := person.site_kind
+	var cell := person.site
+	buildings[cell] = kind
+	person.site_kind = ""
+	person.state = "idle"
+	person.pos += Vector2(0, TILE * 0.7)
+	if person.tree.x >= 0 and not _drop_offs().is_empty():
+		_next_tree(person)
+	match kind:
+		"sawmill":
+			hint.emit("Hotovo. Ťukni na strom")
+		"house":
+			var woman := _add_person("gatherer", "Žena", center(cell) + Vector2(0, 50))
+			var free := _free_farm()
+			if free.x >= 0:
+				_go_farm(woman, free)
+				hint.emit("Přišla žena a jde na farmu")
 			else:
-				_go_chop(_tree)
+				hint.emit("Přišla žena. Ťukni na ni a dej jí práci")
+		"farm":
+			for other in people:
+				if other != person and other.state == "idle":
+					_go_farm(other, cell)
+					hint.emit(other.title + " jde na farmu")
+					return
+			hint.emit("Farma stojí. Ťukni na ni a někdo tam půjde pracovat")
 
 
-func _chopped() -> void:
-	_left[_tree] = _left.get(_tree, 10) - 1
-	if _left[_tree] <= 0:
-		things.erase(_tree)
-	_state = "carry"
-	_target = center(_nearest(buildings.keys()))
+func _free_farm() -> Vector2i:
+	for cell in buildings:
+		if buildings[cell] == "farm" and not _farm_taken(cell):
+			return cell
+	return Vector2i(-1, -1)
 
 
 func _scroll_to(target: Vector2) -> void:
@@ -248,7 +368,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_dragged = false
 		elif was and not _dragged:
 			var local := (make_input_local(event) as InputEventMouseButton).position
-			tap(Vector2i((local / TILE).floor()))
+			tap_at(local)
 	elif event is InputEventMouseMotion and _pressed:
 		if _dragged or event.position.distance_to(_press) > 16.0:
 			_dragged = true
@@ -288,7 +408,9 @@ func _draw() -> void:
 	var view := Rect2(-position, VIEW).grow(200.0)
 	var items: Array = []
 	for cell in buildings:
-		items.append([center(cell).y + 20.0, buildings[cell], center(cell), 190.0])
+		# Farma je placatá, lidé stojí vždy na ní.
+		var depth := -100.0 if buildings[cell] == "farm" else 20.0
+		items.append([center(cell).y + depth, buildings[cell], center(cell), 190.0, 1.0])
 	for cell in things:
 		if not view.has_point(center(cell)):
 			continue
@@ -300,23 +422,34 @@ func _draw() -> void:
 			size += seed_value % 30 - 12
 			if seed_value % 3 == 0:
 				kind = "tree2"
-		items.append([at.y, kind, at, size])
-	var walking := _state in ["walk", "to_tree", "to_site", "carry"]
-	var bob := absf(sin(_clock * 11.0)) * 4.0 if walking else 0.0
-	items.append([man.y + 1.0, "worker", man - Vector2(0, bob), 104.0])
+		items.append([at.y, kind, at, size, 1.0])
+	for person in people:
+		var bob := absf(sin(_clock * 11.0)) * 4.0 if person.state in WALKING else 0.0
+		items.append([person.pos.y + 1.0, person.art, person.pos - Vector2(0, bob), 104.0, person.look])
 	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	if _site_kind != "":
-		draw_rect(Rect2(center(_site) - Vector2(80, 40), Vector2(160, 70)), Color(1, 1, 1, 0.3))
+	for person in people:
+		if person.site_kind != "":
+			draw_rect(Rect2(center(person.site) - Vector2(80, 40), Vector2(160, 70)), Color(1, 1, 1, 0.3))
 	for item in items:
-		_sprite(item[1], item[2], item[3], _look if item[1] == "worker" else 1.0)
-	if _state == "carry":
-		draw_line(man + Vector2(-24, -34 - bob), man + Vector2(24, -42 - bob), Color(0.17, 0.11, 0.07), 13.0)
-		draw_line(man + Vector2(-22, -34.3 - bob), man + Vector2(22, -41.7 - bob), Color(0.66, 0.46, 0.25), 9.0)
-	if _state == "chop" or _state == "building":
-		var text := "kácí…" if _state == "chop" else "staví…"
-		var at := man + Vector2(-50, -64)
-		draw_string_outline(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 100, 24, 6, Color.BLACK)
-		draw_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 100, 24)
+		if people.size() > 1 and item[0] == selected.pos.y + 1.0 and item[1] == selected.art:
+			# Kroužek pod vybraným člověkem.
+			draw_set_transform(selected.pos + Vector2(0, 8), 0.0, Vector2(1.0, 0.45))
+			draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(1, 0.9, 0.2), 6.0, true)
+		_sprite(item[1], item[2], item[3], item[4])
+	for person in people:
+		if person.state == "carry":
+			draw_line(person.pos + Vector2(-24, -38), person.pos + Vector2(24, -46), Color(0.17, 0.11, 0.07), 13.0)
+			draw_line(person.pos + Vector2(-22, -38.3), person.pos + Vector2(22, -45.7), Color(0.66, 0.46, 0.25), 9.0)
+		var doing: String = {"chop": "kácí…", "building": "staví…", "farming": "pracuje…"}.get(person.state, "")
+		if doing != "":
+			_text(person.pos + Vector2(-60, -86), doing, Color.WHITE)
+	for popup in _popups:
+		_text(popup[0] + Vector2(-60, -20.0 - popup[1] * 30.0), "+%d jídla" % FARM_FOOD, Color(1, 0.9, 0.3))
+
+
+func _text(at: Vector2, text: String, color: Color) -> void:
+	draw_string_outline(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 120, 24, 6, Color.BLACK)
+	draw_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 120, 24, color)
 
 
 ## "at" je střed spodku obrázku (kde stojí na zemi).

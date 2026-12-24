@@ -174,6 +174,20 @@ save('catapult', s, wheels + path('M6 12 L60 12 L60 19 L6 19 Z M6 45 L60 45 L60 
      + rod('M36 18 L36 46', '#c9a06a', 4) + rod('M50 32 L20 32', DARK, 5) + ell(16, 32, 10, 10, s.grad(DARK)) + ell(16, 32, 7, 7, s.grad(STONE))
      + crew(s, '#4a5a7a', 40, 34, k=0.42, hat='cap'), px=192)
 
+# Trakční trebuchet: lidé vpředu tahají za lana krátkého konce, vzadu je prak s kamenem.
+s = Svg()
+body = path('M10 14 L48 14 L48 20 L10 20 Z M10 44 L48 44 L48 50 L10 50 Z', s.grad(WOOD)) + path('M12 18 L18 18 L18 46 L12 46 Z M42 18 L47 18 L47 46 L42 46 Z', s.grad('#96622f'))
+body += path('M26 11 L36 11 L36 23 L26 23 Z M26 41 L36 41 L36 53 L26 53 Z', s.grad(DARK)) + rod('M31 17 L31 47', '#8a8a84', 2.5)
+body += line('M45 32 L57 18 M45 32 L57 46', 1.4, '#e0c9a0')
+body += rod('M9 32 L45 32', '#b0773c', 5) + line('M9 32 Q2 26 6 24 M9 32 Q2 38 6 40', 1.4, '#e0c9a0') + ell(7, 32, 7.5, 7.5, s.grad(STONE))
+
+
+def rope_man(x, y, tunic, hair):
+    return f'<g transform="translate({x} {y}) rotate(180) scale(0.42) translate(-32 -32)">{man(s, tunic, "", hair=hair, hands=((47, 27), (47, 37)), fur=True)}</g>'
+
+
+save('trebuchet', s, body + rope_man(57, 17, '#4f7a9a', '#c98a2e') + rope_man(57, 47, '#8a4f3a', '#3b2414'), px=256)
+
 # ---------- EM (šikmo shora) ----------
 def shadow(cx, cy, rx, ry):
     return ell(cx, cy, rx, ry, '#000', 'opacity="0.28" stroke="none"')
@@ -284,21 +298,15 @@ settler('builder', fur='#8a5a46', hair='#a5601e', tool=mallet, band='#c9a06a')
 settler('mason', fur='#6f6a62', hair='#5a3a1e', tool=pick, band='#4f6a8a')
 settler('elder', fur='#8a7350', hair='#c9c6bd', tool=staff, band='#7a2a30', cloak='#7a3b32')
 
-# Síť s kameny: dva lidé napínají síť proti směru hodu (pohled shora).
+# Síť s kameny (pohled shora), bez lidí, natažená proti směru hodu.
 s = Svg()
-
-
-def puller(x, y, tunic, hair, angle):
-    return (f'<g transform="translate({x} {y}) rotate({angle}) scale(0.5) translate(-32 -32)">'
-            + man(s, tunic, '', hair=hair, hands=((47, 24), (47, 40)), fur=True) + '</g>')
-
-
-net = path('M42 16 Q6 32 42 48 Q28 32 42 16 Z', '#cdb483', 'fill-opacity="0.6"')
-net += ''.join(line(d, 1.1, '#7a5a30') for d in ('M38 19 L33 27', 'M32 21 L25 34', 'M27 24 L29 41', 'M22 29 L33 43', 'M38 45 L33 37', 'M32 43 L25 30', 'M27 40 L29 23', 'M22 35 L33 21'))
-net += rod('M42 16 Q6 32 42 48', '#e0c9a0', 1.6) + rod('M42 16 Q28 32 42 48', '#e0c9a0', 1.6)
-for x, y, r in ((23.5, 32, 5), (28, 25.5, 3.8), (28, 39, 4.2), (31.5, 32.5, 3.6)):
-    net += ell(x, y, r, r, s.grad(STONE), 'stroke-width="1.4"')
-save('net', s, net + puller(42, 10, '#4f7a9a', '#c98a2e', 90) + puller(42, 54, '#5f7f4a', '#3b2414', -90), px=192, stroke=2.0)
+net = path('M50 6 Q-6 32 50 58 Q30 32 50 6 Z', '#cdb483', 'fill-opacity="0.6"')
+net += ''.join(line(d, 1.3, '#7a5a30') for d in ('M45 10 L37 20', 'M37 15 L27 30', 'M29 20 L31 41', 'M22 26 L37 47', 'M45 54 L37 44', 'M37 49 L27 34', 'M29 44 L31 23', 'M22 38 L37 17'))
+net += rod('M50 6 Q-6 32 50 58', '#e0c9a0', 2.2) + rod('M50 6 Q30 32 50 58', '#e0c9a0', 2.2)
+net += ell(50, 6, 3.4, 3.4, s.grad('#e0c9a0')) + ell(50, 58, 3.4, 3.4, s.grad('#e0c9a0'))
+for x, y, r in ((24, 32, 7), (30, 22.5, 5.2), (30, 42, 5.8), (35, 32.5, 4.8)):
+    net += ell(x, y, r, r, s.grad(STONE), 'stroke-width="1.6"')
+save('net', s, net, px=192, stroke=2.0)
 
 s = Svg()
 c = '#b57b46'
@@ -336,6 +344,18 @@ s = Svg()
 save('berry', s, shadow(32, 52, 25, 5)
      + leaves(s, '#4b8c3c', ((18, 43, 10), (32, 36, 13), (47, 42, 11), (32, 46, 10)))
      + ''.join(ell(x, y, 2.8, 2.8, s.grad('#c8323c')) for x, y in ((17, 41), (27, 33), (39, 36), (31, 45), (47, 43), (23, 48), (40, 49))), px=192, stroke=1.0)
+
+
+s = Svg()
+body = path('M8 24 L56 24 Q61 24 61 30 L62 52 Q62 58 56 58 L8 58 Q2 58 2 52 L3 30 Q3 24 8 24 Z', s.grad('#8a5f38'))
+body += ''.join(line(f'M6 {y} L58 {y}', 1.6, '#5e3d22') for y in (31, 39, 47, 55))
+for row, (y, c) in enumerate(((30, '#e0b64a'), (38, '#e0b64a'), (46, '#6f9a3a'), (54, '#6f9a3a'))):
+    for x in range(9, 58, 7):
+        body += line(f'M{x} {y} l-2 -6 M{x} {y} l0 -7 M{x} {y} l2 -6', 1.0, c)
+        if row < 2:
+            body += ell(x, y - 7.5, 1.1, 2.0, '#f0cc62', 'stroke="none"')
+body += ''.join(rod(f'M{x} 25 L{x} 17', WOOD, 1.6) for x in (5, 18, 32, 46, 59)) + rod('M5 20 L59 20', WOOD, 1.2)
+save('farm', s, body, px=384, stroke=1.2)
 
 
 def logs(s, spots):

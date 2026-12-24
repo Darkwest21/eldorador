@@ -52,10 +52,11 @@ func _ready() -> void:
 	eko.visible = false
 	add_child(eko)
 	# Kreslí se pod rozhraním, na stejné místě jako bojiště.
-	eko.changed.connect(func(wood: int) -> void: hud.set_eko(wood, eko.cost()))
+	eko.changed.connect(hud.set_eko)
+	eko.food.connect(economy.add)
 	eko.hint.connect(hud.set_eko_hint)
-	hud.set_eko(eko.wood, eko.cost())
-	hud.set_eko_hint("Máš 2 dřeva. Postav pilu nebo domeček")
+	hud.set_eko(eko.wood)
+	hud.set_eko_hint("Máš 2 dřeva, postav pilu")
 	hud.eko_toggled.connect(_toggle_eko)
 	hud.eko_build.connect(eko.choose)
 	if Settings.skip_menu:
