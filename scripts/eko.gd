@@ -935,13 +935,13 @@ func _draw() -> void:
 	for i in people.size():
 		var person := people[i]
 		var bob := absf(sin(_clock * (5.0 if person.state == "carry" else 7.5) + i)) * 2.5 if person.state in WALKING else 0.0
-		items.append([person.pos.y + 1.0, _picture(person, i), person.pos - Vector2(0, bob), 132.0, person.look, person])
+		items.append([person.pos.y + 1.0, _picture(person, i), person.pos - Vector2(0, bob), 100.0, person.look, person])
 	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for item in items:
 		if selected != null and item.size() > 5 and item[5] == selected:
 			# Kroužek pod vybraným člověkem.
 			draw_set_transform(selected.pos + Vector2(0, 8), 0.0, Vector2(1.0, 0.45))
-			draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(1, 0.9, 0.2), 6.0, true)
+			draw_arc(Vector2.ZERO, 28.0, 0.0, TAU, 40, Color(1, 0.9, 0.2), 6.0, true)
 		if item[1] == "@site":
 			_draw_site(item[2])
 			continue
@@ -962,7 +962,7 @@ func _draw() -> void:
 			_sprite("log", person.target - DROP_STAND + DROP_PILE + Vector2(0, 14), 72.0)
 		var doing: String = {"chop": "kácí…", "sawing": "řeže…", "building": "staví…", "farming": "sbírá…", "planting": "sází…", "tending": "zalévá…"}.get(person.state, "")
 		if doing != "":
-			_text(person.pos + Vector2(-60, -106), doing, Color.WHITE)
+			_text(person.pos + Vector2(-60, -84), doing, Color.WHITE)
 	for cell in training:
 		var info: Dictionary = training[cell]
 		var total: float = RECRUIT[buildings[cell]]["time"]
@@ -1151,7 +1151,7 @@ func _work_effects(person: Person, index: int) -> void:
 	if person.state == "sawing":
 		for k in 6:
 			var age := fmod(_clock * 1.0 + k / 6.0, 1.0)
-			var at := person.pos + Vector2((38.0 + (k % 3) * 5.0) * person.look, -20.0 + 26.0 * age)
+			var at := person.pos + Vector2((29.0 + (k % 3) * 4.0) * person.look, -15.0 + 20.0 * age)
 			draw_circle(at, 3.0 * (1.0 - age) + 1.0, Color(0.91, 0.76, 0.47, 1.0 - age))
 		return
 	if not person.state in ["chop", "building"]:
@@ -1159,7 +1159,7 @@ func _work_effects(person: Person, index: int) -> void:
 	var t := (_swing_phase(index) - 0.55) / 0.45
 	if t < 0.0:
 		return
-	var from := person.pos + Vector2(26.0 * person.look, -14)
+	var from := person.pos + Vector2(20.0 * person.look, -11)
 	var color := Color(0.85, 0.66, 0.36) if person.state == "chop" else Color(0.82, 0.76, 0.62)
 	for k in 5:
 		var dir := Vector2.from_angle(-PI * (0.15 + k * 0.17))
