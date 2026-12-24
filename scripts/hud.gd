@@ -25,6 +25,7 @@ var _hint: Label
 var _upgrade: Button
 var _in_village: bool = false
 var _wood: Label
+var _branches: Label
 var _battle_row: HBoxContainer
 var _eko_row: HBoxContainer
 var _eko_hint: Label
@@ -58,6 +59,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 	_wood = _label(top)
 	_wood.visible = false
+	_branches = _label(top)
+	_branches.visible = false
+	set_branches(0)
 	# Mezi bojem a osadou se přechází jen přes menu.
 	var menu_button := _button(top, "Menu")
 	menu_button.custom_minimum_size = Vector2(130, 56)
@@ -84,7 +88,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 	_eko_row = _row(Vector2(16, 656))
 	_eko_row.visible = false
-	for kind in ["sawmill", "farm", "house", "townhall"]:
+	for kind in ["sawmill", "farm", "house", "townhall", "lodge"]:
 		var button := _button(_eko_row, "")
 		button.pressed.connect(func() -> void: eko_build.emit(kind))
 		_eko_buttons[kind] = button
@@ -281,6 +285,7 @@ func show_eko(on: bool) -> void:
 	for node in [_lives, _wave, _next, _battle_row, _hint]:
 		node.visible = not on
 	_wood.visible = on
+	_branches.visible = on
 	_eko_row.visible = on
 	_recruit_row.visible = false
 	_eko_hint.visible = on
@@ -292,6 +297,11 @@ func set_eko(wood: int) -> void:
 	_eko_buttons["farm"].text = "Farma (5 dřeva)"
 	_eko_buttons["house"].text = "Domeček (10 dřeva)"
 	_eko_buttons["townhall"].text = "Radnice (15 dřeva)"
+	_eko_buttons["lodge"].text = "Hájovna (10 dřeva)"
+
+
+func set_branches(count: int) -> void:
+	_branches.text = "Větve: %d" % count
 
 
 ## Tlačítka verbování místo stavění, "" = zpět na stavění.

@@ -393,6 +393,22 @@ for suffix, pose in POSES.items():
     settler('hunter' + suffix, fur='#5f6a3a', hair='#2a1c10', tool=bow, beard=True, band='#3f6b3f', back=quiver, pose=pose)
     settler('builder' + suffix, fur='#47688c', tool=mallet, band='#e0b64a', pose=pose)
     settler('builder_woman' + suffix, fur='#47688c', hair='#8a4a1e', tool=mallet, female=True, beard=False, band='#e0b64a', pose=pose)
+def bow_saw(s):
+    "Rámová pila držená vodorovně před sebou."
+    return (rod('M41 30 L41 43', '#8a5a2b', 2.0) + rod('M58 33 L58 46', '#8a5a2b', 2.0) + line('M41 32 L58 35', 1.2, '#6a4526')
+            + path('M40 40 L58 44 L58 47 L40 43 Z', '#cfd3d6', 'stroke-width="0.7"')
+            + ''.join(line(f'M{41 + i * 2.3:.1f} {43.4 + i * 0.52:.1f} l1.2 1.8 l1.2 -1.4', 0.6, '#55524c') for i in range(7)))
+
+
+def spade(s):
+    return (rod('M47 18 L47 50', '#7a5433', 2.0) + rod('M43 18 L51 18', '#7a5433', 1.8)
+            + path('M42.5 48 L51.5 48 L51 57 Q47 62 43 57 Z', s.grad('#9b9c96')))
+
+
+for suffix, pose in (('', {}), ('_w1', POSES['_w1']), ('_w2', POSES['_w2']), ('_a1', {'ra': -9, 'la': -26, 'dip': 4}), ('_a2', {'ra': 12, 'la': -8, 'dip': 5})):
+    settler('sawyer' + suffix, fur='#4d6b34', tool=bow_saw, band='#c9a06a', pose=pose)
+for suffix, pose in POSES.items():
+    settler('forester' + suffix, fur='#2f5436', hair='#5a3a1e', tool=spade, band='#8a5a2b', cloak='#3f6b3f', pose={'dip': 5, 'ra': 6} if suffix == '_a2' else ({} if suffix == '_a1' else pose))
 settler('gatherer_a1', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -38, 'ra': -18, 'dip': 6})
 settler('gatherer_a2', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -12, 'ra': -4, 'dip': 2})
 settler('mason', fur='#6f6a62', hair='#5a3a1e', tool=pick, band='#4f6a8a')
@@ -443,15 +459,17 @@ def leaves(s, color, blobs):
 
 
 s = Svg()
-save('tree', s, shadow(34, 58, 19, 5)
-     + path('M28 59 Q31 52 30 38 L35 38 Q34 52 38 59 Q33 57 28 59 Z', s.grad('#7a5433'))
+tree_body = (path('M28 59 Q31 52 30 38 L35 38 Q34 52 38 59 Q33 57 28 59 Z', s.grad('#7a5433'))
      + leaves(s, '#3d7a35', ((20, 31, 11), (44, 31, 11), (32, 36, 11), (23, 19, 12), (41, 19, 12), (32, 13, 11), (32, 26, 13)))
-     + line('M20 24 q4 -4 8 -1 M36 17 q4 -3 8 1 M27 35 q5 3 9 0 M40 30 q3 3 7 1', 1.1, '#25522a'), px=320, stroke=1.0)
+     + line('M20 24 q4 -4 8 -1 M36 17 q4 -3 8 1 M27 35 q5 3 9 0 M40 30 q3 3 7 1', 1.1, '#25522a'))
+save('tree', s, shadow(34, 58, 19, 5) + tree_body, px=320, stroke=1.0)
+save('tree_down', s, tree_body, px=320, stroke=1.0)
 s = Svg()
-save('tree2', s, shadow(34, 58, 16, 4.5)
-     + path('M29 59 L30 48 L35 48 L36 59 Z', s.grad('#6b4a2f'))
+tree2_body = (path('M29 59 L30 48 L35 48 L36 59 Z', s.grad('#6b4a2f'))
      + ''.join(path(f'M32 {t} Q{32+w*0.45} {b-6} {32+w} {b} Q{32} {b+6} {32-w} {b} Q{32-w*0.45} {b-6} 32 {t} Z', s.grad(c))
-               for t, b, w, c in ((22, 49, 19, '#24573a'), (12, 37, 16, '#2a6340'), (2, 25, 12, '#317046'))), px=320, stroke=1.0)
+               for t, b, w, c in ((22, 49, 19, '#24573a'), (12, 37, 16, '#2a6340'), (2, 25, 12, '#317046'))))
+save('tree2', s, shadow(34, 58, 16, 4.5) + tree2_body, px=320, stroke=1.0)
+save('tree2_down', s, tree2_body, px=320, stroke=1.0)
 s = Svg()
 save('rock', s, shadow(33, 52, 28, 6)
      + path('M5 49 L11 34 L23 24 L34 30 L36 50 Q20 55 5 49 Z', s.grad('#9b9c96')) + path('M28 50 L32 34 L44 27 L56 36 L60 49 Q44 55 28 50 Z', s.grad('#8b8d88'))
@@ -766,3 +784,44 @@ for suffix, fired in (('', False), ('_throw', True)):
     musketeer('musket' + suffix, fired)
     cannon('cannon' + suffix, fired)
     rockets('rockets' + suffix, fired)
+
+
+# Les: pařez, padlý kmen, poleno, větve, stromek a hájovna.
+def ring_end(s, x, y, rx, ry):
+    return ell(x, y, rx, ry, s.grad('#d6a96a'), 'stroke-width="1.2"') + ell(x, y, rx * 0.55, ry * 0.55, 'none', 'stroke="#7a5433" stroke-width="0.9"') + ell(x, y, 1, 1, '#7a5433', 'stroke="none"')
+
+
+s = Svg()
+save('stump', s, shadow(32, 52, 17, 4) + path('M21 40 L18 54 Q25 51 27 55 Q32 52 38 55 Q40 51 46 54 L43 40 Z', s.grad('#7a5433'))
+     + ring_end(s, 32, 40, 11, 5), px=192, stroke=1.4)
+s = Svg()
+save('log', s, shadow(32, 42, 27, 5) + path('M10 23 L54 23 L54 41 L10 41 Z', s.grad('#8a5a2b'))
+     + line('M16 28 L30 28 M36 33 L50 33 M20 37 L32 37', 1.0, '#5e3d22') + ring_end(s, 10, 32, 5, 9) + ring_end(s, 54, 32, 5, 9), px=192, stroke=1.4)
+
+
+def leafy_stick(x1, y1, x2, y2, c='#3d7a35'):
+    return (rod(f'M{x1} {y1} L{x2} {y2}', '#6b4a2f', 2.0)
+            + ''.join(ell(x1 + (x2 - x1) * t + d, y1 + (y2 - y1) * t - d, 4.2, 2.8, c, 'stroke-width="0.8"') for t, d in ((0.55, 3), (0.8, -3), (1.0, 0))))
+
+
+s = Svg()
+save('branches', s, shadow(32, 46, 27, 7) + leafy_stick(8, 46, 46, 30) + leafy_stick(56, 46, 18, 32, '#4b8c3c') + leafy_stick(14, 40, 54, 38) + leafy_stick(48, 50, 24, 36, '#2a6340'), px=192, stroke=1.2)
+s = Svg()
+trunk = path('M6 56 L92 59 L92 69 L6 73 Z', s.grad('#8a5a2b')) + line('M14 61 L40 62 M48 67 L80 66 M20 68 L34 68', 1.0, '#5e3d22') + ring_end(s, 7, 64.5, 4, 8.5)
+trunk += leafy_stick(60, 60, 76, 44) + leafy_stick(66, 68, 80, 84)
+trunk += leaves(s, '#3d7a35', ((94, 54, 12), (94, 74, 12), (106, 64, 13), (116, 56, 9), (116, 73, 9), (84, 64, 8)))
+save_big('trunk', s, trunk)
+s = Svg()
+save('sapling', s, shadow(32, 54, 12, 3) + rod('M32 55 L32 34', '#7a5433', 1.6)
+     + leaves(s, '#5a9a3f', ((26, 34, 6), (38, 34, 6), (32, 27, 7), (32, 38, 5))), px=192, stroke=1.2)
+s = Svg()
+body = shadow(33, 57, 31, 5)
+body += path('M9 32 L48 32 L48 56 L9 56 Z', s.grad('#8a5f38')) + ''.join(line(f'M9 {y} L48 {y}', 1.4, '#5e3d22') for y in (38, 44, 50))
+body += path('M2 34 L28 8 L55 34 L49 35 L28 15 L8 35 Z', '#1f3d26') + path('M8 34 L28 15 L49 34 Z', s.grad('#3f6b3f'))
+body += line('M20 25 L37 25 M14 31 L43 31', 0.9, '#1f3d26')
+body += path('M22 56 L22 43 Q28 38 34 43 L34 56 Z', '#4a3020') + ell(31, 50, 1, 1, '#d6a04c', 'stroke="none"')
+body += line('M28 37 Q22 36 22 30 M22 33 L18 31 M28 37 Q34 36 34 30 M34 33 L38 31', 1.6, '#e8d5a8')
+body += path('M38 42 h7 v7 h-7 Z', '#3a281a') + line('M41.5 42 v7 M38 45.5 h7', 0.8, '#d8b878')
+body += rod('M57 55 L57 38', '#7a5433', 1.6) + leaves(s, '#5a9a3f', ((53, 39, 5), (60, 39, 5), (57, 33, 6)))
+body += path('M50 50 L63 50 L61 58 L52 58 Z', s.grad('#9a6b3c'))
+save('lodge', s, body, px=384, stroke=1.2)

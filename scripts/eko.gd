@@ -2,6 +2,7 @@ extends Node2D
 ## Osada: velká mapa. Běží pořád, i když je hráč na bojišti.
 
 signal changed(wood: int)
+signal branches_changed(count: int)
 signal hint(text: String)
 ## Jídlo z farmy, jde do zásoby pro boj.
 signal food(amount: int)
@@ -16,6 +17,17 @@ const VIEW := Vector2(1280, 720)
 const BAR := 72.0
 const WALK_SPEED := 2.5 * TILE
 const CHOP_TIME := 2.0
+const FALL_TIME := 0.9
+const SAW_TIME := 4.0
+## Ze stromu jsou čtyři kmeny, každý po dvou dřevech.
+const LOGS := 4
+const LOG_WOOD := 2
+const PLANT_TIME := 2.5
+const TEND_TIME := 2.5
+## Za jak dlouho vyroste stromek; po ošetření roste dvakrát rychleji.
+const GROW_TIME := 90.0
+const LODGE_REACH := 5
+const SAPLING_MAX := 6
 const BUILD_TIME := 3.0
 const FARM_TIME := 6.0
 const TOWNHALL_TIME := 8.0
@@ -24,11 +36,11 @@ const WOMAN_BUILD := 1.05
 ## Verbování: cena v jídle a za jak dlouho člověk přijde. Radnice je o 70 % rychlejší.
 const RECRUIT := {"house": {"cost": 10, "time": 30.0}, "townhall": {"cost": 5, "time": 9.0}}
 const FARM_FOOD := 3
-const NAMES := {"sawmill": "Pila", "farm": "Farma", "house": "Domeček", "townhall": "Radnice"}
-const COSTS := {"sawmill": 2, "farm": 5, "house": 10, "townhall": 15}
+const NAMES := {"sawmill": "Pila", "farm": "Farma", "house": "Domeček", "townhall": "Radnice", "lodge": "Hájovna"}
+const COSTS := {"sawmill": 2, "farm": 5, "house": 10, "townhall": 15, "lodge": 10}
 ## Kam se nosí dřevo.
 const DROP_OFF := ["sawmill", "house"]
-const WALKING := ["walk", "to_tree", "to_site", "carry", "to_farm"]
+const WALKING := ["walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend"]
 
 
 class Person:
@@ -43,6 +55,8 @@ class Person:
 	var farm := Vector2i(-1, -1)
 	var timer: float = 0.0
 	var look: float = 1.0
+	## Hájovna, ke které patří lesník.
+	var home := Vector2i(-1, -1)
 
 
 var wood: int = 2
@@ -65,7 +79,14 @@ var _clock: float = 0.0
 ## Kde stojí náhled stavby, x < 0 = nikde.
 var ghost := Vector2i(-1, -1)
 var _ground: Node2D
-var _left: Dictionary = {}
+## Pokácené stromy: pole -> {"t": stáří, "dir": kam spadl, "cut": rozřezáno 0..1, "logs": zbylé kmeny, -1 = celý kmen}.
+var _fallen: Dictionary = {}
+## Stromky od lesníka: pole -> {"grow": 0..1, "tended": bool}.
+var _saplings: Dictionary = {}
+## Pařezy po odklizeném stromu: [pole, stáří].
+var _stumps: Array = []
+## Větve ze stromů, zatím se jen sbírají.
+var branches: int = 0
 ## Nápisy "+jídlo" nad farmou: [pozice, stáří].
 var _popups: Array = []
 var _press := Vector2.ZERO
@@ -101,6 +122,10 @@ func _is_woman(person: Person) -> bool:
 ## Oblečení podle toho, co zrovna dělá.
 func _clothes(person: Person) -> String:
 	var female := _is_woman(person)
+	if person.art == "forester":
+		return "forester"
+	if person.state in ["to_saw", "sawing"]:
+		return "sawyer"
 	if person.state in ["to_site", "building"]:
 		return "builder_woman" if female else "builder"
 	if female:
@@ -244,6 +269,9 @@ func tap_at(point: Vector2) -> void:
 		return
 	for person in people:
 		if Rect2(person.pos - Vector2(26, 80), Vector2(52, 94)).has_point(point):
+			if person.art == "forester":
+				hint.emit("Lesník se o stromy stará sám")
+				return
 			selected = person
 			_pick_building(Vector2i(-1, -1))
 			hint.emit("Vybráno: " + person.title)
@@ -275,14 +303,23 @@ func tap_at(point: Vector2) -> void:
 			if things.get(cell + Vector2i(0, y), "") == "tree":
 				cell += Vector2i(0, y)
 				break
-	if things.get(cell, "") == "tree":
+	if not things.has(cell):
+		# Padlý kmen leží přes víc polí.
+		for x in [-1, 1, -2, 2]:
+			var other := cell + Vector2i(x, 0)
+			if _fallen.has(other) and signf(cell.x - other.x) == _fallen[other]["dir"]:
+				cell = other
+				break
+	if things.get(cell, "") == "sapling":
+		hint.emit("Stromek ještě roste")
+	elif things.get(cell, "") in ["tree", "fallen"]:
 		if _is_woman(selected):
 			hint.emit("Žena nekácí, pošli muže")
 		elif _drop_offs().is_empty():
 			hint.emit("Nejdřív postav pilu")
 		else:
 			_go_chop(selected, cell)
-			hint.emit(selected.title + " jde kácet")
+			hint.emit(selected.title + (" jde dodělat strom" if _fallen.has(cell) else " jde kácet"))
 	elif things.has(cell):
 		hint.emit({"rock": "Kámen", "berry": "Bobule", "deer": "Zvěř"}[things[cell]] + " půjde těžit později")
 	else:
@@ -355,7 +392,9 @@ func _go_chop(person: Person, cell: Vector2i) -> void:
 	person.farm = Vector2i(-1, -1)
 	person.tree = cell
 	person.state = "to_tree"
-	person.target = center(cell)
+	# Sekáč stojí vedle stromu, na straně, ze které přišel.
+	var side := -1.0 if person.pos.x < center(cell).x else 1.0
+	person.target = center(cell) + Vector2(side * 40.0, 10)
 
 
 func _nearest(person: Person, cells: Array) -> Vector2i:
@@ -366,13 +405,124 @@ func _nearest(person: Person, cells: Array) -> Vector2i:
 	return best
 
 
+## Nejdřív dodělá rozpracovaný strom, teprve pak kácí další.
 func _next_tree(person: Person) -> void:
-	if things.get(person.tree, "") != "tree":
-		person.tree = _nearest(person, things.keys().filter(func(c: Vector2i) -> bool: return things[c] == "tree"))
+	if not things.get(person.tree, "") in ["tree", "fallen"]:
+		var next := _nearest(person, _fallen.keys())
+		if next.x < 0:
+			next = _nearest(person, things.keys().filter(func(c: Vector2i) -> bool: return things[c] == "tree"))
+		person.tree = next
 	if person.tree.x < 0:
 		person.state = "idle"
 	else:
 		_go_chop(person, person.tree)
+
+
+func _go_saw(person: Person) -> void:
+	var dir: float = _fallen[person.tree]["dir"]
+	person.state = "to_saw"
+	person.target = center(person.tree) + Vector2(dir * 14.0, 28)
+
+
+func _take_log(person: Person) -> void:
+	var cell := person.tree
+	_fallen[cell]["logs"] -= 1
+	person.state = "carry"
+	person.target = center(_nearest(person, _drop_offs()))
+	if _fallen[cell]["logs"] <= 0:
+		_fallen.erase(cell)
+		things.erase(cell)
+		_stumps.append([cell, 0.0])
+
+
+func _saw(person: Person, delta: float) -> void:
+	if not _fallen.has(person.tree):
+		_next_tree(person)
+		return
+	var trunk: Dictionary = _fallen[person.tree]
+	if trunk["logs"] > 0:
+		_take_log(person)
+		return
+	if trunk["t"] < FALL_TIME:
+		return
+	# S pilou v osadě jde řezání rychleji.
+	trunk["cut"] += delta / SAW_TIME * (1.5 if buildings.values().has("sawmill") else 1.0)
+	if trunk["cut"] >= 1.0:
+		trunk["logs"] = LOGS
+		branches += 1
+		branches_changed.emit(branches)
+		_take_log(person)
+
+
+# --- Lesník ---
+
+func _in_reach(home: Vector2i, cell: Vector2i) -> bool:
+	return absi(cell.x - home.x) <= LODGE_REACH and absi(cell.y - home.y) <= LODGE_REACH
+
+
+func _can_plant(cell: Vector2i) -> bool:
+	if not Rect2i(Vector2i.ONE, SIZE - Vector2i(2, 2)).has_point(cell) or things.has(cell):
+		return false
+	for x in [-1, 1]:
+		if things.get(cell + Vector2i(x, 0), "") in ["tree", "sapling", "fallen"]:
+			return false
+	# Vyrostlý strom nesmí zakrýt skálu, keř ani zvěř nad sebou.
+	for y in [1, 2]:
+		if things.get(cell - Vector2i(0, y), "") in ["rock", "berry", "deer"]:
+			return false
+	# Kolem staveb zůstává volno.
+	var taken: Array = buildings.keys()
+	for person in people:
+		if person.site_kind != "":
+			taken.append(person.site)
+	for other in taken:
+		if absi(other.x - cell.x) <= 2 and cell.y - other.y >= -2 and cell.y - other.y <= 3:
+			return false
+	return true
+
+
+func _plant_spot(home: Vector2i) -> Vector2i:
+	var spots: Array = []
+	for x in range(-LODGE_REACH, LODGE_REACH + 1):
+		for y in range(-LODGE_REACH, LODGE_REACH + 1):
+			if _can_plant(home + Vector2i(x, y)):
+				spots.append(home + Vector2i(x, y))
+	return spots.pick_random() if not spots.is_empty() else Vector2i(-1, -1)
+
+
+func _forester_think(person: Person, delta: float) -> void:
+	person.timer -= delta
+	if person.timer > 0.0:
+		return
+	var near := _saplings.keys().filter(func(c: Vector2i) -> bool: return _in_reach(person.home, c))
+	for cell in near:
+		if not _saplings[cell]["tended"] and not people.any(func(p: Person) -> bool: return p != person and p.art == "forester" and p.tree == cell):
+			person.tree = cell
+			person.state = "to_tend"
+			person.target = center(cell) + Vector2(-34, 8)
+			return
+	if near.size() < SAPLING_MAX:
+		var spot := _plant_spot(person.home)
+		if spot.x >= 0:
+			person.tree = spot
+			person.state = "to_plant"
+			person.target = center(spot) + Vector2(-34, 8)
+			return
+	person.timer = 4.0
+
+
+func _forest(delta: float) -> void:
+	for cell in _fallen:
+		_fallen[cell]["t"] += delta
+	for cell in _saplings.keys():
+		var sapling: Dictionary = _saplings[cell]
+		sapling["grow"] += delta / GROW_TIME * (2.0 if sapling["tended"] else 1.0)
+		if sapling["grow"] >= 1.0:
+			_saplings.erase(cell)
+			things[cell] = "tree"
+	for stump in _stumps:
+		stump[1] += delta
+	_stumps = _stumps.filter(func(st: Array) -> bool: return st[1] < 25.0 and not things.has(st[0]) and not buildings.has(st[0]))
 
 
 func _process(delta: float) -> void:
@@ -380,6 +530,7 @@ func _process(delta: float) -> void:
 	for person in people:
 		_update(person, delta)
 	_train(delta)
+	_forest(delta)
 	for popup in _popups:
 		popup[1] += delta
 	_popups = _popups.filter(func(p: Array) -> bool: return p[1] < 1.2)
@@ -396,6 +547,11 @@ func _update(person: Person, delta: float) -> void:
 			_arrived(person)
 		return
 	if person.state == "idle":
+		if person.art == "forester":
+			_forester_think(person, delta)
+		return
+	if person.state == "sawing":
+		_saw(person, delta)
 		return
 	person.timer -= delta
 	if person.timer > 0.0:
@@ -405,6 +561,17 @@ func _update(person: Person, delta: float) -> void:
 			_chopped(person)
 		"building":
 			_built(person)
+		"planting":
+			if _can_plant(person.tree):
+				things[person.tree] = "sapling"
+				_saplings[person.tree] = {"grow": 0.0, "tended": false}
+			person.state = "idle"
+			person.timer = 1.0
+		"tending":
+			if _saplings.has(person.tree):
+				_saplings[person.tree]["tended"] = true
+			person.state = "idle"
+			person.timer = 1.0
 		"farming":
 			person.timer = FARM_TIME
 			food.emit(FARM_FOOD)
@@ -416,9 +583,32 @@ func _arrived(person: Person) -> void:
 		"walk":
 			person.state = "idle"
 		"to_tree":
-			person.state = "chop"
-			# S pilou jde kácení dvakrát rychleji.
-			person.timer = CHOP_TIME / (2.0 if buildings.values().has("sawmill") else 1.0)
+			if _fallen.has(person.tree):
+				if _fallen[person.tree]["logs"] < 0:
+					_go_saw(person)
+				else:
+					_take_log(person)
+			elif things.get(person.tree, "") == "tree":
+				person.state = "chop"
+				person.look = signf(center(person.tree).x - person.pos.x)
+				# S pilou jde kácení dvakrát rychleji.
+				person.timer = CHOP_TIME / (2.0 if buildings.values().has("sawmill") else 1.0)
+			else:
+				_next_tree(person)
+		"to_saw":
+			if _fallen.has(person.tree):
+				person.state = "sawing"
+				person.look = _fallen[person.tree]["dir"]
+			else:
+				_next_tree(person)
+		"to_plant":
+			person.state = "planting"
+			person.look = 1.0
+			person.timer = PLANT_TIME
+		"to_tend":
+			person.state = "tending"
+			person.look = 1.0
+			person.timer = TEND_TIME
 		"to_site":
 			person.state = "building"
 			var time := TOWNHALL_TIME if person.site_kind == "townhall" else BUILD_TIME
@@ -427,21 +617,21 @@ func _arrived(person: Person) -> void:
 			person.state = "farming"
 			person.timer = FARM_TIME
 		"carry":
-			wood += 1
+			wood += LOG_WOOD
 			changed.emit(wood)
 			_next_tree(person)
 
 
+## Strom padá na druhou stranu, než stojí dřevorubec, a ten vytáhne pilu.
 func _chopped(person: Person) -> void:
-	# Strom mohl mezitím dokácet někdo jiný.
+	# Strom mohl mezitím porazit někdo jiný.
 	if things.get(person.tree, "") != "tree":
 		_next_tree(person)
 		return
-	_left[person.tree] = _left.get(person.tree, 10) - 1
-	if _left[person.tree] <= 0:
-		things.erase(person.tree)
-	person.state = "carry"
-	person.target = center(_nearest(person, _drop_offs()))
+	var dir := -1.0 if person.pos.x > center(person.tree).x else 1.0
+	things[person.tree] = "fallen"
+	_fallen[person.tree] = {"t": 0.0, "dir": dir, "cut": 0.0, "logs": -1}
+	_go_saw(person)
 
 
 func _built(person: Person) -> void:
@@ -477,6 +667,10 @@ func _built(person: Person) -> void:
 			hint.emit("Farma stojí. Sbírat na ní může jen žena")
 		"townhall":
 			hint.emit("Radnice stojí")
+		"lodge":
+			var forester := _add_person("forester", "Lesník", center(cell) + Vector2(0, 50))
+			forester.home = cell
+			hint.emit("Hájovna stojí, lesník jde sázet stromy")
 	# Žena se po stavbě vrátí na volnou farmu.
 	if _is_woman(person) and person.state == "idle" and _free_farm().x >= 0:
 		_go_farm(person, _free_farm())
@@ -560,14 +754,22 @@ func _draw() -> void:
 		if not view.has_point(center(cell)):
 			continue
 		var kind: String = things[cell]
-		var seed_value := absi(hash(cell))
-		var at := center(cell) + Vector2(seed_value % 17 - 8, (seed_value / 17) % 9 - 4)
-		var size: float = {"tree": 150.0, "rock": 70.0, "berry": 58.0, "deer": 64.0}[kind]
-		if kind == "tree":
-			size += seed_value % 30 - 12
-			if seed_value % 3 == 0:
-				kind = "tree2"
-		items.append([at.y, kind, at, size, 1.0])
+		var at := _spot(cell)
+		if kind == "fallen":
+			items.append([at.y, "@fallen", cell, 0.0, 1.0])
+		elif kind == "sapling":
+			var grow: float = _saplings[cell]["grow"] if _saplings.has(cell) else 0.0
+			if grow < 0.6:
+				items.append([at.y, "sapling", at, 44.0 + grow * 70.0, 1.0])
+			else:
+				items.append([at.y, _tree_file(cell), at, _tree_size(cell) * (0.35 + 0.65 * grow), 1.0])
+		elif kind == "tree":
+			items.append([at.y, _tree_file(cell), at, _tree_size(cell), 1.0])
+		else:
+			items.append([at.y, kind, at, {"rock": 70.0, "berry": 58.0, "deer": 64.0}[kind], 1.0])
+	for stump in _stumps:
+		var at := _spot(stump[0])
+		items.append([at.y, "stump", at + Vector2(0, 6), 56.0, 1.0])
 	for i in people.size():
 		var person := people[i]
 		var frame := _frame(person, i)
@@ -582,6 +784,9 @@ func _draw() -> void:
 			# Kroužek pod vybraným člověkem.
 			draw_set_transform(selected.pos + Vector2(0, 8), 0.0, Vector2(1.0, 0.45))
 			draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(1, 0.9, 0.2), 6.0, true)
+		if item[1] == "@fallen":
+			_draw_fallen(item[2])
+			continue
 		var at: Vector2 = item[2]
 		# Kácený strom se při ráně zachvěje.
 		if str(item[1]).begins_with("tree") and _is_hit(at):
@@ -592,9 +797,8 @@ func _draw() -> void:
 	_draw_ghost()
 	for person in people:
 		if person.state == "carry":
-			draw_line(person.pos + Vector2(-24, -38), person.pos + Vector2(24, -46), Color(0.17, 0.11, 0.07), 13.0)
-			draw_line(person.pos + Vector2(-22, -38.3), person.pos + Vector2(22, -45.7), Color(0.66, 0.46, 0.25), 9.0)
-		var doing: String = {"chop": "kácí…", "building": "staví…", "farming": "sbírá…"}.get(person.state, "")
+			_sprite("log", person.pos + Vector2(0, -16), 56.0)
+		var doing: String = {"chop": "kácí…", "sawing": "řeže…", "building": "staví…", "farming": "sbírá…", "planting": "sází…", "tending": "zalévá…"}.get(person.state, "")
 		if doing != "":
 			_text(person.pos + Vector2(-60, -86), doing, Color.WHITE)
 	for cell in training:
@@ -608,13 +812,62 @@ func _draw() -> void:
 		_text(popup[0] + Vector2(-60, -20.0 - popup[1] * 30.0), "+%d jídla" % FARM_FOOD, Color(1, 0.9, 0.3))
 
 
+## Kde na poli věc stojí (drobně rozházené, ať nejsou v mřížce).
+func _spot(cell: Vector2i) -> Vector2:
+	var seed_value := absi(hash(cell))
+	return center(cell) + Vector2(seed_value % 17 - 8, (seed_value / 17) % 9 - 4)
+
+
+func _tree_file(cell: Vector2i) -> String:
+	return "tree2" if absi(hash(cell)) % 3 == 0 else "tree"
+
+
+func _tree_size(cell: Vector2i) -> float:
+	return 150.0 + absi(hash(cell)) % 30 - 12
+
+
+## Padající strom, pak ležící kmen s řezy a nakonec čtyři kmeny a větve.
+func _draw_fallen(cell: Vector2i) -> void:
+	var data: Dictionary = _fallen[cell]
+	var dir: float = data["dir"]
+	var at := _spot(cell)
+	var foot := at + Vector2(0, 6)
+	_sprite("stump", foot, 56.0)
+	if data["t"] < FALL_TIME:
+		var size := _tree_size(cell)
+		var fall := pow(data["t"] / FALL_TIME, 2.0)
+		draw_set_transform(at + Vector2(0, size * 0.1), dir * PI / 2.0 * fall, Vector2.ONE)
+		draw_texture_rect(Art.named(_tree_file(cell) + "_down"), Rect2(-size / 2.0, -size * 0.9, size, size), false)
+		draw_set_transform(Vector2.ZERO)
+		return
+	if data["logs"] < 0:
+		var size := 156.0
+		var k := size / 128.0
+		draw_set_transform(foot + Vector2(dir * 12.0, -2), 0.0, Vector2(dir, 1.0))
+		draw_texture_rect(Art.named("trunk"), Rect2(-6.0 * k, -64.0 * k, size, size), false)
+		# Řezy přibývají, jak pila postupuje.
+		for i in [1, 2, 3]:
+			if data["cut"] >= i / 4.0:
+				var x: float = 19.5 * i * k
+				draw_line(Vector2(x, -11), Vector2(x, 11), Color(0.17, 0.11, 0.07), 4.0)
+				draw_line(Vector2(x + 2, -10), Vector2(x + 2, 10), Color(0.93, 0.8, 0.55), 2.0)
+		draw_set_transform(Vector2.ZERO)
+		return
+	_sprite("branches", foot + Vector2(dir * 122.0, 4), 70.0)
+	var places := [Vector2(32, -6), Vector2(80, -6), Vector2(32, 16), Vector2(80, 16)]
+	for i in int(data["logs"]):
+		_sprite("log", foot + Vector2(places[i].x * dir, places[i].y), 58.0)
+
+
 ## Který obrázek pohybu teď ukázat (přípona souboru).
 func _frame(person: Person, index: int) -> String:
 	if person.state in WALKING:
 		return ["_w1", "", "_w2", ""][int(_clock * 9.0 + index) % 4]
 	if person.state in ["chop", "building"]:
 		return "_a1" if _swing_phase(index) < 0.55 else "_a2"
-	if person.state == "farming":
+	if person.state == "sawing":
+		return "_a1" if fmod(_clock * 3.0 + index, 1.0) < 0.5 else "_a2"
+	if person.state in ["farming", "planting", "tending"]:
 		return "_a1" if fmod(_clock * 1.1 + index, 1.0) < 0.6 else "_a2"
 	return ""
 
@@ -634,6 +887,12 @@ func _is_hit(tree_at: Vector2) -> bool:
 
 ## Třísky od sekery, prach od palice.
 func _work_effects(person: Person, index: int) -> void:
+	if person.state == "sawing":
+		for k in 6:
+			var age := fmod(_clock * 1.6 + k / 6.0, 1.0)
+			var at := person.pos + Vector2((38.0 + (k % 3) * 5.0) * person.look, -20.0 + 26.0 * age)
+			draw_circle(at, 3.0 * (1.0 - age) + 1.0, Color(0.91, 0.76, 0.47, 1.0 - age))
+		return
 	if not person.state in ["chop", "building"]:
 		return
 	var t := (_swing_phase(index) - 0.55) / 0.45
@@ -689,13 +948,15 @@ func to_save() -> Dictionary:
 	for p in people:
 		crew.append({"art": p.art, "title": p.title, "x": p.pos.x, "y": p.pos.y, "state": p.state,
 			"tx": p.target.x, "ty": p.target.y, "tree": _xy(p.tree), "site": _xy(p.site),
-			"site_kind": p.site_kind, "farm": _xy(p.farm), "timer": p.timer, "look": p.look})
+			"site_kind": p.site_kind, "farm": _xy(p.farm), "timer": p.timer, "look": p.look, "home": _xy(p.home)})
 	return {
 		"wood": wood, "people": crew,
 		"training": training.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, training[c]["art"], training[c]["left"]]), "selected": people.find(selected), "view": [position.x, position.y],
 		"buildings": buildings.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, buildings[c]]),
 		"things": things.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, things[c]]),
-		"left": _left.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, _left[c]]),
+		"branches": branches,
+		"fallen": _fallen.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, _fallen[c]["dir"], _fallen[c]["cut"], _fallen[c]["logs"]]),
+		"saplings": _saplings.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, _saplings[c]["grow"], _saplings[c]["tended"]]),
 	}
 
 
@@ -709,9 +970,14 @@ func from_save(state: Dictionary) -> void:
 	things.clear()
 	for item in state["things"]:
 		things[_cell_of(item)] = item[2]
-	_left.clear()
-	for item in state["left"]:
-		_left[_cell_of(item)] = int(item[2])
+	branches = int(state.get("branches", 0))
+	_fallen.clear()
+	for item in state.get("fallen", []):
+		_fallen[_cell_of(item)] = {"t": FALL_TIME, "dir": float(item[2]), "cut": float(item[3]), "logs": int(item[4])}
+	_saplings.clear()
+	for item in state.get("saplings", []):
+		_saplings[_cell_of(item)] = {"grow": float(item[2]), "tended": bool(item[3])}
+	_stumps.clear()
 	training.clear()
 	for item in state.get("training", []):
 		training[_cell_of(item)] = {"art": item[2], "left": float(item[3])}
@@ -727,9 +993,10 @@ func from_save(state: Dictionary) -> void:
 		p.farm = _cell_of(item["farm"])
 		p.timer = item["timer"]
 		p.look = item["look"]
-		p.title = "Žena" if _is_woman(p) else "Muž"
+		p.home = _cell_of(item.get("home", [-1, -1]))
+		p.title = "Lesník" if p.art == "forester" else ("Žena" if _is_woman(p) else "Muž")
 		# Uložené hry ze starší verze: práci, kterou už dělat nesmí, pustí.
-		var banned := ["to_tree", "chop", "carry"] if _is_woman(p) else ["to_farm", "farming"]
+		var banned := ["to_tree", "chop", "to_saw", "sawing", "carry"] if _is_woman(p) else ["to_farm", "farming"]
 		if p.state in banned:
 			p.state = "idle"
 		if _is_woman(p):
@@ -739,5 +1006,6 @@ func from_save(state: Dictionary) -> void:
 	selected = people[clampi(int(state["selected"]), 0, people.size() - 1)]
 	position = Vector2(state["view"][0], state["view"][1])
 	changed.emit(wood)
+	branches_changed.emit(branches)
 	hint.emit("")
 	queue_redraw()

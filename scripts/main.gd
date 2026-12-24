@@ -69,6 +69,7 @@ func _ready() -> void:
 	add_child(eko)
 	# Kreslí se pod rozhraním, na stejné místě jako bojiště.
 	eko.changed.connect(hud.set_eko)
+	eko.branches_changed.connect(hud.set_branches)
 	eko.food.connect(economy.add)
 	eko.hint.connect(hud.set_eko_hint)
 	hud.set_eko(eko.wood)
