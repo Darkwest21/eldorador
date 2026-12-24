@@ -1,10 +1,10 @@
 {
- "build": 40,
- "name": "40",
- "file": "Vezar-40.pck",
- "news": "Hra běží plynuleji, lidé obcházejí domy a ploty, lepší animace a spousta oprav.",
- "sha256": "3fa2e665e35e231e7784568427c1ed471124fc3fd69c6ffdb24ad624f4345bc8",
- "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-40.apk",
- "apk_sha256": "1b22caf77c40119e3e18db227b15075e0f07c4b83286eab7b3e1b6309906b55b"
+ "build": 41,
+ "name": "41",
+ "file": "Vezar-41.pck",
+ "news": "test",
+ "sha256": "0413d23a85a19c9639d2ef16d485bdda097ca59391841178f26e8c3919f542f8",
+ "apk_min": 41,
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/aktualizace-test/Vezar-41-test.apk",
+ "apk_sha256": "eadacb1e1501cb63ee75a5b01b91038bb26ffc394a027079f32e17dee54a6102"
 }
