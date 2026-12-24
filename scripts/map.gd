@@ -70,7 +70,15 @@ func _draw() -> void:
 			var color := Color(0.72, 0.6, 0.4) if path_tiles.has(cell) else Color(0.3, 0.5, 0.25)
 			var rect := Rect2(Vector2(cell) * TILE, Vector2(TILE, TILE))
 			draw_rect(rect, color)
-			draw_rect(rect, Color(0, 0, 0, 0.12), false, 1.0)
+			draw_rect(rect, Color(0, 0, 0, 0.06), false, 1.0)
+			# Drobnosti na zemi, pořád stejné: trsy trávy a oblázky.
+			var seed_value := absi(hash(cell))
+			var spot := rect.position + Vector2(10 + seed_value % 44, 14 + (seed_value / 50) % 40)
+			if path_tiles.has(cell):
+				draw_circle(spot, 2.5 + seed_value % 2, Color(0.55, 0.45, 0.3))
+			elif seed_value % 3 == 0:
+				for blade in [-5, 0, 5]:
+					draw_line(spot, spot + Vector2(blade, -8), Color(0.22, 0.4, 0.18), 2.0)
 	# Základna na konci údolí a spawn na začátku.
-	draw_rect(Rect2(19.6 * TILE, 2 * TILE, 0.4 * TILE, 2 * TILE), Color(0.8, 0.2, 0.2))
+	draw_texture_rect(preload("res://art/camp.svg"), Rect2(18.6 * TILE, 2.2 * TILE, 1.5 * TILE, 1.5 * TILE), false)
 	draw_rect(Rect2(0, 2 * TILE, 0.15 * TILE, 2 * TILE), Color(0.1, 0.1, 0.1))

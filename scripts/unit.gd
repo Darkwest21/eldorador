@@ -4,6 +4,8 @@ extends Node2D
 
 const PROJECTILE := preload("res://scenes/projectile.tscn")
 
+const Art := preload("res://scripts/art.gd")
+
 var data: UnitData
 var level: int = 1
 
@@ -113,11 +115,14 @@ func _find_target() -> Enemy:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-20, -20, 40, 40), data.color)
-	draw_circle(Vector2.ZERO, 11, Color(0.95, 0.8, 0.65))
+	var texture := Art.of(data)
+	if texture != null:
+		draw_texture_rect(texture, Rect2(-32, -36, 64, 64), false)
+	else:
+		draw_rect(Rect2(-20, -20, 40, 40), data.color)
 	# Tečky = úroveň.
 	for i in level - 1:
-		draw_circle(Vector2(-12 + i * 12, 14), 4.5, Color(1, 0.85, 0.1))
+		draw_circle(Vector2(-12 + i * 12, 24), 4.5, Color(1, 0.85, 0.1))
 	if _smash > 0.0:
 		draw_arc(_swing_to, data.special_radius * GameMap.TILE, 0.0, TAU, 48, Color(1, 0.6, 0.1), 6.0, true)
 	if _swing > 0.0:
