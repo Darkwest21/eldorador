@@ -1,0 +1,13 @@
+Android 14, nová verze 40
+instalace 39: Success
+menu 39: FPS neznámé, paměť 
+obrana 39: FPS neznámé, paměť 
+osada 39: FPS neznámé, paměť 
+aktualizace: proces  -> nic
+menu 40: 3.5 FPS, paměť 491 MB
+osada 40: 3.5 FPS, paměť 499 MB
+obrana 40: 5.8 FPS, paměť 499 MB
+čistá instalace 40: Success
+běží: 1
+Stažené soubory: []
+chyby skriptů a pády: 0

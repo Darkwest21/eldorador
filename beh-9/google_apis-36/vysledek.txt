@@ -1,0 +1,13 @@
+Android 16, nová verze 40
+instalace 39: Success
+menu 39: 2.4 FPS, paměť 455 MB
+obrana 39: 2.9 FPS, paměť 460 MB
+osada 39: 3.4 FPS, paměť 466 MB
+aktualizace: proces 2760 -> 2760
+menu 40: 2.1 FPS, paměť 468 MB
+osada 40: 1.8 FPS, paměť 469 MB
+obrana 40: 1.9 FPS, paměť 468 MB
+čistá instalace 40: Success
+běží: 1
+Stažené soubory: []
+chyby skriptů a pády: 0
