@@ -1,10 +1,10 @@
 {
- "build": 30,
- "name": "0.30",
- "file": "Vezar-30.pck",
- "news": "Realističtější lidé v osadě a nové nástroje.",
- "sha256": "e0337d21cece8dccff91e3f6f13e6354530d937a4e29d25ac4b23bc4deb252a7",
+ "build": 31,
+ "name": "0.31",
+ "file": "Vezar-31.pck",
+ "news": "Dřevo se nosí na rameni, pohled z boku.",
+ "sha256": "98ee7baf9d05a9fe8e5f4de022cf795e3ef196ef87c80a832e09cc8ff2e2d3a1",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.30.apk",
- "apk_sha256": "3f2199120a30a8c1901e36d1d36cf9080dad69a510cf97c79a80e8af85a305a4"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.31.apk",
+ "apk_sha256": "533cfb4a4dde844bf16ce6ac00af4a0ef671c0a63de122e51ed866ec317fd8a9"
 }
