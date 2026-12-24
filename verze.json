@@ -1,10 +1,10 @@
 {
- "build": 29,
- "name": "0.29",
- "file": "Vezar-29.pck",
- "news": "Stavby dole s obrázky a tlačítkem i. Zvířata v obraně běhají, bliknou po zásahu a padají.",
- "sha256": "9bcccad227e4b48cb42348d3180a0d9597d9aad7710f84a4799d725d8e5ea7e6",
+ "build": 30,
+ "name": "0.30",
+ "file": "Vezar-30.pck",
+ "news": "Realističtější lidé v osadě a nové nástroje.",
+ "sha256": "e0337d21cece8dccff91e3f6f13e6354530d937a4e29d25ac4b23bc4deb252a7",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.29.apk",
- "apk_sha256": "2ce0d84cc602eac8832e97c8008b1354ddb1b8369bbbe669fc521deb47a63783"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.30.apk",
+ "apk_sha256": "3f2199120a30a8c1901e36d1d36cf9080dad69a510cf97c79a80e8af85a305a4"
 }
