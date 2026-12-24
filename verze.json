@@ -1,10 +1,10 @@
 {
- "build": 25,
- "name": "0.25",
- "file": "Vezar-25.pck",
- "news": "Obrana a Osada se vybírají v menu, z boje se už nepřepíná. Nahoře je tlačítko Menu.",
- "sha256": "2ad417792322f9b672c4f05f7dddc451c967cc50c6c00e300e46e5f817609656",
+ "build": 26,
+ "name": "0.26",
+ "file": "Vezar-26.pck",
+ "news": "Strom po pokácení spadne, muž ho rozřeže pilou na 4 kmeny (každý 2 dřeva) a větve. Nová hájovna s lesníkem, který sází a zalévá stromky.",
+ "sha256": "c2d4a944b50dda17973486356c867f9f635a990e919443f69e5c5d2668ce72a8",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.25.apk",
- "apk_sha256": "28bf7b26ed64a0e83d2db8426ba0300f75a70dfac71e8c5006699381f7f18dfc"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.26.apk",
+ "apk_sha256": "9041de7b65fdb259ad88bc710679fcc23ec577d162f8149ae5549c9cfefc1757"
 }
