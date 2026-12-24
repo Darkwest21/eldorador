@@ -80,13 +80,17 @@ func _process(delta: float) -> void:
 	var special := randf() < data.special_chance
 	var hit := damage() * (data.special_damage if special else 1.0)
 	if data.projectile_speed > 0.0:
-		var projectile: Projectile = PROJECTILE.instantiate()
-		projectile.setup(target, hit, data.projectile_speed * GameMap.TILE)
-		projectile.kind = data.shot
-		if special:
-			projectile.set_slow(data.special_slow, data.special_slow_time)
-		projectile.position = position
-		get_parent().add_child(projectile)
+		var near := _enemies_around(target.position, 1.2)
+		for i in randi_range(data.volley_min, data.volley_max):
+			var projectile: Projectile = PROJECTILE.instantiate()
+			var aim: Enemy = target if i == 0 else near.pick_random()
+			projectile.setup(aim, hit, data.projectile_speed * GameMap.TILE)
+			projectile.kind = data.shot
+			if special:
+				projectile.set_slow(data.special_slow, data.special_slow_time)
+			# Kameny ze salvy neletí přesně přes sebe.
+			projectile.position = position + (Vector2.ZERO if i == 0 else Vector2(randf_range(-18, 18), randf_range(-18, 18)))
+			get_parent().add_child(projectile)
 	else:
 		_swing = 0.15
 		_swing_to = (target.position - position).limit_length(GameMap.TILE * 0.8)
@@ -98,6 +102,11 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if special:
 		_shout(data.special_name)
+
+
+func _enemies_around(center: Vector2, tiles: float) -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(node: Node) -> bool:
+		return node.alive and center.distance_to(node.position) <= tiles * GameMap.TILE)
 
 
 func _hit_around(center: Vector2, amount: float) -> void:
@@ -144,7 +153,7 @@ func _draw() -> void:
 		# Při úderu nablízko se postava vysune dopředu.
 		var lunge := Vector2.from_angle(_angle) * (10.0 if _swing > 0.0 else 0.0)
 		draw_set_transform(lunge, _angle, Vector2.ONE)
-		draw_texture_rect(texture, Rect2(-42, -42, 84, 84), false)
+		draw_texture_rect(texture, Rect2(Vector2.ONE * -data.draw_size / 2.0, Vector2.ONE * data.draw_size), false)
 		draw_set_transform(Vector2.ZERO)
 	else:
 		draw_rect(Rect2(-20, -20, 40, 40), data.color)

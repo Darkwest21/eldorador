@@ -1,8 +1,9 @@
-[gd_resource type="Resource" load_steps=7 format=3]
+[gd_resource type="Resource" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/game_config.gd" id="1"]
 [ext_resource type="Resource" path="res://data/units/club.tres" id="2"]
 [ext_resource type="Resource" path="res://data/units/stone.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/net.tres" id="7"]
 [ext_resource type="Resource" path="res://data/traps/stake.tres" id="4"]
 [ext_resource type="Resource" path="res://data/enemies/wolf.tres" id="5"]
 [ext_resource type="Resource" path="res://data/enemies/boar.tres" id="6"]
@@ -14,6 +15,6 @@ food_per_second = 0.5
 base_lives = 20
 wave_pause = 15.0
 hp_growth_per_wave = 0.1
-units = Array[Resource]([ExtResource("2"), ExtResource("3")])
+units = Array[Resource]([ExtResource("2"), ExtResource("3"), ExtResource("7")])
 traps = Array[Resource]([ExtResource("4")])
 enemies = Array[Resource]([ExtResource("5"), ExtResource("6")])

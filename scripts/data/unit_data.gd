@@ -29,6 +29,13 @@ extends Resource
 ## Vzhled střely: stone, spear, arrow, bolt.
 @export var shot: String = "stone"
 
+@export_group("Salva")
+## Kolik střel najednou (od–do). Další střely míří na nepřátele poblíž hlavního cíle.
+@export var volley_min: int = 1
+@export var volley_max: int = 1
+## Jak velká se jednotka kreslí, v pixelech.
+@export var draw_size: float = 84.0
+
 @export_group("Náhoda")
 ## Šance na zvláštní útok (0.1 = 1 z 10).
 @export var special_chance: float = 0.0
