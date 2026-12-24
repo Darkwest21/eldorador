@@ -1,10 +1,10 @@
 {
- "build": 24,
- "name": "0.24",
- "file": "Vezar-24.pck",
- "news": "Menší jednotky, jednodušší trebuchet a rytíř. Lidé v EM se hýbou. Před stavbou domu vidíš náhled.",
- "sha256": "a5f7b7aa3f1cf51559ac646dfef78bba2d67299d5e4af6a5753bc117eb9855a5",
+ "build": 25,
+ "name": "0.25",
+ "file": "Vezar-25.pck",
+ "news": "Obrana a Osada se vybírají v menu, z boje se už nepřepíná. Nahoře je tlačítko Menu.",
+ "sha256": "2ad417792322f9b672c4f05f7dddc451c967cc50c6c00e300e46e5f817609656",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.24.apk",
- "apk_sha256": "c4efaa44ab831f155febf196d4132cb2011d5981d1e00838487c0191b4da86a0"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.25.apk",
+ "apk_sha256": "28bf7b26ed64a0e83d2db8426ba0300f75a70dfac71e8c5006699381f7f18dfc"
 }
