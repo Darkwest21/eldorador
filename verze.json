@@ -1,7 +1,7 @@
 {
- "build": 7,
- "name": "0.7",
- "file": "Vezar-7.pck",
- "news": "Vývoj vrhačů: kámen, prak, oštěp s vrhačem, luk, kuše.",
- "sha256": "f0b6c18b85b2025ab5263a62a5d31df17d07888c762abd6e50a01443bf4104cc"
+ "build": 8,
+ "name": "0.8",
+ "file": "Vezar-8.pck",
+ "news": "Vývoj bojovníků: kyj, kamenná sekera, kopí, dýka, meč.",
+ "sha256": "9d969e8411fae66909d62ad636894261bfed3e802d7fa13bfc99c59e8af5427f"
 }
