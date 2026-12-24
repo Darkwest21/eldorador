@@ -193,6 +193,12 @@ func _draw() -> void:
 		texture = _art("_load")
 	elif _thrown > 0.0 and _art("_throw") != null:
 		texture = _art("_throw")
+	# Velké stroje mají zvlášť stín, posunutý pořád stejně bez ohledu na natočení.
+	var shade_art := _art("_throw_shadow" if _thrown > 0.0 else "_shadow")
+	if shade_art != null:
+		draw_set_transform(Vector2(10, 14), _angle, Vector2.ONE)
+		draw_texture_rect(shade_art, Rect2(Vector2.ONE * -data.draw_size / 2.0, Vector2.ONE * data.draw_size), false)
+		draw_set_transform(Vector2.ZERO)
 	if texture != null:
 		# Při úderu nablízko se postava vysune dopředu.
 		var lunge := Vector2.from_angle(_angle) * (10.0 if _swing > 0.0 else 0.0)

@@ -265,7 +265,6 @@ def trebuchet(name, thrown):
 for suffix, thrown in (('', False), ('_throw', True)):
     catapult_small('catapult_small' + suffix, thrown)
     catapult_heavy('catapult' + suffix, thrown)
-    trebuchet('trebuchet' + suffix, thrown)
 
 # ---------- EM (šikmo shora) ----------
 def shadow(cx, cy, rx, ry):
@@ -492,49 +491,114 @@ body += ''.join(path(f'M{x} {y} q2.5 -3 5 0 v5 h-5 Z', '#3a281a', 'stroke-width=
 body += path('M26 52 L26 43 Q32 36 38 43 L38 52 Z', '#4a3020') + line('M32 40 L32 52', 0.8, '#d8b878')
 save('townhall', s, body, px=512, stroke=1.1)
 
-# ---------- ikona aplikace: dřevěná strážní věž ----------
-def icon_parts():
-    s = Svg()
-    bg = f'<rect width="108" height="108" fill="{s.grad("#6f9ec4")}"/>'
-    bg += path('M0 74 Q26 60 54 70 Q82 58 108 70 L108 108 L0 108 Z', s.grad('#5c8446'), 'stroke="none"')
-    bg += path('M0 90 Q40 80 108 92 L108 108 L0 108 Z', '#4a6e38', 'stroke="none"')
-    fg = ell(54, 87, 27, 5, '#000', 'opacity="0.25" stroke="none"')
-    # kamenný základ
-    fg += path('M33 77 L75 77 L78 88 L30 88 Z', s.grad(STONE)) + line('M31.5 82.5 L76.5 82.5 M42 77 v5.5 M54 82.5 v5.5 M64 77 v5.5', 1.0, '#6f6f68')
-    # dřík věže
-    fg += path('M40 49 L68 49 L72 77 L36 77 Z', s.grad('#b0773c')) + line('M45 50 L43 76 M54 50 L54 76 M63 50 L65 76', 1.0, '#6a4526')
-    fg += rod('M40 52 L69 70', '#8a5a2b', 2.6) + rod('M68 52 L39 70', '#8a5a2b', 2.6)
-    fg += path('M48 77 L48 70 Q54 63 60 70 L60 77 Z', '#3a281a')
-    # ochoz se zábradlím
-    fg += path('M31 42 L77 42 L75 50 L33 50 Z', s.grad('#8a5a2b'))
-    fg += ''.join(rod(f'M{x} 25 L{x} 43', '#96622f', 2.6) for x in (34, 45, 63, 74))
-    fg += rod('M32 36 L76 36', '#b0773c', 2.6)
-    # strážce
-    fg += path('M48 42 Q48 34 54 34 Q60 34 60 42 Z', s.grad('#4a5a7a')) + ell(54, 31.5, 4.6, 4.8, SKIN) + path('M48.6 30.5 Q49 24.5 54 24.5 Q59 24.5 59.4 30.5 Z', s.grad(BRONZE))
-    fg += ell(52, 31.5, 0.7, 0.9, O, 'stroke="none"') + ell(56, 31.5, 0.7, 0.9, O, 'stroke="none"')
-    # střecha a prapor
-    fg += path('M29 23 L54 9 L79 23 Z', s.grad('#a5552f')) + line('M40 19 L68 19 M47 15.5 L61 15.5', 1.0, '#6a3820')
-    fg += line('M54 9 L54 2', 1.8, DARK) + path('M54.6 2 L70 5.5 L54.6 9.5 Z', s.grad('#c8323c'), 'stroke-width="1"')
-    return s, bg, fg
-
-
-def icon_svg(body, defs, view):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}"><defs>{defs}</defs>'
-            f'<g stroke="{O}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">{body}</g></svg>')
-
-
+# ---------- ikona aplikace: stejný styl jako Grafář a Receptář ----------
 def make_icons():
     import cairosvg
-    s, bg, fg = icon_parts()
-    defs = ''.join(s.defs.values())
-    fit = lambda k: f'<g transform="translate(54 54) scale({k}) translate(-54 -46)">{fg}</g>'
-    png = lambda name, svg, px: cairosvg.svg2png(bytestring=svg.encode(), write_to=f'art/{name}.png', output_width=px, output_height=px)
-    # Adaptivní ikona: telefon si ji ořízne do kolečka, kresba musí být uprostřed.
-    png('ikona_popredi', icon_svg(fit(0.72), defs, '0 0 108 108'), 432)
-    png('ikona_pozadi', icon_svg(bg, defs, '0 0 108 108'), 432)
-    rounded = (f'<clipPath id="roh"><rect x="6" y="6" width="96" height="96" rx="22"/></clipPath>'
-               f'<g clip-path="url(#roh)">{bg}{fit(0.95)}</g>')
-    png('ikona', icon_svg(rounded, defs, '0 0 108 108'), 192)
+    bg, cream, mint = '#1C211E', '#F3EEE4', '#8FC4A6'
+    r = lambda x, y, w, h, c, rx=0: f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{c}"/>'
+    p = lambda d, c: f'<path d="{d}" fill="{c}"/>'
+    tower = (p('M128 196 L256 108 L384 196 Z', cream) + r(166, 196, 22, 68, cream) + r(324, 196, 22, 68, cream) + r(245, 196, 22, 68, cream)
+             + r(138, 258, 236, 36, cream, 12) + p('M178 294 L334 294 L366 432 L324 432 L313 380 L199 380 L188 432 L146 432 Z', cream)
+             + p('M206 310 L306 310 L312 362 L200 362 Z', bg) + p('M208 316 L220 308 L310 356 L300 366 Z', cream)
+             + p('M304 316 L292 308 L202 356 L212 366 Z', cream) + r(138, 266, 236, 20, mint, 6))
+    tower = f'<g transform="translate(0 -14)">{tower}</g>'
+    def png(name, body, view, px):
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}">{body}</svg>'
+        cairosvg.svg2png(bytestring=svg.encode(), write_to=f'art/{name}.png', output_width=px, output_height=px)
+    # Adaptivní ikona: telefon ukáže jen prostřední 2/3 plochy.
+    png('ikona_popredi', tower, '-128 -128 768 768', 432)
+    png('ikona_pozadi', r(0, 0, 512, 512, bg), '0 0 512 512', 432)
+    png('ikona', r(0, 0, 512, 512, bg, 112) + tower, '0 0 512 512', 192)
 
 
 make_icons()
+
+# ---------- obří trebuchet shora (míří doprava) ----------
+def bar(x1, y1, x2, y2, w, c='#a86f38'):
+    "Trám se světlou hranou."
+    return rod(f'M{x1} {y1} L{x2} {y2}', c, w) + line(f'M{x1} {y1} L{x2} {y2}', w * 0.22, shade(c, 0.3))
+
+
+def taper(pts, c):
+    return path('M' + ' L'.join(f'{x} {y}' for x, y in pts) + ' Z', c)
+
+
+def save_big(name, s, body):
+    pathlib.Path(f'art/{name}.svg').write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 128 128"><defs>{"".join(s.defs.values())}</defs>'
+        f'<g stroke="{O}" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">{body}</g></svg>')
+
+
+def big_stones(s, spots):
+    return ''.join(boulder(s, x, y, r) for x, y, r in spots)
+
+
+def small_man(s, x, y, angle, tunic, **kw):
+    return f'<g transform="translate({x} {y}) rotate({angle}) scale(0.34) translate(-32 -32)" stroke-width="3">{man(s, tunic, **kw)}</g>'
+
+
+def giant_trebuchet(name, thrown):
+    s = Svg()
+    wood, dark_wood = '#a86f38', '#7a4e28'
+    # spodní rám na zemi
+    body = bar(32, 36, 116, 36, 7, dark_wood) + bar(32, 92, 116, 92, 7, dark_wood)
+    for x in (36, 66, 112):
+        body += bar(x, 36, x, 92, 4.5, dark_wood)
+    body += bar(38, 38, 64, 90, 2.6, dark_wood) + bar(64, 38, 38, 90, 2.6, dark_wood)
+    # naviják s lanem vzadu
+    body += bar(50, 42, 50, 86, 8, '#8a5a2b') + ''.join(line(f'M46 {y} L54 {y + 2}', 1.2, '#e8d5a8') for y in range(50, 80, 4))
+    for y in (42, 86):
+        body += ell(50, y, 6.5, 4, s.grad('#8a5a2b')) + line(f'M44 {y} L56 {y} M50 {y - 4} L50 {y + 4}', 1.0, '#e0b878')
+    # hromada balvanů
+    body += big_stones(s, ((16, 26, 5.5), (25, 23, 4.8), (21, 33, 5), (12, 36, 4)))
+    cw_x = 50 if thrown else 90
+    box = (path(f'M{cw_x} 47 L{cw_x + 28} 47 L{cw_x + 28} 81 L{cw_x} 81 Z', s.grad('#7a5030'))
+           + path(f'M{cw_x + 3} 50 L{cw_x + 25} 50 L{cw_x + 25} 78 L{cw_x + 3} 78 Z', '#3a281a')
+           + big_stones(s, [(cw_x + x, y, r) for x, y, r in ((9, 56, 5.5), (19, 55, 5), (14, 64, 5.8), (8, 72, 5), (20, 71, 5.6))])
+           + ''.join(bar(cw_x + x, 46, cw_x + x, 82, 2.4, '#66625a') for x in (1.5, 26.5))
+           + ''.join(ell(cw_x + x, y, 1.0, 1.0, '#d8d4c8', 'stroke="none"') for x in (1.5, 26.5) for y in (50, 78)))
+    body += box
+    # dva vysoké kozlíky: vzpěry se sbíhají nahoru k ose
+    for base_y, top_y in ((36, 50), (92, 78)):
+        body += bar(42, base_y, 76, top_y, 6, wood) + bar(112, base_y, 80, top_y, 6, wood) + bar(78, base_y, 78, top_y, 4.5, wood)
+    body += bar(78, 46, 78, 82, 5.5, '#8a8a84')
+    for y in (48, 80):
+        body += ell(78, y, 6, 6, s.grad('#8a5a2b')) + ell(78, y, 2.6, 2.6, '#55524c')
+    if thrown:
+        # rameno vystřelilo dopředu, prak je prázdný
+        body += taper(((58, 59.5), (78, 58.5), (124, 62), (124, 66), (78, 69.5), (58, 68.5)), s.grad('#c08446'))
+        body += line('M124 64 Q130 42 108 26 M124 64 Q116 44 106 30', 1.4, '#e8d5a8') + ell(106, 27, 6, 4.5, s.grad('#7a5230'))
+        body += line('M106 16 Q126 30 126 50 M98 22 Q114 32 116 46', 1.6, '#f2ead6')
+        iron_at = (92, 108)
+    else:
+        # dlouhé rameno sklopené dozadu, na krátkém konci visí závaží
+        body += taper(((4, 62.5), (78, 57.5), (106, 58), (106, 70), (78, 70.5), (4, 65.5)), s.grad('#c08446'))
+        body += bar(cw_x + 2, 47, 102, 64, 1.6, '#66625a') + bar(cw_x + 2, 81, 102, 64, 1.6, '#66625a')
+        iron_at = (20, 36, 62)
+        # prak s balvanem na zemi za strojem
+        body += line('M5 64 Q2 96 17 103 M5 64 Q22 84 32 99', 1.5, '#e8d5a8') + ell(24, 102, 12, 10, s.grad('#7a5230')) + boulder(s, 24, 101, 9)
+    for x in iron_at:
+        body += bar(x, 59, x, 69, 2.2, '#66625a')
+    body += ell(102 if not thrown else 60, 64, 3.2, 3.2, '#55524c')
+    # praporky na ose a štíty na boku
+    for y in (48, 80):
+        body += path(f'M77 {y - 4} Q68 {y - 7} 60 {y - 3} L65 {y} L60 {y + 3} Q68 {y + 1} 77 {y + 3} Z', s.grad('#c8323c'), 'stroke-width="0.9"')
+    for x in (60, 74, 88):
+        body += ell(x, 97, 5.5, 5, s.grad('#a2432f')) + ell(x, 97, 1.7, 1.7, '#d6a04c')
+    # posádka
+    body += small_man(s, 50, 27, 90, '#4a5a7a', hat='helmet') + small_man(s, 12, 48, -35, '#7a4a3a', hat='cap', hands=((47, 25), (47, 39)))
+    body += small_man(s, 46, 106, -90, '#5f7f4a', hat='cap') + small_man(s, 116, 108, 210, '#6a5a3a', hat='helmet')
+    save_big(name, s, body)
+
+    # Stín se kreslí zvlášť, ve hře je posunutý pořád stejným směrem, takže je vidět výška.
+    flat = lambda d, w: f'<path d="{d}" fill="none" stroke="#000" stroke-width="{w}" stroke-linecap="round"/>'
+    sh = flat('M32 36 L116 36', 9) + flat('M32 92 L116 92', 9)
+    sh += flat('M42 36 L76 50 L112 36', 6) + flat('M42 92 L76 78 L112 92', 6) + flat('M78 46 L78 82', 7)
+    sh += f'<rect x="{cw_x}" y="47" width="28" height="34" rx="2" fill="#000"/>'
+    sh += flat('M80 64 L124 64' if thrown else 'M6 64 L104 64', 7)
+    pathlib.Path(f'art/{name}_shadow.svg').write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 128 128"><g opacity="0.26">{sh}</g></svg>')
+
+
+giant_trebuchet('trebuchet', False)
+giant_trebuchet('trebuchet_throw', True)

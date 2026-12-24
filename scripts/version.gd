@@ -1,5 +1,5 @@
 class_name Version
 ## Číslo verze. Při každé aktualizaci zvýšit BUILD.
 
-const BUILD := 17
-const NAME := "0.17"
+const BUILD := 18
+const NAME := "0.18"
