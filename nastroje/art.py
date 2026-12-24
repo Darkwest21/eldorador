@@ -144,7 +144,16 @@ s = Svg()
 body = ell(32, 32, 27, 27, s.grad('#8a6a44')) + ell(32, 32, 21, 21, '#4a3422', 'stroke="none"')
 for x, y in ((32, 17), (45, 25), (44, 41), (31, 48), (19, 40), (19, 24), (32, 32)):
     body += ell(x, y, 6.5, 6.5, s.grad(WOOD)) + ell(x - 1, y - 1, 2.6, 2.6, '#f0d9ac', 'stroke="none"') + ell(x - 1, y - 1, 0.9, 0.9, O, 'stroke="none"')
-save('stake', s, body)
+save('stakes', s, body)
+s = Svg()
+save('stake', s, ell(36, 34, 17, 14, s.grad('#8a6a44'), 'stroke="none"') + ell(37, 34, 9, 8, '#4a3422', 'stroke="none"')
+     + path('M36 25 L14 32 L36 41 Z', s.grad(WOOD)) + path('M22 29.5 L14 32 L22 36 Z', '#f0d9ac') + ell(36, 33, 5, 8, s.grad('#c99a5c')) + ell(36, 33, 2, 4, 'none', f'stroke="{DARK}" stroke-width="1"'))
+s = Svg()
+body = path('M10 22 Q16 6 32 10 Q46 4 54 18 Q64 30 55 42 Q56 58 38 55 Q26 64 15 52 Q2 46 8 34 Q4 26 10 22 Z', s.grad('#5f4326'), f'stroke="#3d2a16" stroke-width="1.5"')
+body += ''.join(ell(x, y, rx, ry, '#8a6b45', 'stroke="none" opacity="0.8"') for x, y, rx, ry in ((22, 20, 7, 3), (42, 36, 9, 4), (24, 44, 6, 2.5), (44, 17, 4, 2)))
+body += ''.join(ell(x, y, r, r, '#3d2a16', 'stroke="none"') for x, y, r in ((30, 28, 3), (17, 34, 2), (46, 47, 2.5), (35, 49, 1.6), (50, 27, 1.8)))
+body += ell(29, 27, 1, 0.8, '#d8c6a0', 'stroke="none"') + ell(45.3, 46, 0.9, 0.7, '#d8c6a0', 'stroke="none"')
+save('mud', s, body)
 s = Svg()
 body = poly([(20, 4), (44, 4), (58, 20), (58, 42), (44, 58), (20, 58), (6, 42), (6, 20)], s.grad(HIDE))
 body += ''.join(line(f'M32 31 L{x} {y}', 1.3, shade(HIDE, -0.45)) for x, y in ((20, 4), (44, 4), (58, 20), (58, 42), (44, 58), (20, 58), (6, 42), (6, 20)))
@@ -304,21 +313,24 @@ def puller(s, x, y, tunic, hair, angle):
             + man(s, tunic, '', hair=hair, hands=((47, 24), (47, 40)), fur=True) + '</g>')
 
 
-def net_art(name, back, front):
+def net_art(name, back, front, stones=()):
     """back a front = jak daleko je prohnutý zadní a přední okraj sítě."""
     s = Svg()
     at = lambda bend, v: (1 - v) ** 2 * 42 + 2 * (1 - v) * v * bend + v ** 2 * 42
     body = path(f'M42 16 Q{back} 32 42 48 Q{front} 32 42 16 Z', '#d9c595', 'fill-opacity="0.55" stroke="none"')
-    # oka sítě
-    for k in (0.25, 0.5, 0.75):
-        body += line(f'M42 16 Q{back + (front - back) * k} 32 42 48', 0.9, '#7a5a30')
+    for x, y, r in stones:
+        body += ell(x, y, r, r, s.grad(STONE), 'stroke-width="1.4"')
+    # Oka sítě se kreslí až přes kameny, ať je vidět, že leží uvnitř.
+    for k in (0.2, 0.4, 0.6, 0.8):
+        body += line(f'M42 16 Q{back + (front - back) * k} 32 42 48', 0.9, '#5e4320')
     for v in (0.14, 0.26, 0.38, 0.5, 0.62, 0.74, 0.86):
-        body += line(f'M{at(back, v):.1f} {16 + 32 * v:.1f} L{at(front, v):.1f} {16 + 32 * v:.1f}', 0.9, '#7a5a30')
+        body += line(f'M{at(back, v):.1f} {16 + 32 * v:.1f} L{at(front, v):.1f} {16 + 32 * v:.1f}', 0.9, '#5e4320')
     body += rod(f'M42 16 Q{back} 32 42 48', '#e0c9a0', 1.6) + rod(f'M42 16 Q{front} 32 42 48', '#e0c9a0', 1.6)
     save(name, s, body + puller(s, 42, 10, '#4f7a9a', '#c98a2e', 90) + puller(s, 42, 54, '#5f7f4a', '#3b2414', -90), px=192)
 
 
 net_art('net', 2, 26)
+net_art('net_load', -30, 30, ((15, 32, 6.5), (22, 25, 5), (22, 39.5, 5.4), (27.5, 32, 4.6)))
 net_art('net_throw', 74, 52)
 
 s = Svg()

@@ -11,8 +11,20 @@ func setup(trap_data: TrapData) -> void:
 	data = trap_data
 
 
+func can_evolve(wave: int) -> bool:
+	return data.evolves_to != null and wave >= data.evolve_wave
+
+
+func evolve() -> void:
+	data = data.evolves_to
+	queue_redraw()
+
+
 func affect(enemy: Enemy) -> void:
-	enemy.take_damage(data.damage)
+	if data.slow > 0.0:
+		enemy.slow(data.slow, data.slow_time, false)
+	if data.damage > 0.0:
+		enemy.take_damage(data.damage)
 
 
 func _draw() -> void:

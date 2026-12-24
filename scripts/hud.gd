@@ -26,7 +26,7 @@ var _eko_row: HBoxContainer
 var _eko_hint: Label
 var _eko_buttons: Dictionary = {}
 var _evolve: Button
-var _shown: Unit
+var _shown: Node2D
 var _wave_number: int = 0
 var _gear: GearButton
 var _panel: SettingsPanel
@@ -56,8 +56,12 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 	var bottom := _row(Vector2(16, 656))
 	_battle_row = bottom
+	bottom.position.y = 652
+	bottom.add_theme_constant_override("separation", 12)
 	for data in config.units + config.traps:
-		var button := _button(bottom, "%s (%d)" % [data.display_name, data.cost])
+		var button := _button(bottom, "%s\n%d" % [data.display_name, data.cost])
+		button.custom_minimum_size = Vector2(158, 64)
+		button.add_theme_font_size_override("font_size", 21)
 		button.toggle_mode = true
 		button.pressed.connect(_on_build_pressed.bind(button, data))
 		_build_buttons.append(button)
@@ -185,15 +189,18 @@ func set_hint(text: String) -> void:
 	_hint.text = text
 
 
-## Tlačítko vylepšení pro vybranou jednotku, null = schovat.
-func show_upgrade(unit: Unit) -> void:
+## Tlačítka pro vybranou jednotku nebo past, null = schovat.
+func show_upgrade(unit: Node2D) -> void:
 	# U vybrané jednotky je dole jen vylepšení, stavění se vrátí po ťuknutí vedle.
 	_shown = unit
-	_upgrade.visible = unit != null
+	_upgrade.visible = unit is Unit
 	_refresh_evolve()
 	for button in _build_buttons:
 		button.visible = unit == null
 	if unit == null:
+		return
+	if not unit is Unit:
+		set_hint(unit.data.display_name)
 		return
 	_upgrade.disabled = not unit.can_upgrade()
 	_upgrade.text = "Vylepšit (%d)" % unit.upgrade_price() if unit.can_upgrade() else "Nejvyšší úroveň"
@@ -201,11 +208,11 @@ func show_upgrade(unit: Unit) -> void:
 
 
 func _refresh_evolve() -> void:
-	var next: UnitData = _shown.data.evolves_to if _shown != null else null
+	var next: Resource = _shown.data.evolves_to if _shown != null else null
 	_evolve.visible = next != null
 	if next == null:
 		return
-	var open := _shown.can_evolve(_wave_number)
+	var open: bool = _shown.can_evolve(_wave_number)
 	_evolve.disabled = not open
 	_evolve.text = "Vývoj: %s (%d)" % [next.display_name, _shown.data.evolve_cost] if open \
 		else "%s od vlny %d" % [next.display_name, _shown.data.evolve_wave]

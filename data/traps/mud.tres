@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trap_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Bahno"
+cost = 30
+slow = 0.5
+slow_time = 1.8
+color = Color(0.37, 0.26, 0.15, 1)

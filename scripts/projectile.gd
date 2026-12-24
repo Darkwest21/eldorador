@@ -3,6 +3,12 @@ extends Node2D
 
 var kind: String = "stone"
 var splash: float = 0.0
+## Průrazná střela: kolik nepřátel ještě zasáhne a jak daleko doletí (px).
+var pierce: int = 0
+var reach: float = 0.0
+var _dir := Vector2.ZERO
+var _flown: float = 0.0
+var _hit: Dictionary = {}
 
 var _target: Enemy
 var _damage: float
@@ -23,7 +29,38 @@ func set_slow(amount: float, time: float) -> void:
 	_slow_time = time
 
 
+## Letí za cílem, po zásahu pokračuje rovně a zraní i ty za ním.
+func _fly_through(delta: float) -> void:
+	if is_instance_valid(_target) and _target.alive and not _hit.has(_target.get_instance_id()):
+		_dir = position.direction_to(_target.position)
+	if _dir == Vector2.ZERO:
+		queue_free()
+		return
+	rotation = _dir.angle()
+	var from := position
+	position += _dir * _speed * delta
+	_flown += _speed * delta
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Enemy
+		if not enemy.alive or _hit.has(enemy.get_instance_id()):
+			continue
+		var nearest := Geometry2D.get_closest_point_to_segment(enemy.position, from, position)
+		if nearest.distance_to(enemy.position) > enemy.data.radius + 8.0:
+			continue
+		_hit[enemy.get_instance_id()] = true
+		enemy.take_damage(_damage)
+		pierce -= 1
+		if pierce <= 0:
+			queue_free()
+			return
+	if _flown >= reach:
+		queue_free()
+
+
 func _process(delta: float) -> void:
+	if pierce > 0:
+		_fly_through(delta)
+		return
 	if not is_instance_valid(_target) or not _target.alive:
 		queue_free()
 		return

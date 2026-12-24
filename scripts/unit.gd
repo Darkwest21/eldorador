@@ -15,6 +15,8 @@ var _swing_to := Vector2.ZERO
 var _smash: float = 0.0
 ## Chvíli po hodu se ukazuje obrázek "<jméno>_throw", pokud existuje.
 var _thrown: float = 0.0
+## Nabíjení před hodem (jen jednotky s obrázkem "<jméno>_load").
+var _loading: float = 0.0
 ## Kam jednotka kouká (obrázky koukají doprava).
 var _angle: float = PI / 2.0
 
@@ -76,11 +78,27 @@ func _process(delta: float) -> void:
 	if _thrown > 0.0:
 		_thrown -= delta
 		queue_redraw()
-	if _cooldown > 0.0:
+	if _loading > 0.0:
+		_loading -= delta
+		if _loading <= 0.0:
+			queue_redraw()
+			if seen != null:
+				_attack(seen)
 		return
-	var target := seen
-	if target == null:
+	if _cooldown > 0.0 or seen == null:
 		return
+	if _art("_load") != null:
+		_loading = 0.5
+		queue_redraw()
+		return
+	_attack(seen)
+
+
+func _art(suffix: String) -> Texture2D:
+	return Art.named(data.resource_path.get_file().get_basename() + suffix)
+
+
+func _attack(target: Enemy) -> void:
 	_cooldown = data.cooldown
 	var special := randf() < data.special_chance
 	var hit := damage() * (data.special_damage if special else 1.0)
@@ -94,10 +112,13 @@ func _process(delta: float) -> void:
 			projectile.setup(aim, hit, data.projectile_speed * GameMap.TILE)
 			projectile.kind = data.shot
 			projectile.splash = data.splash
+			projectile.pierce = data.pierce
+			projectile.reach = (attack_range() + 1.0) * GameMap.TILE
 			if special:
 				projectile.set_slow(data.special_slow, data.special_slow_time)
-			# Kameny ze salvy neletí přesně přes sebe.
-			projectile.position = position + (Vector2.ZERO if i == 0 else Vector2(randf_range(-18, 18), randf_range(-18, 18)))
+			# Ze sítě vylétají zepředu, kameny ze salvy neletí přesně přes sebe.
+			var mouth := Vector2.from_angle(_angle) * (data.draw_size * 0.35 if _art("_throw") != null else 0.0)
+			projectile.position = position + mouth + (Vector2.ZERO if i == 0 else Vector2(randf_range(-18, 18), randf_range(-18, 18)))
 			get_parent().add_child(projectile)
 	else:
 		_swing = 0.15
@@ -168,10 +189,10 @@ func _draw() -> void:
 	if data.draw_size <= 90.0:
 		draw_circle(Vector2(3, 6), 20.0, Color(0, 0, 0, 0.22))
 	var texture := Art.of(data)
-	if _thrown > 0.0:
-		var throwing := Art.named(data.resource_path.get_file().get_basename() + "_throw")
-		if throwing != null:
-			texture = throwing
+	if _loading > 0.0:
+		texture = _art("_load")
+	elif _thrown > 0.0 and _art("_throw") != null:
+		texture = _art("_throw")
 	if texture != null:
 		# Při úderu nablízko se postava vysune dopředu.
 		var lunge := Vector2.from_angle(_angle) * (10.0 if _swing > 0.0 else 0.0)

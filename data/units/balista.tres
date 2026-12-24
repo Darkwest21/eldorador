@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Balista"
+cost = 0
+damage = 90.0
+attack_range = 5.5
+cooldown = 3.0
+projectile_speed = 14.0
+upgrade_cost = 180
+pierce = 5
+draw_size = 116.0
+shot = "spear"
+color = Color(0.45, 0.35, 0.25, 1)

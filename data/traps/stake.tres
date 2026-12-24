@@ -1,10 +1,13 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/trap_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/traps/stakes.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
-display_name = "Ostrý kůl"
+display_name = "Kůl"
 cost = 25
 damage = 5.0
 color = Color(0.3, 0.18, 0.08, 1)
+evolves_to = ExtResource("2")
+evolve_cost = 40

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/balista.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Oxybelés"
+cost = 0
+damage = 45.0
+attack_range = 5.0
+cooldown = 2.5
+projectile_speed = 13.0
+upgrade_cost = 120
+pierce = 3
+draw_size = 112.0
+shot = "bolt"
+color = Color(0.45, 0.35, 0.25, 1)
+evolves_to = ExtResource("2")
+evolve_cost = 250
+evolve_wave = 10

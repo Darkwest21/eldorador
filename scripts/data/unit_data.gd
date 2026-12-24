@@ -38,6 +38,8 @@ extends Resource
 @export var draw_size: float = 84.0
 ## Poloměr, ve kterém střela po dopadu zraní všechny, v dlaždicích. 0 = jen cíl.
 @export var splash: float = 0.0
+## Průrazná střela: kolik nepřátel v řadě zasáhne. 0 = obyčejná střela.
+@export var pierce: int = 0
 
 @export_group("Náhoda")
 ## Šance na zvláštní útok (0.1 = 1 z 10).

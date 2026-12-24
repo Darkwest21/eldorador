@@ -16,6 +16,7 @@ var travelled: float = 0.0
 var alive: bool = true
 var _slow: float = 0.0
 var _slow_left: float = 0.0
+var _muddy: bool = false
 
 var _points: PackedVector2Array
 var _next: int = 1
@@ -71,7 +72,7 @@ func to_save() -> Dictionary:
 	for point in _points:
 		route.append([point.x, point.y])
 	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": position.x, "y": position.y,
-		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left}
+		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy}
 
 
 func from_save(state: Dictionary) -> void:
@@ -86,11 +87,13 @@ func from_save(state: Dictionary) -> void:
 	travelled = state["travelled"]
 	_slow = state["slow"]
 	_slow_left = state["slow_left"]
+	_muddy = state.get("muddy", false)
 	# Ať past nezraní podruhé hned po načtení.
 	_cell = Vector2i((position / GameMap.TILE).floor())
 
 
-func slow(amount: float, time: float) -> void:
+func slow(amount: float, time: float, thrown: bool = true) -> void:
+	_muddy = not thrown
 	_slow = amount
 	_slow_left = time
 	queue_redraw()
@@ -123,7 +126,12 @@ func _draw() -> void:
 	else:
 		draw_circle(Vector2.ZERO, data.radius, data.color)
 	if _slow_left > 0.0:
-		draw_circle(Vector2(0, -2), data.radius * 0.45, Color(0.42, 0.27, 0.1))
+		if _muddy:
+			# Cákance bahna od nohou.
+			for spot in [Vector2(-0.8, 0.7), Vector2(0.1, 0.95), Vector2(0.85, 0.6)]:
+				draw_circle(spot * data.radius, data.radius * 0.22, Color(0.37, 0.26, 0.15))
+		else:
+			draw_circle(Vector2(0, -2), data.radius * 0.45, Color(0.42, 0.27, 0.1))
 	var width := data.radius * 2.0
 	var top := Vector2(-data.radius, -data.radius - 9.0)
 	draw_rect(Rect2(top, Vector2(width, 4)), Color(0.2, 0, 0))

@@ -14,7 +14,7 @@ var lives: int
 var selected: Resource = null
 var traps: Dictionary = {}
 var units: Dictionary = {}
-var picked: Unit = null
+var picked: Node2D = null
 var game_over: bool = false
 var eko: EKO
 ## Hraje se (nová i načtená hra) — jen tehdy se ukládá.
@@ -131,8 +131,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if units.has(cell):
-		_pick(units[cell])
+	if units.has(cell) or traps.has(cell):
+		_pick(units[cell] if units.has(cell) else traps[cell])
 		return
 	if picked != null:
 		# Ťuknutí vedle jen zruší výběr jednotky a vrátí stavění.
@@ -152,18 +152,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		_try_build(cell)
 
 
-func _pick(unit: Unit) -> void:
+func _pick(unit: Node2D) -> void:
 	picked = unit
 	if unit != null:
 		selected = null
 		hud.clear_build()
 	hud.show_upgrade(unit)
-	if unit != null:
+	if unit is Unit:
 		preview.inspect(unit)
+	elif unit != null:
+		preview.clear()
 
 
 func _upgrade_picked() -> void:
-	if picked == null or not picked.can_upgrade():
+	if not picked is Unit or not picked.can_upgrade():
 		return
 	if not economy.spend(picked.upgrade_price()):
 		hud.set_hint("Málo jídla")
