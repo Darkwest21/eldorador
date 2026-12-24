@@ -6,8 +6,7 @@ set -euo pipefail
 SRC=$(cd "$(dirname "$0")/.." && pwd); OUT=$(mkdir -p "$1" && cd "$1" && pwd); W=$(mktemp -d)
 cp -r "$SRC/." "$W"; rm -rf "$W/.godot" "$W/.git"; cd "$W"
 [ -n "${URL:-}" ] && sed -i "s#^config/update_url=.*#config/update_url=\"$URL\"#" project.godot
-BUILD=$(sed -n 's/^const BUILD := \([0-9]*\)$/\1/p' scripts/version.gd); NAME=${BUILD:?Ve scripts/version.gd chybí celé číslo BUILD} # jedno číslo všude
-sed -i "s#^version/code=.*#version/code=$BUILD#; s#^version/name=.*#version/name=\"$BUILD\"#" export_presets.cfg
+NAME=$(sed -n 's/^const NAME := "\(.*\)"/\1/p' scripts/version.gd); BUILD=$(sed -n 's/^const BUILD := //p' scripts/version.gd)
 sed -i "s#^config/build=.*#config/build=$BUILD#" project.godot
 export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$KLIC GODOT_ANDROID_KEYSTORE_RELEASE_USER=vezar
 export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$(cat "$HESLO")

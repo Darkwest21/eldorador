@@ -51,7 +51,7 @@ var _pause: Control
 ## Pořadí dlaždic: budova, co dělá (krátce), podrobnosti do "i".
 const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
-	["farm", "+ maso", "Jedna žena na ní sbírá jídlo: +3 každých 6 s."],
+	["farm", "+ maso", "Jedna žena sklízí: +3 jídla každých 6 s. Po 4 sklizních přijde náhodně sad, pšenice, kukuřice, prasata nebo slepice."],
 	["house", "+ člověk", "Z prvního přijde žena. Další lidé: 10 masa, 30 s. Nosí se sem i dřevo."],
 	["townhall", "levnější lidé", "Verbování za 5 masa a 9 s. Chce domeček, je jen jedna."],
 	["lodge", "+ stromy", "Přijde lesník, sází a ošetřuje nové stromy."],

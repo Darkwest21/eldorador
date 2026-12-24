@@ -630,6 +630,44 @@ settler('gatherer_a1', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, 
 settler('gatherer_a2', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -12, 'ra': -4, 'dip': 2})
 
 
+# ---------- sklizeň podle druhu pole ----------
+def sickle(s, x, y):
+    """Srp: krátká rukojeť a zahnutá čepel."""
+    return (haft(f'M{x - 0.6} {y + 4} L{x + 1} {y - 3}', 1.7)
+            + form(s, f'M{x + 0.6} {y - 2.4} Q{x + 4} {y - 12} {x + 11} {y - 8} Q{x + 13} {y - 4} {x + 9} {y + 1} Q{x + 10.6} {y - 6} {x + 6} {y - 7} Q{x + 3} {y - 7} {x + 1.8} {y - 2} Z', '#b9bfc2', 0.4))
+
+
+def bucket(s, x, y):
+    """Dřevěné vědro s krmením."""
+    return (thin(f'M{x - 5} {y + 5} Q{x} {y - 4} {x + 5} {y + 5}', '#4d4a44', 0.9)
+            + form(s, f'M{x - 5.4} {y + 4.6} L{x + 5.4} {y + 4.6} L{x + 4.2} {y + 13} L{x - 4.2} {y + 13} Z', '#8a5a2b')
+            + dot(x, y + 4.6, 5.4, 1.6, '#c9b06a', 0.45)
+            + thin(f'M{x - 5} {y + 7.4} L{x + 5} {y + 7.4} M{x - 4.6} {y + 10.8} L{x + 4.6} {y + 10.8}', '#4d4a44', 0.9))
+
+
+def cob(s, x, y):
+    return (form(s, f'M{x} {y - 6} Q{x + 3.6} {y - 2} {x + 1.6} {y + 4} L{x - 1.6} {y + 4} Q{x - 3.6} {y - 2} {x} {y - 6} Z', '#f0c93e', 0.4)
+            + form(s, f'M{x - 1.6} {y + 4} Q{x - 5} {y} {x - 2.6} {y - 3} Q{x - 1.6} {y + 1} {x + 0.4} {y + 4} Z', '#6ea53c', 0.35))
+
+
+def pouch(s, x, y):
+    """Váček se zrním."""
+    return (form(s, f'M{x - 2.4} {y + 3} Q{x - 6} {y + 9} {x} {y + 11} Q{x + 6} {y + 9} {x + 2.4} {y + 3} Z', '#b08a4e')
+            + thin(f'M{x - 2.8} {y + 3.4} L{x + 2.8} {y + 3.4}', '#5a3a20', 0.9))
+
+
+woman_look = {'fur': '#c08a3a', 'hair': '#8a4a1e', 'female': True, 'beard': False, 'band': '#3f7a4a'}
+ground_basket = lambda s: basket(s, 49, 46.5)
+corn_basket = lambda s: ground_basket(s).replace('#8e2b33', '#f0c93e').replace('#e08890', '#fff0a0')
+for name, tool, back, pose in (
+        ('picker_a1', None, ground_basket, {'la': 152, 'ra': -112}), ('picker_a2', None, ground_basket, {'la': 112, 'ra': -152}),
+        ('reaper_a1', sickle, None, {'ra': -55, 'la': -20, 'dip': 4}), ('reaper_a2', sickle, None, {'ra': 22, 'la': -42, 'dip': 6}),
+        ('cobber_a1', None, corn_basket, {'la': 98, 'ra': -102}), ('cobber_a2', cob, corn_basket, {'la': -20, 'ra': -34, 'dip': 4}),
+        ('feeder_a1', bucket, None, {'ra': -18, 'la': -16, 'dip': 1}), ('feeder_a2', bucket, None, {'ra': -72, 'la': -30, 'dip': 4}),
+        ('sower_a1', pouch, None, {'la': -34, 'dip': 1}), ('sower_a2', pouch, None, {'la': 104})):
+    settler(name, tool=tool, back=back, pose=pose, **woman_look)
+
+
 # Síť (pohled shora): dva chlapi napínají prázdnou síť, kameny vyletí až při hodu.
 def puller(s, x, y, tunic, hair, angle):
     return (f'<g transform="translate({x} {y}) rotate({angle}) scale(0.5) translate(-32 -32)">'
@@ -696,16 +734,7 @@ save('berry', s, shadow(32, 52, 25, 5)
      + ''.join(ell(x, y, 2.8, 2.8, s.grad('#c8323c')) for x, y in ((17, 41), (27, 33), (39, 36), (31, 45), (47, 43), (23, 48), (40, 49))), px=192, stroke=1.0)
 
 
-s = Svg()
-body = path('M8 24 L56 24 Q61 24 61 30 L62 52 Q62 58 56 58 L8 58 Q2 58 2 52 L3 30 Q3 24 8 24 Z', s.grad('#8a5f38'))
-body += ''.join(line(f'M6 {y} L58 {y}', 1.6, '#5e3d22') for y in (31, 39, 47, 55))
-for row, (y, c) in enumerate(((30, '#e0b64a'), (38, '#e0b64a'), (46, '#6f9a3a'), (54, '#6f9a3a'))):
-    for x in range(9, 58, 7):
-        body += line(f'M{x} {y} l-2 -6 M{x} {y} l0 -7 M{x} {y} l2 -6', 1.0, c)
-        if row < 2:
-            body += ell(x, y - 7.5, 1.1, 2.0, '#f0cc62', 'stroke="none"')
-body += ''.join(rod(f'M{x} 25 L{x} 17', WOOD, 1.6) for x in (5, 18, 32, 46, 59)) + rod('M5 20 L59 20', WOOD, 1.2)
-save('farm', s, body, px=384, stroke=1.2)
+# pole a zvířata: nastroje/art_pole.py
 
 
 def logs(s, spots):

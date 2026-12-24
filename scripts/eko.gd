@@ -53,6 +53,28 @@ const WOMAN_BUILD := 1.05
 ## Verbování: cena v jídle a za jak dlouho člověk přijde. Radnice je o 70 % rychlejší.
 const RECRUIT := {"house": {"cost": 10, "time": 30.0}, "townhall": {"cost": 5, "time": 9.0}}
 const FARM_FOOD := 3
+## Co na poli roste. Po HARVESTS sklizních se náhodně změní.
+const CROPS := ["apples", "wheat", "corn", "pigs", "chickens"]
+const HARVESTS := 4
+const CROP_FADE := 1.2
+## Jak se jmenují obrázky ženy při sklizni.
+const HARVEST_ART := {"apples": "picker", "wheat": "reaper", "corn": "cobber", "pigs": "feeder", "chickens": "sower"}
+## Kde při které sklizni stojí (od středu pole).
+const HARVEST_SPOTS := {
+	"apples": [Vector2(-62, 24), Vector2(-24, 14), Vector2(24, 14), Vector2(62, 24)],
+	"wheat": [Vector2(-62, 22), Vector2(-24, 4), Vector2(20, 22), Vector2(60, 4)],
+	"corn": [Vector2(-60, 24), Vector2(-20, 4), Vector2(20, 24), Vector2(60, 4)],
+	"pigs": [Vector2(-6, -16), Vector2(-48, 18), Vector2(30, 14), Vector2(52, -20)],
+	"chickens": [Vector2(16, -12), Vector2(-22, 20), Vector2(42, 8), Vector2(10, 22)],
+}
+## Zvířata ve výběhu: místo v obrázku pole (mřížka 128), velikost, kouká doleva, obrázek.
+const PIGS := [[72, 46, 0.55, true, "pig"], [96, 52, 0.5, true, "pig"], [55, 75, 0.6, false, "pig"], [96, 78, 0.6, true, "pig"],
+	[34, 82, 0.55, false, "pig"], [60, 90, 0.36, false, "pig"], [72, 87, 0.36, true, "pig"]]
+const HENS := [[68, 45, 0.5, false, "hen_white"], [94, 48, 0.5, true, "hen_black"], [72, 68, 0.55, false, "hen_brown"],
+	[92, 66, 0.55, true, "hen_white"], [34, 87, 0.5, false, "hen_black"], [64, 87, 0.55, false, "hen_white"],
+	[76, 62, 0.3, false, "chick"], [82, 68, 0.3, true, "chick"], [75, 75, 0.3, false, "chick"]]
+## Jeden dílek obrázku pole (mřížka 128) v pixelech mapy.
+const FIELD_UNIT := Vector2(1.875, 1.64)
 const NAMES := {"sawmill": "Pila", "farm": "Farma", "house": "Domeček", "townhall": "Radnice", "lodge": "Hájovna"}
 const COSTS := {"sawmill": 2, "farm": 5, "house": 10, "townhall": 15, "lodge": 10}
 ## Kam se nosí dřevo.
@@ -111,6 +133,8 @@ var sites: Dictionary = {}
 var _ground: Node2D
 ## Pokácené stromy: pole -> {"t": stáří, "dir": kam spadl, "cut": rozřezáno 0..1, "logs": zbylé kmeny, -1 = celý kmen}.
 var _fallen: Dictionary = {}
+## Pole: buňka -> co na něm roste.
+var fields := {}
 ## Stromky od lesníka: pole -> {"grow": 0..1, "tended": bool}.
 var _saplings: Dictionary = {}
 ## Pařezy po odklizeném stromu: [pole, stáří].
@@ -555,6 +579,79 @@ func _drop_offs() -> Array:
 	return buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] in DROP_OFF)
 
 
+## Stav pole: co na něm je, kolikrát už se sklízelo a prolnutí po změně.
+func _field(cell: Vector2i) -> Dictionary:
+	if not fields.has(cell):
+		fields[cell] = {"crop": CROPS[randi() % CROPS.size()], "done": 0, "old": "", "fade": 0.0}
+	return fields[cell]
+
+
+## Další sklizeň hotová; po poslední na poli vyroste něco jiného.
+func _harvested(person: Person) -> void:
+	var field := _field(person.farm)
+	field["done"] += 1
+	if field["done"] >= HARVESTS:
+		var others := CROPS.filter(func(c: String) -> bool: return c != field["crop"])
+		field["old"] = field["crop"]
+		field["crop"] = others[randi() % others.size()]
+		field["done"] = 0
+		field["fade"] = CROP_FADE
+	person.target = center(person.farm) + HARVEST_SPOTS[field["crop"]][field["done"]]
+
+
+func _field_rect(at: Vector2) -> Rect2:
+	return Rect2(at - Vector2(64, 77.5) * FIELD_UNIT, Vector2(128, 128) * FIELD_UNIT)
+
+
+## Pole se zemí a plotem vzadu; sklizená část se odkrývá zleva.
+func _draw_field(cell: Vector2i) -> void:
+	var field := _field(cell)
+	var crop: String = field["crop"]
+	var rect := _field_rect(center(cell))
+	var fade: float = 1.0 - field["fade"] / CROP_FADE
+	if fade < 1.0:
+		var before := "field_" + str(field["old"])
+		draw_texture_rect(Art.named(before + "_done" if Art.named(before + "_done") != null else before), rect, false)
+	draw_texture_rect(Art.named("field_" + crop), rect, false, Color(1, 1, 1, fade))
+	var done := Art.named("field_" + crop + "_done")
+	if done != null and field["done"] > 0:
+		var cut: float = [14.0, 42.0, 64.0, 86.0, 114.0][field["done"]] / 128.0
+		var src := done.get_size()
+		draw_texture_rect_region(done, Rect2(rect.position, Vector2(rect.size.x * cut, rect.size.y)), Rect2(0, 0, src.x * cut, src.y))
+
+
+## Prasata a slepice se po výběhu pomalu procházejí a zobou.
+func _draw_animals(cell: Vector2i) -> void:
+	var field := _field(cell)
+	var crop: String = field["crop"]
+	if crop != "pigs" and crop != "chickens":
+		return
+	var origin := _field_rect(center(cell)).position
+	var alpha: float = 1.0 - field["fade"] / CROP_FADE
+	var herd: Array = PIGS if crop == "pigs" else HENS
+	for i in herd.size():
+		var animal: Array = herd[i]
+		var speed := 0.45 if crop == "pigs" else 0.8
+		var walk := sin(_clock * speed + i * 2.3)
+		var at := origin + Vector2(animal[0] + walk * 2.5, animal[1]) * FIELD_UNIT
+		var left: bool = animal[3]
+		var moving := absf(cos(_clock * speed + i * 2.3)) > 0.55
+		# Když jde, kouká po směru; když stojí, ryje nebo zobe.
+		if moving:
+			left = cos(_clock * speed + i * 2.3) < 0.0
+		var tilt := 0.0
+		if moving:
+			at.y -= absf(sin(_clock * 7.0 + i)) * 2.0
+		elif fmod(_clock * 0.7 + i * 0.31, 1.0) < 0.45:
+			tilt = 0.22 if crop == "pigs" else 0.4 * absf(sin(_clock * 8.0 + i))
+		var tex := Art.named(animal[4])
+		var box := Rect2(-20, -18, 40, 32) if crop == "pigs" else Rect2(-13, -16, 28, 26)
+		var size: float = animal[2]
+		draw_set_transform(at, -tilt if left else tilt, Vector2(-1.0 if left else 1.0, 1.0))
+		draw_texture_rect(tex, Rect2(box.position * size * FIELD_UNIT, box.size * size * FIELD_UNIT), false, Color(1, 1, 1, alpha))
+		draw_set_transform(Vector2.ZERO)
+
+
 func _farm_taken(cell: Vector2i) -> bool:
 	return people.any(func(p: Person) -> bool: return p.farm == cell)
 
@@ -563,7 +660,8 @@ func _go_farm(person: Person, cell: Vector2i) -> void:
 	person.farm = cell
 	person.tree = Vector2i(-1, -1)
 	person.state = "to_farm"
-	person.target = center(cell) + Vector2(-24, 12)
+	var field := _field(cell)
+	person.target = center(cell) + HARVEST_SPOTS[field["crop"]][field["done"]]
 
 
 func _go_chop(person: Person, cell: Vector2i) -> void:
@@ -709,6 +807,8 @@ func _forest(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	for field in fields.values():
+		field["fade"] = maxf(field["fade"] - delta, 0.0)
 	_clock += delta
 	for person in people:
 		_update(person, delta)
@@ -749,6 +849,12 @@ func _update(person: Person, delta: float) -> void:
 	if person.state == "building":
 		_build(person, delta)
 		return
+	if person.state == "farming" and not person.pos.is_equal_approx(person.target):
+		person.look = signf(person.target.x - person.pos.x) if absf(person.target.x - person.pos.x) > 1.0 else person.look
+		person.pos = person.pos.move_toward(person.target, WALK_SPEED * 0.6 * delta)
+		if person.pos.is_equal_approx(person.target):
+			person.look = 1.0
+		return
 	person.timer -= delta
 	if person.timer > 0.0:
 		return
@@ -777,6 +883,7 @@ func _update(person: Person, delta: float) -> void:
 			person.timer = FARM_TIME
 			food.emit(FARM_FOOD)
 			_gain(person.pos + Vector2(0, -90), "food", FARM_FOOD)
+			_harvested(person)
 
 
 func _arrived(person: Person) -> void:
@@ -816,6 +923,7 @@ func _arrived(person: Person) -> void:
 		"to_farm":
 			person.state = "farming"
 			person.timer = FARM_TIME
+			person.look = 1.0
 		"carry":
 			# Kmen se skládá na hromadu pomalu.
 			person.state = "unload"
@@ -952,8 +1060,13 @@ func _draw() -> void:
 	var view := Rect2(-position, VIEW).grow(200.0)
 	var items: Array = []
 	for cell in buildings:
-		# Farma je placatá, lidé stojí vždy na ní.
-		var depth := -100.0 if buildings[cell] == "farm" else 20.0
+		if buildings[cell] == "farm":
+			# Zem a zadní plot jsou pod lidmi, přední plot před nimi.
+			items.append([center(cell).y - 100.0, "@field", cell, 0.0, 1.0])
+			items.append([center(cell).y - 30.0, "@animals", cell, 0.0, 1.0])
+			items.append([center(cell).y + 39.0, "@fence", cell, 0.0, 1.0])
+			continue
+		var depth := 20.0
 		items.append([center(cell).y + depth, buildings[cell], center(cell), 270.0 if buildings[cell] == "townhall" else 190.0, 1.0])
 	for cell in things:
 		if not view.has_point(center(cell)):
@@ -993,6 +1106,15 @@ func _draw() -> void:
 			continue
 		if item[1] == "@fallen":
 			_draw_fallen(item[2])
+			continue
+		if item[1] == "@field":
+			_draw_field(item[2])
+			continue
+		if item[1] == "@animals":
+			_draw_animals(item[2])
+			continue
+		if item[1] == "@fence":
+			draw_texture_rect(Art.named("field_front"), _field_rect(center(item[2])), false)
 			continue
 		if item[1] == "@change":
 			_draw_change(item[5])
@@ -1046,7 +1168,8 @@ func _draw_site(cell: Vector2i) -> void:
 		if parts > 0:
 			var part := parts / float(PARTS)
 			var src := tex.get_size()
-			draw_texture_rect_region(tex, Rect2(at - Vector2(size / 2.0, size * 0.8), Vector2(size * part, size)),
+			var rect := _field_rect(at)
+			draw_texture_rect_region(tex, Rect2(rect.position, Vector2(rect.size.x * part, rect.size.y)),
 				Rect2(0, 0, src.x * part, src.y))
 	else:
 		_draw_parts(tex, at, size, SHAPES[kind], parts)
@@ -1160,6 +1283,10 @@ func _picture(person: Person, index: int) -> String:
 			if t < 0.48:
 				return "carrier_a1"
 			return "carrier_a2" if t < 0.72 else "worker_ch"
+	if person.state == "farming":
+		if not person.pos.is_equal_approx(person.target):
+			return "gatherer" + ["_w1", "", "_w2", ""][int(_clock * 6.0 + index) % 4]
+		return HARVEST_ART[_field(person.farm)["crop"]] + _frame(person, index)
 	var clothes := _clothes(person)
 	if person.outfit != "" and person.outfit != ("worker" if clothes == "sawyer" else clothes):
 		clothes = person.outfit
@@ -1203,6 +1330,10 @@ func _work_effects(person: Person, index: int) -> void:
 			var at := person.pos + Vector2((29.0 + (k % 3) * 4.0) * person.look, -15.0 + 20.0 * age)
 			draw_circle(at, 3.0 * (1.0 - age) + 1.0, Color(0.91, 0.76, 0.47, 1.0 - age))
 		return
+	if person.state == "farming":
+		if person.pos.is_equal_approx(person.target) and person.change <= 0.0:
+			_harvest_effects(person, index)
+		return
 	if not person.state in ["chop", "building"]:
 		return
 	var t := (_swing_phase(index) - 0.55) / 0.45
@@ -1216,6 +1347,53 @@ func _work_effects(person: Person, index: int) -> void:
 		draw_circle(at, 4.5 * (1.0 - t) + 1.0, Color(color, 1.0 - t))
 
 
+## Padající jablka, stébla, klasy, krmení a zrní.
+func _harvest_effects(person: Person, index: int) -> void:
+	var crop: String = _field(person.farm)["crop"]
+	for k in 4:
+		var t := fmod(_clock * 0.9 + k * 0.25 + index * 0.1, 1.0)
+		var from := Vector2.ZERO
+		var to := Vector2.ZERO
+		var arc := 0.0
+		var color := Color.WHITE
+		var size := 3.0
+		match crop:
+			"apples":
+				from = Vector2(-14.0 + k * 9.0, -74)
+				to = Vector2(27, -10)
+				color = Color(0.78, 0.2, 0.17)
+				size = 4.0
+			"wheat":
+				from = Vector2(20, -20)
+				to = Vector2(34.0 + k * 5.0, 6)
+				arc = 22.0
+				color = Color(0.95, 0.82, 0.35)
+				size = 2.5
+			"corn":
+				if k > 1:
+					continue
+				from = Vector2(24, -42)
+				to = Vector2(27, -10)
+				arc = 18.0
+				color = Color(0.97, 0.8, 0.25)
+				size = 4.5
+			"pigs":
+				from = Vector2(30, -30)
+				to = Vector2(38.0 + k * 3.0, 6)
+				arc = 8.0
+				color = Color(0.72, 0.58, 0.3)
+			"chickens":
+				from = Vector2(-26, -34)
+				to = Vector2(-44.0 - k * 6.0, 8)
+				arc = 14.0
+				color = Color(0.97, 0.87, 0.42)
+				size = 2.2
+		var at := from.lerp(to, t) + Vector2(0, -sin(t * PI) * arc)
+		at.x *= person.look
+		draw_circle(person.pos + at, size + 1.0, Color(0.2, 0.13, 0.08, 0.8))
+		draw_circle(person.pos + at, size, color)
+
+
 ## Průhledný dům tam, kde bude stát: zelený = jde to, červený = nejde.
 func _draw_ghost() -> void:
 	if placing == "" or ghost.x < 0:
@@ -1227,7 +1405,8 @@ func _draw_ghost() -> void:
 	var plot := Rect2(at - Vector2(80, 40), Vector2(160, 70))
 	draw_rect(plot, Color(mark, 0.35))
 	draw_rect(plot, mark, false, 4.0)
-	draw_texture_rect(Art.named(placing), Rect2(at - Vector2(size / 2.0, size * 0.8), Vector2(size, size)), false,
+	var spot := _field_rect(at) if placing == "farm" else Rect2(at - Vector2(size / 2.0, size * 0.8), Vector2(size, size))
+	draw_texture_rect(Art.named(placing), spot, false,
 		Color(1, 1, 1, 0.65) if ok else Color(1.0, 0.55, 0.5, 0.6))
 
 
@@ -1265,6 +1444,7 @@ func to_save() -> Dictionary:
 		"buildings": buildings.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, buildings[c]]),
 		"things": things.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, things[c]]),
 		"branches": branches,
+		"fields": fields.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, fields[c]["crop"], fields[c]["done"]]),
 		"sites": sites.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, sites[c]["kind"], sites[c]["progress"]]),
 		"fallen": _fallen.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, _fallen[c]["dir"], _fallen[c]["cut"], _fallen[c]["logs"]]),
 		"saplings": _saplings.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, _saplings[c]["grow"], _saplings[c]["tended"]]),
@@ -1288,6 +1468,9 @@ func from_save(state: Dictionary) -> void:
 	_saplings.clear()
 	for item in state.get("saplings", []):
 		_saplings[_cell_of(item)] = {"grow": float(item[2]), "tended": bool(item[3])}
+	fields.clear()
+	for item in state.get("fields", []):
+		fields[_cell_of(item)] = {"crop": item[2], "done": int(item[3]), "old": "", "fade": 0.0}
 	_stumps.clear()
 	sites.clear()
 	for item in state.get("sites", []):
