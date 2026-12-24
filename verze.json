@@ -1,7 +1,7 @@
 {
- "build": 14,
- "name": "0.14",
- "file": "Vezar-14.pck",
- "news": "Hra se ukládá sama (boj i EM), v menu je Pokračovat.",
- "sha256": "3da57305766b1fd0092ab6b6794413fdbb4bfc1e523f9d54d8aa4929122573d0"
+ "build": 15,
+ "name": "0.15",
+ "file": "Vezar-15.pck",
+ "news": "Nová síť: dva chlapi a prázdná síť, kameny vyletí až při hodu.",
+ "sha256": "455011c75b7a1071e24af430f9c4bb08b5085d43bcbc676641729d3cc4d30f23"
 }
