@@ -1,10 +1,10 @@
 {
- "build": 39,
- "name": "0.39",
- "file": "Vezar-39.pck",
- "news": "Nová zvířata: medvěd, hroch a mamut. Padlé zvíře se skácí a zůstane po něm lebka.",
- "sha256": "3534963038af8c25aeced9af98280ee11fbe980acd428472cd78e7df7a16dd6e",
+ "build": 40,
+ "name": "40",
+ "file": "Vezar-40.pck",
+ "news": "Hra běží plynuleji, lidé obcházejí domy a ploty, lepší animace a spousta oprav.",
+ "sha256": "3fa2e665e35e231e7784568427c1ed471124fc3fd69c6ffdb24ad624f4345bc8",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.39.apk",
- "apk_sha256": "2078cb082f474154b468acf1bf070b02fcbfc9bb8df9055de4be0463f5757088"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-40.apk",
+ "apk_sha256": "1b22caf77c40119e3e18db227b15075e0f07c4b83286eab7b3e1b6309906b55b"
 }
