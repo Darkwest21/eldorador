@@ -1,10 +1,10 @@
 {
- "build": 27,
- "name": "0.27",
- "file": "Vezar-27.pck",
- "news": "Stavby: přetáhni prstem, dej Postavit, vzniknou základy s cedulkou. Stavíš tak, že ťukneš na člověka a dáš Stavět. Stavba trvá déle a roste po 6 částech. Kmeny na ramenou, pomalejší chůze, ikonky surovin.",
- "sha256": "c32db4de32f5dc3383cd28d90f04d8ca3a0e8e1e9c8bf0eff07b6b6564e681c3",
+ "build": 28,
+ "name": "0.28",
+ "file": "Vezar-28.pck",
+ "news": "U základů už není pruh a cedulka je mnohem menší.",
+ "sha256": "fd30fea3021c6de058b05d73a5c2032a3ad55f1790808ab86ee6653d6d2d9aff",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.27.apk",
- "apk_sha256": "e725b2b606708943cba801186ed375315c0ec4a9837d7963dd2e8c544a3150b9"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.28.apk",
+ "apk_sha256": "73c1be2c6a3b63b2bd3ee34598120f1cf262e8e7280f0e897d02311b6f83d616"
 }
