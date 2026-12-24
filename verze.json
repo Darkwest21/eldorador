@@ -1,7 +1,7 @@
 {
- "build": 5,
- "name": "0.5",
- "file": "Vezar-5.pck",
- "news": "Úvodní menu a u vybrané jednotky jen vylepšení.",
- "sha256": "94437089fdc4efa49f09a9dbf4531ed70a3b5081d8aeefa12f9ecde3067c4c86"
+ "build": 6,
+ "name": "0.6",
+ "file": "Vezar-6.pck",
+ "news": "Nové obrázky postav, zvířat a tábora v jednom stylu.",
+ "sha256": "bf1fe77bb873a457c9d404d64b7a418bd93d8426e75aedba7a53c9d6da60e7eb"
 }
