@@ -6,11 +6,11 @@ signal next_wave_pressed
 signal upgrade_pressed
 signal evolve_pressed
 signal recruit_pressed(art: String)
-signal eko_toggled
 signal eko_build(kind: String)
 signal restart_pressed
 signal menu_pressed
-signal game_requested
+## Hráč si v menu vybral, kam jde: boj, nebo osada.
+signal game_requested(village: bool)
 signal settings_opened
 signal settings_closed
 
@@ -23,7 +23,7 @@ var _wave: Label
 var _next: Button
 var _hint: Label
 var _upgrade: Button
-var _em: Button
+var _in_village: bool = false
 var _wood: Label
 var _battle_row: HBoxContainer
 var _eko_row: HBoxContainer
@@ -39,7 +39,8 @@ var _panel: SettingsPanel
 var _over: Control
 var _over_text: Label
 var _menu: Control
-var _continue: Button
+var _defence: Button
+var _village: Button
 var _new_game: Button
 var _menu_settings: Button
 var _build_buttons: Array[Button] = []
@@ -57,8 +58,10 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 	_wood = _label(top)
 	_wood.visible = false
-	_em = _button(top, "EM")
-	_em.pressed.connect(func() -> void: eko_toggled.emit())
+	# Mezi bojem a osadou se přechází jen přes menu.
+	var menu_button := _button(top, "Menu")
+	menu_button.custom_minimum_size = Vector2(130, 56)
+	menu_button.pressed.connect(func() -> void: menu_pressed.emit())
 
 	var bottom := _row(Vector2(16, 656))
 	_battle_row = bottom
@@ -173,31 +176,31 @@ func _build_menu() -> void:
 	title.size = Vector2(440, 96)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var box := VBoxContainer.new()
-	box.position = Vector2(40, 296)
+	box.position = Vector2(40, 290)
 	box.custom_minimum_size = Vector2(360, 0)
-	box.add_theme_constant_override("separation", 16)
+	box.add_theme_constant_override("separation", 12)
 	_menu.add_child(box)
-	_continue = _button(box, "Pokračovat")
-	_continue.pressed.connect(func() -> void:
+	_defence = _button(box, "Obrana")
+	_defence.pressed.connect(func() -> void:
 		hide_menu()
-		game_requested.emit())
+		game_requested.emit(false))
+	_village = _button(box, "Osada")
+	_village.pressed.connect(func() -> void:
+		hide_menu()
+		game_requested.emit(true))
 	_new_game = _button(box, "Nová hra")
 	_new_game.pressed.connect(func() -> void:
-		if _continue.visible:
-			# Rozehraná hra: začít čistě, ale až po druhém ťuknutí.
-			if _new_game.text == "Nová hra":
-				_new_game.text = "Opravdu? Smaže uloženou hru"
-			else:
-				restart_pressed.emit()
+		# Začít čistě, ale až po druhém ťuknutí.
+		if _new_game.text == "Nová hra" and _defence.visible:
+			_new_game.text = "Opravdu? Smaže uloženou hru"
 		else:
-			hide_menu()
-			game_requested.emit())
+			restart_pressed.emit())
 	_menu_settings = _button(box, "Nastavení")
 	_menu_settings.pressed.connect(_open_settings)
 	var quit := _button(box, "Konec")
 	quit.pressed.connect(func() -> void: get_tree().quit())
 	for button: Button in box.get_children():
-		button.custom_minimum_size = Vector2(360, 68)
+		button.custom_minimum_size = Vector2(360, 62)
 		button.add_theme_font_size_override("font_size", 26)
 		_paint(button, false)
 	var version := _label(_menu)
@@ -207,12 +210,16 @@ func _build_menu() -> void:
 	version.position = Vector2(40, 680)
 
 
-func show_menu(can_continue: bool) -> void:
+## saved = je co ztratit, over = hra skončila porážkou (zbývá jen nová).
+func show_menu(saved: bool, over: bool = false) -> void:
 	_new_game.text = "Nová hra"
-	_continue.visible = can_continue
+	_new_game.visible = saved or over
+	_defence.visible = not over
+	_village.visible = not over
 	# Zlaté je to, co člověk nejspíš chce zmáčknout.
-	_paint(_continue, true)
-	_paint(_new_game, not can_continue)
+	_paint(_defence, true)
+	_paint(_village, true)
+	_paint(_new_game, over)
 	_over.visible = false
 	_menu.visible = true
 
@@ -232,8 +239,6 @@ func _notification(what: int) -> void:
 			_panel.close()
 		elif _menu.visible:
 			get_tree().quit()
-		elif _eko_row.visible:
-			eko_toggled.emit()
 		else:
 			menu_pressed.emit()
 
@@ -272,13 +277,13 @@ func _refresh_evolve() -> void:
 
 
 func show_eko(on: bool) -> void:
+	_in_village = on
 	for node in [_lives, _wave, _next, _battle_row, _hint]:
 		node.visible = not on
 	_wood.visible = on
 	_eko_row.visible = on
 	_recruit_row.visible = false
 	_eko_hint.visible = on
-	_em.text = "Na bojiště" if on else "EM"
 
 
 func set_eko(wood: int) -> void:
@@ -291,9 +296,9 @@ func set_eko(wood: int) -> void:
 
 ## Tlačítka verbování místo stavění, "" = zpět na stavění.
 func set_recruit(kind: String) -> void:
-	var open := EKO.RECRUIT.has(kind) and _em.text == "Na bojiště"
+	var open := EKO.RECRUIT.has(kind) and _in_village
 	_recruit_row.visible = open
-	_eko_row.visible = not open and _em.text == "Na bojiště"
+	_eko_row.visible = not open and _in_village
 	if open:
 		var cost: int = EKO.RECRUIT[kind]["cost"]
 		_recruit_buttons[0].text = "Muž (%d jídla)" % cost

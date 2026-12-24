@@ -1,5 +1,5 @@
 extends Node2D
-## EM (eko mapa): velká mapa osady. Běží pořád, i když je hráč na bojišti.
+## Osada: velká mapa. Běží pořád, i když je hráč na bojišti.
 
 signal changed(wood: int)
 signal hint(text: String)

@@ -59,8 +59,10 @@ func _ready() -> void:
 		get_tree().paused = true)
 	hud.settings_closed.connect(_on_settings_closed)
 	hud.menu_pressed.connect(_show_menu)
-	hud.game_requested.connect(func() -> void:
+	hud.game_requested.connect(func(village: bool) -> void:
 		_started = true
+		if eko.visible != village:
+			_toggle_eko()
 		get_tree().paused = game_over)
 	eko = EKO.new()
 	eko.visible = false
@@ -71,7 +73,6 @@ func _ready() -> void:
 	eko.hint.connect(hud.set_eko_hint)
 	hud.set_eko(eko.wood)
 	hud.set_eko_hint("Máš 2 dřeva, postav pilu")
-	hud.eko_toggled.connect(_toggle_eko)
 	hud.eko_build.connect(eko.choose)
 	eko.pay = economy.spend
 	eko.building_picked.connect(hud.set_recruit)
@@ -111,13 +112,15 @@ func _notification(what: int) -> void:
 		_save()
 
 
-## Na EM bojiště stojí, osada běží pořád.
+## V osadě bojiště stojí, osada běží i během boje a posílá do něj jídlo.
 func _toggle_eko() -> void:
 	var on := not eko.visible
 	if on:
 		_pick(null)
 		preview.clear()
 	eko.visible = on
+	# Rozdělaný náhled stavby se při odchodu zahodí.
+	eko.placing = ""
 	map.visible = not on
 	for node in [map, waves, economy]:
 		node.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
@@ -128,7 +131,7 @@ func _show_menu() -> void:
 	Settings.resume = false
 	_save()
 	# Po konci hry není k čemu se vracet.
-	hud.show_menu(not game_over)
+	hud.show_menu(_started and not game_over, game_over)
 	get_tree().paused = true
 
 
