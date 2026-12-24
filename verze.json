@@ -1,10 +1,10 @@
 {
- "build": 37,
- "name": "0.37",
- "file": "Vezar-37.pck",
- "news": "Víc ikonek, méně nápisů.",
- "sha256": "ec30fb9701d99d886e35b36c83313db5fcc606ce0a89b4a0ec8519754a79ffaf",
+ "build": 38,
+ "name": "0.38",
+ "file": "Vezar-38.pck",
+ "news": "Na poli se střídá sad, pšenice, kukuřice, prasata a slepice.",
+ "sha256": "4e23441bc5030838f27b26640aa9c542af238c7aaee17d68528d954ee9ae029d",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.37.apk",
- "apk_sha256": "bdc6f324952ce51b81c6472aeefb92a7e311c67050c92bfcb408939d88c8fc9e"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.38.apk",
+ "apk_sha256": "caa4e0f2b916ed6d7fe1ca740da0bf02f589b8f62a490de8c5d4caceeb17932a"
 }
