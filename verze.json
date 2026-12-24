@@ -1,10 +1,10 @@
 {
- "build": 41,
- "name": "41",
- "file": "Vezar-41.pck",
- "news": "Zvuky, přiblížení prsty, nový kůl, samostříl od 8. vlny, těžší pozdní vlny, osada má vlastní jídlo, lesníka dělá poslaný muž.",
- "sha256": "1e7419a811ea03d0bec1552fcf5abf6b4be7af309a27c688de9d061ff3390e7a",
+ "build": 42,
+ "name": "42",
+ "file": "Vezar-42.pck",
+ "news": "Bourání za 50 %, přesun jednotky, šipky u vylepšení, další vlny hned, značka cíle, revír hajného, pole drží plodinu, pomalejší kácení.",
+ "sha256": "fed2a439e13b4a70a14a6f81e4e27796a798d8c3e85cb38d7afdad4bbff828ab",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-41.apk",
- "apk_sha256": "49eb52f22ec92c9ff205f102a8d1047a2fd80a5486a5589ac16fe1daeee7cd86"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-42.apk",
+ "apk_sha256": "74f191c3110b0dcd8d0c699e457dedfa12eeb5333a960f2a8c2adda14418f866"
 }
