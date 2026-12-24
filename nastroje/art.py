@@ -180,14 +180,47 @@ def shadow(cx, cy, rx, ry):
 
 
 s = Svg()
-tunic = '#7d6b48'
-save('worker', s, shadow(32, 57, 15, 4)
-     + rod('M28 43 L26 54', '#5a3f2a', 5) + rod('M36 43 L38 54', '#5a3f2a', 5) + ell(25, 55.5, 4.5, 2.5, '#3a281a') + ell(39.5, 55.5, 4.5, 2.5, '#3a281a')
-     + rod('M24 28 Q17 34 19 41', tunic, 5) + rod('M40 28 Q47 34 45 41', tunic, 5)
-     + path('M23 25 Q32 20 41 25 L42 46 Q32 50 22 46 Z', s.grad(tunic)) + line('M23 38 Q32 42 41 38', 3.0, '#4a3020')
-     + ell(19, 42, 3.2, 3.2, SKIN) + ell(45, 42, 3.2, 3.2, SKIN)
-     + ell(32, 15, 9.5, 10, s.grad(SKIN)) + path('M22 17 Q19 3 32 4 Q45 3 42 17 Q40 10 33 10 Q25 9 22 17 Z', s.grad('#5a3a1e'))
-     + ell(28.5, 16, 1.2, 1.4, O, 'stroke="none"') + ell(35.5, 16, 1.2, 1.4, O, 'stroke="none"') + line('M29 21 Q32 23 35 21', 1.2), px=192, stroke=1.6)
+fur, leather, hair, skin = '#96653a', '#5e3a20', '#3f2714', '#dfae80'
+body = shadow(32, 60, 15, 3.2)
+# vlasy vzadu po ramena
+body += path('M26 8 Q22 17 24 23 L30 21 L36 21 L40 22 Q41 15 37 8 Z', s.grad(hair))
+# nohy: stehno, koleno, lýtko
+body += path('M25.5 38 L31.5 39 L29.5 48 L29 55 L24 55 L23.5 48 Z', s.grad(skin)) + path('M32.5 39 L38.5 38 L40 47 L41 55 L36 55 L34.5 48 Z', s.grad(skin))
+# kožené boty s ovinkami do půli lýtek
+body += path('M23.6 49 L29.4 49 L29 56 L30 60 L20.5 60 Q20 57 24 55.5 Z', s.grad(leather)) + path('M35 49 L40.3 49 L41 55.5 Q45 57 44.5 60 L35 60 L36 56 Z', s.grad(leather))
+body += line('M23.8 50.5 L29.2 52.5 M29 50.5 L24 54 M35.3 50.5 L40.7 52.5 M40.3 50.5 L35.8 54', 0.8, '#d9c3a0')
+# levá paže: rameno, loket, zápěstí
+body += path('M23.5 21 Q18 22 17.5 28 L15 33 L15.5 41 L18.8 41 L19.8 34 L23 29 L26 23 Z', s.grad(skin))
+body += path('M15.3 37.5 L19.2 38 L19 40.5 L15.4 40.3 Z', leather, 'stroke-width="0.8"')
+body += ell(17.2, 43, 2.4, 2.8, skin)
+# krk a hrudník
+body += path('M29 16 L35 16 L35 21 L40 22 Q42 25 40 29 L38.5 35 L25.5 35 L24 29 Q22 24 25 21.5 L29 20.5 Z', s.grad(skin))
+body += line('M32 24 L32 30 M27 26 Q30 28 32 25.5', 0.7, '#a9744c')
+# kožešina přes jedno rameno, v pase stažená, dole roztřepená
+body += path('M35 20.5 L40.5 21.5 Q43 24 40.5 28 L38.5 35 L42 46 L38.5 44 L36 48 L32.5 44.5 L29 48.5 L26.5 44 L22.5 46 L25.5 35 L24 29 L27 29 Q32 27 35 20.5 Z', s.grad(fur))
+body += line('M27.5 39 l-1 4 M31 40 l0 4 M35 39 l1 4.5 M38 38 l2 4 M36 25 l2 3 M33 30 l1 3', 0.8, '#5a3718')
+body += line('M24.5 29.5 L27 29 Q32 27 35 20.5', 2.0, '#d9b98c')
+# opasek se sponou a váček
+body += path('M25 34 L39 34 L39.3 37.5 L24.7 37.5 Z', s.grad(leather)) + ell(32, 35.8, 2, 2, '#d8c9a8', 'stroke-width="0.8"')
+body += path('M35.5 37.5 L40 37.5 Q42 42 39.5 44 Q36 45 35 42 Z', s.grad('#b08550'))
+# náhrdelník se zuby
+body += line('M28.5 20 Q32 26 36.5 20.5', 0.7, leather) + ''.join(path(f'M{x-0.9} {y} L{x+0.9} {y} L{x} {y+2.6} Z', '#f2ead6', 'stroke-width="0.5"') for x, y in ((30, 22.4), (32.3, 23.2), (34.5, 22.3)))
+# kamenná sekera: topůrko, hlavice přivázaná řemínkem
+body += rod('M44.5 55 L49.5 14', WOOD, 1.9)
+body += path('M47 14 Q52 8 59 13.5 Q60 19 57 22 L49 20.5 L47.5 19 Z', s.grad(STONE)) + line('M58 14 Q56 18 57 21', 0.6, '#e4e4dc')
+body += line('M47 15 L52 20 M47.2 19 L51.5 15', 1.2, '#d9c3a0')
+# pravá paže drží sekeru
+body += path('M40 21 Q45 22 46.5 27 L50 32 L48.5 38 L45 37.5 L45.5 33 L41.5 30 L38.5 25 Z', s.grad(skin))
+body += path('M45.2 34.5 L49.2 35 L48.6 37.6 L45 37.2 Z', leather, 'stroke-width="0.8"')
+body += ell(46.8, 39, 2.6, 2.7, skin)
+# hlava, obličej, vousy, čelenka
+body += path('M26.5 9 Q27 4.5 32 4.5 Q37.5 4.5 37.5 10 L37 14 Q35.5 18.5 32 19 Q28.5 18.5 27 14 Z', s.grad(skin))
+body += path('M27 12.5 Q27.5 19.5 32 20.5 Q36.8 19.5 37 12.5 Q35.5 15.5 33.5 15.2 Q32 14.2 30.5 15.2 Q28.5 15.5 27 12.5 Z', s.grad(hair), 'stroke-width="0.8"')
+body += line('M30.8 16.6 L33.2 16.6', 0.7, '#e7b98e') + line('M28.6 9.6 L30.8 10 M33.4 10 L35.6 9.6', 0.9)
+body += ell(29.9, 11.4, 0.75, 0.85, O, 'stroke="none"') + ell(34.3, 11.4, 0.75, 0.85, O, 'stroke="none"') + line('M32 11.5 L31.4 13.6 L32.6 13.8', 0.6, '#a9744c')
+body += path('M25.8 11 Q24 2 32 2.5 Q40 2 38.6 12 Q37.5 6.5 34 7 Q30 8.5 26.8 7.5 Z', s.grad(hair))
+body += line('M26.3 8 Q32 6.3 38 8', 1.5, '#a2432f')
+save('worker', s, body, px=256, stroke=1.1)
 s = Svg()
 c = '#b57b46'
 save('deer', s, shadow(31, 56, 24, 4)

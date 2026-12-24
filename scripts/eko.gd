@@ -303,7 +303,7 @@ func _draw() -> void:
 		items.append([at.y, kind, at, size])
 	var walking := _state in ["walk", "to_tree", "to_site", "carry"]
 	var bob := absf(sin(_clock * 11.0)) * 4.0 if walking else 0.0
-	items.append([man.y + 1.0, "worker", man - Vector2(0, bob), 88.0])
+	items.append([man.y + 1.0, "worker", man - Vector2(0, bob), 104.0])
 	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	if _site_kind != "":
 		draw_rect(Rect2(center(_site) - Vector2(80, 40), Vector2(160, 70)), Color(1, 1, 1, 0.3))
