@@ -1,7 +1,7 @@
 {
- "build": 9,
- "name": "0.9",
- "file": "Vezar-9.pck",
- "news": "Nová EM mapa: člověk, dřevo, pila a domeček. Tlačítko EM nahoře.",
- "sha256": "4eadb5564e43e8fe8999234e10a0081f1086154072f1e3f0857c1b038a052872"
+ "build": 10,
+ "name": "0.10",
+ "file": "Vezar-10.pck",
+ "news": "Jednotky na bojišti shora, hezčí EM mapa se správnými velikostmi.",
+ "sha256": "4c7a1893969100ff75b61822557b573a5d6df8e41a8d9ea01ba763f72e7a71cb"
 }
