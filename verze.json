@@ -1,10 +1,10 @@
 {
- "build": 32,
- "name": "0.32",
- "file": "Vezar-32.pck",
- "news": "S kmenem chodí dřevorubec o 35 % pomaleji.",
- "sha256": "a3da0683d4083fa3ab1562db6ca3e532e4e642234f48b26c3e40b101b9034f42",
+ "build": 33,
+ "name": "0.33",
+ "file": "Vezar-33.pck",
+ "news": "Po shození hry se hra pozastaví a čeká na Pokračovat.",
+ "sha256": "381a6980ee134a10c268b65c00952322c6fbd8263bd34808216fae9ec4a13431",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.32.apk",
- "apk_sha256": "42a0a482c5674fcae34a806981da3cdbe4f68194884644394715cf59ee0c27b6"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.33.apk",
+ "apk_sha256": "45fb54bd15e67905dad4f0dd81b0fd0ef9cd455f089a1a2ea7c13ec8893aada3"
 }
