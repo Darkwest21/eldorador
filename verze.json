@@ -1,7 +1,7 @@
 {
- "build": 6,
- "name": "0.6",
- "file": "Vezar-6.pck",
- "news": "Nové obrázky postav, zvířat a tábora v jednom stylu.",
- "sha256": "bf1fe77bb873a457c9d404d64b7a418bd93d8426e75aedba7a53c9d6da60e7eb"
+ "build": 7,
+ "name": "0.7",
+ "file": "Vezar-7.pck",
+ "news": "Vývoj vrhačů: kámen, prak, oštěp s vrhačem, luk, kuše.",
+ "sha256": "f0b6c18b85b2025ab5263a62a5d31df17d07888c762abd6e50a01443bf4104cc"
 }
