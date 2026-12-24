@@ -1,6 +1,7 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/catapult_small.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -16,3 +17,6 @@ splash = 0.5
 volley_chances = Array[float]([0.7, 0.2, 0.1])
 draw_size = 104.0
 color = Color(0.5, 0.45, 0.3, 1)
+evolves_to = ExtResource("2")
+evolve_cost = 120
+evolve_wave = 4

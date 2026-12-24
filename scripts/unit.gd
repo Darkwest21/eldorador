@@ -104,7 +104,7 @@ func _attack(target: Enemy) -> void:
 	var hit := damage() * (data.special_damage if special else 1.0)
 	if data.projectile_speed > 0.0:
 		var near := _enemies_around(target.position, 1.2)
-		_thrown = 0.3
+		_thrown = 0.7 if data.splash >= 0.7 else 0.3
 		queue_redraw()
 		for i in _volley_size():
 			var projectile: Projectile = PROJECTILE.instantiate()

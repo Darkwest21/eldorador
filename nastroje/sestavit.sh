@@ -7,6 +7,7 @@ SRC=$(cd "$(dirname "$0")/.." && pwd); OUT=$(mkdir -p "$1" && cd "$1" && pwd); W
 cp -r "$SRC/." "$W"; rm -rf "$W/.godot" "$W/.git"; cd "$W"
 [ -n "${URL:-}" ] && sed -i "s#^config/update_url=.*#config/update_url=\"$URL\"#" project.godot
 NAME=$(sed -n 's/^const NAME := "\(.*\)"/\1/p' scripts/version.gd); BUILD=$(sed -n 's/^const BUILD := //p' scripts/version.gd)
+sed -i "s#^config/build=.*#config/build=$BUILD#" project.godot
 export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$KLIC GODOT_ANDROID_KEYSTORE_RELEASE_USER=vezar
 export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$(cat "$HESLO")
 "$GODOT" --headless --import >import.log 2>&1

@@ -5,6 +5,7 @@ signal build_selected(data: Resource)
 signal next_wave_pressed
 signal upgrade_pressed
 signal evolve_pressed
+signal recruit_pressed(art: String)
 signal eko_toggled
 signal eko_build(kind: String)
 signal restart_pressed
@@ -12,6 +13,8 @@ signal menu_pressed
 signal game_requested
 signal settings_opened
 signal settings_closed
+
+const EKO := preload("res://scripts/eko.gd")
 
 var _food: Label
 var _lives: Label
@@ -24,6 +27,8 @@ var _wood: Label
 var _battle_row: HBoxContainer
 var _eko_row: HBoxContainer
 var _eko_hint: Label
+var _recruit_row: HBoxContainer
+var _recruit_buttons: Array[Button] = []
 var _eko_buttons: Dictionary = {}
 var _evolve: Button
 var _shown: Node2D
@@ -75,10 +80,18 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 	_eko_row = _row(Vector2(16, 656))
 	_eko_row.visible = false
-	for kind in ["sawmill", "farm", "house"]:
+	for kind in ["sawmill", "farm", "house", "townhall"]:
 		var button := _button(_eko_row, "")
 		button.pressed.connect(func() -> void: eko_build.emit(kind))
 		_eko_buttons[kind] = button
+	_recruit_row = _row(Vector2(16, 656))
+	_recruit_row.visible = false
+	for art in ["worker", "gatherer"]:
+		var button := _button(_recruit_row, "")
+		button.pressed.connect(func() -> void: recruit_pressed.emit(art))
+		_recruit_buttons.append(button)
+	var back := _button(_recruit_row, "Zpět")
+	back.pressed.connect(func() -> void: set_recruit(""))
 	_eko_hint = _hint_label()
 	_eko_hint.visible = false
 
@@ -223,6 +236,7 @@ func show_eko(on: bool) -> void:
 		node.visible = not on
 	_wood.visible = on
 	_eko_row.visible = on
+	_recruit_row.visible = false
 	_eko_hint.visible = on
 	_em.text = "Na bojiště" if on else "EM"
 
@@ -232,6 +246,18 @@ func set_eko(wood: int) -> void:
 	_eko_buttons["sawmill"].text = "Pila (2 dřeva)"
 	_eko_buttons["farm"].text = "Farma (5 dřeva)"
 	_eko_buttons["house"].text = "Domeček (10 dřeva)"
+	_eko_buttons["townhall"].text = "Radnice (15 dřeva)"
+
+
+## Tlačítka verbování místo stavění, "" = zpět na stavění.
+func set_recruit(kind: String) -> void:
+	var open := EKO.RECRUIT.has(kind) and _em.text == "Na bojiště"
+	_recruit_row.visible = open
+	_eko_row.visible = not open and _em.text == "Na bojiště"
+	if open:
+		var cost: int = EKO.RECRUIT[kind]["cost"]
+		_recruit_buttons[0].text = "Muž (%d jídla)" % cost
+		_recruit_buttons[1].text = "Žena (%d jídla)" % cost
 
 
 func set_eko_hint(text: String) -> void:

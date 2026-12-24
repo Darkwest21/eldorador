@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/trebuchet.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Těžký katapult"
+cost = 0
+damage = 48.0
+attack_range = 4.5
+cooldown = 3.5
+projectile_speed = 6.0
+upgrade_cost = 140
+shot = "boulder"
+splash = 1.1
+draw_size = 116.0
+color = Color(0.5, 0.35, 0.2, 1)
+evolves_to = ExtResource("2")
+evolve_cost = 300
+evolve_wave = 11

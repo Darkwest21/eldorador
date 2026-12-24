@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/catapult.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Katapult"
+cost = 0
+damage = 24.0
+attack_range = 4.0
+cooldown = 3.2
+projectile_speed = 6.0
+upgrade_cost = 100
+shot = "boulder"
+splash = 0.7
+draw_size = 100.0
+color = Color(0.5, 0.35, 0.2, 1)
+evolves_to = ExtResource("2")
+evolve_cost = 180
+evolve_wave = 7

@@ -70,6 +70,9 @@ func _ready() -> void:
 	hud.set_eko_hint("Máš 2 dřeva, postav pilu")
 	hud.eko_toggled.connect(_toggle_eko)
 	hud.eko_build.connect(eko.choose)
+	eko.pay = economy.spend
+	eko.building_picked.connect(hud.set_recruit)
+	hud.recruit_pressed.connect(eko.recruit)
 	if Settings.skip_menu:
 		Settings.skip_menu = false
 		_started = true

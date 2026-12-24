@@ -5,6 +5,8 @@ signal changed(wood: int)
 signal hint(text: String)
 ## Jídlo z farmy, jde do zásoby pro boj.
 signal food(amount: int)
+## Hráč ťuknul na budovu, kde se dá verbovat ("" = nikam).
+signal building_picked(kind: String)
 
 const Art := preload("res://scripts/art.gd")
 
@@ -16,9 +18,14 @@ const WALK_SPEED := 2.5 * TILE
 const CHOP_TIME := 2.0
 const BUILD_TIME := 3.0
 const FARM_TIME := 6.0
+const TOWNHALL_TIME := 8.0
+## Ženě trvá stavění o 5 % déle.
+const WOMAN_BUILD := 1.05
+## Verbování: cena v jídle a za jak dlouho člověk přijde. Radnice je o 70 % rychlejší.
+const RECRUIT := {"house": {"cost": 10, "time": 30.0}, "townhall": {"cost": 5, "time": 9.0}}
 const FARM_FOOD := 3
-const NAMES := {"sawmill": "Pila", "farm": "Farma", "house": "Domeček"}
-const COSTS := {"sawmill": 2, "farm": 5, "house": 10}
+const NAMES := {"sawmill": "Pila", "farm": "Farma", "house": "Domeček", "townhall": "Radnice"}
+const COSTS := {"sawmill": 2, "farm": 5, "house": 10, "townhall": 15}
 ## Kam se nosí dřevo.
 const DROP_OFF := ["sawmill", "house"]
 const WALKING := ["walk", "to_tree", "to_site", "carry", "to_farm"]
@@ -48,6 +55,12 @@ var people: Array[Person] = []
 ## Komu hráč právě dává příkazy.
 var selected: Person
 
+## Zaplatí jídlem, vrací false, když není dost.
+var pay: Callable
+## Kdo je na cestě: pole budovy -> {"art": ..., "left": sekundy}.
+var training: Dictionary = {}
+var picked := Vector2i(-1, -1)
+
 var _clock: float = 0.0
 var _ground: Node2D
 var _left: Dictionary = {}
@@ -65,7 +78,7 @@ func _ready() -> void:
 	_ground.draw.connect(_draw_ground)
 	add_child(_ground)
 	_generate()
-	selected = _add_person("worker", "Dřevorubec", center(SIZE / 2))
+	selected = _add_person("worker", "Muž", center(SIZE / 2))
 	_scroll_to(VIEW / 2.0 - selected.pos)
 
 
@@ -76,6 +89,21 @@ func _add_person(art: String, title: String, at: Vector2) -> Person:
 	person.pos = at
 	people.append(person)
 	return person
+
+
+## Kdo to je, se pozná podle art: "gatherer" = žena, jinak muž.
+func _is_woman(person: Person) -> bool:
+	return person.art == "gatherer"
+
+
+## Oblečení podle toho, co zrovna dělá.
+func _clothes(person: Person) -> String:
+	var female := _is_woman(person)
+	if person.state in ["to_site", "building"]:
+		return "builder_woman" if female else "builder"
+	if female:
+		return "gatherer" if person.state in ["to_farm", "farming"] else "woman"
+	return "worker" if person.state in ["to_tree", "chop", "carry"] else "man"
 
 
 func center(cell: Vector2i) -> Vector2:
@@ -116,7 +144,61 @@ func _add(cell: Vector2i, kind: String) -> void:
 		things[cell] = kind
 
 
+func _pick_building(cell: Vector2i) -> void:
+	picked = cell
+	building_picked.emit(buildings.get(cell, ""))
+
+
+func _building_at(point: Vector2) -> Vector2i:
+	for cell in buildings:
+		if not RECRUIT.has(buildings[cell]):
+			continue
+		var tall := 200.0 if buildings[cell] == "townhall" else 130.0
+		if Rect2(center(cell) - Vector2(90, tall), Vector2(180, tall + 40)).has_point(point):
+			return cell
+	return Vector2i(-1, -1)
+
+
+## art: "worker" = muž, "gatherer" = žena.
+func recruit(art: String) -> void:
+	if not buildings.has(picked):
+		return
+	if training.has(picked):
+		hint.emit("Tady už někdo přichází")
+		return
+	var info: Dictionary = RECRUIT[buildings[picked]]
+	if not pay.call(info["cost"]):
+		hint.emit("Potřebuješ %d jídla" % info["cost"])
+		return
+	training[picked] = {"art": art, "left": info["time"]}
+	hint.emit("Přijde za %d s" % int(info["time"]))
+
+
+func _train(delta: float) -> void:
+	for cell in training.keys():
+		training[cell]["left"] -= delta
+		if training[cell]["left"] > 0.0:
+			continue
+		var art: String = training[cell]["art"]
+		training.erase(cell)
+		var person := _add_person(art, "Žena" if art == "gatherer" else "Muž", center(cell) + Vector2(randf_range(-50, 50), 50))
+		if _is_woman(person) and _free_farm().x >= 0:
+			_go_farm(person, _free_farm())
+			hint.emit("Přišla žena a jde na farmu")
+		else:
+			hint.emit("%s: ťukni a dej práci" % ("Nová žena" if _is_woman(person) else "Nový muž"))
+
+
 func choose(kind: String) -> void:
+	placing = ""
+	if kind == "townhall":
+		if not buildings.values().has("house"):
+			hint.emit("Nejdřív postav domeček")
+			return
+		if buildings.values().has("townhall") or people.any(func(p: Person) -> bool: return p.site_kind == "townhall"):
+			hint.emit("Radnice už je")
+			return
+	_pick_building(Vector2i(-1, -1))
 	placing = kind
 	if wood < COSTS[kind]:
 		placing = ""
@@ -136,14 +218,25 @@ func tap_at(point: Vector2) -> void:
 	for person in people:
 		if Rect2(person.pos - Vector2(26, 80), Vector2(52, 94)).has_point(point):
 			selected = person
+			_pick_building(Vector2i(-1, -1))
 			hint.emit("Vybráno: " + person.title)
 			return
+	var house := _building_at(point)
+	_pick_building(house)
+	if house.x >= 0:
+		if training.has(house):
+			hint.emit("Přijde za %d s" % ceili(training[house]["left"]))
+		else:
+			hint.emit(NAMES[buildings[house]] + ": koho naverbovat?")
+		return
 	if selected.state in ["to_site", "building"]:
 		hint.emit(selected.title + " právě staví")
 		return
 	for place in buildings:
 		if buildings[place] == "farm" and Rect2(center(place) - Vector2(90, 100), Vector2(180, 140)).has_point(point):
-			if _farm_taken(place) and selected.farm != place:
+			if not _is_woman(selected):
+				hint.emit("Na poli sbírá jen žena")
+			elif _farm_taken(place) and selected.farm != place:
 				hint.emit("Na téhle farmě už někdo pracuje")
 			else:
 				_go_farm(selected, place)
@@ -156,7 +249,9 @@ func tap_at(point: Vector2) -> void:
 				cell += Vector2i(0, y)
 				break
 	if things.get(cell, "") == "tree":
-		if _drop_offs().is_empty():
+		if _is_woman(selected):
+			hint.emit("Žena nekácí, pošli muže")
+		elif _drop_offs().is_empty():
 			hint.emit("Nejdřív postav pilu")
 		else:
 			_go_chop(selected, cell)
@@ -195,7 +290,8 @@ func _start_building(cell: Vector2i) -> void:
 ## Stavba je velká: potřebuje volno i po stranách a nad sebou.
 func _room_for(cell: Vector2i) -> bool:
 	for x in [-1, 0, 1]:
-		for y in [-1, 0]:
+		# Radnice je vyšší než ostatní stavby.
+		for y in ([-2, -1, 0] if placing == "townhall" else [-1, 0]):
 			if things.has(cell + Vector2i(x, y)):
 				return false
 	var taken: Array = buildings.keys()
@@ -203,7 +299,11 @@ func _room_for(cell: Vector2i) -> bool:
 		if person.site_kind != "":
 			taken.append(person.site)
 	for other in taken:
-		if absi(other.x - cell.x) <= 2 and absi(other.y - cell.y) <= 1:
+		# Kolem radnice je potřeba víc místa, ať nezakrývá sousedy.
+		var hall: bool = buildings.get(other, "") == "townhall"
+		var dy: int = other.y - cell.y
+		var wide := 3 if hall or placing == "townhall" else 2
+		if absi(other.x - cell.x) <= wide and dy >= (-2 if placing == "townhall" else -1) and dy <= (2 if hall else 1):
 			return false
 	return true
 
@@ -251,6 +351,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	for person in people:
 		_update(person, delta)
+	_train(delta)
 	for popup in _popups:
 		popup[1] += delta
 	_popups = _popups.filter(func(p: Array) -> bool: return p[1] < 1.2)
@@ -292,7 +393,8 @@ func _arrived(person: Person) -> void:
 			person.timer = CHOP_TIME / (2.0 if buildings.values().has("sawmill") else 1.0)
 		"to_site":
 			person.state = "building"
-			person.timer = BUILD_TIME
+			var time := TOWNHALL_TIME if person.site_kind == "townhall" else BUILD_TIME
+			person.timer = time * (WOMAN_BUILD if _is_woman(person) else 1.0)
 		"to_farm":
 			person.state = "farming"
 			person.timer = FARM_TIME
@@ -327,20 +429,29 @@ func _built(person: Person) -> void:
 		"sawmill":
 			hint.emit("Hotovo. Ťukni na strom")
 		"house":
-			var woman := _add_person("gatherer", "Žena", center(cell) + Vector2(0, 50))
-			var free := _free_farm()
-			if free.x >= 0:
-				_go_farm(woman, free)
-				hint.emit("Přišla žena a jde na farmu")
+			# Žena přijde jen z prvního domečku.
+			if people.any(_is_woman):
+				hint.emit("Domeček stojí")
 			else:
-				hint.emit("Přišla žena. Ťukni na ni a dej jí práci")
+				var woman := _add_person("gatherer", "Žena", center(cell) + Vector2(0, 50))
+				var free := _free_farm()
+				if free.x >= 0:
+					_go_farm(woman, free)
+					hint.emit("Přišla žena a jde na farmu")
+				else:
+					hint.emit("Přišla žena. Postav farmu, ať má kde sbírat")
 		"farm":
 			for other in people:
-				if other != person and other.state == "idle":
+				if _is_woman(other) and other.state == "idle":
 					_go_farm(other, cell)
-					hint.emit(other.title + " jde na farmu")
+					hint.emit("Žena jde na farmu")
 					return
-			hint.emit("Farma stojí. Ťukni na ni a někdo tam půjde pracovat")
+			hint.emit("Farma stojí. Sbírat na ní může jen žena")
+		"townhall":
+			hint.emit("Radnice stojí")
+	# Žena se po stavbě vrátí na volnou farmu.
+	if _is_woman(person) and person.state == "idle" and _free_farm().x >= 0:
+		_go_farm(person, _free_farm())
 
 
 func _free_farm() -> Vector2i:
@@ -410,7 +521,7 @@ func _draw() -> void:
 	for cell in buildings:
 		# Farma je placatá, lidé stojí vždy na ní.
 		var depth := -100.0 if buildings[cell] == "farm" else 20.0
-		items.append([center(cell).y + depth, buildings[cell], center(cell), 190.0, 1.0])
+		items.append([center(cell).y + depth, buildings[cell], center(cell), 270.0 if buildings[cell] == "townhall" else 190.0, 1.0])
 	for cell in things:
 		if not view.has_point(center(cell)):
 			continue
@@ -425,13 +536,13 @@ func _draw() -> void:
 		items.append([at.y, kind, at, size, 1.0])
 	for person in people:
 		var bob := absf(sin(_clock * 11.0)) * 4.0 if person.state in WALKING else 0.0
-		items.append([person.pos.y + 1.0, person.art, person.pos - Vector2(0, bob), 104.0, person.look])
+		items.append([person.pos.y + 1.0, _clothes(person), person.pos - Vector2(0, bob), 104.0, person.look])
 	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for person in people:
 		if person.site_kind != "":
 			draw_rect(Rect2(center(person.site) - Vector2(80, 40), Vector2(160, 70)), Color(1, 1, 1, 0.3))
 	for item in items:
-		if people.size() > 1 and item[0] == selected.pos.y + 1.0 and item[1] == selected.art:
+		if people.size() > 1 and item[0] == selected.pos.y + 1.0 and item[1] == _clothes(selected):
 			# Kroužek pod vybraným člověkem.
 			draw_set_transform(selected.pos + Vector2(0, 8), 0.0, Vector2(1.0, 0.45))
 			draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(1, 0.9, 0.2), 6.0, true)
@@ -440,9 +551,16 @@ func _draw() -> void:
 		if person.state == "carry":
 			draw_line(person.pos + Vector2(-24, -38), person.pos + Vector2(24, -46), Color(0.17, 0.11, 0.07), 13.0)
 			draw_line(person.pos + Vector2(-22, -38.3), person.pos + Vector2(22, -45.7), Color(0.66, 0.46, 0.25), 9.0)
-		var doing: String = {"chop": "kácí…", "building": "staví…", "farming": "pracuje…"}.get(person.state, "")
+		var doing: String = {"chop": "kácí…", "building": "staví…", "farming": "sbírá…"}.get(person.state, "")
 		if doing != "":
 			_text(person.pos + Vector2(-60, -86), doing, Color.WHITE)
+	for cell in training:
+		var info: Dictionary = training[cell]
+		var total: float = RECRUIT[buildings[cell]]["time"]
+		var at := center(cell) + Vector2(-50, 42)
+		draw_rect(Rect2(at, Vector2(100, 14)), Color(0.1, 0.07, 0.05, 0.8))
+		draw_rect(Rect2(at + Vector2(2, 2), Vector2(96.0 * (1.0 - info["left"] / total), 10)), Color(1, 0.8, 0.2))
+		_text(at + Vector2(-10, 40), "%d s" % ceili(info["left"]), Color.WHITE)
 	for popup in _popups:
 		_text(popup[0] + Vector2(-60, -20.0 - popup[1] * 30.0), "+%d jídla" % FARM_FOOD, Color(1, 0.9, 0.3))
 
@@ -476,7 +594,8 @@ func to_save() -> Dictionary:
 			"tx": p.target.x, "ty": p.target.y, "tree": _xy(p.tree), "site": _xy(p.site),
 			"site_kind": p.site_kind, "farm": _xy(p.farm), "timer": p.timer, "look": p.look})
 	return {
-		"wood": wood, "people": crew, "selected": people.find(selected), "view": [position.x, position.y],
+		"wood": wood, "people": crew,
+		"training": training.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, training[c]["art"], training[c]["left"]]), "selected": people.find(selected), "view": [position.x, position.y],
 		"buildings": buildings.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, buildings[c]]),
 		"things": things.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, things[c]]),
 		"left": _left.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, _left[c]]),
@@ -496,6 +615,10 @@ func from_save(state: Dictionary) -> void:
 	_left.clear()
 	for item in state["left"]:
 		_left[_cell_of(item)] = int(item[2])
+	training.clear()
+	for item in state.get("training", []):
+		training[_cell_of(item)] = {"art": item[2], "left": float(item[3])}
+	_pick_building(Vector2i(-1, -1))
 	people.clear()
 	for item in state["people"]:
 		var p := _add_person(item["art"], item["title"], Vector2(item["x"], item["y"]))
@@ -507,6 +630,15 @@ func from_save(state: Dictionary) -> void:
 		p.farm = _cell_of(item["farm"])
 		p.timer = item["timer"]
 		p.look = item["look"]
+		p.title = "Žena" if _is_woman(p) else "Muž"
+		# Uložené hry ze starší verze: práci, kterou už dělat nesmí, pustí.
+		var banned := ["to_tree", "chop", "carry"] if _is_woman(p) else ["to_farm", "farming"]
+		if p.state in banned:
+			p.state = "idle"
+		if _is_woman(p):
+			p.tree = Vector2i(-1, -1)
+		else:
+			p.farm = Vector2i(-1, -1)
 	selected = people[clampi(int(state["selected"]), 0, people.size() - 1)]
 	position = Vector2(state["view"][0], state["view"][1])
 	changed.emit(wood)

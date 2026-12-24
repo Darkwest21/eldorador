@@ -15,6 +15,11 @@ var _damage: float
 var _speed: float
 var _slow: float = 0.0
 var _slow_time: float = 0.0
+## Plošná střela doletí na místo, i když cíl mezitím padne.
+var _aim := Vector2.ZERO
+var _total: float = 0.0
+
+const Impact := preload("res://scripts/impact.gd")
 
 
 func setup(target: Enemy, damage: float, speed: float) -> void:
@@ -61,21 +66,34 @@ func _process(delta: float) -> void:
 	if pierce > 0:
 		_fly_through(delta)
 		return
-	if not is_instance_valid(_target) or not _target.alive:
+	var alive := is_instance_valid(_target) and _target.alive
+	if alive:
+		_aim = _target.position
+	elif splash <= 0.0 or _aim == Vector2.ZERO:
 		queue_free()
 		return
-	rotation = position.angle_to_point(_target.position)
-	position = position.move_toward(_target.position, _speed * delta)
-	if position.is_equal_approx(_target.position):
-		if _slow > 0.0:
-			_target.slow(_slow, _slow_time)
-		if splash > 0.0:
-			for node in get_tree().get_nodes_in_group("enemies"):
-				if node.alive and position.distance_to(node.position) <= splash * GameMap.TILE:
-					node.take_damage(_damage)
-		else:
-			_target.take_damage(_damage)
-		queue_free()
+	if _total <= 0.0:
+		_total = maxf(position.distance_to(_aim), 1.0)
+	rotation = position.angle_to_point(_aim)
+	position = position.move_toward(_aim, _speed * delta)
+	if kind == "boulder":
+		queue_redraw()
+	if not position.is_equal_approx(_aim):
+		return
+	if _slow > 0.0 and alive:
+		_target.slow(_slow, _slow_time)
+	if splash > 0.0:
+		for node in get_tree().get_nodes_in_group("enemies"):
+			if node.alive and position.distance_to(node.position) <= splash * GameMap.TILE:
+				node.take_damage(_damage)
+		if splash >= 0.7:
+			var impact := Impact.new()
+			impact.position = position
+			impact.radius = splash * GameMap.TILE
+			get_parent().add_child(impact)
+	else:
+		_target.take_damage(_damage)
+	queue_free()
 
 
 func _draw() -> void:
@@ -83,8 +101,13 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, 8, Color(0.42, 0.27, 0.1))
 		draw_circle(Vector2(0, -7), 5, Color(0.42, 0.27, 0.1))
 	elif kind == "boulder":
-		draw_circle(Vector2.ZERO, 13, Color(0.17, 0.11, 0.07))
-		draw_circle(Vector2.ZERO, 10.5, Color(0.6, 0.6, 0.57))
+		# Balvan letí obloukem: uprostřed letu je výš, tedy větší, a stín mu uteče.
+		var height := sin(PI * clampf(1.0 - position.distance_to(_aim) / maxf(_total, 1.0), 0.0, 1.0))
+		var size := (7.0 + splash * 6.0) * (1.0 + 0.6 * height)
+		draw_circle(Vector2(0, 26.0 * height).rotated(-rotation), size * 0.8, Color(0, 0, 0, 0.22))
+		draw_circle(Vector2.ZERO, size, Color(0.17, 0.11, 0.07))
+		draw_circle(Vector2.ZERO, size - 2.5, Color(0.6, 0.6, 0.57))
+		draw_circle(Vector2(-size * 0.25, -size * 0.25).rotated(-rotation), size * 0.3, Color(0.74, 0.74, 0.7))
 	elif kind == "stone":
 		draw_circle(Vector2.ZERO, 6, Color(0.35, 0.35, 0.35))
 	else:

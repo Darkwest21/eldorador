@@ -177,25 +177,95 @@ save('balista', s, path('M8 27 L58 27 L58 37 L8 37 Z', s.grad(WOOD)) + path('M36
      + ell(42, 17, 4, 6, s.grad('#8a5a2b')) + ell(42, 47, 4, 6, s.grad('#8a5a2b')) + line('M38 12 L46 12 M38 22 L46 22 M38 42 L46 42 M38 52 L46 52', 1.6)
      + rod('M42 16 Q30 12 24 2', DARK, 4) + rod('M42 48 Q30 52 24 62', DARK, 4) + line('M24 2 L16 32 L24 62', 1.4, '#eee6d0')
      + path('M16 30.5 L62 30.5 L62 33.5 L16 33.5 Z', '#8a8a84') + poly([(56, 27), (64, 32), (56, 37)], STONE) + crew(s, '#7a4a3a', -6, 14, hat='helmet'), px=192)
-s = Svg()
-wheels = ''.join(path(f'M{x} {y} h14 q3 0 3 3 v3 q0 3 -3 3 h-14 q-3 0 -3 -3 v-3 q0 -3 3 -3 Z', s.grad(DARK)) for x, y in ((11, 4), (43, 4), (11, 51), (43, 51)))
-save('catapult', s, wheels + path('M6 12 L60 12 L60 19 L6 19 Z M6 45 L60 45 L60 52 L6 52 Z', s.grad(WOOD)) + path('M12 16 L20 16 L20 48 L12 48 Z M46 16 L54 16 L54 48 L46 48 Z', s.grad('#96622f'))
-     + rod('M36 18 L36 46', '#c9a06a', 4) + rod('M50 32 L20 32', DARK, 5) + ell(16, 32, 10, 10, s.grad(DARK)) + ell(16, 32, 7, 7, s.grad(STONE))
-     + crew(s, '#4a5a7a', 40, 34, k=0.42, hat='cap'), px=192)
-
-# Trakční trebuchet: lidé vpředu tahají za lana krátkého konce, vzadu je prak s kamenem.
-s = Svg()
-body = path('M10 14 L48 14 L48 20 L10 20 Z M10 44 L48 44 L48 50 L10 50 Z', s.grad(WOOD)) + path('M12 18 L18 18 L18 46 L12 46 Z M42 18 L47 18 L47 46 L42 46 Z', s.grad('#96622f'))
-body += path('M26 11 L36 11 L36 23 L26 23 Z M26 41 L36 41 L36 53 L26 53 Z', s.grad(DARK)) + rod('M31 17 L31 47', '#8a8a84', 2.5)
-body += line('M45 32 L57 18 M45 32 L57 46', 1.4, '#e0c9a0')
-body += rod('M9 32 L45 32', '#b0773c', 5) + line('M9 32 Q2 26 6 24 M9 32 Q2 38 6 40', 1.4, '#e0c9a0') + ell(7, 32, 7.5, 7.5, s.grad(STONE))
+LEATHER_TOP = '#8a5a34'
 
 
-def rope_man(x, y, tunic, hair):
-    return f'<g transform="translate({x} {y}) rotate(180) scale(0.42) translate(-32 -32)">{man(s, tunic, "", hair=hair, hands=((47, 27), (47, 37)), fur=True)}</g>'
+# ---------- kamenomety ----------
+def boulder(s, x, y, r):
+    pts = ((-1.0, -0.15), (-0.6, -0.85), (0.2, -1.0), (0.85, -0.55), (1.0, 0.25), (0.45, 0.95), (-0.5, 0.85))
+    facet = ((-0.55, -0.65), (0.15, -0.75), (0.35, -0.2), (-0.35, -0.05))
+    at = lambda list_: 'M' + ' L'.join(f'{x + px * r:.1f} {y + py * r:.1f}' for px, py in list_) + ' Z'
+    return path(at(pts), s.grad(STONE), 'stroke-width="1.2" stroke-linejoin="round"') + path(at(facet), '#c6c6bf', 'stroke="none"')
 
 
-save('trebuchet', s, body + rope_man(57, 17, '#4f7a9a', '#c98a2e') + rope_man(57, 47, '#8a4f3a', '#3b2414'), px=256)
+def iron(spots, w=2.4):
+    return ''.join(line(f'M{x} {y} l0 {h}', w, '#55524c') + ell(x, y + h / 2, 0.6, 0.6, '#c9c6bd', 'stroke="none"') for x, y, h in spots)
+
+
+def catapult_small(name, thrown):
+    s = Svg()
+    body = ell(32, 33, 25, 19, '#000', 'opacity="0.2" stroke="none"')
+    body += path('M10 18 L52 18 L52 24 L10 24 Z M10 40 L52 40 L52 46 L10 46 Z', s.grad(WOOD)) + path('M14 22 L20 22 L20 42 L14 42 Z M40 22 L46 22 L46 42 L40 42 Z', s.grad('#96622f'))
+    body += ell(36, 21, 4, 4, s.grad(HIDE)) + ell(36, 43, 4, 4, s.grad(HIDE)) + rod('M36 21 L36 43', '#c9a06a', 3)
+    if thrown:
+        body += rod('M34 32 L54 32', '#b0773c', 4.5) + ell(56, 32, 7, 6.5, s.grad('#96622f')) + ell(56, 32, 4, 3.6, '#4a3020', 'stroke="none"')
+        body += line('M50 20 Q62 24 64 30 M50 44 Q62 40 64 34', 1.2, '#f2ead6')
+    else:
+        body += rod('M38 32 L14 32', '#b0773c', 4.5) + ell(12, 32, 8, 7.5, s.grad('#96622f')) + boulder(s, 12, 32, 5)
+    body += line('M20 32 L14 52', 1.0, '#e0c9a0') + crew(s, '#4a5a7a', -3, 34, k=0.42, hat='cap')
+    save(name, s, body, px=256)
+
+
+def catapult_heavy(name, thrown):
+    s = Svg()
+    wheels = ''.join(path(f'M{x} {y} h14 q3 0 3 3 v3 q0 3 -3 3 h-14 q-3 0 -3 -3 v-3 q0 -3 3 -3 Z', s.grad(DARK)) for x, y in ((11, 4), (43, 4), (11, 51), (43, 51)))
+    body = ell(32, 34, 30, 24, '#000', 'opacity="0.2" stroke="none"') + wheels
+    body += path('M6 12 L60 12 L60 19 L6 19 Z M6 45 L60 45 L60 52 L6 52 Z', s.grad(WOOD)) + path('M12 16 L20 16 L20 48 L12 48 Z M46 16 L54 16 L54 48 L46 48 Z', s.grad('#96622f'))
+    body += iron(((10, 12, 7), (56, 12, 7), (10, 45, 7), (56, 45, 7)))
+    body += ell(36, 17, 5, 5, s.grad(HIDE)) + ell(36, 47, 5, 5, s.grad(HIDE)) + rod('M36 18 L36 46', '#c9a06a', 4.5)
+    if thrown:
+        body += rod('M30 32 L52 32', DARK, 5.5) + ell(54, 32, 9.5, 9.5, s.grad(DARK)) + ell(54, 32, 6.5, 6.5, '#2b1d12')
+        body += line('M46 16 Q62 22 64 30 M46 48 Q62 42 64 34', 1.4, '#f2ead6')
+    else:
+        body += rod('M42 32 L18 32', DARK, 5.5) + ell(16, 32, 10, 10, s.grad(DARK)) + boulder(s, 16, 32, 7)
+    body += iron(((28, 29, 6),)) + crew(s, '#7a4a3a', -5, 36, k=0.4, hat='helmet') + crew(s, '#5f7f4a', -5, 1, k=0.4, hat='cap')
+    save(name, s, body, px=256)
+
+
+def trebuchet(name, thrown):
+    "Velký trebuchet se závažím: nabitý má kámen vzadu, po hodu rameno míří dopředu."
+    s = Svg()
+    body = ell(32, 34, 31, 27, '#000', 'opacity="0.22" stroke="none"')
+    # mohutný rám s kováním
+    body += path('M3 11 L61 11 L61 17 L3 17 Z M3 47 L61 47 L61 53 L3 53 Z', s.grad('#7a5230'))
+    body += path('M6 15 L11 15 L11 49 L6 49 Z M53 15 L58 15 L58 49 L53 49 Z', s.grad('#96622f'))
+    body += rod('M12 15 L30 25 M52 15 L34 25 M12 49 L30 39 M52 49 L34 39', '#96622f', 2.6)
+    body += iron(((5, 11, 6), (20, 11, 6), (44, 11, 6), (59, 11, 6), (5, 47, 6), (20, 47, 6), (44, 47, 6), (59, 47, 6)), 2.0)
+    # hromada kamenů a navijáky
+    body += boulder(s, 14, 56.5, 3.6) + boulder(s, 20.5, 58, 3.2) + boulder(s, 17.5, 53.5, 3.0)
+    for y in (7, 57):
+        if y == 57:
+            x = 46
+        else:
+            x = 18
+        body += ell(x, y, 6, 6, s.grad('#8a5a2b')) + ell(x, y, 3.6, 3.6, '#4a3020') + line(f'M{x-6} {y} L{x+6} {y} M{x} {y-6} L{x} {y+6} M{x-4} {y-4} L{x+4} {y+4} M{x-4} {y+4} L{x+4} {y-4}', 0.9, '#c9a06a')
+    if thrown:
+        # závaží dopadlo dozadu, rameno vystřelilo dopředu, prak plácl před stroj
+        body += path('M5 21 L23 21 L23 43 L5 43 Z', s.grad('#5e3d22')) + boulder(s, 10, 26, 4) + boulder(s, 17, 37, 4.4) + boulder(s, 11, 36, 3.4) + boulder(s, 18, 27, 3.6)
+        body += iron(((8, 21, 22), (20, 21, 22)), 2.2)
+        body += path('M18 28 L56 30.5 L56 33.5 L18 36 Z', s.grad('#b0773c'))
+        body += line('M56 32 Q66 18 60 6 M56 32 Q68 22 63 8', 1.2, '#e0c9a0') + ell(60, 6.5, 3.2, 2.4, s.grad(LEATHER_TOP))
+        body += line('M44 14 Q62 22 63 40 M40 20 Q52 26 54 38', 1.3, '#f2ead6')
+    else:
+        body += path('M8 30 L44 28 L44 36 L8 34 Z', s.grad('#b0773c'))
+        body += path('M41 20 L60 20 L60 44 L41 44 Z', s.grad('#5e3d22')) + boulder(s, 46, 26, 4.4) + boulder(s, 54, 29, 3.8) + boulder(s, 47, 37, 3.8) + boulder(s, 54, 38, 4.4) + boulder(s, 50.5, 32.5, 3.2)
+        body += iron(((44, 20, 24), (57, 20, 24)), 2.2)
+        # prak s balvanem vzadu
+        body += line('M9 32 Q2 20 4 30 M9 32 Q2 44 4 34', 1.2, '#e0c9a0') + ell(8, 32, 9.5, 9, s.grad(LEATHER_TOP)) + boulder(s, 8, 32, 7)
+    # sloupy s osou a praporky
+    body += path('M27 8 L37 8 L37 22 L27 22 Z M27 42 L37 42 L37 56 L27 56 Z', s.grad('#6a4526')) + rod('M32 19 L32 45', '#9a9a94', 3)
+    body += ell(32, 14, 3, 3, '#55524c') + ell(32, 50, 3, 3, '#55524c')
+    body += line('M16 32 L40 32', 0.8, '#5a3a20') + iron(((24, 29.6, 5), (38, 29, 6)), 1.8)
+    for y, d in ((13, -1), (51, 1)):
+        body += line(f'M32 {y} L32 {y + d * 2}', 1.6, DARK) + path(f'M32 {y - 4} Q24 {y - 6} 18 {y - 2} L22 {y} L18 {y + 3} Q25 {y + 1} 32 {y + 3} Z', s.grad('#c8323c'), 'stroke-width="0.9"')
+    body += crew(s, '#4a5a7a', 31, -3, k=0.34, hat='helmet') + crew(s, '#7a4a3a', 0, 44, k=0.34, hat='cap') + crew(s, '#5f7f4a', 44, 40, k=0.34, hat='cap')
+    save(name, s, body, px=512, stroke=1.0)
+
+
+for suffix, thrown in (('', False), ('_throw', True)):
+    catapult_small('catapult_small' + suffix, thrown)
+    catapult_heavy('catapult' + suffix, thrown)
+    trebuchet('trebuchet' + suffix, thrown)
 
 # ---------- EM (šikmo shora) ----------
 def shadow(cx, cy, rx, ry):
@@ -300,10 +370,13 @@ def staff(s):
             + line('M47 11 l-4 7 M47 11 l3 8', 0.7, LEATHER) + path('M41.5 17 l3 0.5 l-2.8 5 Z', '#a2432f', 'stroke-width="0.6"'))
 
 
-settler('worker')
-settler('gatherer', fur='#a8793f', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a')
+settler('man', tool=None)
+settler('worker', fur='#4d6b34', band='#c9a06a')
+settler('woman', fur='#a46a55', hair='#8a4a1e', tool=None, female=True, beard=False, band='#e0c9a0')
+settler('gatherer', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a')
 settler('hunter', fur='#5f6a3a', hair='#2a1c10', tool=bow, beard=True, band='#3f6b3f', back=quiver)
-settler('builder', fur='#8a5a46', hair='#a5601e', tool=mallet, band='#c9a06a')
+settler('builder', fur='#47688c', tool=mallet, band='#e0b64a')
+settler('builder_woman', fur='#47688c', hair='#8a4a1e', tool=mallet, female=True, beard=False, band='#e0b64a')
 settler('mason', fur='#6f6a62', hair='#5a3a1e', tool=pick, band='#4f6a8a')
 settler('elder', fur='#8a7350', hair='#c9c6bd', tool=staff, band='#7a2a30', cloak='#7a3b32')
 
@@ -404,3 +477,64 @@ body += line('M19 25 L45 25 M25 20 L39 20 M13 30 L51 30', 0.9, '#6a3820')
 body += path('M26 56 L26 42 Q32 37 38 42 L38 56 Z', '#4a3020') + ell(35, 49, 1, 1, '#d6a04c', 'stroke="none"')
 body += path('M13 40 h9 v8 h-9 Z M43 40 h9 v8 h-9 Z', '#3a281a') + line('M17.5 40 v8 M13 44 h9 M47.5 40 v8 M43 44 h9', 0.9, '#d8b878')
 save('house', s, body, px=384, stroke=1.2)
+
+# Radnice: vysoký dřevěný dům s věží a praporem.
+s = Svg()
+body = shadow(33, 59, 31, 4.5)
+body += path('M7 52 L57 52 L59 60 L5 60 Z', s.grad(STONE)) + line('M8 56 L56 56 M18 52 v4 M32 56 v4 M46 52 v4', 0.7, '#6f6f68')
+body += path('M10 33 L54 33 L54 52 L10 52 Z', s.grad('#b98d55')) + line('M10 42 L54 42 M11 33 L20 42 M53 33 L44 42 M11 52 L20 42 M53 52 L44 42', 1.2, '#5e3d22')
+body += path('M4 34 L17 21 L47 21 L60 34 Z', s.grad('#a5552f')) + line('M13 26 L51 26 M9 30 L55 30', 0.8, '#6a3820')
+body += path('M25 12 L39 12 L39 33 L25 33 Z', s.grad('#c49a62')) + line('M25 22 L39 22', 1.0, '#5e3d22')
+body += path('M21 13 L32 3 L43 13 Z', s.grad('#8a3f24'))
+body += line('M32 3 L32 0.8', 1.0, DARK) + path('M32.4 0.6 L44 2.2 L32.4 5 Z', '#c8323c', 'stroke-width="0.8"')
+body += ell(32, 17.5, 3.4, 3.4, '#f0e2c4') + line('M32 15.5 L32 17.5 L33.8 18.4', 0.7, DARK)
+body += ''.join(path(f'M{x} {y} q2.5 -3 5 0 v5 h-5 Z', '#3a281a', 'stroke-width="0.8"') for x, y in ((29.5, 26), (13.5, 36), (45.5, 36), (13.5, 45), (45.5, 45)))
+body += path('M26 52 L26 43 Q32 36 38 43 L38 52 Z', '#4a3020') + line('M32 40 L32 52', 0.8, '#d8b878')
+save('townhall', s, body, px=512, stroke=1.1)
+
+# ---------- ikona aplikace: dřevěná strážní věž ----------
+def icon_parts():
+    s = Svg()
+    bg = f'<rect width="108" height="108" fill="{s.grad("#6f9ec4")}"/>'
+    bg += path('M0 74 Q26 60 54 70 Q82 58 108 70 L108 108 L0 108 Z', s.grad('#5c8446'), 'stroke="none"')
+    bg += path('M0 90 Q40 80 108 92 L108 108 L0 108 Z', '#4a6e38', 'stroke="none"')
+    fg = ell(54, 87, 27, 5, '#000', 'opacity="0.25" stroke="none"')
+    # kamenný základ
+    fg += path('M33 77 L75 77 L78 88 L30 88 Z', s.grad(STONE)) + line('M31.5 82.5 L76.5 82.5 M42 77 v5.5 M54 82.5 v5.5 M64 77 v5.5', 1.0, '#6f6f68')
+    # dřík věže
+    fg += path('M40 49 L68 49 L72 77 L36 77 Z', s.grad('#b0773c')) + line('M45 50 L43 76 M54 50 L54 76 M63 50 L65 76', 1.0, '#6a4526')
+    fg += rod('M40 52 L69 70', '#8a5a2b', 2.6) + rod('M68 52 L39 70', '#8a5a2b', 2.6)
+    fg += path('M48 77 L48 70 Q54 63 60 70 L60 77 Z', '#3a281a')
+    # ochoz se zábradlím
+    fg += path('M31 42 L77 42 L75 50 L33 50 Z', s.grad('#8a5a2b'))
+    fg += ''.join(rod(f'M{x} 25 L{x} 43', '#96622f', 2.6) for x in (34, 45, 63, 74))
+    fg += rod('M32 36 L76 36', '#b0773c', 2.6)
+    # strážce
+    fg += path('M48 42 Q48 34 54 34 Q60 34 60 42 Z', s.grad('#4a5a7a')) + ell(54, 31.5, 4.6, 4.8, SKIN) + path('M48.6 30.5 Q49 24.5 54 24.5 Q59 24.5 59.4 30.5 Z', s.grad(BRONZE))
+    fg += ell(52, 31.5, 0.7, 0.9, O, 'stroke="none"') + ell(56, 31.5, 0.7, 0.9, O, 'stroke="none"')
+    # střecha a prapor
+    fg += path('M29 23 L54 9 L79 23 Z', s.grad('#a5552f')) + line('M40 19 L68 19 M47 15.5 L61 15.5', 1.0, '#6a3820')
+    fg += line('M54 9 L54 2', 1.8, DARK) + path('M54.6 2 L70 5.5 L54.6 9.5 Z', s.grad('#c8323c'), 'stroke-width="1"')
+    return s, bg, fg
+
+
+def icon_svg(body, defs, view):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}"><defs>{defs}</defs>'
+            f'<g stroke="{O}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">{body}</g></svg>')
+
+
+def make_icons():
+    import cairosvg
+    s, bg, fg = icon_parts()
+    defs = ''.join(s.defs.values())
+    fit = lambda k: f'<g transform="translate(54 54) scale({k}) translate(-54 -46)">{fg}</g>'
+    png = lambda name, svg, px: cairosvg.svg2png(bytestring=svg.encode(), write_to=f'art/{name}.png', output_width=px, output_height=px)
+    # Adaptivní ikona: telefon si ji ořízne do kolečka, kresba musí být uprostřed.
+    png('ikona_popredi', icon_svg(fit(0.72), defs, '0 0 108 108'), 432)
+    png('ikona_pozadi', icon_svg(bg, defs, '0 0 108 108'), 432)
+    rounded = (f'<clipPath id="roh"><rect x="6" y="6" width="96" height="96" rx="22"/></clipPath>'
+               f'<g clip-path="url(#roh)">{bg}{fit(0.95)}</g>')
+    png('ikona', icon_svg(rounded, defs, '0 0 108 108'), 192)
+
+
+make_icons()
