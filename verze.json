@@ -1,7 +1,7 @@
 {
- "build": 19,
- "name": "0.19",
- "file": "Vezar-19.pck",
- "news": "Rytíř, mušketýr, kanón a čínské rakety.",
- "sha256": "bf1d4b68cd284159972ae3cc05fd4794994b4798354833b31ef44debf3819e38"
+ "build": 20,
+ "name": "0.20",
+ "file": "Vezar-20.pck",
+ "news": "Testovací režim, jednodušší kanón, nový raketový vůz.",
+ "sha256": "4b5f8e69cbc878cc57eff27a09cfc88df12004f1417da465235b6fbfc0812c52"
 }
