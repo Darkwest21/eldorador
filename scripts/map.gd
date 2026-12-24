@@ -98,22 +98,22 @@ func _build_land() -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var full := Rect2(0, 0, COLS * TILE, ROWS * TILE)
-	zem.box(full, Color(0.3, 0.5, 0.25))
+	var blots: Array = []
 	for i in 46:
 		var at := Vector2(rng.randf() * full.size.x, rng.randf() * full.size.y)
 		var size := rng.randf_range(120, 300)
-		zem.put("fx_soft", at, Vector2(size, size * 0.7), Color(0.42, 0.62, 0.3, 0.3) if i % 2 == 0 else Color(0.18, 0.36, 0.16, 0.3))
-	var edge := Color(0.5, 0.39, 0.24)
-	for cell: Vector2i in path_tiles:
-		zem.box(Rect2(Vector2(cell) * TILE, Vector2(TILE, TILE)), Color(0.72, 0.6, 0.4))
+		blots.append([at, Vector2(size, size * 0.7), Color(0.42, 0.62, 0.3, 0.3) if i % 2 == 0 else Color(0.18, 0.36, 0.16, 0.3)])
+	zem.cover(full, Color(0.3, 0.5, 0.25), blots)
 	# Vyšlapaný, světlejší střed údolí.
+	var worn: Array = []
 	for i in WAYPOINTS.size() - 1:
 		var length := WAYPOINTS[i].distance_to(WAYPOINTS[i + 1])
 		for k in int(length * 1.5):
-			var at := WAYPOINTS[i].lerp(WAYPOINTS[i + 1], k / (length * 1.5)) * TILE
-			zem.put("fx_soft", at, Vector2(150, 150), Color(0.82, 0.71, 0.5, 0.16))
+			worn.append([WAYPOINTS[i].lerp(WAYPOINTS[i + 1], k / (length * 1.5)) * TILE, Vector2(150, 150), Color(0.82, 0.71, 0.5, 0.16)])
+	var edge := Color(0.5, 0.39, 0.24)
 	for cell: Vector2i in path_tiles:
 		var rect := Rect2(Vector2(cell) * TILE, Vector2(TILE, TILE))
+		zem.cover(rect, Color(0.72, 0.6, 0.4), worn)
 		# Okraj údolí tam, kde sousedí tráva.
 		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			if is_inside(cell + side) and not path_tiles.has(cell + side):

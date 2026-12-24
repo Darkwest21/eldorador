@@ -829,6 +829,53 @@ func t_po_shozeni_ceka_na_pokracovat() -> void:
 			check(not paused)
 
 
+## Aktualizace se po 30 s vzdávala a četla jen kousek za snímek: na pomalém telefonu nebo připojení nedoběhla.
+func t_aktualizace_zvladne_pomaly_telefon() -> void:
+	var server := TCPServer.new()
+	check(server.listen(8097, "127.0.0.1") == OK, "zkušební server")
+	var worker := Thread.new()
+	var size := 6000000
+	worker.start(func() -> void:
+		while not server.is_connection_available():
+			OS.delay_msec(5)
+		var link := server.take_connection()
+		while link.get_available_bytes() == 0:
+			OS.delay_msec(5)
+			link.poll()
+		link.put_data(("HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % size).to_utf8_buffer())
+		for i in 60:
+			link.put_data(_hundred_kilobytes())
+			OS.delay_msec(10)
+		OS.delay_msec(300)
+		link.disconnect_from_host())
+	var updater: Updater = main.updater
+	while updater.busy:
+		await process_frame
+	updater._url = "http://127.0.0.1:8097"
+	updater.offer = {"build": 999, "name": "999", "file": "Vezar-999.pck", "sha256": "jiný"}
+	var texts := {}
+	updater.changed.connect(func() -> void: texts[updater.message] = true)
+	var begun := Time.get_ticks_msec()
+	updater.install()
+	check(updater._http.timeout >= 300.0, "stahování smí trvat jen %d s" % updater._http.timeout)
+	while updater.busy:
+		# Pomalý telefon: 8 snímků za sekundu.
+		OS.delay_msec(125)
+		await process_frame
+	var time := (Time.get_ticks_msec() - begun) / 1000.0
+	worker.wait_to_finish()
+	server.stop()
+	check(time < 6.0, "6 MB trvalo %.1f s, po kouscích za snímek by to bylo 11 s" % time)
+	check(texts.keys().filter(func(t: String) -> bool: return t.contains("%")).size() >= 3, "není vidět, kolik je staženo: %s" % [texts.keys()])
+	check(updater.message.begins_with("Aktualizace se nepovedla") and not FileAccess.file_exists("user://aktualizace.pck"), "cizí soubor se nesmí použít: " + updater.message)
+
+
+func _hundred_kilobytes() -> PackedByteArray:
+	var bytes := PackedByteArray()
+	bytes.resize(100000)
+	return bytes
+
+
 ## Opakované spuštění nesmí nechávat v paměti zbytky.
 func t_pamet_neroste() -> void:
 	var before := 0.0

@@ -282,11 +282,12 @@ func _build_land() -> ArrayMesh:
 	var zem := Zem.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	zem.box(Rect2(LEFT - 40, 0, 1320 - LEFT, 720), Color(0.3, 0.5, 0.25))
+	var blots: Array = []
 	for i in 34:
 		var size := rng.randf_range(120, 300)
-		zem.put("fx_soft", Vector2(rng.randf_range(LEFT, 1280), rng.randf_range(0, 720)), Vector2(size, size * 0.7),
-			Color(0.42, 0.62, 0.3, 0.3) if i % 2 == 0 else Color(0.18, 0.36, 0.16, 0.3))
+		blots.append([Vector2(rng.randf_range(LEFT, 1280), rng.randf_range(0, 720)), Vector2(size, size * 0.7),
+			Color(0.42, 0.62, 0.3, 0.3) if i % 2 == 0 else Color(0.18, 0.36, 0.16, 0.3)])
+	zem.cover(Rect2(LEFT, 0, 1280 - LEFT, 720), Color(0.3, 0.5, 0.25), blots)
 	var valley: Array[Rect2] = []
 	for i in ROUTE.size() - 1:
 		valley.append(Rect2(ROUTE[i], Vector2.ZERO).expand(ROUTE[i + 1]).grow(HALF))

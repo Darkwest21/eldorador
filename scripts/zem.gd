@@ -22,6 +22,44 @@ func box(rect: Rect2, color: Color) -> void:
 		Art.region("fx_px").grow(-4.0), color, false)
 
 
+## Souvislá plocha s měkkými fleky [střed, velikost, barva]. Barvy se spočítají předem do rohů čtverečků,
+## takže fleky nestojí při kreslení nic. Průhledné vrstvy přes sebe by telefon brzdily.
+func cover(rect: Rect2, base: Color, blots: Array, step: float = 32.0) -> void:
+	var count := Vector2i((rect.size / step).ceil())
+	var grid := rect.size / Vector2(count)
+	var white := Art.region("fx_px").get_center() / Vector2(Art.SHEET.get_size())
+	var first := _spots.size()
+	var row := count.x + 1
+	for y in count.y + 1:
+		for x in row:
+			_spots.append(rect.position + Vector2(x, y) * grid)
+			_uv.append(white)
+			_tint.append(base)
+	for blot: Array in blots:
+		var middle: Vector2 = blot[0]
+		var half: Vector2 = blot[1] / 2.0
+		var color: Color = blot[2]
+		var from := Vector2i(((middle - half - rect.position) / grid).ceil()).clamp(Vector2i.ZERO, count)
+		var to := Vector2i(((middle + half - rect.position) / grid).floor()).clamp(Vector2i.ZERO, count)
+		for y in range(from.y, to.y + 1):
+			for x in range(from.x, to.x + 1):
+				var i := first + y * row + x
+				var far := ((_spots[i] - middle) / half).length()
+				if far < 1.0:
+					_tint[i] = _tint[i].lerp(Color(color, 1.0), color.a * _fade(far))
+	for y in count.y:
+		for x in count.x:
+			var i := first + y * row + x
+			_order.append_array(PackedInt32Array([i, i + 1, i + row + 1, i, i + row + 1, i + row]))
+
+
+## Jak flek slábne od středu (0) k okraji (1), stejně jako kresba fx_soft.
+func _fade(far: float) -> float:
+	if far < 0.45:
+		return lerpf(1.0, 0.72, far / 0.45)
+	return lerpf(0.72, 0.2, (far - 0.45) / 0.35) if far < 0.8 else lerpf(0.2, 0.0, (far - 0.8) / 0.2)
+
+
 func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, region: Rect2, color: Color, mirror: bool) -> void:
 	var first := _spots.size()
 	var sheet := Vector2(Art.SHEET.get_size())

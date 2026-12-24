@@ -5,17 +5,20 @@
 OUT=$1; mkdir -p "$OUT"; P=cz.vezar.hra; R="$OUT/vysledek.txt"
 NEW=$(ls apk/Vezar-[0-9]*.apk | grep -oE 'Vezar-[0-9]+\.apk' | grep -oE '[0-9]+' | sort -n | tail -1)
 log() { echo "$*" | tee -a "$R"; }
-start() { adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep "$1"; }
+start() { # čekání po spuštění; virtuální telefon hned po startu první pokus občas zahodí
+  for try in 1 2 3 4; do
+    adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
+    [ -n "$(adb shell pidof $P)" ] && break; log "spuštění: $try. pokus nic"; sleep 10
+  done; sleep "$1"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
-# Souřadnice jsou v rozhraní hry 1280×720, hra je na displeji uprostřed.
-tap() { python3 -c "
-W,H,x,y=2400,1080,$1,$2
-k=min(W/1280,H/720); print(int((W-1280*k)/2+x*k), int((H-720*k)/2+y*k))" | xargs adb shell input tap; sleep "${3:-2}"; }
+# Displej je zmenšený na 1280×720, ať počítání bez grafické karty stíhá; ťuká se rovnou v souřadnicích hry.
+tap() { adb shell input tap "$1" "$2"; sleep "${3:-2}"; }
 fps() { sleep 14; log "$1: $(adb logcat -d | grep -oE 'Project FPS: [0-9]+' | tail -11 | awk '{s+=$3;n++} END {if (n) printf "%.1f FPS", s/n; else printf "FPS neznámé"}'), paměť $(adb shell dumpsys meminfo $P | awk '/TOTAL PSS:/ {printf "%d MB", $3/1024; exit}')"; }
 
 log "Android $(adb shell getprop ro.build.version.release), nová verze $NEW"
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global hide_error_dialogs 1
+adb shell wm size 720x1280; adb shell wm density 280; sleep 5
 adb logcat -G 16M; adb logcat -c
 log "instalace 39: $(adb install -r apk/Vezar-39-test.apk 2>&1 | tail -1)"
 
@@ -29,10 +32,10 @@ tap 282 660 3; tap 580 668 3; tap 640 330 3; tap 493 668 8
 shot 03-39-osada; fps "osada 39"
 tap 395 36 4; tap 220 543 12; shot 04-39-nabidka # Menu, Nastavení
 OLD=$(adb shell pidof $P)
-tap 640 601 40; shot 05-po-aktualizaci
+tap 640 601 45; shot 05-po-aktualizaci
 NOW=$(adb shell pidof $P)
 log "aktualizace: proces $OLD -> ${NOW:-nic}"
-[ -z "$NOW" ] && start 30
+[ -z "$NOW" ] && start 25
 
 shot 06-nova-menu; fps "menu $NEW"
 tap 220 395 5; shot 07-nova-osada; fps "osada $NEW"
@@ -46,10 +49,11 @@ adb logcat -d | grep -iE ' godot |AndroidRuntime|DEBUG   :' | grep -v 'Project F
 adb uninstall $P >/dev/null 2>&1; adb logcat -c
 log "čistá instalace $NEW: $(adb install "apk/Vezar-$NEW.apk" 2>&1 | tail -1)"
 start 35; shot 13-cista-menu
-tap 220 395 5; tap 282 660 3; tap 580 668 3; tap 640 330 3; tap 493 668 12; shot 14-cista-osada
+# Po položení základů muž ustoupí před ně, proto se na něj ťuká níž.
+tap 220 395 5; tap 282 660 3; tap 580 668 4; tap 646 385 3; tap 493 668 12; shot 14-cista-osada
 tap 397 36 4; tap 220 321 4; tap 184 684; tap 480 360; tap 480 360 3; shot 15-cista-obrana
 log "běží: $(adb shell pidof $P | wc -w)"
 log "Stažené soubory: [$(adb shell ls /sdcard/Download | tr '\n' ' ')]"
 adb logcat -d | grep -iE ' godot |AndroidRuntime|DEBUG   :' | tail -200 > "$OUT/log-cista.txt"
-log "chyby skriptů a pády: $(cat "$OUT"/log*.txt | grep -cE 'SCRIPT ERROR|Parse Error|FATAL EXCEPTION|signal [0-9]+ ')"
+log "chyby skriptů a pády hry: $(cat "$OUT"/log*.txt | grep -cE "SCRIPT ERROR|Parse Error|Process: $P|>>> $P <<<")"
 exit 0

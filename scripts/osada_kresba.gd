@@ -75,15 +75,16 @@ func _build_land() -> ArrayMesh:
 	rng.seed = 3
 	var full := Rect2(Vector2.ZERO, Vector2(Eko.SIZE * TILE)).grow(EDGE)
 	var spot := func() -> Vector2: return full.position + Vector2(rng.randf(), rng.randf()) * full.size
-	zem.box(full, Color(0.36, 0.56, 0.27))
+	var blots: Array = []
 	# Světlejší a tmavší fleky trávy.
 	for i in 300:
 		var size := rng.randf_range(90, 260)
-		zem.put("fx_soft", spot.call(), Vector2(size, size * 0.6), Color(0.5, 0.7, 0.32, 0.34) if i % 2 == 0 else Color(0.16, 0.36, 0.15, 0.3))
+		blots.append([spot.call(), Vector2(size, size * 0.6), Color(0.5, 0.7, 0.32, 0.34) if i % 2 == 0 else Color(0.16, 0.36, 0.15, 0.3)])
 	# Udusaná hlína na místě prvního tábora.
 	for i in 9:
 		var size := rng.randf_range(120, 220)
-		zem.put("fx_soft", eko.center(Eko.SIZE / 2) + Vector2(rng.randf_range(-90, 90), rng.randf_range(-40, 60)), Vector2(size, size * 0.6), Color(0.62, 0.5, 0.3, 0.42))
+		blots.append([eko.center(Eko.SIZE / 2) + Vector2(rng.randf_range(-90, 90), rng.randf_range(-40, 60)), Vector2(size, size * 0.6), Color(0.62, 0.5, 0.3, 0.42)])
+	zem.cover(full, Color(0.36, 0.56, 0.27), blots)
 	for i in 1000:
 		var size := rng.randf_range(12, 20)
 		zem.put("fx_tuft%d" % (i % 3), spot.call(), Vector2(size, size * 0.76), Color(1, 1, 1, 0.9), i % 4 < 2)

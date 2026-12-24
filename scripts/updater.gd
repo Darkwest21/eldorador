@@ -25,8 +25,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_url = ProjectSettings.get_setting("application/config/update_url", "")
 	_http = HTTPRequest.new()
-	_http.timeout = 30.0
+	# Stahuje na pozadí. Jinak by se za jeden snímek přečetl jen kousek a na pomalém telefonu by to nestihlo.
+	_http.use_threads = true
 	add_child(_http)
+	set_process(false)
 	DirAccess.remove_absolute(TEMP)
 	DirAccess.remove_absolute(APK)
 	# Hra se rozběhla, stažená verze je tedy v pořádku.
@@ -73,7 +75,7 @@ func install() -> void:
 		await _install_apk()
 		return
 	_set_state(true, "Aktualizuji…")
-	var body := await _fetch(_url + "/" + str(offer["file"]).get_file())
+	var body := await _download(_url + "/" + str(offer["file"]).get_file())
 	var hasher := HashingContext.new()
 	hasher.start(HashingContext.HASH_SHA256)
 	if not body.is_empty():
@@ -109,15 +111,10 @@ func _needs_apk(data: Dictionary) -> bool:
 ## Stáhne appku do vlastní paměti a rovnou otevře instalaci, uživatel jen potvrdí.
 func _install_apk() -> void:
 	_set_state(true, "Stahuji novou verzi appky…")
-	_http.timeout = 600.0
 	_http.download_file = APK
-	var ok: bool = _http.request(str(offer["apk_url"])) == OK
-	if ok:
-		var result: Array = await _http.request_completed
-		ok = result[0] == HTTPRequest.RESULT_SUCCESS and result[1] == 200
+	await _download(str(offer["apk_url"]))
 	_http.download_file = ""
-	_http.timeout = 30.0
-	if not ok or FileAccess.get_sha256(APK) != offer["apk_sha256"]:
+	if FileAccess.get_sha256(APK) != offer["apk_sha256"]:
 		DirAccess.remove_absolute(APK)
 		_set_state(false, "Stažení se nepovedlo. Zkus to znovu.")
 		return
@@ -125,7 +122,25 @@ func _install_apk() -> void:
 	_set_state(false, "Potvrď instalaci. Uložená hra zůstane.")
 
 
-func _fetch(url: String) -> PackedByteArray:
+## Velký soubor: dává i pomalému připojení dost času a ukazuje, kolik už je staženo.
+func _download(url: String) -> PackedByteArray:
+	set_process(true)
+	var body := await _fetch(url, 600.0)
+	set_process(false)
+	return body
+
+
+func _process(_delta: float) -> void:
+	var whole := _http.get_body_size()
+	if whole <= 0:
+		return
+	var text := "Stahuji novou verzi… %d %%" % (100 * _http.get_downloaded_bytes() / whole)
+	if text != message:
+		_set_state(true, text)
+
+
+func _fetch(url: String, limit: float = 30.0) -> PackedByteArray:
+	_http.timeout = limit
 	if _http.request(url, ["Cache-Control: no-cache"]) != OK:
 		return PackedByteArray()
 	var result: Array = await _http.request_completed
