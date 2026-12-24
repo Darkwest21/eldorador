@@ -282,9 +282,15 @@ def axe(s):
             + line('M47 15 L52 20 M47.2 19 L51.5 15', 1.2, '#d9c3a0'))
 
 
-def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=True, band='#a2432f', back=None, cloak=None):
+def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=True, band='#a2432f', back=None, cloak=None, pose=None):
     """Osadník šikmo shora. tool se drží v pravé ruce, back se kreslí za zády."""
     s = Svg()
+    # Póza: natočení nohou a paží ve stupních, "dip" = předklon.
+    pose = pose or {}
+
+    def turn(part, angle, cx, cy):
+        return f'<g transform="rotate({angle} {cx} {cy})">{part}</g>' if angle else part
+
     skin, leather = '#dfae80', LEATHER
     body = shadow(32, 60, 15, 3.2)
     if back:
@@ -294,13 +300,16 @@ def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=T
     # vlasy vzadu
     body += path('M26 7 Q19 18 21 33 L28 28 L36 28 L43 33 Q45 18 37 7 Z' if female else 'M26 8 Q22 17 24 23 L30 21 L36 21 L40 22 Q41 15 37 8 Z', s.grad(hair))
     # nohy a boty s ovinkami
-    body += path('M25.5 38 L31.5 39 L29.5 48 L29 55 L24 55 L23.5 48 Z', s.grad(skin)) + path('M32.5 39 L38.5 38 L40 47 L41 55 L36 55 L34.5 48 Z', s.grad(skin))
-    body += path('M23.6 49 L29.4 49 L29 56 L30 60 L20.5 60 Q20 57 24 55.5 Z', s.grad(leather)) + path('M35 49 L40.3 49 L41 55.5 Q45 57 44.5 60 L35 60 L36 56 Z', s.grad(leather))
-    body += line('M23.8 50.5 L29.2 52.5 M29 50.5 L24 54 M35.3 50.5 L40.7 52.5 M40.3 50.5 L35.8 54', 0.8, '#d9c3a0')
+    low = body
+    body = path('M25.5 38 L31.5 39 L29.5 48 L29 55 L24 55 L23.5 48 Z', s.grad(skin)) + path('M32.5 39 L38.5 38 L40 47 L41 55 L36 55 L34.5 48 Z', s.grad(skin))
+    left = path('M25.5 38 L31.5 39 L29.5 48 L29 55 L24 55 L23.5 48 Z', s.grad(skin)) + path('M23.6 49 L29.4 49 L29 56 L30 60 L20.5 60 Q20 57 24 55.5 Z', s.grad(leather)) + line('M23.8 50.5 L29.2 52.5 M29 50.5 L24 54', 0.8, '#d9c3a0')
+    right = path('M32.5 39 L38.5 38 L40 47 L41 55 L36 55 L34.5 48 Z', s.grad(skin)) + path('M35 49 L40.3 49 L41 55.5 Q45 57 44.5 60 L35 60 L36 56 Z', s.grad(leather)) + line('M35.3 50.5 L40.7 52.5 M40.3 50.5 L35.8 54', 0.8, '#d9c3a0')
+    body = low + turn(left, pose.get('ll', 0), 28.5, 38) + turn(right, pose.get('rl', 0), 35.5, 38)
+    upper = len(body)
     # levá paže
     arm = ('M25 21.5 Q20 23 19.5 29 L17 34 L16.8 41 L19.4 41 L21 35 L24.5 29.5 L27 23.5 Z' if female
            else 'M23.5 21 Q18 22 17.5 28 L15 33 L15.5 41 L18.8 41 L19.8 34 L23 29 L26 23 Z')
-    body += path(arm, s.grad(skin)) + path('M15.8 37.5 L19.7 38 L19.5 40.3 L16 40.2 Z', leather, 'stroke-width="0.8"') + ell(17.8, 43, 2.3, 2.7, skin)
+    body += turn(path(arm, s.grad(skin)) + path('M15.8 37.5 L19.7 38 L19.5 40.3 L16 40.2 Z', leather, 'stroke-width="0.8"') + ell(17.8, 43, 2.3, 2.7, skin), pose.get('la', 0), 25, 23)
     # krk, trup, kožešina
     body += path('M29 16 L35 16 L35 21 L40 22 Q42 25 40 29 L38.5 35 L25.5 35 L24 29 Q22 24 25 21.5 L29 20.5 Z', s.grad(skin))
     if female:
@@ -321,11 +330,11 @@ def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=T
         body += ''.join(ell(x, y, 1.1, 1.1, c, 'stroke-width="0.4"') for x, y, c in ((30, 22.6, '#c8323c'), (32.4, 23.4, '#f2ead6'), (34.6, 22.6, '#c8323c')))
     else:
         body += ''.join(path(f'M{x-0.9} {y} L{x+0.9} {y} L{x} {y+2.6} Z', '#f2ead6', 'stroke-width="0.5"') for x, y in ((30, 22.4), (32.3, 23.2), (34.5, 22.3)))
-    if tool:
-        body += tool(s)
+    right_arm = tool(s) if tool else ''
     # pravá paže
-    body += path('M40 21 Q45 22 46.5 27 L50 32 L48.5 38 L45 37.5 L45.5 33 L41.5 30 L38.5 25 Z', s.grad(skin))
-    body += path('M45.2 34.5 L49.2 35 L48.6 37.6 L45 37.2 Z', leather, 'stroke-width="0.8"') + ell(46.8, 39, 2.6, 2.7, skin)
+    right_arm += path('M40 21 Q45 22 46.5 27 L50 32 L48.5 38 L45 37.5 L45.5 33 L41.5 30 L38.5 25 Z', s.grad(skin))
+    right_arm += path('M45.2 34.5 L49.2 35 L48.6 37.6 L45 37.2 Z', leather, 'stroke-width="0.8"') + ell(46.8, 39, 2.6, 2.7, skin)
+    body += turn(right_arm, pose.get('ra', 0), 40, 23)
     # hlava
     body += path('M26.5 9 Q27 4.5 32 4.5 Q37.5 4.5 37.5 10 L37 14 Q35.5 18.5 32 19 Q28.5 18.5 27 14 Z', s.grad(skin))
     if beard:
@@ -339,6 +348,9 @@ def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=T
     if female:
         body += path('M26.5 10 Q22 20 24.5 30 L27 29 Q25.5 20 28 12 Z', s.grad(hair), 'stroke-width="0.8"') + line('M23.8 26 L27 25.3', 1.4, band)
     body += line('M26.3 8 Q32 6.3 38 8', 1.5, band)
+    dip = pose.get('dip', 0)
+    if dip:
+        body = body[:upper] + f'<g transform="translate(0 {dip}) rotate({dip * 1.6} 32 37)">{body[upper:]}</g>'
     save(name, s, body, px=256, stroke=1.1)
 
 
@@ -371,13 +383,18 @@ def staff(s):
             + line('M47 11 l-4 7 M47 11 l3 8', 0.7, LEATHER) + path('M41.5 17 l3 0.5 l-2.8 5 Z', '#a2432f', 'stroke-width="0.6"'))
 
 
-settler('man', tool=None)
-settler('worker', fur='#4d6b34', band='#c9a06a')
-settler('woman', fur='#a46a55', hair='#8a4a1e', tool=None, female=True, beard=False, band='#e0c9a0')
-settler('gatherer', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a')
-settler('hunter', fur='#5f6a3a', hair='#2a1c10', tool=bow, beard=True, band='#3f6b3f', back=quiver)
-settler('builder', fur='#47688c', tool=mallet, band='#e0b64a')
-settler('builder_woman', fur='#47688c', hair='#8a4a1e', tool=mallet, female=True, beard=False, band='#e0b64a')
+POSES = {'': {}, '_w1': {'ll': 20, 'rl': -20, 'la': -16, 'ra': 14}, '_w2': {'ll': -12, 'rl': 12, 'la': 18, 'ra': -16},
+         '_a1': {'ra': -40, 'la': 14}, '_a2': {'ra': 30, 'la': -10, 'dip': 2.5}}
+for suffix, pose in POSES.items():
+    settler('man' + suffix, tool=None, pose=pose)
+    settler('worker' + suffix, fur='#4d6b34', band='#c9a06a', pose=pose)
+    settler('woman' + suffix, fur='#a46a55', hair='#8a4a1e', tool=None, female=True, beard=False, band='#e0c9a0', pose=pose)
+    settler('gatherer' + suffix, fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose=pose)
+    settler('hunter' + suffix, fur='#5f6a3a', hair='#2a1c10', tool=bow, beard=True, band='#3f6b3f', back=quiver, pose=pose)
+    settler('builder' + suffix, fur='#47688c', tool=mallet, band='#e0b64a', pose=pose)
+    settler('builder_woman' + suffix, fur='#47688c', hair='#8a4a1e', tool=mallet, female=True, beard=False, band='#e0b64a', pose=pose)
+settler('gatherer_a1', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -38, 'ra': -18, 'dip': 6})
+settler('gatherer_a2', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -12, 'ra': -4, 'dip': 2})
 settler('mason', fur='#6f6a62', hair='#5a3a1e', tool=pick, band='#4f6a8a')
 settler('elder', fur='#8a7350', hair='#c9c6bd', tool=staff, band='#7a2a30', cloak='#7a3b32')
 
@@ -540,56 +557,27 @@ def small_man(s, x, y, angle, tunic, **kw):
 
 
 def giant_trebuchet(name, thrown):
+    "Jednoduchý velký trebuchet: rám, dva kozlíky, dlouhé rameno, závaží a prak."
     s = Svg()
     wood, dark_wood = '#a86f38', '#7a4e28'
-    # spodní rám na zemi
-    body = bar(32, 36, 116, 36, 7, dark_wood) + bar(32, 92, 116, 92, 7, dark_wood)
-    for x in (36, 66, 112):
-        body += bar(x, 36, x, 92, 4.5, dark_wood)
-    body += bar(38, 38, 64, 90, 2.6, dark_wood) + bar(64, 38, 38, 90, 2.6, dark_wood)
-    # naviják s lanem vzadu
-    body += bar(50, 42, 50, 86, 8, '#8a5a2b') + ''.join(line(f'M46 {y} L54 {y + 2}', 1.2, '#e8d5a8') for y in range(50, 80, 4))
-    for y in (42, 86):
-        body += ell(50, y, 6.5, 4, s.grad('#8a5a2b')) + line(f'M44 {y} L56 {y} M50 {y - 4} L50 {y + 4}', 1.0, '#e0b878')
-    # hromada balvanů
-    body += big_stones(s, ((16, 26, 5.5), (25, 23, 4.8), (21, 33, 5), (12, 36, 4)))
+    body = bar(30, 38, 114, 38, 8, dark_wood) + bar(30, 90, 114, 90, 8, dark_wood)
+    for x in (34, 110):
+        body += bar(x, 38, x, 90, 6, dark_wood)
     cw_x = 50 if thrown else 90
-    box = (path(f'M{cw_x} 47 L{cw_x + 28} 47 L{cw_x + 28} 81 L{cw_x} 81 Z', s.grad('#7a5030'))
-           + path(f'M{cw_x + 3} 50 L{cw_x + 25} 50 L{cw_x + 25} 78 L{cw_x + 3} 78 Z', '#3a281a')
-           + big_stones(s, [(cw_x + x, y, r) for x, y, r in ((9, 56, 5.5), (19, 55, 5), (14, 64, 5.8), (8, 72, 5), (20, 71, 5.6))])
-           + ''.join(bar(cw_x + x, 46, cw_x + x, 82, 2.4, '#66625a') for x in (1.5, 26.5))
-           + ''.join(ell(cw_x + x, y, 1.0, 1.0, '#d8d4c8', 'stroke="none"') for x in (1.5, 26.5) for y in (50, 78)))
-    body += box
-    # dva vysoké kozlíky: vzpěry se sbíhají nahoru k ose
-    for base_y, top_y in ((36, 50), (92, 78)):
-        body += bar(42, base_y, 76, top_y, 6, wood) + bar(112, base_y, 80, top_y, 6, wood) + bar(78, base_y, 78, top_y, 4.5, wood)
-    body += bar(78, 46, 78, 82, 5.5, '#8a8a84')
-    for y in (48, 80):
-        body += ell(78, y, 6, 6, s.grad('#8a5a2b')) + ell(78, y, 2.6, 2.6, '#55524c')
+    body += (path(f'M{cw_x} 47 L{cw_x + 28} 47 L{cw_x + 28} 81 L{cw_x} 81 Z', s.grad('#7a5030'))
+             + ''.join(bar(cw_x + x, 46, cw_x + x, 82, 3.4, '#66625a') for x in (5, 23)))
+    for base_y, top_y in ((38, 50), (90, 78)):
+        body += bar(50, base_y, 78, top_y, 7.5, wood) + bar(106, base_y, 78, top_y, 7.5, wood)
+    body += bar(78, 45, 78, 83, 6.5, '#8a8a84')
+    for y in (47, 81):
+        body += ell(78, y, 5.5, 5.5, s.grad('#8a5a2b'))
     if thrown:
-        # rameno vystřelilo dopředu, prak je prázdný
-        body += taper(((58, 59.5), (78, 58.5), (124, 62), (124, 66), (78, 69.5), (58, 68.5)), s.grad('#c08446'))
-        body += line('M124 64 Q130 42 108 26 M124 64 Q116 44 106 30', 1.4, '#e8d5a8') + ell(106, 27, 6, 4.5, s.grad('#7a5230'))
-        body += line('M106 16 Q126 30 126 50 M98 22 Q114 32 116 46', 1.6, '#f2ead6')
-        iron_at = (92, 108)
+        body += taper(((58, 59), (78, 58), (124, 61.5), (124, 66.5), (78, 70), (58, 69)), s.grad('#c08446'))
+        body += line('M124 64 Q130 42 108 27 M124 64 Q116 44 107 31', 2.0, '#e8d5a8') + ell(107, 27, 7, 5.5, s.grad('#7a5230'))
     else:
-        # dlouhé rameno sklopené dozadu, na krátkém konci visí závaží
-        body += taper(((4, 62.5), (78, 57.5), (106, 58), (106, 70), (78, 70.5), (4, 65.5)), s.grad('#c08446'))
-        body += bar(cw_x + 2, 47, 102, 64, 1.6, '#66625a') + bar(cw_x + 2, 81, 102, 64, 1.6, '#66625a')
-        iron_at = (20, 36, 62)
-        # prak s balvanem na zemi za strojem
-        body += line('M5 64 Q2 96 17 103 M5 64 Q22 84 32 99', 1.5, '#e8d5a8') + ell(24, 102, 12, 10, s.grad('#7a5230')) + boulder(s, 24, 101, 9)
-    for x in iron_at:
-        body += bar(x, 59, x, 69, 2.2, '#66625a')
-    body += ell(102 if not thrown else 60, 64, 3.2, 3.2, '#55524c')
-    # praporky na ose a štíty na boku
-    for y in (48, 80):
-        body += path(f'M77 {y - 4} Q68 {y - 7} 60 {y - 3} L65 {y} L60 {y + 3} Q68 {y + 1} 77 {y + 3} Z', s.grad('#c8323c'), 'stroke-width="0.9"')
-    for x in (60, 74, 88):
-        body += ell(x, 97, 5.5, 5, s.grad('#a2432f')) + ell(x, 97, 1.7, 1.7, '#d6a04c')
-    # posádka
-    body += small_man(s, 50, 27, 90, '#4a5a7a', hat='helmet') + small_man(s, 12, 48, -35, '#7a4a3a', hat='cap', hands=((47, 25), (47, 39)))
-    body += small_man(s, 46, 106, -90, '#5f7f4a', hat='cap') + small_man(s, 116, 108, 210, '#6a5a3a', hat='helmet')
+        body += taper(((4, 62), (78, 57), (106, 58), (106, 70), (78, 71), (4, 66)), s.grad('#c08446'))
+        body += line('M5 64 Q4 92 18 102 M5 64 Q22 84 32 99', 2.0, '#e8d5a8') + ell(24, 101, 12, 10, s.grad('#7a5230')) + boulder(s, 24, 100, 9)
+    body += ell(100 if not thrown else 62, 64, 3.6, 3.6, '#55524c')
     save_big(name, s, body)
 
     # Stín se kreslí zvlášť, ve hře je posunutý pořád stejným směrem, takže je vidět výška.
@@ -631,46 +619,19 @@ def flash(x, y, r):
 
 
 def knight():
+    "Jednoduchý rytíř shora: kůň v červené pokrývce, jezdec ve zbroji a kopí."
     s = Svg()
     horse, mane = '#6e4a32', '#241710'
-    # ocas, kopyta
-    body = path('M34 60 Q14 52 4 60 Q12 62 8 68 Q18 66 16 74 Q26 68 36 70 Z', s.grad(mane))
-    for x, y in ((34, 45), (34, 83), (76, 45), (76, 83)):
-        body += ell(x, y, 6, 4, s.grad(horse)) + ell(x + 5, y, 2.4, 3, mane)
-    # tělo koně v pokrývce (kaparazon)
-    cloth = 'M22 64 Q22 45 40 44 Q54 47 62 46 Q76 42 86 52 Q92 58 92 64 Q92 70 86 76 Q76 86 62 82 Q54 81 40 84 Q22 83 22 64 Z'
-    body += path(cloth, s.grad(RED))
-    body += path('M27 64 Q27 50 41 49 Q54 52 63 51 Q75 47 83 55 Q87 59 87 64 Q87 69 83 73 Q75 81 63 77 Q54 76 41 79 Q27 78 27 64 Z', 'none', f'stroke="{WHITE}" stroke-width="2.2"')
-    for x, y in ((35, 54), (35, 74), (46, 51), (46, 77), (72, 52), (72, 76)):
-        body += poly([(x, y - 3.4), (x + 3, y), (x, y + 3.4), (x - 3, y)], GOLD)
-    # krk a hlava s čelní zbrojí
-    body += path('M82 54 Q94 56 100 59 L100 69 Q94 72 82 74 Z', s.grad(horse))
-    body += path('M82 62 Q90 58 101 62 L101 66 Q90 70 82 66 Z', s.grad(mane))
-    body += path('M96 57 Q108 56 117 61 Q121 64 117 67 Q108 72 96 71 Q92 64 96 57 Z', s.grad(horse))
-    body += path('M98 59 Q108 59 116 62.5 L116 65.5 Q108 69 98 69 Z', s.grad(STEEL)) + shine(100, 62, 114, 63.5, 1.2)
-    body += path('M99 57 L96 50 L104 56 Z', s.grad(horse)) + path('M99 71 L96 78 L104 72 Z', s.grad(horse))
-    body += ell(105, 58.5, 1.3, 1.1, '#140c08') + ell(105, 69.5, 1.3, 1.1, '#140c08') + poly([(100, 62), (104, 64), (100, 66)], GOLD)
-    # otěže a sedlo
-    body += line('M70 55 Q88 54 112 60', 1.3, '#3b2414') + line('M66 74 Q88 76 112 68', 1.3, '#3b2414')
-    body += path('M44 54 Q56 50 68 55 L68 73 Q56 78 44 74 Z', s.grad('#6a4526')) + line('M45 56 L45 72 M67 56 L67 72', 2.0, GOLD)
-    # nohy rytíře
-    for y, d in ((51, -1), (77, 1)):
-        body += rod(f'M56 {y} L66 {y + d * 4}', STEEL, 5.5) + ell(69, y + d * 4.5, 4, 2.8, s.grad(IRON))
-    # kopí s praporkem po pravé ruce
-    body += rod('M28 82 L117 78.2', '#a86f38', 3.4) + path('M113 74.2 L124 78 L113 82.2 Z', s.grad(STEEL)) + shine(114, 77.2, 121, 78)
-    body += path('M106 79 Q96 90 84 88 L90 85 L85 82 Q96 82 104 78.6 Z', s.grad(RED)) + line('M90 84.6 L101 82', 1.2, WHITE)
-    body += ell(54, 80.5, 5, 6.5, s.grad(STEEL))
-    # plášť, trup v plátové zbroji
-    body += path('M52 52 Q36 54 26 62 Q34 63 30 70 Q42 70 52 76 Z', s.grad(RED))
-    body += path('M50 52 Q62 48 68 56 Q71 64 68 72 Q62 80 50 76 Q45 64 50 52 Z', s.grad(STEEL))
-    body += line('M53 56 Q61 54 66 59 M53 72 Q61 74 66 69', 1.0, '#6d737a') + shine(52, 57, 56, 53, 1.4)
-    body += ell(57, 51, 6, 5.5, s.grad(STEEL)) + ell(57, 77, 6, 5.5, s.grad(STEEL)) + ell(57, 51, 1.3, 1.3, GOLD) + ell(57, 77, 1.3, 1.3, GOLD)
-    # štít po levé ruce
-    body += path('M50 36 Q61 31 72 36 Q76 43 74 48 Q64 54 52 50 Q46 43 50 36 Z', s.grad(RED)) + line('M61 36 L61 50 M50 42 L74 42', 3.2, WHITE) + ell(61, 42, 2.6, 2.6, s.grad(GOLD))
-    body += ell(68, 49, 3.6, 3.4, s.grad(IRON)) + ell(66, 78, 3.6, 3.4, s.grad(IRON))
-    # přilba s chocholem
-    body += ell(62, 64, 10.5, 10, s.grad(STEEL)) + line('M70 56.5 L70 71.5', 2.4, '#1d1a17') + line('M63 64 L72 64', 1.8, GOLD) + shine(56, 60, 61, 56.5, 1.8)
-    body += path('M55 62 Q45 56 33 60 Q42 62 37 65 Q46 64 44 68 Q50 65 56 66 Z', s.grad(RED)) + line('M52 63.5 Q46 61.5 40 62', 1.0, WHITE)
+    body = path('M32 60 Q16 54 8 62 Q18 66 14 72 Q24 70 34 68 Z', s.grad(mane))
+    body += path('M24 64 Q24 45 42 45 L66 46 Q90 48 92 64 Q90 80 66 82 L42 83 Q24 83 24 64 Z', s.grad(RED))
+    body += path('M86 56 Q98 56 106 59 Q118 60 119 64 Q118 68 106 69 Q98 72 86 72 Z', s.grad(horse))
+    body += path('M86 61 Q96 59 103 63 L103 65 Q96 69 86 67 Z', s.grad(mane))
+    body += path('M101 57 L98 51 L107 57 Z', s.grad(horse)) + path('M101 71 L98 77 L107 71 Z', s.grad(horse))
+    body += rod('M40 83 L114 80', '#a86f38', 4.2) + path('M111 75 L126 80 L111 85 Z', s.grad(STEEL))
+    body += path('M50 52 Q62 47 70 56 Q73 64 70 72 Q62 81 50 76 Q45 64 50 52 Z', s.grad(STEEL))
+    body += ell(58, 50, 7, 6, s.grad(STEEL)) + ell(58, 78, 7, 6, s.grad(STEEL))
+    body += ell(62, 64, 11.5, 11, s.grad(STEEL)) + line('M71 57 L71 71', 2.8, '#1d1a17')
+    body += path('M58 62 Q46 55 32 59 Q42 63 36 68 Q50 68 60 66 Z', s.grad(RED))
     save_big('knight', s, body)
     shadow_file('knight', '<ellipse cx="62" cy="64" rx="44" ry="20"/><ellipse cx="104" cy="64" rx="18" ry="8"/>')
 

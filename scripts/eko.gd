@@ -62,6 +62,8 @@ var training: Dictionary = {}
 var picked := Vector2i(-1, -1)
 
 var _clock: float = 0.0
+## Kde stojí náhled stavby, x < 0 = nikde.
+var ghost := Vector2i(-1, -1)
 var _ground: Node2D
 var _left: Dictionary = {}
 ## Nápisy "+jídlo" nad farmou: [pozice, stáří].
@@ -190,6 +192,11 @@ func _train(delta: float) -> void:
 
 
 func choose(kind: String) -> void:
+	ghost = Vector2i(-1, -1)
+	if placing == kind:
+		placing = ""
+		hint.emit("Stavba zrušena")
+		return
 	placing = ""
 	if kind == "townhall":
 		if not buildings.values().has("house"):
@@ -204,7 +211,21 @@ func choose(kind: String) -> void:
 		placing = ""
 		hint.emit("Potřebuješ %d dřeva" % COSTS[kind])
 	else:
-		hint.emit("%s: ťukni na volné místo" % NAMES[kind])
+		ghost = _free_spot()
+		hint.emit("%s: ťukni na místo, druhým ťuknutím postavíš" % NAMES[kind])
+
+
+## Volné místo poblíž vybraného člověka, kde se náhled ukáže hned.
+func _free_spot() -> Vector2i:
+	var start := Vector2i((selected.pos / TILE).floor())
+	for ring in range(2, 9):
+		for y in range(-ring, ring + 1):
+			for x in [ring, -ring] if absi(y) < ring else range(-ring, ring + 1):
+				var cell := start + Vector2i(x, y)
+				var on_screen := Rect2(Vector2(120, 250), VIEW - Vector2(240, 360)).has_point(center(cell) + position)
+				if on_screen and Rect2i(Vector2i.ZERO, SIZE).has_point(cell) and _room_for(cell):
+					return cell
+	return start + Vector2i(2, 0)
 
 
 ## Ťuknutí do mapy (souřadnice na mapě v pixelech).
@@ -213,7 +234,13 @@ func tap_at(point: Vector2) -> void:
 	if not Rect2i(Vector2i.ZERO, SIZE).has_point(cell):
 		return
 	if placing != "":
-		_start_building(cell)
+		# Druhé ťuknutí do náhledu stavbu potvrdí, jinde ho jen přesune.
+		var tall := 190.0 if placing == "townhall" else 130.0
+		if ghost.x >= 0 and (cell == ghost or Rect2(center(ghost) - Vector2(75, tall), Vector2(150, tall + 36)).has_point(point)):
+			_start_building(ghost)
+		else:
+			ghost = cell
+			hint.emit("Ťukni znovu a postavím" if _room_for(cell) else "Tady není dost místa")
 		return
 	for person in people:
 		if Rect2(person.pos - Vector2(26, 80), Vector2(52, 94)).has_point(point):
@@ -276,6 +303,7 @@ func _start_building(cell: Vector2i) -> void:
 		hint.emit("Potřebuješ %d dřeva" % COSTS[placing])
 		placing = ""
 		return
+	ghost = Vector2i(-1, -1)
 	wood -= COSTS[placing]
 	changed.emit(wood)
 	selected.site = cell
@@ -480,6 +508,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif was and not _dragged:
 			var local := (make_input_local(event) as InputEventMouseButton).position
 			tap_at(local)
+	elif event is InputEventMouseMotion and not _pressed and placing != "" and event.device != InputEvent.DEVICE_ID_EMULATION:
+		# Na počítači náhled jede s myší.
+		var hover := (make_input_local(event) as InputEventMouseMotion).position
+		var cell := Vector2i((hover / TILE).floor())
+		if Rect2i(Vector2i.ZERO, SIZE).has_point(cell):
+			ghost = cell
 	elif event is InputEventMouseMotion and _pressed:
 		if _dragged or event.position.distance_to(_press) > 16.0:
 			_dragged = true
@@ -534,19 +568,28 @@ func _draw() -> void:
 			if seed_value % 3 == 0:
 				kind = "tree2"
 		items.append([at.y, kind, at, size, 1.0])
-	for person in people:
-		var bob := absf(sin(_clock * 11.0)) * 4.0 if person.state in WALKING else 0.0
-		items.append([person.pos.y + 1.0, _clothes(person), person.pos - Vector2(0, bob), 104.0, person.look])
+	for i in people.size():
+		var person := people[i]
+		var frame := _frame(person, i)
+		var bob := absf(sin(_clock * 12.0 + i)) * 3.0 if person.state in WALKING else 0.0
+		items.append([person.pos.y + 1.0, _clothes(person) + frame, person.pos - Vector2(0, bob), 104.0, person.look, person])
 	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for person in people:
 		if person.site_kind != "":
 			draw_rect(Rect2(center(person.site) - Vector2(80, 40), Vector2(160, 70)), Color(1, 1, 1, 0.3))
 	for item in items:
-		if people.size() > 1 and item[0] == selected.pos.y + 1.0 and item[1] == _clothes(selected):
+		if people.size() > 1 and item.size() > 5 and item[5] == selected:
 			# Kroužek pod vybraným člověkem.
 			draw_set_transform(selected.pos + Vector2(0, 8), 0.0, Vector2(1.0, 0.45))
 			draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(1, 0.9, 0.2), 6.0, true)
-		_sprite(item[1], item[2], item[3], item[4])
+		var at: Vector2 = item[2]
+		# Kácený strom se při ráně zachvěje.
+		if str(item[1]).begins_with("tree") and _is_hit(at):
+			at.x += sin(_clock * 60.0) * 3.0
+		_sprite(item[1], at, item[3], item[4])
+	for i in people.size():
+		_work_effects(people[i], i)
+	_draw_ghost()
 	for person in people:
 		if person.state == "carry":
 			draw_line(person.pos + Vector2(-24, -38), person.pos + Vector2(24, -46), Color(0.17, 0.11, 0.07), 13.0)
@@ -563,6 +606,60 @@ func _draw() -> void:
 		_text(at + Vector2(-10, 40), "%d s" % ceili(info["left"]), Color.WHITE)
 	for popup in _popups:
 		_text(popup[0] + Vector2(-60, -20.0 - popup[1] * 30.0), "+%d jídla" % FARM_FOOD, Color(1, 0.9, 0.3))
+
+
+## Který obrázek pohybu teď ukázat (přípona souboru).
+func _frame(person: Person, index: int) -> String:
+	if person.state in WALKING:
+		return ["_w1", "", "_w2", ""][int(_clock * 9.0 + index) % 4]
+	if person.state in ["chop", "building"]:
+		return "_a1" if _swing_phase(index) < 0.55 else "_a2"
+	if person.state == "farming":
+		return "_a1" if fmod(_clock * 1.1 + index, 1.0) < 0.6 else "_a2"
+	return ""
+
+
+## 0..1 během jednoho máchnutí; od 0.55 je nástroj dole.
+func _swing_phase(index: int) -> float:
+	return fmod(_clock * 1.8 + index * 0.37, 1.0)
+
+
+func _is_hit(tree_at: Vector2) -> bool:
+	for i in people.size():
+		var p := people[i]
+		if p.state == "chop" and _swing_phase(i) > 0.55 and _swing_phase(i) < 0.75 and center(p.tree).distance_to(tree_at) < TILE * 0.5:
+			return true
+	return false
+
+
+## Třísky od sekery, prach od palice.
+func _work_effects(person: Person, index: int) -> void:
+	if not person.state in ["chop", "building"]:
+		return
+	var t := (_swing_phase(index) - 0.55) / 0.45
+	if t < 0.0:
+		return
+	var from := person.pos + Vector2(26.0 * person.look, -14)
+	var color := Color(0.85, 0.66, 0.36) if person.state == "chop" else Color(0.82, 0.76, 0.62)
+	for k in 5:
+		var dir := Vector2.from_angle(-PI * (0.15 + k * 0.17))
+		var at := from + dir * (8.0 + 30.0 * t) + Vector2(0, 26.0 * t * t)
+		draw_circle(at, 4.5 * (1.0 - t) + 1.0, Color(color, 1.0 - t))
+
+
+## Průhledný dům tam, kde bude stát: zelený = jde to, červený = nejde.
+func _draw_ghost() -> void:
+	if placing == "" or ghost.x < 0:
+		return
+	var ok := _room_for(ghost)
+	var at := center(ghost)
+	var size := 270.0 if placing == "townhall" else 190.0
+	var mark := Color(0.35, 1.0, 0.35) if ok else Color(1.0, 0.3, 0.25)
+	var plot := Rect2(at - Vector2(80, 40), Vector2(160, 70))
+	draw_rect(plot, Color(mark, 0.35))
+	draw_rect(plot, mark, false, 4.0)
+	draw_texture_rect(Art.named(placing), Rect2(at - Vector2(size / 2.0, size * 0.8), Vector2(size, size)), false,
+		Color(1, 1, 1, 0.65) if ok else Color(1.0, 0.55, 0.5, 0.6))
 
 
 func _text(at: Vector2, text: String, color: Color) -> void:

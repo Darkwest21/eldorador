@@ -199,7 +199,7 @@ func _find_target() -> Enemy:
 
 func _draw() -> void:
 	# Velké jednotky (síť, trebuchet) mají uprostřed volno, kulatý stín by tam strašil.
-	if data.draw_size <= 90.0:
+	if data.draw_size <= 80.0:
 		draw_circle(Vector2(3, 6), 20.0, Color(0, 0, 0, 0.22))
 	var texture := Art.of(data)
 	if _loading > 0.0:

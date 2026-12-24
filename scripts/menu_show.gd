@@ -263,7 +263,7 @@ func _draw_unit(unit: Dictionary) -> void:
 		var t := 1.0 - flash / 1.2
 		draw_circle(at, 30.0 + 50.0 * t, Color(1.0, 0.85, 0.3, 0.45 * (1.0 - t)))
 		draw_arc(at, 24.0 + 70.0 * t, 0.0, TAU, 48, Color(1.0, 0.9, 0.5, 1.0 - t), 5.0, true)
-	if data.draw_size <= 90.0:
+	if data.draw_size <= 80.0:
 		draw_circle(at + Vector2(3, 6), 20.0, Color(0, 0, 0, 0.22))
 	var thrown: bool = unit["thrown"] > 0.0
 	var texture := Art.named(file + "_throw") if thrown else null
