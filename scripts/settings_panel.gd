@@ -4,8 +4,11 @@ extends ColorRect
 
 signal closed
 signal restart_pressed
+signal menu_pressed
 
 var _updater: Updater
+var _back: Button
+var _game_row: HBoxContainer
 var _speed_buttons: Array[Button] = []
 var _update_text: Label
 var _update_button: Button
@@ -33,7 +36,8 @@ func setup(updater: Updater) -> void:
 
 	var head := _row(box)
 	_label(head, "Nastavení", 34).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(head, "Zpět do hry").pressed.connect(close)
+	_back = _button(head, "Zpět do hry")
+	_back.pressed.connect(close)
 
 	var speeds := _row(box)
 	_label(speeds, "Rychlost hry", 26).size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -48,7 +52,15 @@ func setup(updater: Updater) -> void:
 		func(on: bool) -> void: Settings.auto_wave = on)
 	_switch(box, "Ukazovat dosah všech jednotek", Settings.show_ranges,
 		func(on: bool) -> void: Settings.show_ranges = on)
-	_button(box, "Začít hru znovu").pressed.connect(func() -> void: restart_pressed.emit())
+	_game_row = _row(box)
+	var again := _button(_game_row, "Začít hru znovu")
+	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	again.pressed.connect(func() -> void: restart_pressed.emit())
+	var menu := _button(_game_row, "Hlavní menu")
+	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu.pressed.connect(func() -> void:
+		close()
+		menu_pressed.emit())
 
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -71,7 +83,9 @@ func setup(updater: Updater) -> void:
 	_show_update()
 
 
-func open() -> void:
+func open(from_menu: bool = false) -> void:
+	_back.text = "Zpět" if from_menu else "Zpět do hry"
+	_game_row.visible = not from_menu
 	visible = true
 
 

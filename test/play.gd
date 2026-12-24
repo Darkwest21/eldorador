@@ -94,6 +94,17 @@ func shot(name: String) -> void:
 func _process(_delta: float) -> bool:
 	frame += 1
 	match frame:
+		3:
+			check("hra začíná v menu a stojí", main.hud.menu_open() and paused)
+			shot("menu")
+			press("Nastavení")
+			check("nastavení z menu nemá věci ze hry",
+				main.hud._panel.visible and not main.hud._panel._game_row.visible)
+		4:
+			press("Zpět")
+			check("po zavření zůstane menu", main.hud.menu_open() and paused)
+			press("Nová hra")
+			check("nová hra spustí hraní", not main.hud.menu_open() and not paused)
 		5:
 			main.economy.add(500)
 			press("Kámen")
@@ -110,6 +121,13 @@ func _process(_delta: float) -> bool:
 			click(tile(7, 4), -1)
 			check("ťuknutí na jednotku ukáže dosah", main.preview.inspected != null)
 		10:
+			check("u vybrané jednotky nejsou stavby",
+				main.hud._upgrade.visible and main.hud._build_buttons.all(func(b: Button) -> bool: return not b.visible))
+			shot("jen_vylepseni")
+			click(tile(10, 0), -1)
+			check("ťuknutí vedle vrátí stavby",
+				not main.hud._upgrade.visible and main.hud._build_buttons.all(func(b: Button) -> bool: return b.visible))
+		11:
 			press("Kyj")
 			click(tile(4, 4))
 			check("myší se staví hned", main.units.size() == 2)
@@ -153,6 +171,13 @@ func _process(_delta: float) -> bool:
 		60:
 			shot("hra")
 			_auto_wave_check()
+		70:
+			main.hud.menu_pressed.emit()
+			check("z rozehrané hry jde menu s Pokračovat", main.hud.menu_open() and paused and main.hud._continue.visible)
+			shot("menu_pokracovat")
+		72:
+			press("Pokračovat")
+			check("Pokračovat vrátí do hry", not main.hud.menu_open() and not paused)
 	if not done and (main.game_over or frame > 6000):
 		done = true
 		check("konec hry, vlna %d" % main.waves.wave, main.game_over and paused)

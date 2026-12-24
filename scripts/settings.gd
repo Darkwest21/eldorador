@@ -3,6 +3,8 @@ class_name Settings
 
 const FILE := "user://nastaveni.cfg"
 
+## Jen v paměti: po "Nová hra" nebo "Hrát znovu" jít rovnou do hry, ne do menu.
+static var skip_menu: bool = false
 static var speed: int = 1
 static var auto_wave: bool = true
 static var show_ranges: bool = false

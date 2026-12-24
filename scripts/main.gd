@@ -43,6 +43,20 @@ func _ready() -> void:
 	hud.upgrade_pressed.connect(_upgrade_picked)
 	hud.settings_opened.connect(func() -> void: get_tree().paused = true)
 	hud.settings_closed.connect(_on_settings_closed)
+	hud.menu_pressed.connect(_show_menu)
+	hud.game_requested.connect(func() -> void: get_tree().paused = game_over)
+	if Settings.skip_menu:
+		Settings.skip_menu = false
+		get_tree().paused = false
+	else:
+		hud.show_menu(false)
+		get_tree().paused = true
+
+
+func _show_menu() -> void:
+	# Po konci hry není k čemu se vracet.
+	hud.show_menu(not game_over)
+	get_tree().paused = true
 
 
 func _process(_delta: float) -> void:
@@ -67,7 +81,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if units.has(cell):
 		_pick(units[cell])
 		return
-	_pick(null)
+	if picked != null:
+		# Ťuknutí vedle jen zruší výběr jednotky a vrátí stavění.
+		_pick(null)
+		preview.clear()
+		hud.set_hint("")
+		return
 	if selected == null:
 		preview.clear()
 		hud.set_hint("")
@@ -82,6 +101,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _pick(unit: Unit) -> void:
 	picked = unit
+	if unit != null:
+		selected = null
+		hud.clear_build()
 	hud.show_upgrade(unit)
 	if unit != null:
 		preview.inspect(unit)
@@ -191,10 +213,11 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 func _on_settings_closed() -> void:
 	Engine.time_scale = Settings.speed
 	preview.queue_redraw()
-	get_tree().paused = game_over
+	get_tree().paused = game_over or hud.menu_open()
 
 
 func _restart() -> void:
 	Settings.save_all()
+	Settings.skip_menu = true
 	get_tree().paused = false
 	get_tree().reload_current_scene()

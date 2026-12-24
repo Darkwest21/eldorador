@@ -5,6 +5,8 @@ signal build_selected(data: Resource)
 signal next_wave_pressed
 signal upgrade_pressed
 signal restart_pressed
+signal menu_pressed
+signal game_requested
 signal settings_opened
 signal settings_closed
 
@@ -18,6 +20,9 @@ var _gear: GearButton
 var _panel: SettingsPanel
 var _over: Control
 var _over_text: Label
+var _menu: Control
+var _continue: Button
+var _menu_settings: Button
 var _build_buttons: Array[Button] = []
 
 
@@ -61,22 +66,82 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_over_text = _label(box)
 	_over_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(box, "Hrát znovu").pressed.connect(func() -> void: restart_pressed.emit())
+	_button(box, "Hlavní menu").pressed.connect(func() -> void: menu_pressed.emit())
+
+	_build_menu()
 
 	_panel = SettingsPanel.new()
 	add_child(_panel)
 	_panel.setup(updater)
 	_panel.closed.connect(func() -> void: settings_closed.emit())
 	_panel.restart_pressed.connect(func() -> void: restart_pressed.emit())
-	updater.changed.connect(func() -> void: _gear.highlight = updater.has_offer())
+	_panel.menu_pressed.connect(func() -> void: menu_pressed.emit())
+	updater.changed.connect(func() -> void:
+		_gear.highlight = updater.has_offer()
+		_menu_settings.text = "Nastavení (nová verze)" if updater.has_offer() else "Nastavení")
 
 
-## Tlačítko Zpět v telefonu zavře nastavení, jinak hru.
+## Úvodní menu. Leží pod nastavením, takže nastavení se otevírá nad ním.
+func _build_menu() -> void:
+	_menu = ColorRect.new()
+	(_menu as ColorRect).color = Color(0.11, 0.14, 0.1)
+	_menu.size = Vector2(1280, 720)
+	_menu.visible = false
+	add_child(_menu)
+	var title := _label(_menu)
+	title.text = "Věžář"
+	title.add_theme_font_size_override("font_size", 72)
+	title.position = Vector2(0, 110)
+	title.size = Vector2(1280, 90)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var box := VBoxContainer.new()
+	box.position = Vector2(440, 260)
+	box.custom_minimum_size = Vector2(400, 0)
+	box.add_theme_constant_override("separation", 16)
+	_menu.add_child(box)
+	_continue = _button(box, "Pokračovat")
+	_continue.pressed.connect(func() -> void:
+		hide_menu()
+		game_requested.emit())
+	var new_game := _button(box, "Nová hra")
+	new_game.pressed.connect(func() -> void:
+		if _continue.visible:
+			# Rozehraná hra: začít čistě.
+			restart_pressed.emit()
+		else:
+			hide_menu()
+			game_requested.emit())
+	_menu_settings = _button(box, "Nastavení")
+	_menu_settings.pressed.connect(_open_settings)
+	var quit := _button(box, "Konec")
+	quit.pressed.connect(func() -> void: get_tree().quit())
+	for button in box.get_children():
+		button.custom_minimum_size = Vector2(400, 64)
+
+
+func show_menu(can_continue: bool) -> void:
+	_continue.visible = can_continue
+	_over.visible = false
+	_menu.visible = true
+
+
+func hide_menu() -> void:
+	_menu.visible = false
+
+
+func menu_open() -> bool:
+	return _menu.visible
+
+
+## Tlačítko Zpět v telefonu: zavře nastavení, ze hry jde do menu, z menu ven.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _panel != null and _panel.visible:
 			_panel.close()
-		else:
+		elif _menu.visible:
 			get_tree().quit()
+		else:
+			menu_pressed.emit()
 
 
 func set_hint(text: String) -> void:
@@ -85,12 +150,21 @@ func set_hint(text: String) -> void:
 
 ## Tlačítko vylepšení pro vybranou jednotku, null = schovat.
 func show_upgrade(unit: Unit) -> void:
+	# U vybrané jednotky je dole jen vylepšení, stavění se vrátí po ťuknutí vedle.
 	_upgrade.visible = unit != null
+	for button in _build_buttons:
+		button.visible = unit == null
 	if unit == null:
 		return
 	_upgrade.disabled = not unit.can_upgrade()
 	_upgrade.text = "Vylepšit (%d)" % unit.upgrade_price() if unit.can_upgrade() else "Nejvyšší úroveň"
 	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
+
+
+## Zruší vybranou stavbu (odmáčkne tlačítka).
+func clear_build() -> void:
+	for button in _build_buttons:
+		button.button_pressed = false
 
 
 func set_food(value: int) -> void:
@@ -113,7 +187,7 @@ func show_game_over(wave: int) -> void:
 
 
 func _open_settings() -> void:
-	_panel.open()
+	_panel.open(_menu.visible)
 	settings_opened.emit()
 
 

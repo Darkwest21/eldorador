@@ -1,5 +1,5 @@
 #!/bin/bash
-# Aktualizace z 0.3 na 0.4 uvnitř hry a pak vylepšení jednotky a přeskočení čekání.
+# Aktualizace z 0.3 na novou verzi uvnitř hry, menu, nastavení a lišta u vybrané jednotky.
 OUT=$1; mkdir -p "$OUT"; P=cz.vezar.hra; R="$OUT/vysledek.txt"
 log() { echo "$*" | tee -a "$R"; }
 log "Android $(adb shell getprop ro.build.version.release)"
@@ -18,14 +18,16 @@ tap 1232 36 10; shot 1-nabidka
 OLD=$(adb shell pidof $P)
 tap 640 580 30; shot 2-po-aktualizaci
 log "restart: pid $OLD -> $(adb shell pidof $P)"
-tap 1232 36 6; shot 3-verze
-tap 866 72 4
-tap 348 684; tap 480 360; tap 480 360 3; shot 4-postaveno
-tap 480 360 3; shot 5-vybrana
-tap 812 684 3; shot 6-vylepsena
-tap 594 36 1; shot 7-preskoceno
-sleep 12; shot 8-boj
-adb shell am force-stop $P; sleep 2; start 25; shot 9-dalsi-spusteni
+shot 3-menu
+tap 640 372 4; shot 4-nastaveni
+tap 866 72 3
+tap 640 292 3; shot 5-hra
+tap 348 684; tap 480 360; tap 480 360 3
+tap 480 360 3; shot 6-jen-vylepseni
+tap 1100 500 3; shot 7-zase-stavby
+tap 1232 36 3; tap 790 344 4; shot 8-menu-pokracovat
+tap 640 372 5; shot 9-nova-hra
+adb shell am force-stop $P; sleep 2; start 25; shot 10-dalsi-spusteni
 log "Stažené soubory: [$(adb shell ls /sdcard/Download | tr '\n' ' ')]"
 adb logcat -d | grep -iE ' godot |AndroidRuntime' | tail -250 > "$OUT/log.txt"
 log "chyby skriptů: $(grep -cE 'SCRIPT ERROR|Parse Error|FATAL EXCEPTION' "$OUT/log.txt")"

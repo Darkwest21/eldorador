@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Věžář"
-config/build=4
+config/build=5
 config/update_url="https://raw.githubusercontent.com/Darkwest21/eldorador/aktualizace"
 config/quit_on_go_back=false
 run/main_scene="res://scenes/boot.tscn"
