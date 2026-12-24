@@ -134,17 +134,16 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	cancel.custom_minimum_size = Vector2(240, 64)
 	_paint(cancel, false)
 	cancel.pressed.connect(func() -> void: build_cancelled.emit())
-	_person_row = _row(Vector2(0, 646))
+	_person_row = _row(Vector2(0, 628))
 	_person_row.visible = false
-	_center(_person_row, 646, 12)
-	for item in [["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["stop", "Stát", "stop"], ["back", "Zpět", ""]]:
-		var button := _button(_person_row, item[1])
-		button.custom_minimum_size = Vector2(148, 60)
-		button.add_theme_font_size_override("font_size", 21)
-		if item[2] != "":
-			button.icon = Art.named("ico_" + item[2])
-			button.add_theme_constant_override("icon_max_width", 40)
-			button.add_theme_constant_override("h_separation", 8)
+	_center(_person_row, 628, 14)
+	for item in [["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["stop", "Stát", "hand"], ["back", "Zpět", "back"]]:
+		# Jen ikonka, popis je vidět v nápovědě nad lištou.
+		var button := _button(_person_row, "")
+		button.custom_minimum_size = Vector2(84, 80)
+		button.icon = Art.named("ico_" + item[2])
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.add_theme_constant_override("icon_max_width", 56)
 		_paint(button, false)
 		var what: String = item[0]
 		button.pressed.connect(func() -> void: person_command.emit(what))
@@ -516,7 +515,7 @@ func _bottom() -> void:
 	_recruit_row.visible = normal and _recruit_open
 	_person_row.visible = normal and not _recruit_open and _person != ""
 	_eko_row.visible = normal and not _recruit_open and _person == ""
-	_eko_hint.position.y = 564 if _eko_row.visible else 600 if _person_row.visible else 604
+	_eko_hint.position.y = 564 if _eko_row.visible else 582 if _person_row.visible else 604
 
 
 ## Při rozmisťování stavby jsou dole jen Postavit a Zrušit.

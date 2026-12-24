@@ -1067,5 +1067,15 @@ save('ico_axe', s, f'<g transform="translate(32 32) rotate(38) scale(2.6) transl
 s = Svg()
 s = Svg()
 save('ico_basket', s, f'<g transform="translate(32 32) scale(4.0) translate(0 -5.5)">{basket(s, 0, 0)}</g>', px=96, stroke=0.6)
+# dlaň = stát; nejdřív tmavý obrys všech částí, pak výplň, ať ruka drží pohromadě
+s = Svg()
+fingers = ((22, 17), (29.5, 10), (37, 11.5), (44.5, 18))
+palm = 'M18.5 32 L48 32 L47.5 45 Q45.5 57 34 58 Q25 58 20.5 49 Z'
+hand = lambda color, extra: ''.join(line(f'M{x} 36 L{x} {y}', 6.4 + extra, color) for x, y in fingers) + line('M24 46 L12.5 33', 7.0 + extra, color)
+save('ico_hand', s, hand(O, 3.4) + path(palm, O, f'stroke="{O}" stroke-width="3.4"') + hand('#e3b18a', 0)
+     + path(palm, '#e3b18a', 'stroke="none"') + line('M25.8 18 L25.8 34 M33.3 15 L33.3 33 M40.8 18 L40.8 34', 1.3, '#9a6a48')
+     + line('M25 43 Q33 40 42 42 M27 49 Q33 46 39 48', 1.2, '#b7835e'), px=96, stroke=0)
+s = Svg()
+save('ico_back', s, rod('M24 22 L40 22 Q52 24 52 36 Q52 48 38 48 L26 48', '#f2ead6', 6) + path('M28 9 L10 22 L28 35 Z', '#f2ead6'), px=96, stroke=2.6)
 s = Svg()
 save('ico_stop', s, path('M22 6 L42 6 L58 22 L58 42 L42 58 L22 58 L6 42 L6 22 Z', s.grad('#c8323c')) + path('M18 27 L46 27 L46 37 L18 37 Z', '#f2ead6'), px=96, stroke=2.6)

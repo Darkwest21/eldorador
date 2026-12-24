@@ -1010,9 +1010,8 @@ func _draw() -> void:
 		if person.state == "unload" and _done(person, UNLOAD_TIME) >= 0.72:
 			_sprite("log", person.target - DROP_STAND + DROP_PILE + Vector2(0, 14), 72.0)
 		var doing: String = {"chop": "kácí…", "sawing": "řeže…", "building": "staví…", "farming": "sbírá…", "planting": "sází…", "tending": "zalévá…"}.get(person.state, "")
-		if person.change > 0.0:
-			doing = "převléká se…"
-		if doing != "":
+		# Při převlékání stačí animace, bez nápisu.
+		if doing != "" and person.change <= 0.0:
 			_text(person.pos + Vector2(-60, -84), doing, Color.WHITE)
 	for cell in training:
 		var info: Dictionary = training[cell]
