@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=10 format=3]
+[gd_resource type="Resource" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/game_config.gd" id="1"]
 [ext_resource type="Resource" path="res://data/units/club.tres" id="2"]
@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/traps/stake.tres" id="4"]
 [ext_resource type="Resource" path="res://data/enemies/wolf.tres" id="5"]
 [ext_resource type="Resource" path="res://data/enemies/boar.tres" id="6"]
+[ext_resource type="Resource" path="res://data/enemies/bear.tres" id="11"]
+[ext_resource type="Resource" path="res://data/enemies/hippo.tres" id="12"]
+[ext_resource type="Resource" path="res://data/enemies/mammoth.tres" id="13"]
 
 [resource]
 script = ExtResource("1")
@@ -19,4 +22,4 @@ wave_pause = 15.0
 hp_growth_per_wave = 0.1
 units = Array[Resource]([ExtResource("2"), ExtResource("3"), ExtResource("7"), ExtResource("9")])
 traps = Array[Resource]([ExtResource("4"), ExtResource("10")])
-enemies = Array[Resource]([ExtResource("5"), ExtResource("6")])
+enemies = Array[Resource]([ExtResource("5"), ExtResource("6"), ExtResource("11"), ExtResource("12"), ExtResource("13")])

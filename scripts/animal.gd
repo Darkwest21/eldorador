@@ -4,33 +4,43 @@ extends RefCounted
 
 const Art := preload("res://scripts/art.gd")
 const FRAMES := 6
+## Obrázek je v poměru k poloměru zvířete.
+const SIZE := 3.7
+## Délka kroku v pixelech, kolébání a natahování v trysku.
+const GAIT := {
+	"wolf": {"stride": 62.0, "sway": 0.0, "stretch": 0.08},
+	"boar": {"stride": 46.0, "sway": 0.07, "stretch": 0.0},
+	"bear": {"stride": 74.0, "sway": 0.06, "stretch": 0.03},
+	"hippo": {"stride": 62.0, "sway": 0.035, "stretch": 0.0},
+	"mammoth": {"stride": 104.0, "sway": 0.028, "stretch": 0.0},
+}
 
 
 static func draw(canvas: CanvasItem, data: Resource, at: Vector2, angle: float, travelled: float, hurt: float) -> void:
 	var file := data.resource_path.get_file().get_basename()
-	var wolf := file == "wolf"
+	var gait: Dictionary = GAIT.get(file, GAIT["boar"])
 	var radius: float = data.radius
-	var cycle := fposmod(travelled / (62.0 if wolf else 46.0), 1.0)
+	var cycle := fposmod(travelled / float(gait["stride"]), 1.0)
 	var texture := Art.named("%s_%d" % [file, int(cycle * FRAMES)])
 	if texture == null:
 		texture = Art.of(data)
 	var forward := Vector2.from_angle(angle)
-	# Prach od zadních nohou.
+	var across := Vector2(-forward.y, forward.x)
+	# Prach od zadních nohou, těžší zvíře zvedá víc.
+	var dust := radius / 18.0
 	for i in 3:
 		var age := fposmod(cycle + i / 3.0, 1.0)
-		var side := Vector2(-forward.y, forward.x) * (radius * 0.45 if i % 2 == 0 else -radius * 0.45)
-		canvas.draw_circle(at - forward * (radius * 1.2 + age * 16.0) + side, 2.0 + age * 4.0,
+		var side := across * (radius * 0.55 if i % 2 == 0 else -radius * 0.55)
+		canvas.draw_circle(at - forward * (radius * 1.2 + age * 16.0) + side, (2.0 + age * 4.0) * dust,
 			Color(0.62, 0.52, 0.36, 0.5 * (1.0 - age)))
-	canvas.draw_circle(at + Vector2(3, 5), radius * 0.8, Color(0, 0, 0, 0.22))
-	# Vlk se v trysku natahuje, kanec se kolébá.
+	# Stín protažený po délce těla.
+	canvas.draw_set_transform(at + Vector2(3, 6), angle, Vector2(1.35, 0.85))
+	canvas.draw_circle(Vector2.ZERO, radius * 0.9, Color(0, 0, 0, 0.22))
 	var stretch := Vector2.ONE
-	var turn := angle
-	if wolf:
-		var s := sin(cycle * TAU) * 0.08
-		stretch = Vector2(1.0 + s, 1.0 - s * 0.6)
-	else:
-		turn += sin(cycle * TAU) * 0.07
-	var size := radius * 3.5
+	var s := sin(cycle * TAU) * float(gait["stretch"])
+	stretch = Vector2(1.0 + s, 1.0 - s * 0.6)
+	var turn := angle + sin(cycle * TAU) * float(gait["sway"])
+	var size := radius * SIZE
 	# Po zásahu krátce blikne a cukne dozadu.
 	var shown := at - forward * hurt * 18.0
 	var tint := Color.WHITE.lerp(Color(2.4, 1.3, 1.2), clampf(hurt / 0.15, 0.0, 1.0))

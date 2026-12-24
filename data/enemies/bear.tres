@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Medvěd"
+max_hp = 180.0
+speed = 0.85
+reward = 16
+base_damage = 4
+radius = 27.0
+color = Color(0.44, 0.28, 0.16, 1)
+first_wave = 4
+base_count = 1
+count_per_wave = 0.5
+spawn_interval = 2.0

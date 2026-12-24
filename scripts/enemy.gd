@@ -132,6 +132,6 @@ func _draw() -> void:
 		else:
 			draw_circle(Vector2(0, -2), data.radius * 0.45, Color(0.42, 0.27, 0.1))
 	var width := data.radius * 2.0
-	var top := Vector2(-data.radius, -data.radius - 9.0)
+	var top := Vector2(-data.radius, -data.radius * 1.45 - 6.0)
 	draw_rect(Rect2(top, Vector2(width, 4)), Color(0.2, 0, 0))
 	draw_rect(Rect2(top, Vector2(width * clampf(hp / max_hp, 0.0, 1.0), 4)), Color(0.2, 0.9, 0.2))

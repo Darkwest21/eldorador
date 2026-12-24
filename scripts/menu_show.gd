@@ -10,6 +10,11 @@ const Impact := preload("res://scripts/impact.gd")
 const PROJECTILE := preload("res://scenes/projectile.tscn")
 const WOLF := preload("res://data/enemies/wolf.tres")
 const BOAR := preload("res://data/enemies/boar.tres")
+const BEAR := preload("res://data/enemies/bear.tres")
+const HIPPO := preload("res://data/enemies/hippo.tres")
+const MAMMOTH := preload("res://data/enemies/mammoth.tres")
+## Kolik ran v menu zvíře vydrží.
+const TOUGH := {WOLF: 4.0, BOAR: 9.0, BEAR: 18.0, HIPPO: 26.0, MAMMOTH: 44.0}
 
 const LEFT := 440.0
 const ROUTE: Array[Vector2] = [Vector2(390, 256), Vector2(704, 256), Vector2(704, 480), Vector2(1024, 480), Vector2(1024, 288), Vector2(1210, 288)]
@@ -25,6 +30,8 @@ const EVOLVE_EVERY := 6.0
 
 var _units: Array[Dictionary] = []
 var _enemies: Array[Dictionary] = []
+## Padlá zvířata a lebky, kreslí se pod živými.
+var _bodies: Array[Dictionary] = []
 var _shots: Array[Dictionary] = []
 var _wave := 0
 var _wave_wait := 0.5
@@ -48,6 +55,9 @@ func _process(delta: float) -> void:
 	var dt := minf(delta / Engine.time_scale, 0.05)
 	_spawn(dt)
 	_move_enemies(dt)
+	for body in _bodies:
+		body["age"] += dt
+	_bodies = _bodies.filter(func(b: Dictionary) -> bool: return b["age"] < Fallen.TIME)
 	for unit in _units:
 		_run_unit(unit, dt)
 	_move_shots(dt)
@@ -66,12 +76,15 @@ func _spawn(dt: float) -> void:
 				_queue.append(WOLF)
 			for i in (_wave % 4):
 				_queue.insert(mini(3 + i * 3, _queue.size()), BOAR)
+			# Každá druhá vlna přivede někoho velkého.
+			if _wave % 2 == 0:
+				_queue.append([BEAR, HIPPO, MAMMOTH][(_wave / 2 - 1) % 3])
 		return
 	_spawn_wait -= dt
 	if _spawn_wait <= 0.0:
 		_spawn_wait = 0.45
 		var data: EnemyData = _queue.pop_front()
-		var hp := 9.0 if data == BOAR else 4.0
+		var hp: float = TOUGH[data]
 		_enemies.append({"data": data, "at": ROUTE[0], "next": 1, "angle": 0.0, "hp": hp, "max": hp, "gone": 0.0, "hurt": 0.0,
 			"side": randf_range(-30.0, 30.0)})
 
@@ -99,11 +112,7 @@ func _hit(enemy: Dictionary, amount: float) -> void:
 	enemy["hp"] -= amount
 	enemy["hurt"] = 0.15
 	if enemy["hp"] <= 0.0:
-		var body := Fallen.new()
-		body.data = enemy["data"]
-		body.angle = enemy["angle"]
-		body.position = enemy["at"]
-		add_child(body)
+		_bodies.append({"data": enemy["data"], "at": enemy["at"], "angle": enemy["angle"], "age": 0.0})
 
 
 func _hit_around(at: Vector2, radius: float, amount: float) -> void:
@@ -212,6 +221,8 @@ func _move_shots(dt: float) -> void:
 
 func _draw() -> void:
 	_draw_land()
+	for body in _bodies:
+		Fallen.paint(self, body["data"], body["at"], body["angle"], body["age"])
 	for enemy in _enemies:
 		_draw_enemy(enemy)
 	for unit in _units:
@@ -252,7 +263,7 @@ func _draw_enemy(enemy: Dictionary) -> void:
 	var at: Vector2 = enemy["at"]
 	Animal.draw(self, data, at, enemy["angle"], enemy["gone"], enemy["hurt"])
 	if enemy["hp"] < enemy["max"]:
-		var top: Vector2 = at + Vector2(-data.radius, -data.radius - 9.0)
+		var top: Vector2 = at + Vector2(-data.radius, -data.radius * 1.45 - 6.0)
 		draw_rect(Rect2(top, Vector2(data.radius * 2.0, 4)), Color(0.2, 0, 0))
 		draw_rect(Rect2(top, Vector2(data.radius * 2.0 * enemy["hp"] / enemy["max"], 4)), Color(0.2, 0.9, 0.2))
 
