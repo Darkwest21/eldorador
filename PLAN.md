@@ -15,3 +15,6 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - dům: kroky dle návrhu; oprava klipování v kroku 1 (hromada za provázek, lopata zapíchnutá v hromadě); finalizace A (prach, jiskry) i C (rozsvítí se)
 - pole: kroky dle návrhu; oprava klipování dřeva v kroku 2; finalizace A+B+C (všechny)
 - kamenolom: někdo těží, jeden chlap v domku opracovává, vedle viditelný sklad kamenů (navrženo 10 odběrů z hromady); později vylepšení na důl, opracovávač zůstává
+## Vydáno 41 (25. 12.), jen souborem aktualizace (apk_min 23)
+- Název pod ikonou v telefonu je pořád "Věžář": instalace nové APK z appky se v emulátoru po povolení "neznámé zdroje" sama nedokončí
+  (po návratu je potřeba ťuknout znovu na Aktualizovat). Dořešit a ověřit v CI, než se zvýší apk_min.
