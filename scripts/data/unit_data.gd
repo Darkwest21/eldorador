@@ -15,12 +15,12 @@ extends Resource
 @export var color: Color = Color.WHITE
 
 @export_group("Vylepšení")
-@export var max_level: int = 3
+@export var max_level: int = 4
 ## Cena dalšího vylepšení = upgrade_cost × současná úroveň.
 @export var upgrade_cost: int = 40
 ## O kolik se za každou úroveň zvýší zranění (0.5 = o 50 %) a dosah (v dlaždicích).
-@export var damage_per_level: float = 0.5
-@export var range_per_level: float = 0.25
+@export var damage_per_level: float = 0.35
+@export var range_per_level: float = 0.17
 
 @export_group("Vývoj")
 ## Další stupeň (UnitData), prázdné = konec řady. Úroveň jednotky se při vývoji zachová.

@@ -21,6 +21,8 @@ var lives: int
 var selected: Resource = null
 var traps: Dictionary = {}
 var units: Dictionary = {}
+## Vybraná jednotka čeká na nové místo.
+var moving := false
 var picked: Node2D = null
 var game_over: bool = false
 ## Hráč je v osadě (jinak v obraně).
@@ -79,6 +81,9 @@ func _ready() -> void:
 	hud.next_wave_pressed.connect(waves.start_next_wave)
 	hud.restart_pressed.connect(_restart)
 	hud.upgrade_pressed.connect(_upgrade_picked)
+	hud.upgrade_all_pressed.connect(_upgrade_all_picked)
+	hud.move_pressed.connect(_move_picked)
+	hud.demolish_pressed.connect(func() -> void: eko.toggle_demolish())
 	hud.evolve_pressed.connect(_evolve_picked)
 	hud.settings_opened.connect(func() -> void:
 		# Ukládá se i před aktualizací, ta se spouští z nastavení.
@@ -237,6 +242,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	_down = false
 	if not tapped:
 		return
+	if moving and picked is Unit:
+		_move_to(cell)
+		return
 	if units.has(cell) or traps.has(cell):
 		_pick(units[cell] if units.has(cell) else traps[cell])
 		return
@@ -260,6 +268,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _pick(unit: Node2D) -> void:
 	picked = unit
+	moving = false
 	if unit != null:
 		selected = null
 		hud.clear_build()
@@ -279,6 +288,48 @@ func _upgrade_picked() -> void:
 	picked.upgrade()
 	Zvuk.play("upgrade")
 	_pick(picked)
+
+
+func _upgrade_all_picked() -> void:
+	if not picked is Unit or not picked.can_upgrade():
+		return
+	if not economy.spend(picked.upgrade_all_price()):
+		hud.set_hint("Málo jídla")
+		return
+	while picked.can_upgrade():
+		picked.upgrade()
+	Zvuk.play("upgrade")
+	_pick(picked)
+
+
+func _move_picked() -> void:
+	if picked is Unit:
+		moving = true
+		preview.clear()
+		hud.set_hint("Ťukni na nové místo")
+
+
+func _move_to(cell: Vector2i) -> void:
+	moving = false
+	var unit: Unit = picked
+	if not map.can_place_unit(cell):
+		_pick(unit)
+		hud.set_hint("Sem to přesunout nejde")
+		return
+	if not economy.spend(unit.move_price()):
+		hud.set_hint("Málo jídla")
+		return
+	var old: Vector2i = units.find_key(unit)
+	units.erase(old)
+	map.occupied.erase(old)
+	unit.position = map.cell_center(cell)
+	units[cell] = unit
+	map.occupied[cell] = true
+	unit.drop_in()
+	Zvuk.play("build")
+	_pick(null)
+	preview.clear()
+	hud.set_hint("")
 
 
 func _evolve_picked() -> void:

@@ -18,3 +18,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Vydáno 41 (25. 12.), jen souborem aktualizace (apk_min 23)
 - Název pod ikonou v telefonu je pořád "Věžář": instalace nové APK z appky se v emulátoru po povolení "neznámé zdroje" sama nedokončí
   (po návratu je potřeba ťuknout znovu na Aktualizovat). Dořešit a ověřit v CI, než se zvýší apk_min.
+## Po verzi 42 (25. 12. 00:40)
+- uživatel: netestovat, jen když požádá; hlavně ať jde spustit a netrvá to dlouho; telefon Android 16
+- zbývá: ozubené kolo v osadě + populace + nečinní (2x ťuk = vycentrovat); kácení v oblasti se značením; různé animace stavění;
+  encyklopedie (jen co už potkal); dinosauři (jiná mapa); ptáci holub/orel/sup/kondor + boss obří vrána (silueta jako Argentavis)
+- větší mapa: poslány návrhy A říční údolí / B palouk s jezerem / C čtyři kraje (doporučeno), čeká se na výběr
+- otázka: má se po evoluci úroveň vrátit na 1? (zatím zůstává)

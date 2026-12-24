@@ -15,6 +15,7 @@ const DARK := Color(0.17, 0.11, 0.07)
 const EDGE := 260.0
 ## Stavba roste po šesti částech.
 const PARTS := 6
+const APPLE_TREES := [Vector2(31, 45), Vector2(31, 78), Vector2(53, 52), Vector2(75, 52), Vector2(97, 45), Vector2(97, 78)]
 ## Kresba budovy v mřížce 64×64: kraje zdí, horní hrana zdí a vrchol střechy (pro rozestavěné části).
 const SHAPES := {"sawmill": [9.0, 44.0, 35.0, 12.0], "house": [9.0, 55.0, 35.0, 7.0], "lodge": [9.0, 49.0, 35.0, 8.0], "townhall": [10.0, 54.0, 35.0, 4.0]}
 const PERSON := Rect2(-50.0, -80.0, 100.0, 100.0)
@@ -212,6 +213,7 @@ func _draw() -> void:
 		next += 1
 	draw_set_transform(Vector2.ZERO)
 	_draw_ghost()
+	_draw_marks()
 	_draw_training()
 	for popup in eko.popups:
 		Plus.paint(self, popup[0], popup[2], popup[3], popup[1], 1.6)
@@ -565,7 +567,13 @@ func _draw_field(cell: Vector2i) -> void:
 		draw_texture_rect(Art.named(before + "_done" if Art.named(before + "_done") != null else before), rect, false)
 	draw_texture_rect(Art.named("field_" + crop), rect, false, Color(1, 1, 1, fade))
 	if field["done"] > 0 and Art.named("field_" + crop + "_done") != null:
-		_part("field_" + crop + "_done", rect, Rect2(0, 0, [14.0, 42.0, 64.0, 86.0, 114.0][field["done"]] / 128.0, 1))
+		if crop == "apples":
+			# Po jedné jabloni.
+			for i in field["done"]:
+				var tree: Vector2 = APPLE_TREES[i]
+				_part("field_apples_done", rect, Rect2((tree.x - 11.0) / 128.0, (tree.y - 17.0) / 128.0, 22.0 / 128.0, 28.0 / 128.0))
+		else:
+			_part("field_" + crop + "_done", rect, Rect2(0, 0, [14.0, 42.0, 64.0, 86.0, 114.0][field["done"]] / 128.0, 1))
 
 
 ## Prasata a slepice se po výběhu pomalu procházejí a zobou.
@@ -691,6 +699,32 @@ func _draw_ghost() -> void:
 	Fx.frame(self, plot, mark, 4.0)
 	draw_texture_rect(Art.named(eko.placing), field_rect(at) if eko.placing == "farm" else Rect2(at - Vector2(size / 2.0, size * 0.8), Vector2(size, size)), false,
 		Color(1, 1, 1, 0.7) if ok else Color(1.0, 0.55, 0.5, 0.6))
+
+
+## Značka cíle, revír hájovny a křížek na bouraných budovách.
+func _draw_marks() -> void:
+	draw_set_transform(Vector2.ZERO)
+	if eko.mark_left > 0.0:
+		var a := clampf(eko.mark_left, 0.0, 1.0)
+		var r := 9.0 + 9.0 * clampf(eko.mark_left - 1.2, 0.0, 0.4) * 2.5
+		draw_arc(eko.mark, r, 0.0, TAU, 24, Color(0.1, 0.07, 0.05, a), 5.0)
+		draw_arc(eko.mark, r, 0.0, TAU, 24, Color(1, 0.9, 0.4, a), 2.5)
+		Fx.dot(self, eko.mark, 3.0, Color(1, 0.9, 0.4, a))
+	var lodge := Eko.NONE
+	if eko.placing == "lodge":
+		lodge = eko.ghost
+	elif eko.buildings.get(eko.picked, "") == "lodge":
+		lodge = eko.picked
+	if lodge.x >= 0:
+		var half := Vector2.ONE * (Eko.LODGE_REACH + 0.5) * Eko.TILE
+		var area := Rect2(eko.center(lodge) - half, half * 2.0)
+		Fx.box(self, area, Color(0.6, 1.0, 0.5, 0.12))
+		Fx.frame(self, area, Color(0.8, 1.0, 0.6, 0.8), 3.0)
+	for cell: Vector2i in eko.demolish:
+		var at := eko.center(cell) + Vector2(0, -30)
+		for line: Array in [[Vector2(-26, -26), Vector2(26, 26)], [Vector2(26, -26), Vector2(-26, 26)]]:
+			draw_line(at + line[0], at + line[1], Color(0.1, 0.07, 0.05), 14.0)
+			draw_line(at + line[0], at + line[1], Color(0.95, 0.3, 0.2), 8.0)
 
 
 ## Za jak dlouho přijde naverbovaný člověk.

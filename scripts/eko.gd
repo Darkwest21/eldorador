@@ -34,7 +34,7 @@ const ZOOM_MAX := 1.8
 ## Chůze klidným krokem, s kmenem na ramenou pomaleji.
 const WALK_SPEED := 1.3 * TILE
 const CARRY_SPEED := 0.62 * TILE
-const CHOP_TIME := 6.0
+const CHOP_TIME := 14.0
 const LIFT_TIME := 1.2
 const UNLOAD_TIME := 2.0
 ## Kde stojí nosič u pily a kam kmen položí (od středu budovy).
@@ -47,7 +47,7 @@ const SAW_STEP := 24.0
 ## Jak daleko od pařezu sahá padlý strom.
 const TREE_REACH := 156.0
 const FALL_TIME := 0.9
-const SAW_TIME := 6.0
+const SAW_TIME := 10.0
 ## Ze stromu jsou čtyři kmeny, každý po dvou dřevech.
 const LOGS := 4
 const LOG_WOOD := 2
@@ -67,13 +67,12 @@ const WOMAN_BUILD := 1.05
 const RECRUIT := {"house": {"cost": 10, "time": 45.0}, "townhall": {"cost": 5, "time": 12.0}}
 const FARM_TIME := 6.0
 const FARM_FOOD := 3
-## Co na poli roste. Po HARVESTS sklizních se náhodně změní.
+## Co na poli roste. Vybere se jednou a zůstane.
 const CROPS := ["apples", "wheat", "corn", "pigs", "chickens"]
-const HARVESTS := 4
 const CROP_FADE := 1.2
 ## Kde při které sklizni stojí (od středu pole).
 const HARVEST_SPOTS := {
-	"apples": [Vector2(-62, 15), Vector2(-24, 12), Vector2(24, 12), Vector2(62, 15)],
+	"apples": [Vector2(-62, -2), Vector2(-62, 24), Vector2(-24, 6), Vector2(24, 6), Vector2(62, -2), Vector2(62, 24)],
 	"wheat": [Vector2(-62, 15), Vector2(-24, 2), Vector2(20, 15), Vector2(60, 2)],
 	"corn": [Vector2(-60, 15), Vector2(-20, 2), Vector2(20, 15), Vector2(60, 2)],
 	"pigs": [Vector2(-6, -16), Vector2(-48, 15), Vector2(30, 12), Vector2(52, -20)],
@@ -143,6 +142,11 @@ var larder: int = 0
 ## Kdo je na cestě: pole budovy -> {"art": ..., "left": sekundy}.
 var training: Dictionary = {}
 var picked := NONE
+## Značka cíle posledního rozkazu.
+var mark := Vector2.ZERO
+var mark_left := 0.0
+## Budovy určené ke zbourání: pole -> 0..1.
+var demolish: Dictionary = {}
 ## Zvýší se, když se změní, co na mapě leží; podle toho se překreslí.
 var version: int = 0
 ## Právě dostavěné budovy (dosednou) a pily, které zrovna řežou: pole -> sekundy.
@@ -388,12 +392,64 @@ func _pick_building(cell: Vector2i) -> void:
 
 func _building_at(point: Vector2) -> Vector2i:
 	for cell in buildings:
-		if not (RECRUIT.has(buildings[cell]) or buildings[cell] == "lodge"):
-			continue
 		var tall := 200.0 if buildings[cell] == "townhall" else 130.0
 		if Rect2(center(cell) - Vector2(90, tall), Vector2(180, tall + 40)).has_point(point):
 			return cell
 	return NONE
+
+
+## Zbourat vybranou budovu (podruhé = zrušit bourání). Jdou na to všichni, kdo nemají práci.
+func toggle_demolish() -> void:
+	var cell := picked
+	if not buildings.has(cell):
+		return
+	if demolish.has(cell):
+		demolish.erase(cell)
+		for person in people:
+			if person.site == cell:
+				_let_go(person)
+		hint.emit("Bourání zrušeno")
+		return
+	demolish[cell] = 0.0
+	if training.has(cell):
+		larder += RECRUIT[buildings[cell]]["cost"]
+		larder_changed.emit(larder)
+		training.erase(cell)
+	for person in people:
+		if person.farm == cell:
+			_let_go(person)
+		if person.art == "forester" and person.home == cell:
+			_let_go(person)
+			person.art = "worker"
+			person.title = "Muž"
+			person.home = NONE
+	var idle := people.filter(func(p: Person) -> bool: return p.state == "idle" and p.art != "forester")
+	for person: Person in idle:
+		_go_build(person, cell)
+	_pick_building(NONE)
+	hint.emit("Jde se bourat" if not idle.is_empty() else "Zbourá se, až bude mít někdo volno")
+
+
+func _wrecked(cell: Vector2i) -> void:
+	var back: int = COSTS[buildings[cell]] / 2
+	air.burst("dust", center(cell), 3.0)
+	sound(center(cell), "fall")
+	for person in people:
+		if person.site == cell:
+			_let_go(person)
+	demolish.erase(cell)
+	buildings.erase(cell)
+	fields.erase(cell)
+	fresh.erase(cell)
+	milling.erase(cell)
+	training.erase(cell)
+	wood += back
+	changed.emit(wood)
+	if back > 0:
+		_gain(center(cell), "wood", back)
+	if picked == cell:
+		_pick_building(NONE)
+	things_changed(true)
 
 
 ## art: "worker" = muž, "gatherer" = žena.
@@ -598,6 +654,19 @@ func _person_at(point: Vector2) -> Person:
 
 ## Ťuknutí do mapy (souřadnice na mapě v pixelech).
 func tap_at(point: Vector2) -> void:
+	var who := selected
+	_tap(point)
+	_show_mark(who)
+
+
+## Krátce ukáže, kam byl člověk poslán, ať je vidět případný úklep.
+func _show_mark(who: Person) -> void:
+	if who != null and selected == null and who.state in WALKING:
+		mark = who.target
+		mark_left = 1.6
+
+
+func _tap(point: Vector2) -> void:
 	var cell := Vector2i((point / TILE).floor())
 	if not _inside(cell):
 		return
@@ -608,13 +677,21 @@ func tap_at(point: Vector2) -> void:
 	var person := _person_at(point)
 	if person != null:
 		if person.art == "forester":
-			hint.emit("Lesník se o stromy stará sám")
+			selected = null
+			_pick_building(person.home)
+			hint.emit("Lesník: v čtverci sází a ošetřuje stromky" if _plant_spot(person.home).x >= 0 else "Lesník nemá kam sázet, vykácej kousek lesa")
 			return
 		_pick_building(NONE)
 		selected = null if person == selected else person
 		hint.emit("")
 		return
 	var house := _building_at(point)
+	if selected != null and house.x >= 0 and not (RECRUIT.has(buildings[house]) or buildings[house] == "lodge" or demolish.has(house)):
+		house = NONE
+	if selected != null and demolish.has(house):
+		_go_build(selected, house)
+		_given()
+		return
 	if selected != null and buildings.get(house, "") == "lodge":
 		_go_lodge(selected, house)
 		return
@@ -704,6 +781,12 @@ func _given() -> void:
 
 ## Příkaz z tlačítek pod označeným člověkem.
 func command(what: String) -> void:
+	var who := selected
+	_command(what)
+	_show_mark(who)
+
+
+func _command(what: String) -> void:
 	if selected == null:
 		return
 	var person := selected
@@ -832,6 +915,11 @@ func _go_build(person: Person, cell: Vector2i) -> void:
 
 
 func _build(person: Person, delta: float) -> void:
+	if demolish.has(person.site):
+		demolish[person.site] += delta / (BUILD_TIMES[buildings[person.site]] * 0.5)
+		if demolish[person.site] >= 1.0:
+			_wrecked(person.site)
+		return
 	if not sites.has(person.site):
 		person.state = "idle"
 		return
@@ -888,9 +976,9 @@ func _field(cell: Vector2i) -> Dictionary:
 func _harvested(person: Person) -> void:
 	var field := _field(person.farm)
 	field["done"] += 1
-	if field["done"] >= HARVESTS:
+	if field["done"] >= HARVEST_SPOTS[field["crop"]].size():
+		# Vše obrané: doroste to samé.
 		field["old"] = field["crop"]
-		field["crop"] = CROPS.filter(func(c: String) -> bool: return c != field["old"]).pick_random()
 		field["done"] = 0
 		field["fade"] = CROP_FADE
 	person.target = _harvest_spot(person.farm)
@@ -1107,6 +1195,11 @@ func _forester_think(person: Person, delta: float) -> void:
 			person.target = spot(place) + Vector2(-34, 8)
 			return
 	person.timer = 4.0
+	# Není co dělat: projde se po svém revíru.
+	var stroll: Vector2i = person.home + Vector2i(randi_range(-3, 3), randi_range(-2, 3))
+	if _inside(stroll) and not things.has(stroll) and not buildings.has(stroll) and not sites.has(stroll):
+		person.state = "walk"
+		person.target = center(stroll)
 
 
 func _forest(delta: float) -> void:
@@ -1136,6 +1229,7 @@ func _forest(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	mark_left = maxf(mark_left - delta, 0.0)
 	for field: Dictionary in fields.values():
 		field["fade"] = maxf(field["fade"] - delta, 0.0)
 	for person in people:
@@ -1192,6 +1286,8 @@ func _update(person: Person, delta: float) -> void:
 		"idle":
 			if person.art == "forester":
 				_forester_think(person, delta)
+			elif not demolish.is_empty() and person != selected:
+				_go_build(person, _nearest(person, demolish.keys()))
 			return
 		"sawing":
 			if person.pos == person.target:
@@ -1300,7 +1396,7 @@ func _arrived(person: Person) -> void:
 			person.look = 1.0
 			person.timer = TEND_TIME
 		"to_site":
-			person.state = "building" if sites.has(person.site) else "idle"
+			person.state = "building" if sites.has(person.site) or demolish.has(person.site) else "idle"
 			person.look = -1.0 if person.pos.x > center(person.site).x else 1.0
 		"to_farm":
 			person.state = "farming"
@@ -1407,6 +1503,7 @@ func to_save() -> Dictionary:
 		"things": _to_rows(things, func(kind: String) -> Array: return [kind]),
 		"training": _to_rows(training, func(t: Dictionary) -> Array: return [t["art"], t["left"]]),
 		"fields": _to_rows(fields, func(f: Dictionary) -> Array: return [f["crop"], f["done"]]),
+		"demolish": _to_rows(demolish, func(p: float) -> Array: return [p]),
 		"sites": _to_rows(sites, func(s: Dictionary) -> Array: return [s["kind"], s["progress"]]),
 		"fallen": _to_rows(_fallen, func(f: Dictionary) -> Array: return [f["dir"], f["cut"], f["logs"], f["loose"]]),
 		"saplings": _to_rows(_saplings, func(s: Dictionary) -> Array: return [s["grow"], s["tended"]]),
@@ -1417,7 +1514,7 @@ func to_save() -> Dictionary:
 func from_save(state: Dictionary) -> void:
 	if state.is_empty():
 		return
-	for store: Dictionary in [buildings, things, _fallen, _saplings, fields, sites, training]:
+	for store: Dictionary in [buildings, things, _fallen, _saplings, fields, sites, training, demolish]:
 		store.clear()
 	people.clear()
 	stumps.clear()
@@ -1440,10 +1537,13 @@ func from_save(state: Dictionary) -> void:
 		_saplings[_cell_of(item)] = {"grow": float(item[2]), "tended": bool(item[3])}
 	for item in state.get("fields", []):
 		if item[2] in CROPS:
-			fields[_cell_of(item)] = {"crop": item[2], "done": clampi(int(item[3]), 0, HARVESTS - 1), "old": "", "fade": 0.0}
+			fields[_cell_of(item)] = {"crop": item[2], "done": clampi(int(item[3]), 0, HARVEST_SPOTS[item[2]].size() - 1), "old": "", "fade": 0.0}
 	for item in state.get("sites", []):
 		if COSTS.has(item[2]):
 			sites[_cell_of(item)] = {"kind": item[2], "progress": float(item[3])}
+	for item in state.get("demolish", []):
+		if buildings.has(_cell_of(item)):
+			demolish[_cell_of(item)] = float(item[2])
 	for item in state.get("training", []):
 		if RECRUIT.has(buildings.get(_cell_of(item), "")):
 			training[_cell_of(item)] = {"art": item[2], "left": float(item[3])}

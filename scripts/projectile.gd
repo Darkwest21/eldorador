@@ -190,6 +190,9 @@ func _draw() -> void:
 		Fx.soft(self, Vector2(0, rise * height + 3.0).rotated(-rotation), width * 0.6, Color(0, 0, 0, 0.35))
 		width *= 1.0 + (0.6 if kind == "boulder" else 0.3) * height
 		draw_set_transform(Vector2(0, -rise * 0.4 * height).rotated(-rotation), position.x * 0.05)
+	# Velké stroje střílejí větší šípy.
+	if pierce >= 2 and kind != "boulder":
+		width *= 1.9
 	var part := Art.region("fx_" + file)
 	var size := Vector2(width, width * part.size.y / part.size.x)
 	# Dlouhé střely mají v místě střely hrot, kulaté střed.

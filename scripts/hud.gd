@@ -4,6 +4,9 @@ extends CanvasLayer
 signal build_selected(data: Resource)
 signal next_wave_pressed
 signal upgrade_pressed
+signal upgrade_all_pressed
+signal move_pressed
+signal demolish_pressed
 signal evolve_pressed
 signal recruit_pressed(art: String)
 signal eko_build(kind: String)
@@ -21,6 +24,7 @@ signal settings_opened
 signal settings_closed
 
 const Zvuk := preload("res://scripts/zvuk.gd")
+const Ikona := preload("res://scripts/ikona.gd")
 const EKO := preload("res://scripts/eko.gd")
 const MENU_SHOW := preload("res://scripts/menu_show.gd")
 const Art := preload("res://scripts/art.gd")
@@ -34,6 +38,9 @@ var _wave: Label
 var _next: Button
 var _hint: Label
 var _upgrade: Button
+var _upgrade_all: Button
+var _move: Button
+var _wreck: Button
 ## Tlačítka jednotek, které se odemknou až od určité vlny.
 var _locked: Dictionary = {}
 var _in_village: bool = false
@@ -66,7 +73,7 @@ var _pause: Control
 ## Pořadí dlaždic: budova, co dělá (krátce), podrobnosti do "i".
 const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
-	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla každých 6 s. Po 4 sklizních přijde náhodně sad, pšenice, kukuřice, prasata nebo slepice."],
+	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla každých 6 s. Náhodně vznikne sad, pšenice, kukuřice, prasata nebo slepice a to už zůstane."],
 	["house", "+ člověk", "Z prvního přijde žena. Další lidé: 10 jídla, 45 s. Nosí se sem i dřevo."],
 	["townhall", "levnější lidé", "Verbování za 5 jídla a 12 s. Chce domeček, je jen jedna."],
 	["lodge", "+ stromy", "Pošli sem muže, stane se lesníkem: sází a ošetřuje nové stromy."],
@@ -152,14 +159,14 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		_build_buttons.append(button)
 		if data is UnitData and data.unlock_wave > 0:
 			_locked[button] = data
-	_upgrade = _button(bottom, "Vylepšit")
-	_upgrade.visible = false
-	_paint(_upgrade, false)
+	_upgrade = _act_button(bottom, "up")
 	_upgrade.pressed.connect(func() -> void: upgrade_pressed.emit())
-	_evolve = _button(bottom, "Vývoj")
-	_evolve.visible = false
-	_paint(_evolve, false)
+	_upgrade_all = _act_button(bottom, "up3")
+	_upgrade_all.pressed.connect(func() -> void: upgrade_all_pressed.emit())
+	_evolve = _act_button(bottom, "")
 	_evolve.pressed.connect(func() -> void: evolve_pressed.emit())
+	_move = _act_button(bottom, "move")
+	_move.pressed.connect(func() -> void: move_pressed.emit())
 	_hint = _hint_label()
 
 	_eko_row = _row(Vector2(16, 656))
@@ -208,6 +215,15 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		_paint(button, false)
 		button.pressed.connect(func() -> void: recruit_pressed.emit(art))
 		_recruit_buttons.append(button)
+	_wreck = _button(_recruit_row, "")
+	_wreck.custom_minimum_size = Vector2(84, 94)
+	_paint(_wreck, false)
+	var pick := Ikona.new()
+	pick.shape = "wreck"
+	pick.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wreck.add_child(pick)
+	_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
 	var back := _icon_button(_recruit_row, "back", Vector2(84, 94))
 	_paint(back, false)
 	back.pressed.connect(func() -> void: set_recruit(""))
@@ -595,39 +611,62 @@ func set_hint(text: String) -> void:
 func show_upgrade(unit: Node2D) -> void:
 	# U vybrané jednotky je dole jen vylepšení, stavění se vrátí po ťuknutí vedle.
 	_shown = unit
-	_upgrade.visible = unit is Unit
+	var soldier := unit is Unit
+	_upgrade.visible = soldier and unit.can_upgrade()
+	_move.visible = soldier
 	_refresh_evolve()
 	for button in _build_buttons:
 		button.visible = unit == null
 	if unit == null:
 		return
-	if not unit is Unit:
+	if not soldier:
 		set_hint(unit.data.display_name)
 		return
-	_upgrade.disabled = not unit.can_upgrade()
 	if unit.can_upgrade():
-		_price(_upgrade, "Vylepšit  %d" % unit.upgrade_price(), "food")
-	else:
-		_upgrade.icon = null
-		_upgrade.text = "Nejvyšší úroveň"
-	var about := "%s, úroveň %d" % [unit.data.display_name, unit.level]
-	if unit.can_upgrade():
-		about += " · vylepšení: zranění %d → %d, delší dosah" % [roundi(unit.damage()), roundi(unit.data.damage * (1.0 + unit.data.damage_per_level * unit.level))]
-	set_hint(about)
+		_price_label(_upgrade).text = str(unit.upgrade_price())
+	_price_label(_move).text = str(unit.move_price())
+	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
 
 
 func _refresh_evolve() -> void:
+	var soldier := _shown is Unit
+	_upgrade_all.visible = soldier and _shown.data.max_level - _shown.level >= 2 and (_wave_number >= 6 or Settings.test_mode)
+	if _upgrade_all.visible:
+		_price_label(_upgrade_all).text = str(_shown.upgrade_all_price())
+	# Vývoj se nabídne, až když je jednotka vylepšená naplno.
 	var next: Resource = _shown.data.evolves_to if _shown != null else null
-	_evolve.visible = next != null
-	if next == null:
+	_evolve.visible = next != null and not (soldier and _shown.can_upgrade() and not Settings.test_mode)
+	if not _evolve.visible:
 		return
 	var open: bool = _shown.can_evolve(_wave_number)
 	_evolve.disabled = not open
-	if open:
-		_price(_evolve, "Vývoj: %s  %d" % [next.display_name, _shown.data.evolve_cost], "food")
+	(_evolve.get_child(0).get_child(0) as TextureRect).texture = Art.of(next)
+	_price_label(_evolve).text = str(_shown.data.evolve_cost) if open else "vlna %d" % _shown.data.evolve_wave
+
+
+## Tlačítko akce: obrázek a cena, bez textu.
+func _act_button(parent: Node, shape: String) -> Button:
+	var button := _button(parent, "")
+	button.custom_minimum_size = Vector2(140, 64)
+	button.visible = false
+	_paint(button, false)
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(row)
+	if shape == "":
+		row.add_child(_picture("man", Vector2(52, 56)))
 	else:
-		_evolve.icon = null
-		_evolve.text = "%s od vlny %d" % [next.display_name, _shown.data.evolve_wave]
+		var icon := Ikona.new()
+		icon.shape = shape
+		icon.custom_minimum_size = Vector2(52, 56)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(icon)
+	var cost := _label(row)
+	cost.add_theme_font_size_override("font_size", 20)
+	row.add_child(_picture("ico_food", Vector2(20, 20)))
+	return button
 
 
 func show_eko(on: bool) -> void:
@@ -748,8 +787,10 @@ func set_branches(count: int) -> void:
 
 ## Tlačítka verbování místo stavění, "" = zpět na stavění.
 func set_recruit(kind: String) -> void:
-	_recruit_open = EKO.RECRUIT.has(kind) and _in_village
-	if _recruit_open:
+	_recruit_open = kind != "" and _in_village
+	for button in _recruit_buttons:
+		button.visible = EKO.RECRUIT.has(kind)
+	if EKO.RECRUIT.has(kind):
 		var cost: int = EKO.RECRUIT[kind]["cost"]
 		for button in _recruit_buttons:
 			_price_label(button).text = str(cost)
@@ -796,7 +837,7 @@ func set_wave(number: int, countdown: float, spawning: bool) -> void:
 		_wave_number = number
 		_refresh_evolve()
 	_refresh_locks(number)
-	_next.disabled = spawning
+	_next.disabled = false
 	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 and Settings.auto_wave else "Další vlna"
 
 

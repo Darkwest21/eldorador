@@ -86,8 +86,9 @@ static func draw(on: CanvasItem, data: UnitData, at: Vector2, angle: float, sinc
 	var push := 0.0
 	if of.near:
 		if since < STRIKE:
+			# Výpad: čím delší dosah, tím dál jednotka vyrazí.
 			var k := 1.0 - since / STRIKE
-			push = 13.0 * k * k
+			push = clampf((data.attack_range * 64.0 - 70.0) * 0.6, 13.0, 55.0) * k
 		elif aims and left < WINDUP:
 			push = -6.0 * (1.0 - left / WINDUP)
 	elif since < 0.26:

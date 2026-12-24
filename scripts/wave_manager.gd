@@ -26,11 +26,10 @@ func is_spawning() -> bool:
 
 
 func start_next_wave() -> void:
-	if is_spawning():
-		return
+	var busy := is_spawning()
 	# Odpočet běží jen se zapnutými automatickými vlnami. Když ještě ani nezačal
 	# (nepřátelé z minulé vlny žijí), přeskakuje se celá pauza.
-	if Settings.auto_wave:
+	if Settings.auto_wave and not busy:
 		var saved := countdown if countdown >= 0.0 else _config.wave_pause
 		if saved > 0.0:
 			skipped.emit(saved)
@@ -43,7 +42,8 @@ func start_next_wave() -> void:
 		var count := data.base_count + int(data.count_per_wave * (wave - data.first_wave))
 		for i in count:
 			_queue.append(data)
-	_spawn_timer = 0.0
+	if not busy:
+		_spawn_timer = 0.0
 	wave_started.emit(wave)
 
 

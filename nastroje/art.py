@@ -129,7 +129,8 @@ def shooter(name, tunic, poses, **kw):
 
 fighter('club', '#a86a3a', lambda s: path('M41 41 L58 20 Q63 16 63 23 Q63 30 56 31 L46 45 Z', s.grad('#96622f')) + ell(58, 24, 1.3, 1.3, DARK), fur=True, hair='#3b2414')
 fighter('axe', '#8f6a44', lambda s: rod('M38 46 L55 22', WOOD, 3.5) + stone_head(s, [(48, 18), (59, 13), (62, 27), (55, 28)]), fur=True, hair='#2e2018')
-fighter('spear', '#9a4f3a', lambda s: rod('M16 47 L56 36', WOOD, 3) + stone_head(s, [(54, 32), (64, 34), (55, 40)]), hat='cap', hands=((42, 24), (40, 40)), thrust=True)
+fighter('spear', '#9a4f3a', lambda s: rod('M1 52 L57 35', WOOD, 3) + stone_head(s, [(53, 31), (65, 32), (56, 40)]), hat='cap', hands=((42, 24), (40, 40)), thrust=True,
+        extra=ell(40, 16, 9, 9, '#b98d55') + ell(40, 16, 5.5, 5.5, '#9a4f3a') + ell(40, 16, 2.2, 2.2, '#d8d0c0'))
 fighter('dagger', '#8a3434', lambda s: blade(s, BRONZE, [(45, 38), (61, 36), (63, 40), (46, 44)]) + rod('M45 36 L45 46', DARK, 2.5), hat='cap',
         extra=ell(40, 16, 7, 7, '#8a5a34') + ell(40, 16, 2.5, 2.5, BRONZE), thrust=True)
 fighter('sword', '#7a2a30', lambda s: blade(s, BRONZE, [(45, 37), (61, 32), (64, 35), (62, 39), (46, 44)]) + line('M47 40 L60 36', 1.0, shade(BRONZE, -0.4)) + rod('M44 35 L46 47', DARK, 3), hat='helmet',
@@ -163,7 +164,8 @@ def javelin(k):
 
 
 shooter('atlatl', '#8a6a3a', {'': (javelin(0), ((42, 22), (38, 46))), '_a0': (javelin(-7), ((44, 21), (31, 47))), '_a1': (javelin(-13), ((46, 20), (25, 48))),
-                              '_throw': (lambda s: rod('M50 42 L64 34', HIDE, 3.5), ((36, 17), (52, 41)))}, hat='cap')
+                              '_throw': (lambda s: rod('M50 42 L64 34', HIDE, 3.5), ((36, 17), (52, 41)))}, hat='cap',
+        extra=''.join(rod(f'M{x} 8 L{x + 20} 58', WOOD, 1.8) + poly([(x - 3, 9), (x - 2, 1), (x + 3, 7)], STONE) for x in (8, 14, 20)))
 
 QUIVER = path('M8 40 L24 48 L21 54 L6 46 Z', '#7a4a28') + line('M7 45 L3 43 M8 48 L4 47', 1.6, '#d8d0c0')
 

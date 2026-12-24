@@ -48,6 +48,31 @@ func upgrade_price() -> int:
 	return data.upgrade_cost * level
 
 
+func upgrade_all_price() -> int:
+	var sum := 0
+	for i in range(level, data.max_level):
+		sum += data.upgrade_cost * i
+	return sum
+
+
+## Polovina ceny jednotky (i s vývojem) a polovina toho, co stála vylepšení.
+func move_price() -> int:
+	var paid := data.cost
+	var config: Resource = load("res://data/game.tres")
+	for first: UnitData in config.units:
+		var step := first
+		var sum := first.cost
+		while step != null and step != data:
+			sum += step.evolve_cost
+			step = step.evolves_to as UnitData
+		if step == data:
+			paid = sum
+			break
+	for i in range(1, level):
+		paid += data.upgrade_cost * i
+	return paid / 2
+
+
 func upgrade() -> void:
 	if can_upgrade():
 		level += 1
@@ -55,7 +80,7 @@ func upgrade() -> void:
 
 
 func can_evolve(wave: int) -> bool:
-	return data.evolves_to != null and (wave >= data.evolve_wave or Settings.test_mode)
+	return data.evolves_to != null and ((wave >= data.evolve_wave and not can_upgrade()) or Settings.test_mode)
 
 
 func evolve() -> void:
