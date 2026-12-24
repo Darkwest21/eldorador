@@ -28,8 +28,6 @@ adb shell settings put global hide_error_dialogs 1
 adb shell wm size 720x1280; adb shell wm density 280; sleep 5
 adb logcat -G 16M; adb logcat -c
 log "instalace 40: $(adb install -r apk/Vezar-40-test.apk 2>&1 | tail -1)"
-# Povolení „instalovat z této aplikace“; v telefonu ho hráč potvrdí jen jednou.
-adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
 
 start 40; shot 01-40-menu; fps "menu 40"
 tap 220 321 4                                   # Obrana: dva kameníci, první vlna
@@ -43,8 +41,13 @@ tap 395 36 4; tap 220 543 12; shot 04-40-nabidka # Menu, Nastavení
 log "před aktualizací: $(version)"
 tap 640 601 60; shot 05-instalace
 for try in 1 2 3 4 5 6; do
-  tap_text "Update|Install|Aktualizovat|Instalovat" && { log "instalace potvrzena ($try. pokus)"; break; }
-  log "okno instalace zatím není"; sleep 15
+  if tap_text "Settings|Nastavení"; then
+    # Poprvé chce telefon povolit instalaci z téhle aplikace.
+    sleep 5; shot 05a-povoleni; tap_text "Allow from this source|Povolit z tohoto zdroje" && log "povoleno instalovat z aplikace"
+    sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 05a-po-povoleni; continue
+  fi
+  tap_text "Update|Install" && { log "instalace potvrzena ($try. pokus)"; break; }
+  log "okno instalace zatím není"; sleep 10
 done
 sleep 40; shot 05b-po-instalaci
 log "po aktualizaci: $(version)"
