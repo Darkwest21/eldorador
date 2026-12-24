@@ -6,6 +6,8 @@ signal closed
 signal restart_pressed
 signal menu_pressed
 
+const Zvuk := preload("res://scripts/zvuk.gd")
+
 var _updater: Updater
 var _back: Button
 var _again: Button
@@ -49,6 +51,8 @@ func setup(updater: Updater) -> void:
 		_speed_buttons.append(button)
 	_set_speed(Settings.speed)
 
+	_switch(box, "Zvuky", Settings.sound,
+		func(on: bool) -> void: Settings.sound = on)
 	_switch(box, "Spouštět vlny automaticky", Settings.auto_wave,
 		func(on: bool) -> void: Settings.auto_wave = on)
 	_switch(box, "Ukazovat dosah všech jednotek", Settings.show_ranges,
@@ -146,6 +150,7 @@ func _button(parent: Node, text: String) -> Button:
 	button.add_theme_stylebox_override("hover", _flat(Color(0.35, 0.41, 0.33)))
 	button.add_theme_stylebox_override("pressed", _flat(Color(0.75, 0.5, 0.15)))
 	button.add_theme_stylebox_override("disabled", _flat(Color(0.2, 0.23, 0.19)))
+	button.pressed.connect(func() -> void: Zvuk.play("tap"))
 	parent.add_child(button)
 	return button
 

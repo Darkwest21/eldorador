@@ -37,6 +37,31 @@ func rebuild(things: Dictionary, buildings: Dictionary, sites: Dictionary) -> vo
 				_fill(cell, Rect2i(-2, -1, 5, 2))
 
 
+## Na která z míst se dá dojít od okraje osady.
+func reached(places: Array) -> Array:
+	# Začíná se ze všech volných políček na kraji: samotný roh může být obrostlý lesem.
+	var seen := {}
+	var queue: Array[Vector2i] = []
+	var area := _grid.region
+	for y in range(area.position.y, area.end.y):
+		var edge_row := y == area.position.y or y == area.end.y - 1
+		for x in (range(area.position.x, area.end.x) if edge_row else [area.position.x, area.end.x - 1]):
+			var cell := Vector2i(x, y)
+			if not _grid.is_point_solid(cell):
+				seen[cell] = true
+				queue.append(cell)
+	var i := 0
+	while i < queue.size():
+		var cell := queue[i]
+		i += 1
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var near := cell + way
+			if not seen.has(near) and _grid.region.has_point(near) and not _grid.is_point_solid(near):
+				seen[near] = true
+				queue.append(near)
+	return places.map(func(at: Vector2) -> bool: return seen.has(Vector2i((at / STEP).round())))
+
+
 ## rect = v políčkách mřížky kolem středu pole.
 func _fill(cell: Vector2i, rect: Rect2i, wall: bool = true) -> void:
 	_grid.fill_solid_region(Rect2i(cell * 2 + Vector2i.ONE + rect.position, rect.size), wall)

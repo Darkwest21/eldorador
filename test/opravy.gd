@@ -87,7 +87,7 @@ func t_za_preskocene_cekani_je_jidlo() -> void:
 		main.waves.countdown = left
 		var food: int = main.economy.food
 		main.waves.start_next_wave()
-		check(main.economy.food - food == roundi(left * 0.5), "%s s -> +%d" % [left, main.economy.food - food])
+		check(main.economy.food - food == roundi(left * main.CONFIG.food_per_second), "%s s -> +%d" % [left, main.economy.food - food])
 	Settings.auto_wave = false
 	main.waves._queue.clear()
 	main.waves.countdown = 12.0
@@ -405,6 +405,8 @@ func t_z_kazdeho_stromu_je_osm_drev() -> void:
 				# Na místě stromu mezitím může vyrůst nový stromek.
 				if blocked and not eko.things.has(tree) and man.state == "idle" and eko._fallen.is_empty():
 					pass
+				# Po rozkazu se člověk sám odznačí, další rozkaz chce nové označení.
+				eko.selected = man
 				eko.command("chop")
 			if eko._fallen.is_empty() and eko.things.is_empty() and man.state == "idle":
 				break
@@ -468,10 +470,10 @@ func t_prevlekani_trva_a_nic_mezitim_nedelaji() -> void:
 	eko.command("chop")
 	eko._process(0.02)
 	var from: Vector2 = man.pos
-	check(man.change > 1.5, "převlékání nezačalo")
-	run_village(1.5)
+	check(man.change > 0.5, "převlékání nezačalo")
+	run_village(0.4)
 	check(man.pos == from, "při převlékání se hýbe")
-	run_village(1.5)
+	run_village(1.0)
 	check(man.pos != from and man.change == 0.0, "po převlečení nejde")
 
 
@@ -483,10 +485,12 @@ func t_pole_dava_tri_jidla_za_sest_sekund() -> void:
 	woman.outfit = "gatherer"
 	eko._go_farm(woman, cell)
 	run_village(5)
-	var got := [0]
-	eko.food.connect(func(amount: int) -> void: got[0] += amount)
+	var larder: int = eko.larder
+	var battle: int = main.economy.food
 	run_village(120)
-	check(got[0] >= 57 and got[0] <= 63, "za 2 minuty %d jídla místo 60" % got[0])
+	var got: int = eko.larder - larder
+	check(got >= 57 and got <= 63, "za 2 minuty %d jídla místo 60" % got)
+	check(main.economy.food == battle, "osada změnila jídlo v boji o %d" % (main.economy.food - battle))
 
 
 ## Plodina se mění přesně po čtyřech sklizních a nikdy na tu samou.
@@ -692,26 +696,63 @@ func t_drevorubec_pocka_a_popochazi() -> void:
 		check(eko._fallen[tree]["logs"] == 3)
 
 
-## Verbování: domeček 10 jídla a 30 s, radnice 5 jídla a 9 s.
+## Verbování: domeček 10 jídla a 45 s, radnice 5 jídla a 12 s.
 func t_verbovani() -> void:
 	for kind in ["house", "townhall"]:
 		var cell: Vector2i = eko.SIZE / 2 + Vector2i(0, -2)
 		eko.buildings.clear()
 		put(kind, cell)
 		main.economy.food = 50
+		eko.larder = 50
 		eko.picked = cell
 		var crowd: int = eko.people.size()
 		eko.recruit("worker")
 		eko.recruit("worker")
-		check(main.economy.food == (40 if kind == "house" else 45), "%s: zbylo %d" % [kind, main.economy.food])
+		check(eko.larder == (40 if kind == "house" else 45), "%s: zbylo %d" % [kind, eko.larder])
+		check(main.economy.food == 50, "verbování vzalo jídlo z boje")
 		var time := 0.0
 		while eko.people.size() == crowd and time < 60.0:
 			eko._process(0.05)
 			time += 0.05
-		check(absf(time - (30.0 if kind == "house" else 9.0)) < 0.2, "%s: přišel za %.1f s" % [kind, time])
-	main.economy.food = 3
+		check(absf(time - (45.0 if kind == "house" else 12.0)) < 0.2, "%s: přišel za %.1f s" % [kind, time])
+	eko.larder = 3
 	eko.recruit("worker")
-	check(main.economy.food == 3 and eko.training.is_empty(), "bez jídla nikdo nepřijde")
+	check(eko.larder == 3 and eko.training.is_empty(), "bez jídla nikdo nepřijde, ani když je ho v boji dost")
+
+
+## Každý zvuk existuje, vypínač je vypne a hromada stejných se neslije.
+func t_zvuky() -> void:
+	var Zvuk: Script = load("res://scripts/zvuk.gd")
+	check(Zvuk.node != null, "zvuky nejsou ve hře")
+	for sound: String in Zvuk.NAMES:
+		check(ResourceLoader.exists("res://zvuky/%s.wav" % sound) and Zvuk.node._streams.get(sound) != null, "chybí zvuk " + sound)
+	for kind: String in ["wolf", "boar", "bear", "hippo", "mammoth"]:
+		check(kind in Zvuk.NAMES, "zvíře bez hlasu: " + kind)
+	Zvuk.played.clear()
+	Zvuk.node._last.clear()
+	Settings.sound = false
+	Zvuk.play("horn")
+	check(not Zvuk.played.has("horn"), "vypnuté zvuky hrají")
+	Settings.sound = true
+	for i in 30:
+		Zvuk.play("horn")
+	check(int(Zvuk.played.get("horn", 0)) == 1, "stejný zvuk naráz %d×" % int(Zvuk.played.get("horn", 0)))
+	# Zvuk nesmí hýbat s náhodou hry.
+	seed(5)
+	var first := randi()
+	seed(5)
+	Zvuk.node._last.clear()
+	Zvuk.play("tap")
+	check(randi() == first, "zvuk změnil náhodu hry")
+
+
+## Do 8. vlny sílí nepřátelé o desetinu za vlnu, pak čím dál rychleji.
+func t_pozdni_vlny_pritvrdi() -> void:
+	var waves: Variant = main.waves
+	check(is_equal_approx(waves.hp_multiplier(1), 1.0) and is_equal_approx(waves.hp_multiplier(8), 1.7), "první vlny: %s, %s" % [waves.hp_multiplier(1), waves.hp_multiplier(8)])
+	for wave in range(9, 40):
+		var step: float = waves.hp_multiplier(wave) - waves.hp_multiplier(wave - 1)
+		check(step > 0.1 and step > waves.hp_multiplier(wave - 1) - waves.hp_multiplier(wave - 2) - 0.0001, "vlna %d sílí o %s" % [wave, step])
 
 
 ## Dva lidé u jedné práce nesmí stát přesně v sobě.

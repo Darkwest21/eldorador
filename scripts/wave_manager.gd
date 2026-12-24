@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 		if _spawn_timer <= 0.0:
 			var data: EnemyData = _queue.pop_front()
 			_spawn_timer = data.spawn_interval
-			var multiplier := 1.0 + _config.hp_growth_per_wave * (wave - 1)
+			var multiplier := hp_multiplier(wave)
 			spawn_requested.emit(data, multiplier)
 	elif countdown >= 0.0:
 		if not Settings.auto_wave:
@@ -66,6 +66,12 @@ func _process(delta: float) -> void:
 	elif Enemy.all.is_empty():
 		# Vlna je poražená, začíná pauza.
 		countdown = _config.wave_pause
+
+
+## Kolikrát víc životů mají nepřátelé v dané vlně. Od pozdních vln roste čím dál rychleji.
+func hp_multiplier(number: int) -> float:
+	var late := maxi(number - _config.late_wave, 0)
+	return 1.0 + _config.hp_growth_per_wave * (number - 1) + _config.hp_late_growth * late * late
 
 
 func to_save() -> Dictionary:

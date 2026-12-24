@@ -11,10 +11,13 @@ signal placing_changed(active: bool, fits: bool)
 signal person_changed(kind: String)
 signal hint(text: String)
 ## Jídlo z farmy, jde do zásoby pro boj.
-signal food(amount: int)
+## Jídlo osady. Do boje nejde a boj ho nevidí.
+signal larder_changed(count: int)
 ## Hráč ťuknul na budovu, kde se dá verbovat ("" = nikam).
 signal building_picked(kind: String)
 
+const Zvuk := preload("res://scripts/zvuk.gd")
+const Priblizeni := preload("res://scripts/priblizeni.gd")
 const Castice := preload("res://scripts/castice.gd")
 const Cesty := preload("res://scripts/cesty.gd")
 
@@ -25,6 +28,9 @@ const VIEW := Vector2(1280, 720)
 ## Horní lišta a místo na tlačítka dole: o tolik jde mapu posunout za okraj.
 const BAR := 72.0
 const BOTTOM := 130.0
+## Největší oddálení ukáže celou šířku osady, největší přiblížení detaily.
+const ZOOM_MIN := 0.5
+const ZOOM_MAX := 1.8
 ## Chůze klidným krokem, s kmenem na ramenou pomaleji.
 const WALK_SPEED := 1.3 * TILE
 const CARRY_SPEED := 0.62 * TILE
@@ -45,18 +51,20 @@ const SAW_TIME := 6.0
 ## Ze stromu jsou čtyři kmeny, každý po dvou dřevech.
 const LOGS := 4
 const LOG_WOOD := 2
-const PLANT_TIME := 2.5
-const TEND_TIME := 2.5
+const PLANT_TIME := 8.0
+const TEND_TIME := 8.0
 ## Za jak dlouho vyroste stromek; po ošetření roste dvakrát rychleji.
-const GROW_TIME := 90.0
+const GROW_TIME := 150.0
+## Jak dlouho lesník mezi prací odpočívá.
+const FORESTER_REST := 15.0
 const LODGE_REACH := 5
-const SAPLING_MAX := 6
+const SAPLING_MAX := 4
 ## Kolik sekund trvá stavba jednomu staviteli; víc lidí ji dá rychleji.
 const BUILD_TIMES := {"sawmill": 30.0, "farm": 36.0, "house": 60.0, "lodge": 60.0, "townhall": 120.0}
 ## Ženě trvá stavění o 5 % déle.
 const WOMAN_BUILD := 1.05
 ## Verbování: cena v jídle a za jak dlouho člověk přijde. Radnice je o 70 % rychlejší.
-const RECRUIT := {"house": {"cost": 10, "time": 30.0}, "townhall": {"cost": 5, "time": 9.0}}
+const RECRUIT := {"house": {"cost": 10, "time": 45.0}, "townhall": {"cost": 5, "time": 12.0}}
 const FARM_TIME := 6.0
 const FARM_FOOD := 3
 ## Co na poli roste. Po HARVESTS sklizních se náhodně změní.
@@ -75,8 +83,8 @@ const NAMES := {"sawmill": "Pila", "farm": "Farma", "house": "Domeček", "townha
 const COSTS := {"sawmill": 2, "farm": 5, "house": 10, "townhall": 15, "lodge": 10}
 ## Kam se nosí dřevo.
 const DROP_OFF := ["sawmill", "house"]
-const CHANGE_TIME := 2.0
-const WALKING := ["walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend"]
+const CHANGE_TIME := 0.7
+const WALKING := ["walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend", "to_lodge"]
 const WITH_LOG := ["lift", "carry", "unload"]
 ## Práce, které dělají jen muži, a práce jen pro ženy.
 const MEN_ONLY := ["to_tree", "chop", "to_saw", "sawing", "lift", "carry", "unload"]
@@ -131,7 +139,7 @@ var people: Array[Person] = []
 ## Komu hráč právě dává příkazy, null = nikdo.
 var selected: Person
 ## Zaplatí jídlem, vrací false, když není dost.
-var pay: Callable
+var larder: int = 0
 ## Kdo je na cestě: pole budovy -> {"art": ..., "left": sekundy}.
 var training: Dictionary = {}
 var picked := NONE
@@ -149,6 +157,9 @@ var air: Node2D
 
 var _ways := Cesty.new(SIZE)
 var _ways_version: int = -1
+## Poslední odpověď na "nezavřela by stavba cestu", ať se při tažení náhledu nepočítá pořád.
+var _shut_key: Array = []
+var _shut: bool = false
 ## Kolik překážek už přibylo; kdo zrovna jde, podle toho pozná, že má hledat cestu znovu.
 var _walls: int = 0
 var _clock: float = 0.0
@@ -225,6 +236,7 @@ func _add_person(art: String, title: String, at: Vector2) -> Person:
 ## Nový člověk vyjde ze dveří budovy.
 func _come_out(art: String, title: String, cell: Vector2i) -> Person:
 	var person := _add_person(art, title, center(cell) + Vector2(4, 8))
+	sound(person.pos, "newcomer")
 	person.state = "walk"
 	person.target = _in_front(person, cell)
 	return person
@@ -376,7 +388,7 @@ func _pick_building(cell: Vector2i) -> void:
 
 func _building_at(point: Vector2) -> Vector2i:
 	for cell in buildings:
-		if not RECRUIT.has(buildings[cell]):
+		if not (RECRUIT.has(buildings[cell]) or buildings[cell] == "lodge"):
 			continue
 		var tall := 200.0 if buildings[cell] == "townhall" else 130.0
 		if Rect2(center(cell) - Vector2(90, tall), Vector2(180, tall + 40)).has_point(point):
@@ -392,9 +404,11 @@ func recruit(art: String) -> void:
 		hint.emit("Tady už někdo přichází")
 		return
 	var info: Dictionary = RECRUIT[buildings[picked]]
-	if not pay.call(info["cost"]):
-		hint.emit("Potřebuješ %d jídla" % info["cost"])
+	if larder < info["cost"]:
+		hint.emit("Potřebuješ %d jídla z pole" % info["cost"])
 		return
+	larder -= info["cost"]
+	larder_changed.emit(larder)
 	training[picked] = {"art": art, "left": info["time"]}
 	hint.emit("Přijde za %d s" % int(info["time"]))
 
@@ -439,7 +453,7 @@ func choose(kind: String) -> void:
 ## Volné místo co nejblíž středu obrazovky. Když na ní žádné není, mapa se k nejbližšímu posune.
 func _free_spot() -> Vector2i:
 	var middle := Vector2(VIEW.x / 2.0, 340.0)
-	var start := Vector2i(((middle - position) / TILE).floor())
+	var start := Vector2i(((middle - position) / scale.x / TILE).floor())
 	var best := NONE
 	for ring in SIZE.x:
 		for y in range(-ring, ring + 1):
@@ -447,7 +461,7 @@ func _free_spot() -> Vector2i:
 				var cell := start + Vector2i(x, y)
 				if not _room_for(cell):
 					continue
-				if Rect2(140, 210, 1000, 310).has_point(position + center(cell)):
+				if Rect2(140, 210, 1000, 310).has_point(position + center(cell) * scale.x):
 					return cell
 				if best == NONE:
 					best = cell
@@ -500,6 +514,7 @@ func _place_site(cell: Vector2i) -> void:
 	wood -= COSTS[placing]
 	changed.emit(wood)
 	sites[cell] = {"kind": placing, "progress": 0.0}
+	sound(center(cell), "build")
 	placing = ""
 	ghost = NONE
 	things_changed(true)
@@ -528,7 +543,39 @@ func _room_for(cell: Vector2i) -> bool:
 			var dy := other.y - cell.y
 			if absi(other.x - cell.x) <= (3 if hall or kind == "townhall" else 2) and dy >= -above and dy <= below:
 				return false
-	return true
+	return not _would_shut_in(cell)
+
+
+## Zavřela by nová stavba někomu cestu? (Tři pole vedle sebe a domy nad nimi umí udělat kapsu.)
+func _would_shut_in(cell: Vector2i) -> bool:
+	var key := [cell, placing, version]
+	if key == _shut_key:
+		return _shut
+	# Zkouší se rovnou hotová budova (pole má plot, radnice je širší než základy).
+	var all := buildings.duplicate()
+	all[cell] = placing
+	for other: Vector2i in sites:
+		all[other] = sites[other]["kind"]
+	var places: Array = []
+	for other: Vector2i in all:
+		# Dveře (u pole branka) a u pole i záhony uvnitř.
+		places.append(center(other) + Vector2(6, 66 if all[other] == "farm" else 58))
+		if all[other] == "farm":
+			places.append(center(other))
+	var after := Cesty.new(SIZE)
+	after.rebuild(things, all, {})
+	var open := after.reached(places)
+	var before := Cesty.new(SIZE)
+	before.rebuild(things, buildings, sites)
+	var was := before.reached(places)
+	_shut = false
+	for i in places.size():
+		# Nové místo musí být dostupné a žádné dosud dostupné se nesmí zavřít.
+		var new_place: bool = places[i] == center(cell) + Vector2(6, 66 if placing == "farm" else 58)
+		if not open[i] and (was[i] or new_place):
+			_shut = true
+	_shut_key = key
+	return _shut
 
 
 func _site_at(point: Vector2) -> Vector2i:
@@ -568,13 +615,21 @@ func tap_at(point: Vector2) -> void:
 		hint.emit("")
 		return
 	var house := _building_at(point)
+	if selected != null and buildings.get(house, "") == "lodge":
+		_go_lodge(selected, house)
+		return
 	_pick_building(house)
 	if house.x >= 0:
 		selected = null
 		if training.has(house):
 			hint.emit("Přijde za %d s" % ceili(training[house]["left"]))
 		else:
-			hint.emit(NAMES[buildings[house]] + ": koho naverbovat?")
+			if RECRUIT.has(buildings[house]):
+				hint.emit(NAMES[buildings[house]] + ": koho naverbovat?")
+			elif buildings[house] == "lodge":
+				hint.emit("Hájovna: ťukni na muže a pak sem, ať je z něj lesník")
+			else:
+				hint.emit(NAMES[buildings[house]])
 		return
 	var site := _site_at(point)
 	if selected == null:
@@ -584,7 +639,7 @@ func tap_at(point: Vector2) -> void:
 			hint.emit("Nejdřív ťukni na člověka")
 	elif site.x >= 0:
 		_go_build(selected, site)
-		hint.emit("")
+		_given()
 	elif not _tap_farm(point):
 		_tap_ground(cell)
 
@@ -600,7 +655,7 @@ func _tap_farm(point: Vector2) -> bool:
 			hint.emit("Na téhle farmě už někdo pracuje")
 		else:
 			_go_farm(selected, place)
-			hint.emit("")
+			_given()
 		return true
 	return false
 
@@ -630,14 +685,21 @@ func _tap_ground(cell: Vector2i) -> void:
 				hint.emit("Nejdřív musí stát pila")
 			else:
 				_go_chop(selected, cell)
-				hint.emit("")
+				_given()
 		"":
 			_let_go(selected)
 			selected.state = "walk"
 			var at := ways().open_place(center(cell), selected.pos)
 			selected.target = _free_place(selected, [at, at + Vector2(30, 6), at + Vector2(-30, 6), at + Vector2(4, 28), at + Vector2(6, -26)])
+			_given()
 		_:
 			hint.emit({"rock": "Kámen", "berry": "Bobule", "deer": "Zvěř"}[things[cell]] + " půjde těžit později")
+
+
+## Úkol je zadaný: člověk se sám odznačí.
+func _given() -> void:
+	selected = null
+	hint.emit("")
 
 
 ## Příkaz z tlačítek pod označeným člověkem.
@@ -651,20 +713,21 @@ func command(what: String) -> void:
 			hint.emit("")
 		"stop":
 			_let_go(person)
-			hint.emit("")
+			_given()
 		"build":
 			var site := _nearest(person, sites.keys())
 			if site.x < 0:
 				hint.emit("Nejdřív umísti stavbu: šipka zpět a vyber budovu")
 			else:
 				_go_build(person, site)
-				hint.emit("")
+				_given()
 		"chop":
 			if _is_woman(person):
 				hint.emit("Žena nekácí, pošli muže")
 				return
 			if person.state in WITH_LOG:
 				# Už dřevo nese, ať ho donese.
+				_given()
 				return
 			_let_go(person)
 			var tree := _tree_to_cut(person)
@@ -674,7 +737,7 @@ func command(what: String) -> void:
 				hint.emit("Žádný strom k pokácení")
 			else:
 				_go_chop(person, tree)
-				hint.emit("")
+				_given()
 		"farm":
 			var free := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] == "farm" and (not _farm_taken(c) or person.farm == c)))
 			if not _is_woman(person):
@@ -683,7 +746,7 @@ func command(what: String) -> void:
 				hint.emit("Žádná volná farma")
 			else:
 				_go_farm(person, free)
-				hint.emit("")
+				_given()
 
 
 # --- Práce ---
@@ -744,6 +807,22 @@ func _nearest(person: Person, cells: Array) -> Vector2i:
 	return best
 
 
+## Muž poslaný do hájovny se v ní stane lesníkem. V každé je jen jeden.
+func _go_lodge(person: Person, cell: Vector2i) -> void:
+	if _is_woman(person):
+		hint.emit("Lesníkem může být jen muž")
+		return
+	if people.any(func(p: Person) -> bool: return p != person and p.home == cell and (p.art == "forester" or p.state == "to_lodge")):
+		hint.emit("V téhle hájovně už lesník je")
+		return
+	_let_go(person)
+	person.home = cell
+	person.state = "to_lodge"
+	person.target = center(cell) + Vector2(6, 58)
+	hint.emit("")
+	_given()
+
+
 func _go_build(person: Person, cell: Vector2i) -> void:
 	_let_go(person)
 	person.site = cell
@@ -770,6 +849,7 @@ func _finish_site(cell: Vector2i) -> void:
 	fresh[cell] = 0.0
 	things_changed(true)
 	air.burst("land", center(cell) + Vector2(0, 14))
+	sound(center(cell), "done")
 	hint.emit("")
 	var builders := people.filter(func(p: Person) -> bool: return p.state in ["to_site", "building"] and p.site == cell)
 	for person: Person in builders:
@@ -788,7 +868,7 @@ func _finish_site(cell: Vector2i) -> void:
 			if free_women.is_empty():
 				hint.emit("Na farmě sbírá jen žena")
 		"lodge":
-			_come_out("forester", "Lesník", cell).home = cell
+			hint.emit("Hájovna stojí. Ťukni na muže a pak na ni, ať je z něj lesník")
 	for woman: Person in free_women:
 		if _free_farm().x >= 0:
 			_go_farm(woman, _free_farm())
@@ -898,6 +978,7 @@ func _chopped(person: Person) -> void:
 	var dir := -_chop_side(person.tree, person.pos.x)
 	things[person.tree] = "fallen"
 	_fallen[person.tree] = {"t": 0.0, "dir": dir, "cut": 0.0, "logs": -1, "loose": false}
+	sound(person.pos, "fall")
 	things_changed()
 	_go_saw(person)
 
@@ -961,10 +1042,17 @@ func _carry(person: Person) -> void:
 	person.target = _free_place(person, [at, at + Vector2(6, 26), at + Vector2(30, 12), at + Vector2(-14, 44), at + Vector2(24, 40)])
 
 
+## Zvuk z osady: jen když je vidět, a jen z toho, co je na obrazovce (nebo kousek vedle).
+func sound(at: Vector2, name_: String, volume: float = 0.0) -> void:
+	if visible and view_rect().grow(150.0).has_point(at):
+		Zvuk.play(name_, volume)
+
+
 ## Vyskočí "+N" na místě i nahoře u počítadla.
 func _gain(at: Vector2, kind: String, amount: int) -> void:
 	popups.append([at, 0.0, amount, kind])
 	gained.emit(kind, amount)
+	sound(at, {"wood": "log", "food": "food", "branch": "rustle"}[kind])
 
 
 # --- Lesník ---
@@ -1160,15 +1248,16 @@ func _done(person: Person) -> void:
 				_saplings[person.tree] = {"grow": 0.0, "tended": false}
 				things_changed()
 			person.state = "idle"
-			person.timer = 1.0
+			person.timer = FORESTER_REST
 		"tending":
 			if _saplings.has(person.tree):
 				_saplings[person.tree]["tended"] = true
 			person.state = "idle"
-			person.timer = 1.0
+			person.timer = FORESTER_REST
 		"farming":
 			person.timer += FARM_TIME
-			food.emit(FARM_FOOD)
+			larder += FARM_FOOD
+			larder_changed.emit(larder)
 			_gain(person.pos + Vector2(0, -90), "food", FARM_FOOD)
 			_harvested(person)
 
@@ -1196,6 +1285,12 @@ func _arrived(person: Person) -> void:
 				person.look = _fallen[person.tree]["dir"]
 			else:
 				_next_tree(person)
+		"to_lodge":
+			person.state = "idle"
+			if buildings.get(person.home, "") == "lodge":
+				person.art = "forester"
+				person.title = "Lesník"
+				person.timer = 1.0
 		"to_plant":
 			person.state = "planting"
 			person.look = 1.0
@@ -1220,8 +1315,23 @@ func _arrived(person: Person) -> void:
 
 # --- Posouvání mapy ---
 
+## Co je právě vidět, v souřadnicích osady.
+func view_rect() -> Rect2:
+	return Rect2(-position / scale.x, VIEW / scale.x)
+
+
+## Přiblíží nebo oddálí tak, že místo pod prsty (na obrazovce) zůstane pod nimi.
+func zoom_by(factor: float, at: Vector2) -> void:
+	var before := scale.x
+	var now := clampf(before * factor, ZOOM_MIN, ZOOM_MAX)
+	var local := (at - position) / before
+	scale = Vector2(now, now)
+	_scroll_to(at - local * now)
+	_glide = Vector2.ZERO
+
+
 func _scroll_to(target: Vector2) -> void:
-	var full := Vector2(SIZE * TILE)
+	var full := Vector2(SIZE * TILE) * scale.x
 	position = Vector2(
 		clampf(target.x, VIEW.x - full.x, 0.0),
 		clampf(target.y, VIEW.y - BOTTOM - full.y, BAR))
@@ -1237,6 +1347,12 @@ func _notification(what: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if Priblizeni.held:
+		# Druhý prst: nic se neposouvá ani neťuká.
+		_pressed = false
+		_drag_ghost = false
+		_glide = Vector2.ZERO
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var was := _pressed
@@ -1282,7 +1398,7 @@ func _to_rows(from: Dictionary, rest: Callable) -> Array:
 
 func to_save() -> Dictionary:
 	return {
-		"wood": wood, "branches": branches, "view": [position.x, position.y],
+		"wood": wood, "branches": branches, "larder": larder, "view": [position.x, position.y], "zoom": scale.x,
 		"people": people.map(func(p: Person) -> Dictionary: return {
 			"art": p.art, "title": p.title, "x": p.pos.x, "y": p.pos.y, "state": p.state, "tx": p.target.x, "ty": p.target.y,
 			"tree": _xy(p.tree), "site": _xy(p.site), "farm": _xy(p.farm), "home": _xy(p.home), "drop": _xy(p.drop),
@@ -1308,6 +1424,7 @@ func from_save(state: Dictionary) -> void:
 	selected = null
 	wood = maxi(int(state["wood"]), 0)
 	branches = maxi(int(state.get("branches", 0)), 0)
+	larder = maxi(int(state.get("larder", 0)), 0)
 	for item in state["buildings"]:
 		if COSTS.has(item[2]):
 			buildings[_cell_of(item)] = item[2]
@@ -1333,10 +1450,13 @@ func from_save(state: Dictionary) -> void:
 	for item in state["people"]:
 		_load_person(item)
 	_pick_building(NONE)
+	var near: float = state.get("zoom", 1.0)
+	scale = Vector2.ONE * clampf(near, ZOOM_MIN, ZOOM_MAX)
 	_scroll_to(Vector2(state["view"][0], state["view"][1]))
 	things_changed(true)
 	changed.emit(wood)
 	branches_changed.emit(branches)
+	larder_changed.emit(larder)
 	hint.emit("")
 
 

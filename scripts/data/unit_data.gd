@@ -3,6 +3,8 @@ extends Resource
 
 @export var display_name: String = ""
 @export var cost: int = 0
+## Od které vlny se dá koupit (0 = hned).
+@export var unlock_wave: int = 0
 @export var damage: float = 0.0
 ## Dosah v dlaždicích od středu jednotky.
 @export var attack_range: float = 1.5

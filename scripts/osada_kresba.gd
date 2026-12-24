@@ -2,6 +2,7 @@ extends Node2D
 ## Kreslí osadu: zem, stromy ve větru, budovy, pole a lidi. Pravidla osady jsou v eko.gd.
 ## Nehybné věci se skládají jen při změně mapy, každý snímek se řadí jen to, co se hýbe.
 
+const Zvuk := preload("res://scripts/zvuk.gd")
 const Eko := preload("res://scripts/eko.gd")
 const Art := preload("res://scripts/art.gd")
 const Fx := preload("res://scripts/fx.gd")
@@ -43,6 +44,7 @@ var _smoke_in: float = 0.0
 ## Ptáci nad osadou: [místo, rychlost].
 var _birds: Array = []
 var _bird_in: float = 6.0
+var _song_in: float = 2.0
 
 
 func _ready() -> void:
@@ -64,6 +66,7 @@ func _process(delta: float) -> void:
 		_smoke_in = 0.8
 		_chimneys()
 	_fly(delta)
+	_sing(delta)
 	queue_redraw()
 
 
@@ -118,6 +121,14 @@ func _fly(delta: float) -> void:
 	_birds = _birds.filter(func(bird: Array) -> bool: return absf(bird[0].x - _view.get_center().x) < 1400.0)
 
 
+## Sem tam zazpívá pták.
+func _sing(delta: float) -> void:
+	_song_in -= delta
+	if _song_in <= 0.0:
+		_song_in = randf_range(4.0, 11.0)
+		Zvuk.play("bird1" if randf() < 0.5 else "bird2", randf_range(-6.0, 0.0))
+
+
 ## Kolikátá část pohybu 0..1 a jestli právě teď došlo na okamžik "at" (dopad sekery, hod zrní).
 func _beat(person: Eko.Person, period: float, at: float) -> bool:
 	var now := fposmod((eko._clock + person.phase) / period, 1.0)
@@ -139,18 +150,22 @@ func _work_beats(person: Eko.Person, _delta: float) -> void:
 		"chop":
 			if _beat(person, 0.95, 0.56):
 				eko.air.burst("chips", person.pos + Vector2(44.0 * person.look, -28), 1.0, side)
+				Zvuk.play("chop")
 				if randf() < 0.6:
 					eko.air.burst("leaves", eko.spot(person.tree) + Vector2(0, -90), 0.5)
 		"building":
 			if _beat(person, 0.95, 0.56):
 				eko.air.burst("chips", person.pos + Vector2(44.0 * person.look, -38), 0.8, side)
+				Zvuk.play("hammer")
 				eko.air.burst("dust", person.pos + Vector2(44.0 * person.look, -34), 0.5)
 		"sawing":
 			if _beat(person, 0.25, 0.5) and person.pos == person.target:
 				eko.air.burst("sawdust", person.pos + Vector2(34.0 * person.look, -26), 1.0, side)
+				Zvuk.play("saw")
 		"planting", "tending":
 			if _beat(person, 1.25, 0.4):
 				eko.air.burst("dust", person.pos + Vector2(28.0 * person.look, 0), 0.45)
+				Zvuk.play("rustle", -6.0)
 		"farming":
 			if person.pos != person.target:
 				return
@@ -158,6 +173,7 @@ func _work_beats(person: Eko.Person, _delta: float) -> void:
 			if not _beat(person, HARVEST[crop][1], 0.45):
 				return
 			var hand := person.pos + Vector2(26.0 * person.look, -34)
+			Zvuk.play({"apples": "apple", "pigs": "pig", "chickens": "chicken"}.get(crop, "rustle"))
 			match crop:
 				"apples":
 					eko.air.burst("leaves", person.pos + Vector2(18.0 * person.look, -78), 0.35)
@@ -171,7 +187,7 @@ func _work_beats(person: Eko.Person, _delta: float) -> void:
 
 ## Kreslí se odzadu dopředu, ať stromy a domy správně zakrývají to za sebou.
 func _draw() -> void:
-	_view = Rect2(-eko.position, Eko.VIEW)
+	_view = eko.view_rect()
 	if _drawn_version != eko.version:
 		_drawn_version = eko.version
 		_collect_still()
@@ -439,15 +455,14 @@ func _draw_site(cell: Vector2i) -> void:
 	Fx.frame(self, plot, Color(0.95, 0.9, 0.7, 0.9), 2.0)
 	for corner in [plot.position, Vector2(plot.end.x, plot.position.y), plot.end, Vector2(plot.position.x, plot.end.y)]:
 		_beam(corner + Vector2(0, 4), corner + Vector2(0, -16), 9.0)
-	# Zásoba trámů ubývá, jak se staví.
-	for k in maxi(3 - parts / 2, 0):
-		_beam(at + Vector2(-76, 12 + k * 9), at + Vector2(-18, 6 + k * 9), 9.0)
 	if kind == "farm":
-		# Pole přibývá zleva doprava.
-		if parts > 0:
-			_part("farm", field_rect(at), Rect2(0, 0, parts / float(PARTS), 1))
+		_draw_field_parts(at, parts)
 	else:
 		_draw_parts(kind, at, 270.0 if kind == "townhall" else 190.0, SHAPES[kind], parts)
+	# Hromádka klád u stavby ubývá, jak se staví.
+	if parts < PARTS - 1:
+		var pile := 46.0 - parts * 5.0
+		draw_texture_rect(Art.named("ico_wood"), Rect2(at + Vector2(-78, 36) - Vector2(pile * 0.5, pile * 0.75), Vector2(pile, pile)), false)
 	# Malá cedulka s obrázkem budovy, která tu bude.
 	var foot := at + Vector2(72, 36)
 	_beam(foot, foot + Vector2(0, -12), 7.0)
@@ -479,12 +494,15 @@ func _draw_parts(kind: String, at: Vector2, size: float, shape: Array, parts: in
 	var peak: float = shape[3]
 	# Bod kresby 64×64 na mapě.
 	var point := func(u: float, v: float) -> Vector2: return at + Vector2((u - 32.0) / 64.0 * size, (v / 64.0 - 0.8) * size)
-	var x := left
-	while x < right - 1.0:
-		var stone := Rect2(point.call(x, 52.0), Vector2(size * minf(7.0, right - x) / 64.0, size * 5.0 / 64.0))
-		Fx.box(self, stone, Color(0.62, 0.63, 0.6))
-		Fx.frame(self, stone, DARK, 2.0)
-		x += 7.0
+	# Kameny dokola: nejdřív zadní a boční řada, přední nakonec (leží nejblíž).
+	var across := maxi(int((right - left) / 6.0), 4)
+	for i in across + 1:
+		_stone(point.call(lerpf(left, right, i / float(across)), 46.0), i + 3)
+	for v: float in [49.5, 53.0]:
+		_stone(point.call(left, v), int(v))
+		_stone(point.call(right, v), int(v) + 1)
+	for i in across + 1:
+		_stone(point.call(lerpf(left, right, i / float(across)), 56.0), i)
 	if parts >= 2:
 		for u in [left, (left + right) / 2.0, right]:
 			_beam(point.call(u, 53.0), point.call(u, top), 10.0)
@@ -496,6 +514,37 @@ func _draw_parts(kind: String, at: Vector2, size: float, shape: Array, parts: in
 		var tip: Vector2 = point.call((left + right) / 2.0, peak)
 		for u in [left - 4.0, (left * 3.0 + right) / 4.0, (left + right) / 2.0, (left + right * 3.0) / 4.0, right + 4.0]:
 			_beam(point.call(u, top), tip, 8.0)
+
+
+## Jeden kámen základu; číslo mu dá vlastní velikost a odstín, pořád stejné.
+func _stone(at: Vector2, number: int) -> void:
+	var radius := 6.0 + (number * 7 % 5) * 0.7
+	var shade := 0.56 + (number * 5 % 4) * 0.05
+	Fx.dot(self, at, radius + 2.0, DARK)
+	Fx.dot(self, at, radius, Color(shade, shade, shade * 0.96))
+	Fx.dot(self, at + Vector2(-radius * 0.3, -radius * 0.35), radius * 0.4, Color(1, 1, 1, 0.3))
+
+
+## Pole po částech: brázdy, plot vzadu, po stranách, vpředu a nakonec první úroda.
+func _draw_field_parts(at: Vector2, parts: int) -> void:
+	var whole := field_rect(at)
+	if parts >= 1 and parts < 5:
+		# Zorané hroudy v řádcích.
+		for row in 3:
+			for i in 11:
+				var clod := at + Vector2(-68 + i * 13.6 + (row % 2) * 4.0, -28 + row * 22 + (i * 5 % 3) * 2.0)
+				Fx.dot(self, clod, 5.0 + (i + row) % 3, Color(0.34, 0.23, 0.12))
+				Fx.dot(self, clod + Vector2(-1, -2), 2.5, Color(0.5, 0.36, 0.2))
+	if parts >= 5:
+		_part("farm", whole, Rect2(0, 0, 1, 1))
+		return
+	if parts >= 2:
+		_part("farm", whole, Rect2(0, 0, 1, 0.2))
+	if parts >= 3:
+		_part("farm", whole, Rect2(0, 0.2, 0.14, 0.62))
+		_part("farm", whole, Rect2(0.86, 0.2, 0.14, 0.62))
+	if parts >= 4:
+		_part("farm", whole, Rect2(0, 0.82, 1, 0.18))
 
 
 # --- Pole ---

@@ -1,9 +1,10 @@
 extends SceneTree
 ## Bot hraje obranu a ukáže, jak těžké jsou vlny. Vždy koupí to, co za jídlo přidá nejvíc síly.
 ## godot --headless --fixed-fps 20 --path . -s test/vyvazeni.gd -- [her] [jídlo navíc za sekundu] [vln] [jídlo na začátku]
+##   [příjem za s] [růst životů] [pozdní růst]  (bez nich platí nastavení hry)
 
 var main: Node
-var _start: int = 120
+var _start: int
 
 
 func _initialize() -> void:
@@ -11,7 +12,14 @@ func _initialize() -> void:
 	var games := int(args[0]) if args.size() > 0 else 3
 	var extra := float(args[1]) if args.size() > 1 else 0.0
 	var waves := int(args[2]) if args.size() > 2 else 16
-	_start = int(args[3]) if args.size() > 3 else 120
+	var config: GameConfig = load("res://data/game.tres")
+	if args.size() > 4:
+		config.food_per_second = float(args[4])
+	if args.size() > 5:
+		config.hp_growth_per_wave = float(args[5])
+	if args.size() > 6:
+		config.hp_late_growth = float(args[6])
+	_start = int(args[3]) if args.size() > 3 else config.start_food
 	await process_frame
 	for i in games:
 		await play(i + 1, extra, waves)

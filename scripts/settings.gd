@@ -16,6 +16,7 @@ static var auto_wave: bool = true
 static var show_ranges: bool = false
 static var auto_update: bool = true
 static var last_check: int = 0
+static var sound: bool = true
 
 
 static func load_all() -> void:
@@ -28,6 +29,7 @@ static func load_all() -> void:
 	test_mode = file.get_value("hra", "test_mode", false)
 	auto_update = file.get_value("hra", "auto_update", true)
 	last_check = file.get_value("hra", "last_check", 0)
+	sound = file.get_value("hra", "sound", true)
 
 
 static func save_all() -> void:
@@ -38,4 +40,5 @@ static func save_all() -> void:
 	file.set_value("hra", "test_mode", test_mode)
 	file.set_value("hra", "auto_update", auto_update)
 	file.set_value("hra", "last_check", last_check)
+	file.set_value("hra", "sound", sound)
 	file.save(FILE)

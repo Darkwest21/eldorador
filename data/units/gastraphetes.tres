@@ -7,6 +7,7 @@
 script = ExtResource("1")
 display_name = "Samostříl"
 cost = 120
+unlock_wave = 8
 damage = 25.0
 attack_range = 4.5
 cooldown = 2.2
@@ -18,4 +19,4 @@ shot = "bolt"
 color = Color(0.45, 0.35, 0.25, 1)
 evolves_to = ExtResource("2")
 evolve_cost = 150
-evolve_wave = 6
+evolve_wave = 11

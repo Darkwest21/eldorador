@@ -20,6 +20,7 @@ signal game_requested(village: bool)
 signal settings_opened
 signal settings_closed
 
+const Zvuk := preload("res://scripts/zvuk.gd")
 const EKO := preload("res://scripts/eko.gd")
 const MENU_SHOW := preload("res://scripts/menu_show.gd")
 const Art := preload("res://scripts/art.gd")
@@ -33,8 +34,12 @@ var _wave: Label
 var _next: Button
 var _hint: Label
 var _upgrade: Button
+## Tlačítka jednotek, které se odemknou až od určité vlny.
+var _locked: Dictionary = {}
 var _in_village: bool = false
 var _wood: Label
+## Jídlo osady (v boji se počítá jiné).
+var _larder: Label
 var _branches: Label
 ## Tmavý podklad pod počítadly v osadě, ať se čísla neztrácejí ve stromech.
 var _tray: Panel
@@ -62,9 +67,9 @@ var _pause: Control
 const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
 	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla každých 6 s. Po 4 sklizních přijde náhodně sad, pšenice, kukuřice, prasata nebo slepice."],
-	["house", "+ člověk", "Z prvního přijde žena. Další lidé: 10 jídla, 30 s. Nosí se sem i dřevo."],
-	["townhall", "levnější lidé", "Verbování za 5 jídla a 9 s. Chce domeček, je jen jedna."],
-	["lodge", "+ stromy", "Přijde lesník, sází a ošetřuje nové stromy."],
+	["house", "+ člověk", "Z prvního přijde žena. Další lidé: 10 jídla, 45 s. Nosí se sem i dřevo."],
+	["townhall", "levnější lidé", "Verbování za 5 jídla a 12 s. Chce domeček, je jen jedna."],
+	["lodge", "+ stromy", "Pošli sem muže, stane se lesníkem: sází a ošetřuje nové stromy."],
 ]
 var _evolve: Button
 var _shown: Node2D
@@ -122,6 +127,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 	_wood = _counter(top, "wood")
 	_wood.get_parent().visible = false
+	_larder = _counter(top, "food")
+	_larder.get_parent().visible = false
+	set_larder(0)
 	_branches = _counter(top, "branch")
 	_branches.get_parent().visible = false
 	set_branches(0)
@@ -142,6 +150,8 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		button.toggle_mode = true
 		button.pressed.connect(_on_build_pressed.bind(button, data))
 		_build_buttons.append(button)
+		if data is UnitData and data.unlock_wave > 0:
+			_locked[button] = data
 	_upgrade = _button(bottom, "Vylepšit")
 	_upgrade.visible = false
 	_paint(_upgrade, false)
@@ -179,7 +189,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_person_row = _row(Vector2(0, 628))
 	_person_row.visible = false
 	_center(_person_row, 628, 14)
-	for item in [["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["stop", "Stát", "hand"], ["back", "Zpět", "back"]]:
+	for item in [["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["stop", "Stát", "hand"], ["back", "Zrušit", "cancel"]]:
 		# Jen ikonka, popis je vidět v nápovědě nad lištou.
 		var button := _button(_person_row, "")
 		button.custom_minimum_size = Vector2(84, 80)
@@ -478,7 +488,7 @@ func _build_menu() -> void:
 	icon.size = Vector2(130, 130)
 	_menu.add_child(icon)
 	var title := _label(_menu)
-	title.text = "Věžář"
+	title.text = "Věžař"
 	title.add_theme_font_size_override("font_size", 76)
 	title.add_theme_color_override("font_color", CREAM)
 	title.position = Vector2(0, 172)
@@ -600,7 +610,10 @@ func show_upgrade(unit: Node2D) -> void:
 	else:
 		_upgrade.icon = null
 		_upgrade.text = "Nejvyšší úroveň"
-	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
+	var about := "%s, úroveň %d" % [unit.data.display_name, unit.level]
+	if unit.can_upgrade():
+		about += " · vylepšení: zranění %d → %d, delší dosah" % [roundi(unit.damage()), roundi(unit.data.damage * (1.0 + unit.data.damage_per_level * unit.level))]
+	set_hint(about)
 
 
 func _refresh_evolve() -> void:
@@ -624,10 +637,11 @@ func show_eko(on: bool) -> void:
 		if is_instance_valid(gain_row[0]):
 			gain_row[0].queue_free()
 	_gains.clear()
-	for node in [_lives, _wave, _next, _battle_row, _hint] + _bars:
+	for node in [_food.get_parent(), _lives, _wave, _next, _battle_row, _hint] + _bars:
 		node.visible = not on
 	_tray.visible = on
 	_wood.get_parent().visible = on
+	_larder.get_parent().visible = on
 	_branches.get_parent().visible = on
 	_recruit_open = false
 	_info.visible = false
@@ -690,7 +704,7 @@ func _price(button: Button, text: String, kind: String, width: int = 30) -> void
 
 ## Malé zelené "+N" pod počítadlem nahoře. Co přijde rychle po sobě, se sečte, ať se čísla nepřekrývají.
 func gain(kind: String, amount: int) -> void:
-	var counter: Label = {"food": _food, "wood": _wood, "branch": _branches}[kind]
+	var counter: Label = {"food": _larder if _in_village else _food, "wood": _wood, "branch": _branches}[kind]
 	if not counter.is_visible_in_tree() or amount <= 0:
 		return
 	var now := Time.get_ticks_msec()
@@ -722,6 +736,10 @@ func set_eko(wood: int) -> void:
 	for kind: String in _eko_buttons:
 		var price: Label = _eko_buttons[kind].get_child(0).get_child(2).get_child(0)
 		price.add_theme_color_override("font_color", Color.WHITE if wood >= EKO.COSTS[kind] else Color(1.0, 0.5, 0.4))
+
+
+func set_larder(count: int) -> void:
+	_larder.text = "∞" if Settings.test_mode else str(count)
 
 
 func set_branches(count: int) -> void:
@@ -777,8 +795,19 @@ func set_wave(number: int, countdown: float, spawning: bool) -> void:
 		_flash(_wave, GOLD)
 		_wave_number = number
 		_refresh_evolve()
+	_refresh_locks(number)
 	_next.disabled = spawning
 	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 and Settings.auto_wave else "Další vlna"
+
+
+func _refresh_locks(wave: int) -> void:
+	for button: Button in _locked:
+		var data: UnitData = _locked[button]
+		var shut := wave < data.unlock_wave and not Settings.test_mode
+		if button.disabled == shut:
+			continue
+		button.disabled = shut
+		_price_label(button).text = "vlna %d" % data.unlock_wave if shut else str(data.cost)
 
 
 func show_game_over(wave: int) -> void:
@@ -821,6 +850,8 @@ func _row(pos: Vector2) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.position = pos
 	row.add_theme_constant_override("separation", 32)
+	# Mezery mezi tlačítky nesmí sebrat ťuknutí do mapy (puštění prstu by tam zmizelo).
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(row)
 	return row
 
@@ -841,5 +872,6 @@ func _button(parent: Node, text: String) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.button_down.connect(_squeeze.bind(button, true))
 	button.button_up.connect(_squeeze.bind(button, false))
+	button.pressed.connect(func() -> void: Zvuk.play("tap"))
 	parent.add_child(button)
 	return button

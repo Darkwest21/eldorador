@@ -2,6 +2,7 @@ class_name Projectile
 extends Node2D
 ## Střela. Obyčejná letí za cílem, plošná dopadne na místo, průrazná letí rovně skrz.
 
+const Zvuk := preload("res://scripts/zvuk.gd")
 const Art := preload("res://scripts/art.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Castice := preload("res://scripts/castice.gd")
@@ -100,9 +101,11 @@ func _land() -> void:
 			if enemy.alive and position.distance_to(enemy.position) <= splash * GameMap.TILE:
 				enemy.take_damage(_damage)
 		burst(Castice.battle)
+		Zvuk.play("boom" if kind == "ball" or (kind != "rocket" and splash >= 0.7) else "pop" if kind == "rocket" else "hit")
 	elif _alive():
 		_target.take_damage(_damage)
 		Castice.in_battle("hit", position, 0.7)
+		Zvuk.play("hit")
 	else:
 		_miss()
 
@@ -151,6 +154,7 @@ func _fly_through(delta: float) -> void:
 		_hit[enemy.get_instance_id()] = true
 		enemy.take_damage(_damage)
 		Castice.in_battle("hit", nearest, 0.7)
+		Zvuk.play("hit")
 		pierce -= 1
 		if pierce <= 0:
 			queue_free()

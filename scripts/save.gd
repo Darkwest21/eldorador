@@ -93,6 +93,10 @@ static func _clean_village(value: Variant) -> Dictionary:
 		return p["tree"].size() == 2 and p["site"].size() == 2 and p["farm"].size() == 2)
 	if village["people"].is_empty() or village["things"].is_empty() or not village.get("wood") is float:
 		return {}
+	if not village.get("zoom") is float:
+		village.erase("zoom")
+	if not village.get("larder") is float:
+		village.erase("larder")
 	village["view"] = village["view"] if _rows([village.get("view")], [TYPE_FLOAT, TYPE_FLOAT]).size() == 1 else [0.0, 0.0]
 	return village
 

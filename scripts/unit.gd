@@ -2,6 +2,7 @@ class_name Unit
 extends Node2D
 ## Statická jednotka mimo údolí.
 
+const Zvuk := preload("res://scripts/zvuk.gd")
 const PROJECTILE := preload("res://scenes/projectile.tscn")
 const Vojak := preload("res://scripts/vojak.gd")
 const Castice := preload("res://scripts/castice.gd")
@@ -142,6 +143,11 @@ func _attack(target: Enemy) -> void:
 	_since = 0.0
 	var special := randf() < data.special_chance
 	var hit := damage() * (data.special_damage if special else 1.0)
+	Zvuk.play(_sound())
+	if special and data.special_radius > 0.0 and data.projectile_speed <= 0.0:
+		Zvuk.play("boom", -8.0)
+	elif special and data.special_slow > 0.0:
+		Zvuk.play("splat")
 	if data.projectile_speed > 0.0:
 		_shoot(target, hit, special)
 	elif special and data.special_radius > 0.0:
@@ -155,6 +161,24 @@ func _attack(target: Enemy) -> void:
 	if special:
 		_shout(data.special_name)
 	queue_redraw()
+
+
+## Jaký zvuk dělá útok téhle jednotky.
+func _sound() -> String:
+	if data.projectile_speed <= 0.0:
+		return "thud" if data.resource_path.get_file().get_basename() in ["club", "axe"] else "blade"
+	match data.shot:
+		"arrow", "bolt":
+			return "bow"
+		"boulder":
+			return "catapult"
+		"bullet":
+			return "musket"
+		"ball":
+			return "cannon"
+		"rocket":
+			return "rocket"
+	return "net" if data.volley_min > 1 else "throw"
 
 
 func _shoot(target: Enemy, hit: float, special: bool) -> void:
@@ -234,10 +258,12 @@ func _find_target() -> Enemy:
 
 func _draw() -> void:
 	Vojak.draw(self, data, Vector2.ZERO, _angle, _since, _cooldown, _seen != null, _loading > 0.0, _fresh)
-	# Tečky = úroveň.
+	# Zlaté „šipky" nahoru jako na uniformě = úroveň.
 	for i in level - 1:
-		Fx.dot(self, Vector2(-6 + i * 12, 28), 5.5, Color(0.17, 0.11, 0.07))
-		Fx.dot(self, Vector2(-6 + i * 12, 28), 4.0, Color(1, 0.85, 0.1))
+		var tip := Vector2(0, 24 + i * 8)
+		var stripe := PackedVector2Array([tip + Vector2(-9, 7), tip, tip + Vector2(9, 7)])
+		draw_polyline(stripe, Color(0.17, 0.11, 0.07), 6.0)
+		draw_polyline(stripe, Color(1, 0.85, 0.1), 3.0)
 	if _smash > 0.0:
 		var t := 1.0 - _smash / 0.35
 		Fx.ring(self, _smash_at, data.special_radius * GameMap.TILE * (0.5 + 0.5 * t), Color(1, 0.6, 0.1, 1.0 - t))

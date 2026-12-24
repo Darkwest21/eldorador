@@ -212,7 +212,6 @@ func village_rules() -> void:
 func round_trip() -> void:
 	var before: Dictionary = JSON.parse_string(JSON.stringify(eko.to_save()))
 	var copy: Node = eko.get_script().new()
-	copy.pay = func(_amount: int) -> bool: return true
 	main.add_child(copy)
 	copy.from_save(before.duplicate(true))
 	var after: Dictionary = JSON.parse_string(JSON.stringify(copy.to_save()))

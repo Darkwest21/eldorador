@@ -83,7 +83,6 @@ var _air: Node2D
 func _ready() -> void:
 	_land = _build_land()
 	_air = Castice.new()
-	_air.z_index = 1
 	add_child(_air)
 	for i in SPOTS.size():
 		var unit := Fighter.new()

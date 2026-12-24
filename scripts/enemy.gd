@@ -5,6 +5,7 @@ signal died(enemy: Enemy)
 signal reached_base(enemy: Enemy)
 signal entered_cell(enemy: Enemy, cell: Vector2i)
 
+const Zvuk := preload("res://scripts/zvuk.gd")
 const Animal := preload("res://scripts/animal.gd")
 const Fx := preload("res://scripts/fx.gd")
 ## Jak velký odstup drží ostatní od zvířete, které smrdí.
@@ -151,6 +152,8 @@ func take_damage(amount: float) -> void:
 	if hp <= 0.0:
 		alive = false
 		_leave()
+		# wolf, boar, bear, hippo, mammoth: zvuk se jmenuje stejně jako zvíře.
+		Zvuk.play(data.resource_path.get_file().get_basename())
 		died.emit(self)
 		queue_free()
 

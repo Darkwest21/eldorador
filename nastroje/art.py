@@ -189,14 +189,24 @@ shooter('crossbow', '#6a4f7a', {'': (crossbow_drawn(38), ((48, 26), (36, 38))), 
 # zvířata na bojišti: nastroje/art_zvirata.py
 
 # ---------- past a tábor shora ----------
+def pale(s, x, y, k=1.0):
+    """Zaostřený kůl zaražený šikmo do země, hrot míří vlevo proti nepřátelům. (x, y) je pata."""
+    def p(pts, fill, extra=''):
+        return path('M' + ' L'.join(f'{x + dx * k:.1f} {y + dy * k:.1f}' for dx, dy in pts) + ' Z', fill, extra)
+    out = p([(-2, 3), (-30, 9), (-26, 13), (2, 8)], '#000000', 'stroke="none" opacity="0.25"')
+    out += ell(x, y + 3 * k, 11 * k, 6 * k, s.grad('#6b4a2f'))
+    # kmen a ořezaný hrot
+    out += p([(-20, -24), (-12, -28), (7, -1), (6, 4), (-1, 6), (-5, 3)], s.grad(WOOD))
+    out += p([(-31, -38), (-20, -24), (-16, -27), (-12, -28)], '#f0d9ac')
+    out += line(f'M{x - 27 * k:.1f} {y - 34 * k:.1f} L{x - 16 * k:.1f} {y - 27 * k:.1f}', 1.0, '#b98d55')
+    out += line(f'M{x - 14 * k:.1f} {y - 19 * k:.1f} L{x - 3 * k:.1f} {y - 3 * k:.1f} M{x - 9 * k:.1f} {y - 21 * k:.1f} L{x} {y - 9 * k:.1f}', 1.0, DARK)
+    out += ell(x - 3 * k, y + 5 * k, 8 * k, 2.6 * k, s.grad('#8a6a44'), 'stroke-width="1.2"')
+    return out
+
 s = Svg()
-body = ell(32, 32, 27, 27, s.grad('#8a6a44')) + ell(32, 32, 21, 21, '#4a3422', 'stroke="none"')
-for x, y in ((32, 17), (45, 25), (44, 41), (31, 48), (19, 40), (19, 24), (32, 32)):
-    body += ell(x, y, 6.5, 6.5, s.grad(WOOD)) + ell(x - 1, y - 1, 2.6, 2.6, '#f0d9ac', 'stroke="none"') + ell(x - 1, y - 1, 0.9, 0.9, O, 'stroke="none"')
-save('stakes', s, body)
+save('stakes', s, pale(s, 36, 34, 0.75) + pale(s, 55, 44, 0.75) + pale(s, 32, 56, 0.75))
 s = Svg()
-save('stake', s, ell(36, 34, 17, 14, s.grad('#8a6a44'), 'stroke="none"') + ell(37, 34, 9, 8, '#4a3422', 'stroke="none"')
-     + path('M36 25 L14 32 L36 41 Z', s.grad(WOOD)) + path('M22 29.5 L14 32 L22 36 Z', '#f0d9ac') + ell(36, 33, 5, 8, s.grad('#c99a5c')) + ell(36, 33, 2, 4, 'none', f'stroke="{DARK}" stroke-width="1"'))
+save('stake', s, pale(s, 46, 49, 1.15))
 s = Svg()
 body = path('M10 22 Q16 6 32 10 Q46 4 54 18 Q64 30 55 42 Q56 58 38 55 Q26 64 15 52 Q2 46 8 34 Q4 26 10 22 Z', s.grad('#5f4326'), f'stroke="#3d2a16" stroke-width="1.5"')
 body += ''.join(ell(x, y, rx, ry, '#8a6b45', 'stroke="none" opacity="0.8"') for x, y, rx, ry in ((22, 20, 7, 3), (42, 36, 9, 4), (24, 44, 6, 2.5), (44, 17, 4, 2)))

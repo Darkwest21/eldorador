@@ -2,6 +2,7 @@ class_name Trap
 extends Node2D
 ## Past na jedné dlaždici údolí. Použitím se neničí.
 
+const Zvuk := preload("res://scripts/zvuk.gd")
 const Art := preload("res://scripts/art.gd")
 const Castice := preload("res://scripts/castice.gd")
 const SNAP := 0.25
@@ -36,8 +37,10 @@ func affect(enemy: Enemy) -> void:
 	if data.slow > 0.0:
 		enemy.slow(data.slow, data.slow_time, false)
 		Castice.in_battle("splash", position, 1.2)
+		Zvuk.play("mud")
 	if data.damage > 0.0:
 		Castice.in_battle("chips", position, 0.8)
+		Zvuk.play("stake")
 		enemy.take_damage(data.damage)
 
 

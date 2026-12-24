@@ -1,0 +1,62 @@
+extends Node
+## Zvuky hry. Soubory vyrábí nastroje/zvuky.py. Volá se přes Zvuk.play("jméno").
+
+## Stejný zvuk nejdřív za tolik milisekund, ať se hromada jednotek neslije v rámus.
+const GAP := {"hit": 70, "throw": 90, "bow": 80, "thud": 90, "blade": 90, "wolf": 140, "boar": 180,
+	"bear": 300, "hippo": 350, "mammoth": 500, "stake": 200, "mud": 250, "saw": 420, "chop": 120,
+	"hammer": 110, "rustle": 220, "apple": 180, "pig": 2500, "chicken": 2500, "food": 250,
+	"wood": 300, "alarm": 300, "tap": 40}
+const NAMES := ["throw", "bow", "thud", "blade", "catapult", "boom", "net", "musket", "cannon",
+	"rocket", "pop", "hit", "splat", "wolf", "boar", "bear", "hippo", "mammoth", "alarm", "horn",
+	"lose", "mud", "stake", "chop", "saw", "hammer", "fall", "log", "rustle", "apple", "pig",
+	"chicken", "food", "wood", "done", "newcomer", "bird1", "bird2", "tap", "build", "upgrade"]
+const VOICES := 12
+
+static var node: Node
+## Kolikrát který zvuk zazněl (pro testy).
+static var played: Dictionary = {}
+
+var _streams: Dictionary = {}
+var _voices: Array[AudioStreamPlayer] = []
+var _last: Dictionary = {}
+## Vlastní náhoda: hlasitost a výška nesmí měnit průběh hry.
+var _rng := RandomNumberGenerator.new()
+
+
+static func play(sound: String, volume: float = 0.0) -> void:
+	if is_instance_valid(node):
+		node._play(sound, volume)
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for sound: String in NAMES:
+		_streams[sound] = load("res://zvuky/%s.wav" % sound)
+	for i in VOICES:
+		var voice := AudioStreamPlayer.new()
+		add_child(voice)
+		_voices.append(voice)
+	node = self
+
+
+func _exit_tree() -> void:
+	if node == self:
+		node = null
+
+
+func _play(sound: String, volume: float) -> void:
+	if not Settings.sound or not _streams.has(sound):
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_last.get(sound, -100000)) < int(GAP.get(sound, 60)):
+		return
+	for voice in _voices:
+		if voice.playing:
+			continue
+		_last[sound] = now
+		played[sound] = int(played.get(sound, 0)) + 1
+		voice.stream = _streams[sound]
+		voice.volume_db = volume
+		voice.pitch_scale = _rng.randf_range(0.93, 1.07)
+		voice.play()
+		return

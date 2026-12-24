@@ -1,6 +1,10 @@
 extends Node2D
 ## Propojuje mapu, ekonomiku, vlny a rozhraní.
 
+const Zvuk := preload("res://scripts/zvuk.gd")
+const Priblizeni := preload("res://scripts/priblizeni.gd")
+## Bojiště se vejde celé; přiblížit se dá až na dvojnásobek.
+const BATTLE_ZOOM := 2.0
 const CONFIG := preload("res://data/game.tres")
 const ENEMY := preload("res://scenes/enemy.tscn")
 const UNIT := preload("res://scenes/unit.tscn")
@@ -32,6 +36,11 @@ var _unsaved: float = 0.0
 @onready var entities: Node2D = $Map/Entities
 @onready var preview: BuildPreview = $Map/Preview
 @onready var economy: Economy = $Economy
+
+## Prst na bojišti: kde začal a jestli už posouvá mapu.
+var _down: bool = false
+var _panned: bool = false
+var _press := Vector2.ZERO
 @onready var waves: WaveManager = $Waves
 @onready var updater: Updater = $Updater
 @onready var hud: Hud = $Hud
@@ -54,6 +63,10 @@ func _ready() -> void:
 	map.add_child(Castice.battle)
 	_testing = Settings.test_mode
 	lives = config.base_lives
+	add_child(Zvuk.new())
+	var pinch := Priblizeni.new()
+	pinch.zoomed.connect(_on_zoom)
+	add_child(pinch)
 	hud.setup(config, updater)
 	hud.set_lives(lives)
 	economy.food_changed.connect(hud.set_food)
@@ -61,6 +74,7 @@ func _ready() -> void:
 	waves.setup(config)
 	waves.spawn_requested.connect(_spawn_enemy)
 	waves.skipped.connect(_on_wait_skipped)
+	waves.wave_started.connect(func(_number: int) -> void: Zvuk.play("horn"))
 	hud.build_selected.connect(_on_build_selected)
 	hud.next_wave_pressed.connect(waves.start_next_wave)
 	hud.restart_pressed.connect(_restart)
@@ -83,18 +97,17 @@ func _ready() -> void:
 	# Kreslí se pod rozhraním, na stejné místě jako bojiště.
 	eko.changed.connect(hud.set_eko)
 	eko.branches_changed.connect(hud.set_branches)
+	eko.larder_changed.connect(hud.set_larder)
 	eko.gained.connect(hud.gain)
 	eko.placing_changed.connect(hud.show_placing)
 	eko.person_changed.connect(hud.show_person)
 	hud.build_confirmed.connect(eko.confirm_build)
 	hud.build_cancelled.connect(eko.cancel_build)
 	hud.person_command.connect(eko.command)
-	eko.food.connect(economy.add)
 	eko.hint.connect(hud.set_eko_hint)
 	hud.set_eko(eko.wood)
 	hud.set_eko_hint("Postav pilu, pak ťukni na muže a dej kladivo")
 	hud.eko_build.connect(eko.choose)
-	eko.pay = economy.spend
 	eko.building_picked.connect(hud.set_recruit)
 	hud.recruit_pressed.connect(eko.recruit)
 	if Settings.skip_menu:
@@ -121,6 +134,8 @@ func _boost() -> void:
 	economy.food = 99999
 	economy.food_changed.emit(economy.food)
 	eko.wood = 999
+	eko.larder = 999
+	eko.larder_changed.emit(eko.larder)
 	eko.changed.emit(eko.wood)
 	hud.set_hint("Testovací režim: hra se neukládá")
 	eko.hint.emit("Testovací režim: hra se neukládá")
@@ -172,19 +187,55 @@ func _process(delta: float) -> void:
 
 
 # Na Androidu se ťuknutí převádí na kliknutí myší, stačí tedy jedna obsluha.
+func _on_zoom(factor: float, at: Vector2) -> void:
+	if eko.visible:
+		eko.zoom_by(factor, at)
+		return
+	var before := map.scale.x
+	var now := clampf(before * factor, 1.0, BATTLE_ZOOM)
+	var local := (at - map.position) / before
+	map.scale = Vector2(now, now)
+	_scroll_battle(at - local * now)
+
+
+## Přiblížené bojiště se posouvá jen tak, aby nebylo vidět za okraj.
+func _scroll_battle(target: Vector2) -> void:
+	var room := Vector2(1280, 720) * (1.0 - map.scale.x)
+	map.position = Vector2(clampf(target.x, room.x, 0.0), clampf(target.y, room.y, 0.0))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouse
 	if mouse == null or eko.visible:
+		return
+	if Priblizeni.held:
+		_down = false
 		return
 	var touch := event.device == InputEvent.DEVICE_ID_EMULATION
 	var cell := map.cell_at((map.make_input_local(mouse) as InputEventMouse).position)
 	var click := event as InputEventMouseButton
 	if click == null:
+		var motion := event as InputEventMouseMotion
+		# Přiblížené bojiště se tažením posouvá.
+		if _down and map.scale.x > 1.0 and motion != null and (_panned or motion.position.distance_to(_press) > 24.0):
+			_panned = true
+			_scroll_battle(map.position + motion.relative)
+			return
 		# Myš ukazuje náhled už při najetí, prst při posouvání.
-		if selected != null and event is InputEventMouseMotion:
+		if selected != null and motion != null:
 			_show_preview(cell)
 		return
-	if not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+	if click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	# Staví a vybírá se až po puštění: prst mezitím mohl mapou táhnout nebo přibližovat.
+	if click.pressed:
+		_down = true
+		_panned = false
+		_press = click.position
+		return
+	var tapped := _down and not _panned
+	_down = false
+	if not tapped:
 		return
 	if units.has(cell) or traps.has(cell):
 		_pick(units[cell] if units.has(cell) else traps[cell])
@@ -226,6 +277,7 @@ func _upgrade_picked() -> void:
 		hud.set_hint("Málo jídla")
 		return
 	picked.upgrade()
+	Zvuk.play("upgrade")
 	_pick(picked)
 
 
@@ -236,6 +288,7 @@ func _evolve_picked() -> void:
 		hud.set_hint("Málo jídla")
 		return
 	picked.evolve()
+	Zvuk.play("upgrade")
 	_pick(picked)
 
 
@@ -263,6 +316,7 @@ func _try_build(cell: Vector2i) -> void:
 		hud.set_hint("Málo jídla")
 		return
 	_put(selected, cell).drop_in()
+	Zvuk.play("build")
 	preview.clear()
 	hud.set_hint("")
 
@@ -343,6 +397,7 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 	lives = maxi(lives - enemy.data.base_damage, 0)
 	hud.set_lives(lives)
 	map.hit_camp()
+	Zvuk.play("alarm")
 	_popup(-enemy.data.base_damage, map.CAMP.get_center())
 	Castice.in_battle("dust", map.CAMP.get_center() + Vector2(-30, 0), 2.0)
 	if lives == 0:
@@ -351,6 +406,7 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 		if not _testing:
 			Save.delete()
 		hud.show_game_over(waves.wave)
+		Zvuk.play("lose")
 		get_tree().paused = true
 
 

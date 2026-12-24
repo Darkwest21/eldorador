@@ -1,4 +1,4 @@
-# Věžář
+# Věžař
 
 Jednoduchá tower defense v Godotu 4.7.2 (GDScript).
 

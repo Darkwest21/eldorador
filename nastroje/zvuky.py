@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Vyrobí všechny zvuky hry do složky zvuky/ (nic se nestahuje, jen se počítá).
+
+Spuštění: python3 nastroje/zvuky.py
+"""
+import os
+import wave
+
+import numpy as np
+from scipy.signal import butter, lfilter
+
+RATE = 22050
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "zvuky")
+rng = np.random.default_rng(7)
+
+
+def t(seconds):
+    return np.arange(int(RATE * seconds)) / RATE
+
+
+def noise(seconds):
+    return rng.uniform(-1, 1, int(RATE * seconds))
+
+
+def band(x, low, high):
+    b, a = butter(2, [low / (RATE / 2), min(high, RATE / 2 - 100) / (RATE / 2)], "bandpass")
+    return lfilter(b, a, x)
+
+
+def low(x, cut):
+    b, a = butter(2, cut / (RATE / 2), "low")
+    return lfilter(b, a, x)
+
+
+def high(x, cut):
+    b, a = butter(2, cut / (RATE / 2), "high")
+    return lfilter(b, a, x)
+
+
+def decay(x, tau, attack=0.003):
+    """Rychlý náběh a doznění s časovou konstantou tau."""
+    s = np.arange(len(x)) / RATE
+    return x * np.minimum(1.0, s / attack) * np.exp(-s / tau)
+
+
+def bell(x, peak=0.5, width=0.25):
+    """Zesílí a zeslabí plynule (švih, zasyčení)."""
+    s = np.linspace(0, 1, len(x))
+    return x * np.exp(-((s - peak) / width) ** 2)
+
+
+def sweep(f0, f1, seconds, shape=np.sin):
+    f = np.geomspace(f0, f1, int(RATE * seconds))
+    return shape(2 * np.pi * np.cumsum(f) / RATE)
+
+
+def saw(phase):
+    return 2 * ((phase / (2 * np.pi)) % 1.0) - 1
+
+
+def tone(freq, seconds, harmonics=(1.0,)):
+    s = t(seconds)
+    return sum(a * np.sin(2 * np.pi * freq * (i + 1) * s) for i, a in enumerate(harmonics))
+
+
+def mix(*parts):
+    """parts = (začátek v sekundách, signál)."""
+    length = max(int(RATE * at) + len(x) for at, x in parts)
+    out = np.zeros(length)
+    for at, x in parts:
+        start = int(RATE * at)
+        out[start:start + len(x)] += x
+    return out
+
+
+def pluck(freq, seconds, soft=0.5):
+    """Brnknutí tětivy (Karplus-Strong)."""
+    period = int(RATE / freq)
+    buf = low(noise(period / RATE + 0.01), 1000 + 6000 * soft)[:period]
+    out = np.empty(int(RATE * seconds))
+    for i in range(len(out)):
+        out[i] = buf[i % period]
+        buf[i % period] = 0.495 * (buf[i % period] + buf[(i + 1) % period])
+    return out
+
+
+def save(name, x, level=0.8):
+    x = x - np.mean(x)
+    peak = np.max(np.abs(x))
+    x = x / peak * level
+    # Krátké zeslabení na konci, ať nic nelupne.
+    fade = min(len(x), int(RATE * 0.008))
+    x[-fade:] *= np.linspace(1, 0, fade)
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(RATE)
+        f.writeframes((x * 32767).astype("<i2").tobytes())
+
+
+def animal(f0, f1, seconds, rough=0.0, buzz=0.5, cut=1800, wobble=0.0):
+    """Hlas zvířete: klouzavý tón s chrapotem."""
+    n = int(RATE * seconds)
+    f = np.geomspace(f0, f1, n) * (1 + wobble * np.sin(2 * np.pi * 11 * t(seconds)[:n]))
+    phase = 2 * np.pi * np.cumsum(f) / RATE
+    x = (1 - buzz) * np.sin(phase) + buzz * saw(phase)
+    if rough:
+        am = low(noise(seconds)[:n], 60)
+        x *= 1 + rough * am / (np.max(np.abs(am)) + 1e-9)
+    x = low(x, cut)
+    s = np.linspace(0, 1, n)
+    return x * np.minimum(1, s * 14) * (1 - s) ** 0.7
+
+
+def battle():
+    save("throw", bell(band(noise(0.2), 500, 3000), 0.45, 0.22), 0.55)
+    save("bow", mix((0, decay(pluck(150, 0.22, 0.7), 0.07)), (0, decay(band(noise(0.03), 1500, 6000), 0.008)),
+                    (0.01, 0.3 * bell(band(noise(0.16), 1500, 7000), 0.3, 0.2))), 0.6)
+    save("thud", mix((0, decay(sweep(170, 70, 0.16), 0.045)), (0, decay(band(noise(0.08), 200, 1400), 0.018))), 0.8)
+    ring = tone(2350, 0.25, (1.0,)) + 0.7 * tone(3710, 0.25) + 0.4 * tone(5200, 0.25)
+    save("blade", mix((0, bell(band(noise(0.12), 2500, 8000), 0.45, 0.2)), (0.05, 0.25 * decay(ring, 0.05))), 0.45)
+    creak = low(saw(2 * np.pi * np.cumsum(np.linspace(38, 75, int(RATE * 0.28))) / RATE), 900)
+    save("catapult", mix((0, 0.5 * bell(creak, 0.6, 0.35)), (0.26, decay(sweep(130, 55, 0.22), 0.06)),
+                         (0.26, 0.7 * decay(band(noise(0.1), 150, 2000), 0.02)),
+                         (0.27, 0.4 * bell(band(noise(0.2), 400, 2000), 0.35, 0.2))), 0.7)
+    save("boom", mix((0, decay(sweep(110, 38, 0.55), 0.14)), (0, 0.9 * decay(low(noise(0.5), 700), 0.11)),
+                     (0.05, 0.35 * decay(band(noise(0.45), 800, 3500), 0.12))), 0.9)
+    save("net", mix((0, bell(band(noise(0.26), 900, 4500), 0.5, 0.25)), (0.17, 0.5 * decay(low(noise(0.1), 900), 0.025))), 0.55)
+    save("musket", mix((0, decay(noise(0.05), 0.012, 0.001)), (0, 0.9 * decay(low(noise(0.4), 1600), 0.08)),
+                       (0, 0.6 * decay(sweep(180, 60, 0.2), 0.05))), 0.85)
+    save("cannon", mix((0, decay(noise(0.07), 0.02, 0.001)), (0, decay(sweep(95, 30, 0.9), 0.24)),
+                       (0, 1.1 * decay(low(noise(0.9), 450), 0.22))), 0.95)
+    hiss = band(noise(0.55), 1200, 6000) * np.linspace(0.25, 1.0, int(RATE * 0.55))
+    save("rocket", bell(hiss, 0.55, 0.3) + 0.25 * bell(sweep(380, 1100, 0.55), 0.6, 0.25), 0.5)
+    save("pop", mix((0, decay(noise(0.04), 0.01, 0.001)), (0, decay(low(noise(0.22), 1800), 0.045)),
+                    (0, 0.5 * decay(sweep(200, 70, 0.14), 0.035))), 0.7)
+    save("hit", mix((0, decay(sweep(240, 110, 0.08), 0.022)), (0, 0.6 * decay(band(noise(0.05), 300, 2500), 0.01))), 0.45)
+    save("splat", mix((0, decay(band(noise(0.2), 180, 1500), 0.05)), (0.04, 0.8 * decay(sweep(500, 90, 0.14), 0.04)),
+                      (0.11, 0.4 * decay(band(noise(0.08), 600, 2500), 0.02))), 0.65)
+    save("wolf", mix((0, animal(720, 360, 0.28, buzz=0.25, cut=2600, wobble=0.04))), 0.45)
+    save("boar", mix((0, animal(330, 520, 0.12, rough=0.8, buzz=0.9, cut=2200)),
+                     (0.11, animal(560, 250, 0.22, rough=0.9, buzz=0.9, cut=2000))), 0.55)
+    save("bear", animal(130, 68, 0.65, rough=1.0, buzz=0.85, cut=900) + 0.3 * bell(low(noise(0.65), 500), 0.3, 0.3), 0.75)
+    save("hippo", mix((0, animal(105, 92, 0.2, rough=0.5, buzz=0.8, cut=700)),
+                      (0.22, animal(120, 70, 0.34, rough=0.5, buzz=0.8, cut=700))), 0.75)
+    trumpet = mix((0, animal(280, 520, 0.22, buzz=0.8, cut=2600, wobble=0.05)),
+                  (0.2, animal(520, 210, 0.62, rough=0.4, buzz=0.8, cut=2400, wobble=0.08)))
+    save("mammoth", trumpet, 0.7)
+    drum = decay(sweep(120, 55, 0.3), 0.09) + 0.5 * decay(low(noise(0.3), 500), 0.05)
+    save("alarm", mix((0, drum), (0.14, 0.9 * drum), (0, 0.25 * decay(tone(440, 0.4, (1, 0.5, 0.3)), 0.15, 0.02))), 0.85)
+
+    def blow(freq, seconds):
+        s = t(seconds)
+        x = low(saw(2 * np.pi * freq * s * (1 + 0.004 * np.sin(2 * np.pi * 5 * s))), 1100)
+        return x * np.minimum(1, s / 0.07) * np.minimum(1, (seconds - s) / 0.12)
+
+    save("horn", mix((0, blow(196, 0.38)), (0.34, blow(294, 0.7)), (0.34, 0.4 * blow(147, 0.7))), 0.5)
+    save("lose", mix((0, blow(220, 0.4)), (0.38, blow(175, 0.4)), (0.76, blow(131, 1.1))), 0.6)
+    save("mud", mix((0, decay(low(noise(0.22), 600), 0.06, 0.02)), (0.03, 0.7 * decay(sweep(130, 320, 0.12), 0.05, 0.02))), 0.5)
+    save("stake", mix((0, decay(band(noise(0.1), 700, 4000), 0.015)), (0.015, 0.7 * decay(band(noise(0.06), 1200, 5000), 0.012)),
+                      (0, 0.6 * decay(sweep(200, 100, 0.08), 0.025))), 0.55)
+
+
+def knock(freq, tau, seconds=0.14, click=0.8):
+    """Rána do dřeva: dva rezonující tóny a klapnutí."""
+    body = decay(tone(freq, seconds), tau, 0.001) + 0.5 * decay(tone(freq * 2.63, seconds), tau * 0.5, 0.001)
+    return body + click * decay(band(noise(seconds), 900, 5000), 0.006, 0.001)
+
+
+def village():
+    save("chop", mix((0, knock(190, 0.04, 0.2, 1.4)), (0, 0.8 * decay(sweep(140, 70, 0.12), 0.035))), 0.7)
+    rasp = band(noise(0.22), 1400, 5200) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 62 * t(0.22))))
+    save("saw", bell(rasp, 0.5, 0.24), 0.32)
+    save("hammer", knock(520, 0.025, 0.1, 1.2), 0.5)
+    crack = mix(*[(at, decay(band(noise(0.06), 500, 4000), 0.012)) for at in (0.0, 0.07, 0.12, 0.2, 0.27, 0.31, 0.37)])
+    creak = bell(low(saw(2 * np.pi * np.cumsum(np.linspace(90, 40, int(RATE * 0.6))) / RATE), 700), 0.5, 0.3)
+    leaves = bell(band(noise(0.75), 1800, 7000), 0.45, 0.25)
+    save("fall", mix((0, 0.6 * creak), (0.15, 0.6 * crack), (0.55, 0.7 * leaves),
+                     (0.8, decay(sweep(90, 35, 0.45), 0.12)), (0.8, 0.8 * decay(low(noise(0.45), 500), 0.1))), 0.75)
+    save("log", mix((0, knock(150, 0.05, 0.22, 0.6)), (0.09, 0.6 * knock(175, 0.04, 0.18, 0.5))), 0.55)
+    rustle = bell(band(noise(0.3), 2000, 8000), 0.3, 0.2) + bell(band(noise(0.3), 1500, 6000), 0.7, 0.14)
+    save("rustle", rustle * (0.6 + 0.4 * np.abs(low(noise(0.3), 40)) * 12), 0.3)
+    save("apple", mix((0, decay(sweep(420, 180, 0.09), 0.025)), (0, 0.3 * decay(band(noise(0.04), 900, 3000), 0.008))), 0.4)
+    save("pig", mix((0, animal(210, 320, 0.11, rough=0.9, buzz=0.9, cut=1500)),
+                    (0.15, animal(300, 180, 0.17, rough=0.9, buzz=0.9, cut=1300))), 0.4)
+    cluck = lambda f: animal(f, f * 0.72, 0.07, buzz=0.6, cut=2800)
+    save("chicken", mix((0, cluck(620)), (0.12, cluck(560)), (0.22, animal(520, 880, 0.14, buzz=0.55, cut=3200))), 0.35)
+
+    def ding(freq, tau, seconds):
+        return decay(tone(freq, seconds, (1.0, 0.0, 0.18)), tau, 0.002)
+
+    save("food", mix((0, ding(988, 0.06, 0.18)), (0.07, ding(1319, 0.09, 0.28))), 0.35)
+    save("wood", mix((0, knock(330, 0.04, 0.14, 0.3)), (0.08, knock(440, 0.05, 0.18, 0.3))), 0.4)
+    save("done", mix((0, ding(523, 0.14, 0.3)), (0.12, ding(659, 0.14, 0.3)), (0.24, ding(784, 0.16, 0.35)),
+                     (0.36, ding(1047, 0.3, 0.7)), (0, 0.5 * knock(260, 0.05))), 0.55)
+    save("newcomer", mix((0, ding(659, 0.12, 0.3)), (0.14, ding(880, 0.22, 0.55))), 0.45)
+
+    def chirp(f0, f1, seconds=0.07):
+        return bell(sweep(f0, f1, seconds), 0.45, 0.3)
+
+    save("bird1", mix((0, chirp(3200, 4300)), (0.1, chirp(3400, 4500)), (0.22, chirp(4200, 3000, 0.12))), 0.22)
+    save("bird2", mix((0, chirp(2500, 2900, 0.12)), (0.17, chirp(3600, 2700, 0.08)), (0.27, chirp(3500, 2600, 0.08)),
+                      (0.37, chirp(3400, 2500, 0.09))), 0.2)
+
+
+def controls():
+    save("tap", decay(tone(900, 0.05, (1.0, 0.3)), 0.012, 0.001), 0.25)
+    save("build", mix((0, knock(230, 0.045, 0.16, 1.0)), (0.09, knock(300, 0.04, 0.16, 0.8))), 0.6)
+
+    def note(freq, tau, seconds):
+        return decay(tone(freq, seconds, (1.0, 0.4, 0.15)), tau, 0.004)
+
+    save("upgrade", mix((0, note(440, 0.1, 0.2)), (0.09, note(554, 0.1, 0.2)), (0.18, note(740, 0.2, 0.5))), 0.45)
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    battle()
+    village()
+    controls()
+    names = sorted(f for f in os.listdir(OUT) if f.endswith(".wav"))
+    print(len(names), "zvuků,", sum(os.path.getsize(os.path.join(OUT, f)) for f in names) // 1024, "KB")
