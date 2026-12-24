@@ -1,7 +1,7 @@
 {
- "build": 13,
- "name": "0.13",
- "file": "Vezar-13.pck",
- "news": "EM: pila, farma, domeček se ženou. Trebuchet a nová síť (3 až 5 kamenů).",
- "sha256": "3918d4001a87e2e3ca07957722f9e8c87bafaa8fc0a6265a9edf037de8777725"
+ "build": 14,
+ "name": "0.14",
+ "file": "Vezar-14.pck",
+ "news": "Hra se ukládá sama (boj i EM), v menu je Pokračovat.",
+ "sha256": "3da57305766b1fd0092ab6b6794413fdbb4bfc1e523f9d54d8aa4929122573d0"
 }
