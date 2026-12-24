@@ -84,7 +84,7 @@ func setup(updater: Updater) -> void:
 	_update_button = _button(box, "Aktualizovat")
 	_update_button.pressed.connect(_updater.install)
 	var bottom := _row(box)
-	_label(bottom, "Verze " + Version.NAME, 22).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label(bottom, "Verze %d" % Version.BUILD, 22).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_check_button = _button(bottom, "Zkontrolovat aktualizaci")
 	_check_button.visible = _updater.is_supported()
 	_check_button.pressed.connect(_updater.check)
@@ -114,7 +114,7 @@ func _set_speed(value: int) -> void:
 func _show_update() -> void:
 	var text := _updater.message
 	if _updater.has_offer() and text == "":
-		text = "Je tu nová verze %s. %s" % [_updater.offer["name"], _updater.offer.get("news", "")]
+		text = "Je tu nová verze %d. %s" % [int(_updater.offer["build"]), _updater.offer.get("news", "")]
 	_update_text.text = text
 	_update_text.visible = text != ""
 	_update_button.visible = _updater.has_offer() and not _updater.busy

@@ -442,7 +442,7 @@ func _build_menu() -> void:
 		button.add_theme_font_size_override("font_size", 26)
 		_paint(button, false)
 	var version := _label(_menu)
-	version.text = "Verze " + Version.NAME
+	version.text = "Verze %d" % Version.BUILD
 	version.add_theme_font_size_override("font_size", 18)
 	version.add_theme_color_override("font_color", Color(0.56, 0.62, 0.57))
 	version.position = Vector2(40, 680)
