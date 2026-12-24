@@ -1,7 +1,7 @@
 {
- "build": 12,
- "name": "0.12",
- "file": "Vezar-12.pck",
- "news": "Nová jednotka: Síť (dva lidé, 3 až 5 kamenů naráz).",
- "sha256": "a6a3b1f8a3b6145e5c4a01dc41f7717dfa9aae4b0f5014a1b8a7e1612b5c7eca"
+ "build": 13,
+ "name": "0.13",
+ "file": "Vezar-13.pck",
+ "news": "EM: pila, farma, domeček se ženou. Trebuchet a nová síť (3 až 5 kamenů).",
+ "sha256": "3918d4001a87e2e3ca07957722f9e8c87bafaa8fc0a6265a9edf037de8777725"
 }
