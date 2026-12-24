@@ -1004,17 +1004,13 @@ func _draw_site(cell: Vector2i) -> void:
 				Rect2(0, 0, src.x * part, src.y))
 	else:
 		_draw_parts(tex, at, size, SHAPES[kind], parts)
-	# Cedulka s obrázkem budovy, která tu bude.
-	var foot := at + Vector2(74, 36)
-	_beam(foot, foot + Vector2(0, -30), 10.0)
-	var board := Rect2(foot + Vector2(-30, -80), Vector2(60, 52))
+	# Malá cedulka s obrázkem budovy, která tu bude.
+	var foot := at + Vector2(72, 36)
+	_beam(foot, foot + Vector2(0, -12), 7.0)
+	var board := Rect2(foot + Vector2(-13, -34), Vector2(26, 23))
 	draw_rect(board, Color(0.86, 0.69, 0.43))
-	draw_rect(board, Color(0.17, 0.11, 0.07), false, 4.0)
-	draw_texture_rect(tex, Rect2(board.position + Vector2(5, 1), Vector2(50, 50)), false)
-	var done: float = sites[cell]["progress"]
-	draw_rect(Rect2(at + Vector2(-52, 42), Vector2(104, 14)), Color(0.1, 0.07, 0.05, 0.85))
-	draw_rect(Rect2(at + Vector2(-50, 44), Vector2(100.0 * done, 10)), Color(0.55, 1.0, 0.4))
-	_text(at + Vector2(-60, 82), "%d/%d" % [parts, PARTS], Color.WHITE)
+	draw_rect(board, Color(0.17, 0.11, 0.07), false, 2.0)
+	draw_texture_rect(tex, Rect2(board.position + Vector2(2, 0), Vector2(22, 22)), false)
 
 
 func _beam(from: Vector2, to: Vector2, width: float) -> void:
