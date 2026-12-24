@@ -1,10 +1,10 @@
 {
- "build": 31,
- "name": "0.31",
- "file": "Vezar-31.pck",
- "news": "Dřevo se nosí na rameni, pohled z boku.",
- "sha256": "98ee7baf9d05a9fe8e5f4de022cf795e3ef196ef87c80a832e09cc8ff2e2d3a1",
+ "build": 32,
+ "name": "0.32",
+ "file": "Vezar-32.pck",
+ "news": "S kmenem chodí dřevorubec o 35 % pomaleji.",
+ "sha256": "a3da0683d4083fa3ab1562db6ca3e532e4e642234f48b26c3e40b101b9034f42",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.31.apk",
- "apk_sha256": "533cfb4a4dde844bf16ce6ac00af4a0ef671c0a63de122e51ed866ec317fd8a9"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.32.apk",
+ "apk_sha256": "42a0a482c5674fcae34a806981da3cdbe4f68194884644394715cf59ee0c27b6"
 }
