@@ -1,7 +1,7 @@
 {
- "build": 11,
- "name": "0.11",
- "file": "Vezar-11.pck",
- "news": "Člověk na EM má dobové oblečení.",
- "sha256": "4c56fc543dd978ea83ab886fd47de6ec0d5417a00d8a7bf2802c3e470294258a"
+ "build": 12,
+ "name": "0.12",
+ "file": "Vezar-12.pck",
+ "news": "Nová jednotka: Síť (dva lidé, 3 až 5 kamenů naráz).",
+ "sha256": "a6a3b1f8a3b6145e5c4a01dc41f7717dfa9aae4b0f5014a1b8a7e1612b5c7eca"
 }
