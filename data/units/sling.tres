@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/atlatl.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Prak"
+cost = 60
+damage = 11.0
+attack_range = 4.0
+cooldown = 1.4
+projectile_speed = 9.0
+upgrade_cost = 50
+shot = "stone"
+color = Color(0.25, 0.45, 0.75, 1)
+evolves_to = ExtResource("2")
+evolve_cost = 90
+evolve_wave = 5

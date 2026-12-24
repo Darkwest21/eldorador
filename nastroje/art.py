@@ -18,6 +18,17 @@ def man(tunic, hair, weapon):
             f'<circle cx="19" cy="39" r="4" fill="#e8b98a"/><circle cx="45" cy="39" r="4" fill="#e8b98a"/>')
 svg('club', man('#a0522d', '#3b2414', '<path d="M44 40 L50 18 Q55 8 60 13 Q62 20 55 24 L48 41 Z" fill="#8a5a2b"/>'))
 svg('stone', man('#4f7a9a', '#c98a2e', '<path d="M45 34 L46 26 L54 23 L59 29 L55 35 Z" fill="#9a9a96"/>'))
+svg('sling', man('#5f7f4a', '#7a3d1e',
+    '<path d="M45 39 Q50 18 56 14 M45 39 Q58 26 56 14" fill="none"/><circle cx="56" cy="13" r="5" fill="#9a9a96"/>'))
+svg('atlatl', man('#8a6a3a', '#2e2018',
+    '<path d="M38 52 L57 8" fill="none" stroke="#6b4a2f" stroke-width="3.5"/><path d="M55 9 L60 2 L61 12 Z" fill="#b8b8b2"/>'
+    '<path d="M45 39 L52 27" fill="none" stroke="#c9a06a" stroke-width="4"/>'))
+svg('bow', man('#3f6b3f', '#c9672a',
+    '<path d="M44 16 Q62 36 44 56" fill="none" stroke="#8a5a2b" stroke-width="4"/><path d="M44 16 L44 56" fill="none" stroke-width="1.2"/>'
+    '<path d="M30 39 L58 39" fill="none" stroke="#c9a06a"/><path d="M57 36 L63 39 L57 42 Z" fill="#b8b8b2"/>'))
+svg('crossbow', man('#6a4f7a', '#3b2414',
+    '<path d="M28 37 L56 37 L56 42 L28 42 Z" fill="#8a5a2b"/><path d="M50 25 Q62 39 50 54" fill="none" stroke="#5b5b58" stroke-width="4"/>'
+    '<path d="M50 25 L38 39 L50 54" fill="none" stroke-width="1.2"/>'))
 svg('wolf',
     '<path d="M12 34 Q4 30 5 22 Q11 28 17 30 Z" fill="#77797f"/>'
     '<path d="M18 40 L17 53 L22 53 L24 42 Z M36 42 L37 53 L42 53 L42 40 Z" fill="#5f6167"/>'

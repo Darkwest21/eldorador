@@ -41,6 +41,7 @@ func _ready() -> void:
 	hud.next_wave_pressed.connect(waves.start_next_wave)
 	hud.restart_pressed.connect(_restart)
 	hud.upgrade_pressed.connect(_upgrade_picked)
+	hud.evolve_pressed.connect(_evolve_picked)
 	hud.settings_opened.connect(func() -> void: get_tree().paused = true)
 	hud.settings_closed.connect(_on_settings_closed)
 	hud.menu_pressed.connect(_show_menu)
@@ -116,6 +117,16 @@ func _upgrade_picked() -> void:
 		hud.set_hint("Málo jídla")
 		return
 	picked.upgrade()
+	_pick(picked)
+
+
+func _evolve_picked() -> void:
+	if picked == null or not picked.can_evolve(waves.wave):
+		return
+	if not economy.spend(picked.data.evolve_cost):
+		hud.set_hint("Málo jídla")
+		return
+	picked.evolve()
 	_pick(picked)
 
 

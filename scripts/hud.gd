@@ -4,6 +4,7 @@ extends CanvasLayer
 signal build_selected(data: Resource)
 signal next_wave_pressed
 signal upgrade_pressed
+signal evolve_pressed
 signal restart_pressed
 signal menu_pressed
 signal game_requested
@@ -16,6 +17,9 @@ var _wave: Label
 var _next: Button
 var _hint: Label
 var _upgrade: Button
+var _evolve: Button
+var _shown: Unit
+var _wave_number: int = 0
 var _gear: GearButton
 var _panel: SettingsPanel
 var _over: Control
@@ -45,6 +49,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_upgrade = _button(bottom, "Vylepšit")
 	_upgrade.visible = false
 	_upgrade.pressed.connect(func() -> void: upgrade_pressed.emit())
+	_evolve = _button(bottom, "Vývoj")
+	_evolve.visible = false
+	_evolve.pressed.connect(func() -> void: evolve_pressed.emit())
 	_hint = _label(bottom)
 
 	_gear = GearButton.new()
@@ -151,7 +158,9 @@ func set_hint(text: String) -> void:
 ## Tlačítko vylepšení pro vybranou jednotku, null = schovat.
 func show_upgrade(unit: Unit) -> void:
 	# U vybrané jednotky je dole jen vylepšení, stavění se vrátí po ťuknutí vedle.
+	_shown = unit
 	_upgrade.visible = unit != null
+	_refresh_evolve()
 	for button in _build_buttons:
 		button.visible = unit == null
 	if unit == null:
@@ -159,6 +168,17 @@ func show_upgrade(unit: Unit) -> void:
 	_upgrade.disabled = not unit.can_upgrade()
 	_upgrade.text = "Vylepšit (%d)" % unit.upgrade_price() if unit.can_upgrade() else "Nejvyšší úroveň"
 	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
+
+
+func _refresh_evolve() -> void:
+	var next: UnitData = _shown.data.evolves_to if _shown != null else null
+	_evolve.visible = next != null
+	if next == null:
+		return
+	var open := _shown.can_evolve(_wave_number)
+	_evolve.disabled = not open
+	_evolve.text = "Vývoj: %s (%d)" % [next.display_name, _shown.data.evolve_cost] if open \
+		else "%s od vlny %d" % [next.display_name, _shown.data.evolve_wave]
 
 
 ## Zruší vybranou stavbu (odmáčkne tlačítka).
@@ -177,6 +197,9 @@ func set_lives(value: int) -> void:
 
 func set_wave(number: int, countdown: float, spawning: bool) -> void:
 	_wave.text = "Vlna: %d" % number
+	if number != _wave_number:
+		_wave_number = number
+		_refresh_evolve()
 	_next.disabled = spawning
 	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 and Settings.auto_wave else "Další vlna"
 

@@ -20,6 +20,15 @@ extends Resource
 @export var damage_per_level: float = 0.5
 @export var range_per_level: float = 0.25
 
+@export_group("Vývoj")
+## Další stupeň (UnitData), prázdné = konec řady. Úroveň jednotky se při vývoji zachová.
+@export var evolves_to: Resource
+@export var evolve_cost: int = 0
+## Od které vlny se dá vyvinout.
+@export var evolve_wave: int = 0
+## Vzhled střely: stone, spear, arrow, bolt.
+@export var shot: String = "stone"
+
 @export_group("Náhoda")
 ## Šance na zvláštní útok (0.1 = 1 z 10).
 @export var special_chance: float = 0.0

@@ -37,6 +37,15 @@ func upgrade() -> void:
 		queue_redraw()
 
 
+func can_evolve(wave: int) -> bool:
+	return data.evolves_to != null and wave >= data.evolve_wave
+
+
+func evolve() -> void:
+	data = data.evolves_to
+	queue_redraw()
+
+
 func setup(unit_data: UnitData) -> void:
 	data = unit_data
 
@@ -60,6 +69,7 @@ func _process(delta: float) -> void:
 	if data.projectile_speed > 0.0:
 		var projectile: Projectile = PROJECTILE.instantiate()
 		projectile.setup(target, hit, data.projectile_speed * GameMap.TILE)
+		projectile.kind = data.shot
 		if special:
 			projectile.set_slow(data.special_slow, data.special_slow_time)
 		projectile.position = position
