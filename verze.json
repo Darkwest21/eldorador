@@ -1,7 +1,7 @@
 {
- "build": 18,
- "name": "0.18",
- "file": "Vezar-18.pck",
- "news": "Nový obří trebuchet se stínem a nová ikona.",
- "sha256": "2a58ea48f8b944b8b1412c2e0abeb07597c8c6cc596581ad5a4bd4bbb00688de"
+ "build": 19,
+ "name": "0.19",
+ "file": "Vezar-19.pck",
+ "news": "Rytíř, mušketýr, kanón a čínské rakety.",
+ "sha256": "bf1d4b68cd284159972ae3cc05fd4794994b4798354833b31ef44debf3819e38"
 }
