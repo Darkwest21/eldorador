@@ -298,15 +298,28 @@ settler('builder', fur='#8a5a46', hair='#a5601e', tool=mallet, band='#c9a06a')
 settler('mason', fur='#6f6a62', hair='#5a3a1e', tool=pick, band='#4f6a8a')
 settler('elder', fur='#8a7350', hair='#c9c6bd', tool=staff, band='#7a2a30', cloak='#7a3b32')
 
-# Síť s kameny (pohled shora), bez lidí, natažená proti směru hodu.
-s = Svg()
-net = path('M50 6 Q-6 32 50 58 Q30 32 50 6 Z', '#cdb483', 'fill-opacity="0.6"')
-net += ''.join(line(d, 1.3, '#7a5a30') for d in ('M45 10 L37 20', 'M37 15 L27 30', 'M29 20 L31 41', 'M22 26 L37 47', 'M45 54 L37 44', 'M37 49 L27 34', 'M29 44 L31 23', 'M22 38 L37 17'))
-net += rod('M50 6 Q-6 32 50 58', '#e0c9a0', 2.2) + rod('M50 6 Q30 32 50 58', '#e0c9a0', 2.2)
-net += ell(50, 6, 3.4, 3.4, s.grad('#e0c9a0')) + ell(50, 58, 3.4, 3.4, s.grad('#e0c9a0'))
-for x, y, r in ((24, 32, 7), (30, 22.5, 5.2), (30, 42, 5.8), (35, 32.5, 4.8)):
-    net += ell(x, y, r, r, s.grad(STONE), 'stroke-width="1.6"')
-save('net', s, net, px=192, stroke=2.0)
+# Síť (pohled shora): dva chlapi napínají prázdnou síť, kameny vyletí až při hodu.
+def puller(s, x, y, tunic, hair, angle):
+    return (f'<g transform="translate({x} {y}) rotate({angle}) scale(0.5) translate(-32 -32)">'
+            + man(s, tunic, '', hair=hair, hands=((47, 24), (47, 40)), fur=True) + '</g>')
+
+
+def net_art(name, back, front):
+    """back a front = jak daleko je prohnutý zadní a přední okraj sítě."""
+    s = Svg()
+    at = lambda bend, v: (1 - v) ** 2 * 42 + 2 * (1 - v) * v * bend + v ** 2 * 42
+    body = path(f'M42 16 Q{back} 32 42 48 Q{front} 32 42 16 Z', '#d9c595', 'fill-opacity="0.55" stroke="none"')
+    # oka sítě
+    for k in (0.25, 0.5, 0.75):
+        body += line(f'M42 16 Q{back + (front - back) * k} 32 42 48', 0.9, '#7a5a30')
+    for v in (0.14, 0.26, 0.38, 0.5, 0.62, 0.74, 0.86):
+        body += line(f'M{at(back, v):.1f} {16 + 32 * v:.1f} L{at(front, v):.1f} {16 + 32 * v:.1f}', 0.9, '#7a5a30')
+    body += rod(f'M42 16 Q{back} 32 42 48', '#e0c9a0', 1.6) + rod(f'M42 16 Q{front} 32 42 48', '#e0c9a0', 1.6)
+    save(name, s, body + puller(s, 42, 10, '#4f7a9a', '#c98a2e', 90) + puller(s, 42, 54, '#5f7f4a', '#3b2414', -90), px=192)
+
+
+net_art('net', 2, 26)
+net_art('net_throw', 74, 52)
 
 s = Svg()
 c = '#b57b46'

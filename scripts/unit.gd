@@ -13,6 +13,8 @@ var _cooldown: float = 0.0
 var _swing: float = 0.0
 var _swing_to := Vector2.ZERO
 var _smash: float = 0.0
+## Chvíli po hodu se ukazuje obrázek "<jméno>_throw", pokud existuje.
+var _thrown: float = 0.0
 ## Kam jednotka kouká (obrázky koukají doprava).
 var _angle: float = PI / 2.0
 
@@ -71,6 +73,9 @@ func _process(delta: float) -> void:
 	if _smash > 0.0:
 		_smash -= delta
 		queue_redraw()
+	if _thrown > 0.0:
+		_thrown -= delta
+		queue_redraw()
 	if _cooldown > 0.0:
 		return
 	var target := seen
@@ -81,6 +86,8 @@ func _process(delta: float) -> void:
 	var hit := damage() * (data.special_damage if special else 1.0)
 	if data.projectile_speed > 0.0:
 		var near := _enemies_around(target.position, 1.2)
+		_thrown = 0.3
+		queue_redraw()
 		for i in _volley_size():
 			var projectile: Projectile = PROJECTILE.instantiate()
 			var aim: Enemy = target if i == 0 else near.pick_random()
@@ -157,8 +164,14 @@ func _find_target() -> Enemy:
 
 
 func _draw() -> void:
-	draw_circle(Vector2(3, 6), 20.0, Color(0, 0, 0, 0.22))
+	# Velké jednotky (síť, trebuchet) mají uprostřed volno, kulatý stín by tam strašil.
+	if data.draw_size <= 90.0:
+		draw_circle(Vector2(3, 6), 20.0, Color(0, 0, 0, 0.22))
 	var texture := Art.of(data)
+	if _thrown > 0.0:
+		var throwing := Art.named(data.resource_path.get_file().get_basename() + "_throw")
+		if throwing != null:
+			texture = throwing
 	if texture != null:
 		# Při úderu nablízko se postava vysune dopředu.
 		var lunge := Vector2.from_angle(_angle) * (10.0 if _swing > 0.0 else 0.0)
