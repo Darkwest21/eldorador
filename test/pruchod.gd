@@ -103,6 +103,8 @@ func press(text: String) -> void:
 
 
 func back_key() -> void:
+	# Dvě stisknutí hned po sobě hra bere jako jedno (hlídá to skutečný čas, ne snímky).
+	OS.delay_msec(420)
 	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await frames(2)
 

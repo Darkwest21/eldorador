@@ -80,6 +80,8 @@ var _village: Button
 var _new_game: Button
 var _menu_settings: Button
 var _build_buttons: Array[Button] = []
+## Kdy naposledy přišlo tlačítko Zpět (ms).
+var _back_at: int = -1000
 
 
 func setup(config: GameConfig, updater: Updater) -> void:
@@ -547,6 +549,12 @@ func menu_open() -> bool:
 ## Tlačítko Zpět v telefonu: zavře nejdřív to, co je otevřené navrchu, ze hry jde do menu, z menu ven.
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST or _panel == null:
+		return
+	# Android 16 pošle jedno stisknutí dvakrát hned po sobě (chyba Godotu 4.7, č. 123454). Druhé by hru zavřelo.
+	var now := Time.get_ticks_msec()
+	var again := now - _back_at < 400
+	_back_at = now
+	if again:
 		return
 	if _panel.visible:
 		_panel.close()

@@ -876,6 +876,26 @@ func _hundred_kilobytes() -> PackedByteArray:
 	return bytes
 
 
+## Android 16 pošle jedno stisknutí Zpět dvakrát: hra se místo přechodu do menu zavřela.
+func t_dvojite_zpet_hru_nezavre() -> void:
+	for village in [false, true]:
+		main.hud.hide_menu()
+		main.hud.game_requested.emit(village)
+		OS.delay_msec(450)
+		for i in 2:
+			main.hud.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+			OS.delay_msec(8)
+		await process_frame
+		check(main.hud.menu_open(), "po Zpět není menu")
+	# Nastavení otevřené nad menu: jedno stisknutí zavře jen nastavení.
+	main.hud._open_settings()
+	OS.delay_msec(450)
+	for i in 2:
+		main.hud.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await process_frame
+	check(main.hud.menu_open() and not main.hud._panel.visible, "Zpět zavře nastavení a menu zůstane")
+
+
 ## Opakované spuštění nesmí nechávat v paměti zbytky.
 func t_pamet_neroste() -> void:
 	var before := 0.0
