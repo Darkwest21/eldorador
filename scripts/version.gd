@@ -1,5 +1,6 @@
 class_name Version
-## Číslo verze. Při každé aktualizaci zvýšit BUILD.
+## Číslo verze: jedno celé číslo všude. Při každé aktualizaci zvýšit jen BUILD.
+## NAME se neupravuje a nikdy to není 0.37.
 
-const BUILD := 39
+const BUILD := 40
 const NAME := "%d" % BUILD

@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 			# Vlna začíná sama, nic se nepřeskočilo.
 			countdown = 0.0
 			start_next_wave()
-	elif get_tree().get_nodes_in_group("enemies").is_empty():
+	elif Enemy.all.is_empty():
 		# Vlna je poražená, začíná pauza.
 		countdown = _config.wave_pause
 
@@ -74,10 +74,15 @@ func to_save() -> Dictionary:
 
 
 func from_save(state: Dictionary) -> void:
-	wave = int(state.get("wave", wave))
-	countdown = float(state.get("countdown", countdown))
-	_spawn_timer = float(state.get("timer", 0.0))
+	wave = maxi(int(_number(state, "wave", wave)), 0)
+	countdown = _number(state, "countdown", countdown)
+	_spawn_timer = _number(state, "timer", 0.0)
 	_queue.clear()
-	for path in state.get("queue", []):
-		if ResourceLoader.exists(path):
+	var queue: Variant = state.get("queue")
+	for path in queue if queue is Array else []:
+		if path is String and ResourceLoader.exists(path):
 			_queue.append(load(path))
+
+
+func _number(state: Dictionary, key: String, otherwise: float) -> float:
+	return state[key] if state.get(key) is float else otherwise

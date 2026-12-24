@@ -2,6 +2,8 @@ class_name BuildPreview
 extends Node2D
 ## Ukazuje, kam jednotka dosáhne: při stavění i u postavených jednotek.
 
+const Art := preload("res://scripts/art.gd")
+const Fx := preload("res://scripts/fx.gd")
 const OK_COLOR := Color(1, 1, 1)
 const BAD_COLOR := Color(1, 0.25, 0.2)
 
@@ -45,10 +47,13 @@ func _draw() -> void:
 	var center := (Vector2(cell) + Vector2(0.5, 0.5)) * GameMap.TILE
 	if data is UnitData:
 		_range(center, data.attack_range, color, 0.2)
-	draw_rect(Rect2(center - Vector2(20, 20), Vector2(40, 40)), Color(data.color, 0.75))
-	draw_rect(Rect2(Vector2(cell) * GameMap.TILE, Vector2.ONE * GameMap.TILE), color, false, 3.0)
+	# Průhledný obrázek toho, co tu bude stát.
+	var size: float = data.draw_size if data is UnitData else 64.0
+	draw_texture_rect(Art.of(data), Rect2(center - Vector2.ONE * size / 2.0, Vector2.ONE * size), false, Color(color, 0.7))
+	Fx.frame(self, Rect2(Vector2(cell) * GameMap.TILE, Vector2.ONE * GameMap.TILE), color, 3.0)
 
 
 func _range(center: Vector2, tiles: float, color: Color, alpha: float) -> void:
-	draw_circle(center, tiles * GameMap.TILE, Color(color, alpha))
-	draw_arc(center, tiles * GameMap.TILE, 0.0, TAU, 64, Color(color, minf(alpha * 4.0, 0.9)), 3.0, true)
+	var radius := tiles * GameMap.TILE
+	Fx.dot(self, center, radius, Color(color, alpha))
+	Fx.circle(self, center, radius, Color(color, minf(alpha * 4.0, 0.9)))

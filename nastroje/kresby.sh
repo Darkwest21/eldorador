@@ -1,0 +1,7 @@
+#!/bin/bash
+# Překreslí všechny obrázky a složí je do jednoho listu. Potřebuje python3, cairosvg a Pillow.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p kresby && touch kresby/.gdignore && rm -f kresby/*.svg
+for part in art art_pole art_zvirata art_efekty; do python3 "nastroje/$part.py"; done
+python3 nastroje/listy.py

@@ -116,7 +116,7 @@ def coop2(s):  # vysoký červený kurník na nožičkách
 
 def write(name, s, body, box=(0, 0, 128, 128), px=384):
     x, y, w, h = box
-    pathlib.Path(f'art/{name}.svg').write_text(
+    pathlib.Path(f'kresby/{name}.svg').write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{round(px * h / w)}" viewBox="{x} {y} {w} {h}">'
         f'<defs>{"".join(s.defs.values())}</defs>{body}</svg>')
 

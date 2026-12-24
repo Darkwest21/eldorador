@@ -6,19 +6,27 @@ signal reached_base(enemy: Enemy)
 signal entered_cell(enemy: Enemy, cell: Vector2i)
 
 const Animal := preload("res://scripts/animal.gd")
+const Fx := preload("res://scripts/fx.gd")
+## Jak velký odstup drží ostatní od zvířete, které smrdí.
+const STINK_GAP := 34.0
+
+## Všechna živá zvířata na bojišti.
+static var all: Array[Enemy] = []
+## Zasažená hovnem. Dokud smrdí, nikdo zezadu je nepředběhne.
+static var stinkers: Array[Enemy] = []
 
 var data: EnemyData
-var _angle: float = 0.0
-var _hurt: float = 0.0
 var max_hp: float
 var hp: float
 ## Ujetá vzdálenost v pixelech, podle ní jednotky vybírají cíl.
 var travelled: float = 0.0
 var alive: bool = true
+
+var _angle: float = 0.0
+var _hurt: float = 0.0
 var _slow: float = 0.0
 var _slow_left: float = 0.0
 var _muddy: bool = false
-
 var _points: PackedVector2Array
 var _next: int = 1
 var _cell := Vector2i(-1, -1)
@@ -32,6 +40,19 @@ func setup(enemy_data: EnemyData, points: PackedVector2Array, hp_multiplier: flo
 	position = points[0]
 
 
+func _enter_tree() -> void:
+	all.append(self)
+
+
+func _exit_tree() -> void:
+	_leave()
+
+
+func _leave() -> void:
+	all.erase(self)
+	stinkers.erase(self)
+
+
 func _process(delta: float) -> void:
 	if not alive:
 		return
@@ -40,34 +61,45 @@ func _process(delta: float) -> void:
 		if absf(angle_difference(_angle, wanted)) > 0.01:
 			_angle = lerp_angle(_angle, wanted, minf(delta * 10.0, 1.0))
 	_hurt = maxf(_hurt - delta, 0.0)
+	_walk(_step(delta))
+	if alive and _next >= _points.size():
+		alive = false
+		_leave()
+		reached_base.emit(self)
+		queue_free()
+		return
 	# Nohy běží pořád, takže se překresluje každý snímek.
 	queue_redraw()
+
+
+## O kolik se teď posune.
+func _step(delta: float) -> float:
 	var step := data.speed * GameMap.TILE * delta
 	if _slow_left > 0.0:
 		step *= 1.0 - _slow
 		_slow_left -= delta
 		if _slow_left <= 0.0:
-			queue_redraw()
-	while step > 0.0 and _next < _points.size():
-		var distance := position.distance_to(_points[_next])
-		var moved := minf(step, distance)
+			stinkers.erase(self)
+	for other in stinkers:
+		if other != self and other.travelled > travelled:
+			step = minf(step, maxf(other.travelled - travelled - STINK_GAP, 0.0))
+	return step
+
+
+func _walk(step: float) -> void:
+	while alive and step > 0.0 and _next < _points.size():
+		# Nejvýš půl dlaždice najednou, ať ani při zaseknutí hry nepřeskočí past.
+		var moved := minf(minf(step, position.distance_to(_points[_next])), GameMap.TILE / 2.0)
 		position = position.move_toward(_points[_next], moved)
 		travelled += moved
 		step -= moved
 		if position.is_equal_approx(_points[_next]):
 			_next += 1
-
-	if _next >= _points.size():
-		alive = false
-		reached_base.emit(self)
-		queue_free()
-		return
-
-	# Past zraní jen ve chvíli, kdy nepřítel vstoupí na novou dlaždici.
-	var cell := Vector2i((position / GameMap.TILE).floor())
-	if cell != _cell:
-		_cell = cell
-		entered_cell.emit(self, cell)
+		# Past zraní jen ve chvíli, kdy nepřítel vstoupí na novou dlaždici.
+		var cell := Vector2i((position / GameMap.TILE).floor())
+		if cell != _cell:
+			_cell = cell
+			entered_cell.emit(self, cell)
 
 
 func to_save() -> Dictionary:
@@ -88,18 +120,23 @@ func from_save(state: Dictionary) -> void:
 	position = Vector2(state["x"], state["y"])
 	_next = int(state["next"])
 	travelled = state["travelled"]
-	_slow = state["slow"]
-	_slow_left = state["slow_left"]
-	_muddy = state.get("muddy", false)
+	if float(state["slow_left"]) > 0.0:
+		slow(state["slow"], state["slow_left"], not state.get("muddy", false))
+	if _next < route.size():
+		_angle = (route[_next] - position).angle()
 	# Ať past nezraní podruhé hned po načtení.
 	_cell = Vector2i((position / GameMap.TILE).floor())
 
 
+## thrown = zasáhlo ho hovno (smrdí), jinak jen uvízl v bahně.
 func slow(amount: float, time: float, thrown: bool = true) -> void:
 	_muddy = not thrown
 	_slow = amount
 	_slow_left = time
-	queue_redraw()
+	if thrown and not stinkers.has(self):
+		stinkers.append(self)
+	elif not thrown:
+		stinkers.erase(self)
 
 
 func is_slowed() -> bool:
@@ -111,9 +148,9 @@ func take_damage(amount: float) -> void:
 		return
 	hp -= amount
 	_hurt = 0.15
-	queue_redraw()
 	if hp <= 0.0:
 		alive = false
+		_leave()
 		died.emit(self)
 		queue_free()
 
@@ -125,13 +162,24 @@ func facing() -> float:
 func _draw() -> void:
 	Animal.draw(self, data, Vector2.ZERO, _angle, travelled, _hurt)
 	if _slow_left > 0.0:
-		if _muddy:
-			# Cákance bahna od nohou.
-			for spot in [Vector2(-0.8, 0.7), Vector2(0.1, 0.95), Vector2(0.85, 0.6)]:
-				draw_circle(spot * data.radius, data.radius * 0.22, Color(0.37, 0.26, 0.15))
-		else:
-			draw_circle(Vector2(0, -2), data.radius * 0.45, Color(0.42, 0.27, 0.1))
-	var width := data.radius * 2.0
-	var top := Vector2(-data.radius, -data.radius * 1.45 - 6.0)
-	draw_rect(Rect2(top, Vector2(width, 4)), Color(0.2, 0, 0))
-	draw_rect(Rect2(top, Vector2(width * clampf(hp / max_hp, 0.0, 1.0), 4)), Color(0.2, 0.9, 0.2))
+		_draw_slowed()
+	Animal.bar(self, data, Vector2.ZERO, hp / max_hp)
+
+
+func _draw_slowed() -> void:
+	var r := data.radius
+	if _muddy:
+		# Cákance bahna od nohou.
+		for i in 3:
+			var hop := absf(sin(_slow_left * 9.0 + i * 2.0))
+			Fx.dot(self, Vector2(-0.8 + i * 0.8, 0.75 + (i % 2) * 0.2 - hop * 0.35) * r, r * 0.17, Color(0.37, 0.26, 0.15))
+		return
+	# Smrad se vlní nahoru a kolem krouží mouchy.
+	for i in 3:
+		var t := fposmod(_slow_left * 0.8 + i / 3.0, 1.0)
+		var up := 1.0 - t
+		Fx.soft(self, Vector2(sin(up * 7.0 + i * 2.0) * 6.0 + (i - 1) * r * 0.6, -r * 0.2 - up * 30.0), 6.0 + up * 8.0, Color(0.52, 0.6, 0.2, 0.75 * t))
+	var fly := Animal.Art.named("fx_fly")
+	for i in 3:
+		var turn := _slow_left * (6.0 + i) + i * 2.1
+		draw_texture_rect(fly, Rect2(Vector2(cos(turn) * r * 1.1, sin(turn * 1.3) * r * 0.6 - r * 0.7) - Vector2(5, 4), Vector2(10, 8)), false)

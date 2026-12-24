@@ -8,6 +8,7 @@ const TRAP := preload("res://scenes/trap.tscn")
 const EKO := preload("res://scripts/eko.gd")
 const FALLEN := preload("res://scripts/fallen.gd")
 const POPUP := preload("res://scripts/popup.gd")
+const Castice := preload("res://scripts/castice.gd")
 const Save := preload("res://scripts/save.gd")
 ## Jak často se hra sama ukládá, v sekundách.
 const AUTOSAVE := 5.0
@@ -18,6 +19,8 @@ var traps: Dictionary = {}
 var units: Dictionary = {}
 var picked: Node2D = null
 var game_over: bool = false
+## Hráč je v osadě (jinak v obraně).
+var village: bool = false
 ## Testovací hra: drží se od startu scény, aby nikdy nepřepsala opravdové uložení.
 var _testing: bool = false
 var eko: EKO
@@ -41,6 +44,14 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	var config: GameConfig = CONFIG
 	Engine.time_scale = Settings.speed
+	# Fyziku hra nepoužívá, ať zbytečně neběží šedesátkrát za sekundu.
+	Engine.physics_ticks_per_second = 5
+	if OS.has_feature("mobile") and DisplayServer.screen_get_refresh_rate() > 75.0:
+		# Na 90 a 120Hz displeji stačí 60, telefon se pak nezahřívá a nezpomaluje.
+		Engine.max_fps = 60
+	RenderingServer.set_default_clear_color(Color(0.11, 0.129, 0.118))
+	Castice.battle = Castice.new()
+	map.add_child(Castice.battle)
 	_testing = Settings.test_mode
 	lives = config.base_lives
 	hud.setup(config, updater)
@@ -62,10 +73,9 @@ func _ready() -> void:
 	hud.settings_closed.connect(_on_settings_closed)
 	hud.menu_pressed.connect(_show_menu)
 	hud.resume_pressed.connect(func() -> void: get_tree().paused = game_over)
-	hud.game_requested.connect(func(village: bool) -> void:
+	hud.game_requested.connect(func(to_village: bool) -> void:
 		_started = true
-		if eko.visible != village:
-			_toggle_eko()
+		_show_side(to_village)
 		get_tree().paused = game_over)
 	eko = EKO.new()
 	eko.visible = false
@@ -99,9 +109,9 @@ func _ready() -> void:
 		if Settings.resume:
 			_started = true
 			get_tree().paused = false
+			_show_side(Settings.village)
 		else:
-			hud.show_menu(_started)
-			get_tree().paused = true
+			_show_menu()
 	Settings.resume = false
 	if _testing:
 		_boost()
@@ -128,23 +138,27 @@ func _notification(what: int) -> void:
 
 
 ## V osadě bojiště stojí, osada běží i během boje a posílá do něj jídlo.
-func _toggle_eko() -> void:
-	var on := not eko.visible
-	if on:
+func _show_side(to_village: bool) -> void:
+	if to_village:
 		_pick(null)
 		preview.clear()
-	eko.visible = on
 	# Rozdělaný náhled stavby se při odchodu zahodí.
-	eko.placing = ""
-	map.visible = not on
+	if to_village != village:
+		eko.placing = ""
+	village = to_village
+	eko.visible = village
+	map.visible = not village
 	for node in [map, waves, economy]:
-		node.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
-	hud.show_eko(on)
+		node.process_mode = Node.PROCESS_MODE_DISABLED if village else Node.PROCESS_MODE_INHERIT
+	hud.show_eko(village)
 
 
 func _show_menu() -> void:
 	Settings.resume = false
 	_save()
+	# Menu je přes celou obrazovku, hra se pod ním nekreslí.
+	map.visible = false
+	eko.visible = false
 	# Po konci hry není k čemu se vracet.
 	hud.show_menu(_started and not game_over, game_over)
 	get_tree().paused = true
@@ -153,7 +167,7 @@ func _show_menu() -> void:
 func _process(delta: float) -> void:
 	_unsaved += delta / Engine.time_scale
 	if _unsaved >= AUTOSAVE:
-		_save()
+		_save(true)
 	hud.set_wave(waves.wave, waves.countdown, waves.is_spawning())
 
 
@@ -248,27 +262,26 @@ func _try_build(cell: Vector2i) -> void:
 	if not economy.spend(selected.cost):
 		hud.set_hint("Málo jídla")
 		return
-	if selected is UnitData:
-		var unit: Unit = UNIT.instantiate()
-		unit.setup(selected)
-		unit.add_to_group("units")
-		_place(unit, cell)
-		units[cell] = unit
-	else:
-		var trap: Trap = TRAP.instantiate()
-		trap.setup(selected)
-		_place(trap, cell)
-		traps[cell] = trap
-		# Past leží pod nepřáteli.
-		entities.move_child(trap, 0)
+	_put(selected, cell).drop_in()
 	preview.clear()
 	hud.set_hint("")
 
 
-func _place(node: Node2D, cell: Vector2i) -> void:
+## Postaví jednotku nebo past (nově i při načítání hry).
+func _put(data: Resource, cell: Vector2i) -> Node2D:
+	var node: Node2D = UNIT.instantiate() if data is UnitData else TRAP.instantiate()
+	node.setup(data)
 	node.position = map.cell_center(cell)
 	map.occupied[cell] = true
 	entities.add_child(node)
+	if data is UnitData:
+		node.add_to_group("units")
+		units[cell] = node
+	else:
+		traps[cell] = node
+		# Past leží pod nepřáteli.
+		entities.move_child(node, 0)
+	return node
 
 
 ## Jídlo, které by za přeskočený čas přibylo samo.
@@ -287,7 +300,6 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 
 
 func _add_enemy(enemy: Enemy) -> void:
-	enemy.add_to_group("enemies")
 	enemy.died.connect(_on_enemy_died)
 	enemy.reached_base.connect(_on_enemy_reached_base)
 	enemy.entered_cell.connect(_on_enemy_entered_cell)
@@ -303,7 +315,6 @@ func _on_build_selected(data: Resource) -> void:
 
 
 func _on_enemy_died(enemy: Enemy) -> void:
-	enemy.remove_from_group("enemies")
 	economy.add(enemy.data.reward)
 	hud.gain("food", enemy.data.reward)
 	var body := FALLEN.new()
@@ -311,11 +322,15 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	body.angle = enemy.facing()
 	body.position = enemy.position
 	entities.add_child(body)
-	# Ležící zvíře je pod všemi živými.
-	entities.move_child(body, 0)
+	# Ležící zvíře je pod všemi živými, ale na pasti.
+	entities.move_child(body, traps.size())
+	_popup(enemy.data.reward, enemy.position)
+
+
+func _popup(amount: int, at: Vector2) -> void:
 	var popup := POPUP.new()
-	popup.amount = enemy.data.reward
-	popup.position = enemy.position
+	popup.amount = amount
+	popup.position = at
 	entities.add_child(popup)
 
 
@@ -325,9 +340,11 @@ func _on_enemy_entered_cell(enemy: Enemy, cell: Vector2i) -> void:
 
 
 func _on_enemy_reached_base(enemy: Enemy) -> void:
-	enemy.remove_from_group("enemies")
 	lives = maxi(lives - enemy.data.base_damage, 0)
 	hud.set_lives(lives)
+	map.hit_camp()
+	_popup(-enemy.data.base_damage, map.CAMP.get_center())
+	Castice.in_battle("dust", map.CAMP.get_center() + Vector2(-30, 0), 2.0)
 	if lives == 0:
 		game_over = true
 		_started = false
@@ -341,6 +358,7 @@ func _on_settings_closed() -> void:
 	if Settings.test_mode != _testing:
 		# Zapnutí pracuje s kopií hry, vypnutí se vrátí k opravdové.
 		Settings.resume = not hud.menu_open() and not game_over
+		Settings.village = village
 		get_tree().reload_current_scene.call_deferred()
 	Engine.time_scale = Settings.speed
 	preview.queue_redraw()
@@ -359,7 +377,8 @@ func _restart() -> void:
 
 # --- Uložení a načtení ---
 
-func _save() -> void:
+## aside = průběžně, bez čekání na disk.
+func _save(aside: bool = false) -> void:
 	_unsaved = 0.0
 	# Bez eko ještě není hotové _ready.
 	if not _started or game_over or eko == null or _testing:
@@ -370,44 +389,33 @@ func _save() -> void:
 		placed.append([cell.x, cell.y, unit.data.resource_path, unit.level])
 	for cell in traps:
 		placed.append([cell.x, cell.y, traps[cell].data.resource_path, 0])
-	var enemies: Array = []
-	for node in get_tree().get_nodes_in_group("enemies"):
-		if node.alive:
-			enemies.append(node.to_save())
-	Save.write({
-		"food": economy.food, "lives": lives, "placed": placed, "enemies": enemies,
+	var state := {
+		"food": economy.food, "lives": lives, "placed": placed,
+		"enemies": Enemy.all.map(func(enemy: Enemy) -> Dictionary: return enemy.to_save()),
 		"waves": waves.to_save(), "eko": eko.to_save(),
-	})
+	}
+	if aside:
+		Save.write_aside(state)
+	else:
+		Save.write(state)
 
 
 func _load(state: Dictionary) -> void:
-	lives = int(state.get("lives", lives))
+	lives = clampi(int(state.get("lives", lives)), 1, CONFIG.base_lives)
 	hud.set_lives(lives)
-	economy.food = int(state.get("food", economy.food))
+	economy.food = maxi(int(state.get("food", economy.food)), 0)
 	economy.food_changed.emit(economy.food)
-	waves.from_save(state.get("waves", {}))
-	for item in state.get("placed", []):
-		var path: String = item[2]
-		if not ResourceLoader.exists(path):
-			continue
+	waves.from_save(state["waves"])
+	for item in state["placed"]:
 		var cell := Vector2i(int(item[0]), int(item[1]))
-		var data: Resource = load(path)
-		if data is UnitData:
-			var unit: Unit = UNIT.instantiate()
-			unit.setup(data)
-			unit.level = int(item[3])
-			unit.add_to_group("units")
-			_place(unit, cell)
-			units[cell] = unit
-		else:
-			var trap: Trap = TRAP.instantiate()
-			trap.setup(data)
-			_place(trap, cell)
-			traps[cell] = trap
-			entities.move_child(trap, 0)
-	for item in state.get("enemies", []):
-		if ResourceLoader.exists(item.get("data", "")):
+		var data: Resource = load(item[2]) if ResourceLoader.exists(item[2]) else null
+		if data is UnitData and map.can_place_unit(cell):
+			_put(data, cell).level = clampi(int(item[3]), 1, data.max_level)
+		elif data is TrapData and map.can_place_trap(cell):
+			_put(data, cell)
+	for item in state["enemies"]:
+		if ResourceLoader.exists(item["data"]) and load(item["data"]) is EnemyData:
 			var enemy: Enemy = ENEMY.instantiate()
 			enemy.from_save(item)
 			_add_enemy(enemy)
-	eko.from_save(state.get("eko", {}))
+	eko.from_save(state["eko"])

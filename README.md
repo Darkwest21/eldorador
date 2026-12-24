@@ -8,8 +8,9 @@ Jednoduchá tower defense v Godotu 4.7.2 (GDScript).
 3. Spusť klávesou **F5**.
 
 ## Ovládání
-Dole vyber Kyj, Kámen nebo Ostrý kůl a klikni/ťukni na dlaždici.
-Jednotky patří na trávu, kůl do údolí.
+V menu se vybírá **Obrana** (boj) nebo **Osada** (hospodaření).
+Obrana: dole vyber jednotku nebo past a ťukni na pole, druhé ťuknutí staví. Jednotky patří na trávu, pasti do údolí.
+Osada: dole vyber budovu, umísti ji a potvrď. Pak ťukni na člověka a dej mu práci.
 
 ## Export (ověř podle aktuální dokumentace Godotu)
 Nejdřív: Editor -> Manage Export Templates -> stáhnout šablony.
@@ -24,13 +25,21 @@ Nejdřív: Editor -> Manage Export Templates -> stáhnout šablony.
 ## Struktura
 - `data/` – všechna čísla (jednotky, past, nepřátelé, `game.tres`)
 - `scripts/data/` – popis, co který datový soubor obsahuje
-- `scripts/`, `scenes/` – hra
+- `scripts/`, `scenes/` – hra (`eko.gd` pravidla osady, `osada_kresba.gd` její kreslení, `cesty.gd` kudy lidé chodí)
+- `nastroje/kresby.sh` – překreslí všechny obrázky a složí je do `art/list.png` a `scripts/listy.gd`
 
 Nový nepřítel = nový `.tres` v `data/enemies/` a přidat do `enemies` v `data/game.tres`.
 
-## Test instalace
-GitHub Actions („Test na Androidu“) vezme APK z větve `apk`, nainstaluje ho do virtuálního
-Androidu, spustí a výsledek i s obrázky uloží do větve `vysledky`.
+## Testy
+Spouští se `godot --headless --fixed-fps 30 --path . -s test/<jméno>.gd`:
+- `opravy.gd` – jedna zkouška na každou chybu, kterou jsme kdy opravili (nová chyba = nová zkouška)
+- `pravidla.gd` – náhodné hraní, při kterém musí pořád platit pravidla (dřevo se neztrácí, nikdo neprojde zdí…)
+- `pruchod.gd` – projde celou hru ťukáním na displej (bez `--headless` umí i fotit)
+- `stare_hry.gd` – načte hry uložené starší verzí
+- `vykon.gd` – čas snímku a počet kreslicích volání, `vyvazeni.gd` – robot hraje obranu
+
+GitHub Actions („Test na Androidu“) nainstaluje na virtuální telefon verzi 39, nechá ji aktualizovat
+z větve `aktualizace-test` a výsledek i s obrázky uloží do větve `vysledky`.
 Původní Eldorador je ve větvi `eldorador-zaloha`.
 
 ## Vydání nové verze

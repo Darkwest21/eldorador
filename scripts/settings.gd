@@ -7,6 +7,8 @@ const FILE := "user://nastaveni.cfg"
 static var skip_menu: bool = false
 ## Jen v paměti: po přepnutí testovacího režimu pokračovat ve hře, ne v menu.
 static var resume: bool = false
+## Jen v paměti: kam se po přepnutí testovacího režimu vrátit (osada, nebo boj).
+static var village: bool = false
 ## Vše odemčené a jídla dost. Taková hra se neukládá, opravdová zůstane.
 static var test_mode: bool = false
 static var speed: int = 1

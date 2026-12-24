@@ -3,8 +3,12 @@ extends Node2D
 ## Past na jedné dlaždici údolí. Použitím se neničí.
 
 const Art := preload("res://scripts/art.gd")
+const Castice := preload("res://scripts/castice.gd")
+const SNAP := 0.25
 
 var data: TrapData
+## 1..0 po sepnutí nebo položení, past poskočí.
+var _snap: float = 0.0
 
 
 func setup(trap_data: TrapData) -> void:
@@ -12,27 +16,37 @@ func setup(trap_data: TrapData) -> void:
 
 
 func can_evolve(wave: int) -> bool:
-	return data.evolves_to != null and wave >= data.evolve_wave
+	return data.evolves_to != null and (wave >= data.evolve_wave or Settings.test_mode)
 
 
 func evolve() -> void:
 	data = data.evolves_to
+	_snap = 1.0
+	Castice.in_battle("gold", position)
 	queue_redraw()
 
 
+func drop_in() -> void:
+	_snap = 1.0
+	Castice.in_battle("dust", position)
+
+
 func affect(enemy: Enemy) -> void:
+	_snap = 1.0
 	if data.slow > 0.0:
 		enemy.slow(data.slow, data.slow_time, false)
+		Castice.in_battle("splash", position, 1.2)
 	if data.damage > 0.0:
+		Castice.in_battle("chips", position, 0.8)
 		enemy.take_damage(data.damage)
 
 
+func _process(delta: float) -> void:
+	if _snap > 0.0:
+		_snap = maxf(_snap - delta / SNAP, 0.0)
+		queue_redraw()
+
+
 func _draw() -> void:
-	var texture := Art.of(data)
-	if texture != null:
-		draw_texture_rect(texture, Rect2(-32, -32, 64, 64), false)
-		return
-	for offset in [Vector2(-16, 8), Vector2(0, -12), Vector2(16, 8)]:
-		draw_colored_polygon(PackedVector2Array([
-			offset + Vector2(-8, 12), offset + Vector2(0, -14), offset + Vector2(8, 12),
-		]), data.color)
+	var half := 32.0 * (1.0 + 0.16 * sin(PI * _snap))
+	draw_texture_rect(Art.of(data), Rect2(-half, -half, half * 2.0, half * 2.0), false)

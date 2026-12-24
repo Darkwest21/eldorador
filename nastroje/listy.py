@@ -1,0 +1,133 @@
+"""Složí všechny kresby (kresby/*.svg) do jednoho obrázku art/list.png a zapíše, kde co leží (scripts/listy.gd).
+
+Jeden obrázek = grafika v telefonu kreslí všechno v jedné dávce a nic se nenačítá až uprostřed hry.
+Každá kresba se ořízne na to, co je na ní opravdu vidět; hra o ořezu neví, velikost zůstává původní.
+"""
+import concurrent.futures
+import io
+import pathlib
+import re
+import sys
+
+import cairosvg
+from PIL import Image
+
+# Kolik bodů listu připadá na jeden bod hry (telefon s 1080 řádky zvětšuje 1,5×).
+K = 1.6
+GAP = 2
+WIDTH = 4096
+
+
+def number(path, key, default):
+    found = re.search(rf'^{key} = ([\d.]+)', pathlib.Path(path).read_text(), re.M)
+    return float(found.group(1)) if found else default
+
+
+def sizes():
+    """Jméno -> jak široká se kresba ve hře ukazuje (v bodech hry)."""
+    out = {}
+    for f in pathlib.Path('data/units').glob('*.tres'):
+        size = number(f, 'draw_size', 84.0)
+        for suffix in ['', '_load', '_throw'] + [f'_{k}{i}' for k in 'ab' for i in range(4)]:
+            out[f.stem + suffix] = size
+        out[f.stem + '_shadow'] = out[f.stem + '_throw_shadow'] = size * 0.5
+    for f in pathlib.Path('data/enemies').glob('*.tres'):
+        size = number(f, 'radius', 16.0) * 3.7
+        for suffix in ['', '_dead'] + [f'_{i}' for i in range(12)]:
+            out[f.stem + suffix] = size
+        out[f.stem + '_skull'] = size * 0.75
+    for f in pathlib.Path('data/traps').glob('*.tres'):
+        out[f.stem] = 64
+    out.update({'camp': 96, 'tree': 168, 'tree_down': 168, 'tree2': 168, 'tree2_down': 168, 'rock': 70, 'berry': 58, 'stump': 56, 'sapling': 86,
+                'log': 72, 'branches': 70, 'trunk': 156, 'sawmill': 190, 'house': 190, 'lodge': 190, 'townhall': 270, 'farm': 225,
+                'pig': 45, 'hen_white': 30, 'hen_brown': 30, 'hen_black': 30, 'chick': 18})
+    return out
+
+
+def shown(name, table, width):
+    if name in table:
+        return table[name]
+    for prefix, size in (('field_', 225), ('deer_', 64), ('ico_', 56)):
+        if name.startswith(prefix):
+            return size
+    if name.startswith('fx_'):
+        return width / K
+    return 100  # lidé
+
+
+def draw(job):
+    path, size = job
+    svg = path.read_text()
+    x, y, w, h = (float(v) for v in re.search(r'viewBox="([^"]+)"', svg).group(1).split())
+    scale = size * K / w
+    # Kreslí se s okrajem, ať se nic neuřízne (sekera nad hlavou, kly).
+    pad = 0.0 if path.stem.startswith('fx_') else w * 0.3
+    head = re.sub(r'width="[^"]+" height="[^"]+" viewBox="[^"]+"', f'viewBox="{x - pad} {y - pad} {w + 2 * pad} {h + 2 * pad}"', svg, count=1)
+    full = (round((w + 2 * pad) * scale), round((h + 2 * pad) * scale))
+    image = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=head.encode(), output_width=full[0], output_height=full[1]))).convert('RGBA')
+    # Neviditelné zbytky se nepočítají.
+    box = image.getchannel('A').point(lambda a: 255 if a > 3 else 0).getbbox()
+    crop = image.crop(box)
+    return path.stem, crop, (box[0] - round(pad * scale), box[1] - round(pad * scale)), (round(w * scale), round(h * scale))
+
+
+def pack(items):
+    """Police: od nejvyšších, vždy do nejnižšího volného místa (skyline)."""
+    sky = [(0, 0, WIDTH)]  # x, y, šířka
+    places = {}
+    for name, image, *_ in sorted(items, key=lambda item: (-item[1].height, -item[1].width, item[0])):
+        w, h = image.width + GAP, image.height + GAP
+        best = None
+        for i, (x, _, _) in enumerate(sky):
+            if x + w > WIDTH:
+                continue
+            top, left, j = 0, w, i
+            while left > 0:
+                top = max(top, sky[j][1])
+                left -= sky[j][2]
+                j += 1
+            if best is None or top < best[0]:
+                best = (top, x)
+        top, x = best
+        places[name] = (x, top)
+        fresh = [(x, top + h, w)]
+        for sx, sy, sw in sky:
+            if sx + sw <= x or sx >= x + w:
+                fresh.append((sx, sy, sw))
+                continue
+            if sx < x:
+                fresh.append((sx, sy, x - sx))
+            if sx + sw > x + w:
+                fresh.append((x + w, sy, sx + sw - x - w))
+        sky = sorted(fresh)
+    return places, max(y for _, y, _ in sky)
+
+
+def main():
+    table = sizes()
+    jobs = []
+    for path in sorted(pathlib.Path('kresby').glob('*.svg')):
+        width = float(re.search(r'viewBox="\S+ \S+ (\S+)', path.read_text()).group(1))
+        jobs.append((path, shown(path.stem, table, width)))
+    with concurrent.futures.ProcessPoolExecutor() as pool:
+        items = list(pool.map(draw, jobs, chunksize=8))
+    places, height = pack(items)
+    height = (height + 3) // 4 * 4
+    sheet = Image.new('RGBA', (WIDTH, height))
+    lines = []
+    for name, image, offset, full in sorted(items):
+        x, y = places[name]
+        sheet.paste(image, (x, y))
+        lines.append(f'\t"{name}": [{x}, {y}, {image.width}, {image.height}, {offset[0]}, {offset[1]}, {full[0]}, {full[1]}],')
+    sheet.save('art/list.png')
+    pathlib.Path('scripts/listy.gd').write_text(
+        '## Kde v obrázku art/list.png co leží. Píše nastroje/listy.py, ručně neupravovat.\n'
+        '## Jméno: [x, y, šířka, výška, posun x, posun y, celá šířka, celá výška]\n'
+        'const MAP := {\n' + '\n'.join(lines) + '\n}\n')
+    used = sum(image.width * image.height for _, image, *_ in items) / (WIDTH * height)
+    print(f'{len(items)} kreseb, list {WIDTH}×{height}, zaplněno {used:.0%}, v paměti {WIDTH * height * 4 / 1e6:.0f} MB')
+    if height > 4096:
+        sys.exit('List je moc velký pro některé telefony (víc než 4096).')
+
+
+main()

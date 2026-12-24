@@ -3,23 +3,32 @@ extends Node2D
 ## Statická jednotka mimo údolí.
 
 const PROJECTILE := preload("res://scenes/projectile.tscn")
-const Smoke := preload("res://scripts/smoke.gd")
-
+const Vojak := preload("res://scripts/vojak.gd")
+const Castice := preload("res://scripts/castice.gd")
+const Fx := preload("res://scripts/fx.gd")
 const Art := preload("res://scripts/art.gd")
+## Jak často se jednotka rozhlíží po lepším cíli. Před každou ranou se podívá vždy.
+const LOOK_EVERY := 0.12
+const LOAD_TIME := 0.5
 
 var data: UnitData
 var level: int = 1
 
+## Sekundy do další rány; pod nulu jde jen o zbytek snímku, aby kadence nezávisela na FPS.
 var _cooldown: float = 0.0
-var _swing: float = 0.0
-var _swing_to := Vector2.ZERO
-var _smash: float = 0.0
-## Chvíli po hodu se ukazuje obrázek "<jméno>_throw", pokud existuje.
-var _thrown: float = 0.0
+var _since: float = 99.0
 ## Nabíjení před hodem (jen jednotky s obrázkem "<jméno>_load").
 var _loading: float = 0.0
+var _seen: Enemy
+var _look_in: float = randf() * LOOK_EVERY
 ## Kam jednotka kouká (obrázky koukají doprava).
 var _angle: float = PI / 2.0
+## Zvláštní rána do okolí: kde a jak dlouho je ještě vidět kruh.
+var _smash: float = 0.0
+var _smash_at := Vector2.ZERO
+## 1..0 po postavení, vylepšení nebo vývoji.
+var _fresh: float = 0.0
+var _moved: bool = true
 
 
 func damage() -> float:
@@ -41,7 +50,7 @@ func upgrade_price() -> int:
 func upgrade() -> void:
 	if can_upgrade():
 		level += 1
-		queue_redraw()
+		cheer()
 
 
 func can_evolve(wave: int) -> bool:
@@ -50,7 +59,21 @@ func can_evolve(wave: int) -> bool:
 
 func evolve() -> void:
 	data = data.evolves_to
-	queue_redraw()
+	_loading = 0.0
+	_since = 99.0
+	cheer()
+
+
+## Záře a poskočení po vylepšení a vývoji.
+func cheer() -> void:
+	_fresh = 1.0
+	Castice.in_battle("gold", position)
+
+
+## Dopadne na zem, když ji hráč postaví.
+func drop_in() -> void:
+	_fresh = 1.0
+	Castice.in_battle("dust", position + Vector2(0, 14), 1.3)
 
 
 func setup(unit_data: UnitData) -> void:
@@ -63,87 +86,103 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var seen := _find_target()
-	if seen != null:
-		var wanted := (seen.position - position).angle()
+	_since += delta
+	_smash = maxf(_smash - delta, 0.0)
+	_fresh = maxf(_fresh - delta * 3.0, 0.0)
+	_look_in -= delta
+	if _look_in <= 0.0 or not is_instance_valid(_seen) or not _in_reach(_seen):
+		_look_in = LOOK_EVERY
+		_seen = _find_target()
+	var turned := false
+	if _seen != null:
+		var wanted := (_seen.position - position).angle()
 		if absf(angle_difference(_angle, wanted)) > 0.01:
 			_angle = lerp_angle(_angle, wanted, minf(delta * 12.0, 1.0))
-			queue_redraw()
-	_cooldown = maxf(_cooldown - delta, 0.0)
-	if _swing > 0.0:
-		_swing -= delta
+			turned = true
+	_fight(delta)
+	var moves := turned or _loading > 0.0 or _fresh > 0.0 or _smash > 0.0 or Vojak.moves(data, _since, _cooldown, _seen != null)
+	# O snímek déle, ať se po akci nakreslí i klidová poloha.
+	if moves or _moved:
 		queue_redraw()
-	if _smash > 0.0:
-		_smash -= delta
-		queue_redraw()
-	if _thrown > 0.0:
-		_thrown -= delta
-		queue_redraw()
+	_moved = moves
+
+
+func _fight(delta: float) -> void:
+	_cooldown -= delta
 	if _loading > 0.0:
 		_loading -= delta
 		if _loading <= 0.0:
-			queue_redraw()
-			if seen != null:
-				_attack(seen)
+			_seen = _find_target()
+			if _seen != null:
+				_cooldown = _loading
+				_attack(_seen)
+			_loading = 0.0
 		return
-	if _cooldown > 0.0 or seen == null:
+	if _cooldown > 0.0:
 		return
-	if _art("_load") != null:
-		_loading = 0.5
-		queue_redraw()
+	if _seen != null:
+		_seen = _find_target()
+	if _seen == null:
+		_cooldown = 0.0
 		return
-	_attack(seen)
+	if Vojak.look(data).loaded != null:
+		_loading = LOAD_TIME + maxf(_cooldown, -delta)
+		_cooldown = 0.0
+		return
+	_cooldown = maxf(_cooldown, -delta)
+	_attack(_seen)
 
 
-func _art(suffix: String) -> Texture2D:
-	return Art.named(data.resource_path.get_file().get_basename() + suffix)
+func _in_reach(enemy: Enemy) -> bool:
+	return enemy.alive and position.distance_to(enemy.position) <= attack_range() * GameMap.TILE
 
 
 func _attack(target: Enemy) -> void:
-	_cooldown = data.cooldown
+	_cooldown = data.cooldown + minf(_cooldown, 0.0)
+	_since = 0.0
 	var special := randf() < data.special_chance
 	var hit := damage() * (data.special_damage if special else 1.0)
 	if data.projectile_speed > 0.0:
-		var near := _enemies_around(target.position, 1.2)
-		_thrown = 0.7 if data.splash >= 0.7 or data.smoke > 0.0 else 0.3
-		queue_redraw()
-		for i in _volley_size():
-			var projectile: Projectile = PROJECTILE.instantiate()
-			var aim: Enemy = target if i == 0 else near.pick_random()
-			projectile.setup(aim, hit, data.projectile_speed * GameMap.TILE)
-			projectile.kind = data.shot
-			projectile.splash = data.splash
-			projectile.pierce = data.pierce
-			projectile.reach = (attack_range() + 1.0) * GameMap.TILE
-			if special:
-				projectile.set_slow(data.special_slow, data.special_slow_time)
-			# Ze sítě vylétají zepředu, kameny ze salvy neletí přesně přes sebe.
-			var mouth := Vector2.from_angle(_angle) * (data.muzzle if data.muzzle > 0.0 else (data.draw_size * 0.35 if _art("_throw") != null else 0.0))
-			projectile.position = position + mouth + (Vector2.ZERO if i == 0 else Vector2(randf_range(-18, 18), randf_range(-18, 18)))
-			if data.shot == "rocket":
-				# Rakety vylétají rychle po sobě a trochu se rozptýlí.
-				projectile.delay = i * 0.07
-				projectile.scatter = Vector2(randf_range(-16, 16), randf_range(-16, 16))
-			get_parent().add_child(projectile)
-		if data.smoke > 0.0:
-			var cloud := Smoke.new()
-			# Rakety kouří dozadu, hlavně dopředu.
-			var side := -1.0 if data.shot == "rocket" else 1.0
-			cloud.position = position + Vector2.from_angle(_angle) * data.muzzle * side
-			cloud.direction = Vector2.from_angle(_angle) * side
-			cloud.strength = data.smoke
-			get_parent().add_child(cloud)
+		_shoot(target, hit, special)
+	elif special and data.special_radius > 0.0:
+		_smash = 0.35
+		_smash_at = target.position - position
+		Castice.in_battle("boulder", target.position, data.special_radius * GameMap.TILE * 0.6)
+		_hit_around(target.position, hit)
 	else:
-		_swing = 0.15
-		_swing_to = (target.position - position).limit_length(GameMap.TILE * 0.8)
-		if special and data.special_radius > 0.0:
-			_smash = 0.3
-			_hit_around(target.position, hit)
-		else:
-			target.take_damage(hit)
-		queue_redraw()
+		Castice.in_battle("hit", target.position, 0.8)
+		target.take_damage(hit)
 	if special:
 		_shout(data.special_name)
+	queue_redraw()
+
+
+func _shoot(target: Enemy, hit: float, special: bool) -> void:
+	var near := _enemies_around(target.position, 1.2)
+	var ahead := Vector2.from_angle(_angle)
+	# Kámen vylétne od ruky, střela z ústí hlavně, kameny ze sítě zepředu.
+	var mouth := ahead * (data.muzzle if data.muzzle > 0.0 else data.draw_size * 0.35)
+	for i in _volley_size():
+		var projectile: Projectile = PROJECTILE.instantiate()
+		var aim: Enemy = target if i == 0 else near.pick_random()
+		projectile.setup(aim, hit, data.projectile_speed * GameMap.TILE)
+		projectile.kind = data.shot
+		projectile.splash = data.splash
+		projectile.pierce = data.pierce
+		projectile.reach = (attack_range() + 1.0) * GameMap.TILE
+		if special:
+			projectile.set_slow(data.special_slow, data.special_slow_time)
+		# Kameny ze salvy neletí přesně přes sebe.
+		projectile.position = position + mouth + (Vector2.ZERO if i == 0 else Vector2(randf_range(-18, 18), randf_range(-18, 18)))
+		if data.shot == "rocket":
+			# Rakety vylétají rychle po sobě a trochu se rozptýlí.
+			projectile.delay = i * 0.07
+			projectile.scatter = Vector2(randf_range(-16, 16), randf_range(-16, 16))
+		get_parent().add_child(projectile)
+	if data.smoke > 0.0:
+		# Rakety kouří dozadu, hlavně dopředu.
+		var side := -1.0 if data.shot == "rocket" else 1.0
+		Castice.in_battle("gun", position + ahead * data.muzzle * side, data.smoke * 0.75, ahead * side)
 
 
 func _volley_size() -> int:
@@ -156,15 +195,13 @@ func _volley_size() -> int:
 
 
 func _enemies_around(center: Vector2, tiles: float) -> Array:
-	return get_tree().get_nodes_in_group("enemies").filter(func(node: Node) -> bool:
-		return node.alive and center.distance_to(node.position) <= tiles * GameMap.TILE)
+	return Enemy.all.filter(func(enemy: Enemy) -> bool:
+		return enemy.alive and center.distance_to(enemy.position) <= tiles * GameMap.TILE)
 
 
 func _hit_around(center: Vector2, amount: float) -> void:
-	for node in get_tree().get_nodes_in_group("enemies"):
-		var enemy := node as Enemy
-		if enemy.alive and center.distance_to(enemy.position) <= data.special_radius * GameMap.TILE:
-			enemy.take_damage(amount)
+	for enemy: Enemy in _enemies_around(center, data.special_radius):
+		enemy.take_damage(amount)
 
 
 ## Krátký nápis nad jednotkou, ať je zvláštní útok vidět.
@@ -188,45 +225,19 @@ func _shout(text: String) -> void:
 func _find_target() -> Enemy:
 	var best: Enemy = null
 	var reach := attack_range() * GameMap.TILE
-	for node in get_tree().get_nodes_in_group("enemies"):
-		var enemy := node as Enemy
-		if not enemy.alive or position.distance_to(enemy.position) > reach:
-			continue
-		if best == null or enemy.travelled > best.travelled:
+	reach *= reach
+	for enemy in Enemy.all:
+		if (best == null or enemy.travelled > best.travelled) and enemy.alive and position.distance_squared_to(enemy.position) <= reach:
 			best = enemy
 	return best
 
 
 func _draw() -> void:
-	# Velké jednotky (síť, trebuchet) mají uprostřed volno, kulatý stín by tam strašil.
-	if data.draw_size <= 80.0:
-		draw_circle(Vector2(3, 6), 20.0, Color(0, 0, 0, 0.22))
-	var texture := Art.of(data)
-	if _loading > 0.0:
-		texture = _art("_load")
-	elif _thrown > 0.0 and _art("_throw") != null:
-		texture = _art("_throw")
-	# Velké stroje mají zvlášť stín, posunutý pořád stejně bez ohledu na natočení.
-	var shade_art: Texture2D = _art("_throw_shadow") if _thrown > 0.0 else null
-	if shade_art == null:
-		shade_art = _art("_shadow")
-	if shade_art != null:
-		draw_set_transform(Vector2(10, 14), _angle, Vector2.ONE)
-		draw_texture_rect(shade_art, Rect2(Vector2.ONE * -data.draw_size / 2.0, Vector2.ONE * data.draw_size), false)
-		draw_set_transform(Vector2.ZERO)
-	if texture != null:
-		# Při úderu nablízko se postava vysune dopředu.
-		var lunge := Vector2.from_angle(_angle) * (10.0 if _swing > 0.0 else 0.0)
-		draw_set_transform(lunge, _angle, Vector2.ONE)
-		draw_texture_rect(texture, Rect2(Vector2.ONE * -data.draw_size / 2.0, Vector2.ONE * data.draw_size), false)
-		draw_set_transform(Vector2.ZERO)
-	else:
-		draw_rect(Rect2(-20, -20, 40, 40), data.color)
+	Vojak.draw(self, data, Vector2.ZERO, _angle, _since, _cooldown, _seen != null, _loading > 0.0, _fresh)
 	# Tečky = úroveň.
 	for i in level - 1:
-		draw_circle(Vector2(-6 + i * 12, 28), 5.5, Color(0.17, 0.11, 0.07))
-		draw_circle(Vector2(-6 + i * 12, 28), 4.0, Color(1, 0.85, 0.1))
+		Fx.dot(self, Vector2(-6 + i * 12, 28), 5.5, Color(0.17, 0.11, 0.07))
+		Fx.dot(self, Vector2(-6 + i * 12, 28), 4.0, Color(1, 0.85, 0.1))
 	if _smash > 0.0:
-		draw_arc(_swing_to, data.special_radius * GameMap.TILE, 0.0, TAU, 48, Color(1, 0.6, 0.1), 6.0, true)
-	if _swing > 0.0:
-		draw_arc(Vector2.ZERO, _swing_to.length(), _angle - 0.7, _angle + 0.7, 16, Color(1, 1, 1, 0.7), 5.0, true)
+		var t := 1.0 - _smash / 0.35
+		Fx.ring(self, _smash_at, data.special_radius * GameMap.TILE * (0.5 + 0.5 * t), Color(1, 0.6, 0.1, 1.0 - t))

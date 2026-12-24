@@ -3,3 +3,5 @@
 *.idsig
 *.keystore
 *.heslo.txt
+kresby/
+__pycache__/

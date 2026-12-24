@@ -168,7 +168,7 @@ def move(p, shift, k):
 
 
 def write(name, s, body, px=256):
-    pathlib.Path(f'art/{name}.svg').write_text(
+    pathlib.Path(f'kresby/{name}.svg').write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" viewBox="0 0 64 64">'
         f'<defs>{"".join(s.defs.values())}</defs><g transform="translate(32 32) scale(0.93) translate(-32 -32)">{body}</g></svg>')
 
@@ -567,7 +567,7 @@ ANIMALS = {
 }
 for name, (top, dead, skull, px) in ANIMALS.items():
     write(name, *top(None), px=px)
-    for i in range(6):
-        write(f'{name}_{i}', *top(i / 6), px=px)
+    for i in range(10):
+        write(f'{name}_{i}', *top(i / 10), px=px)
     write(name + '_dead', *dead(), px=px)
     write(name + '_skull', *skull(), px=192)

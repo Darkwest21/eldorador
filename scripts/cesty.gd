@@ -1,0 +1,122 @@
+extends RefCounted
+## Kudy se v osadě chodí: domy, ploty, kmeny a skály se obcházejí, na pole vede branka vepředu.
+## Mřížka má krok půl pole a políčko 2c+1 leží přesně uprostřed pole c. Mezi věcmi na sousedních
+## řadách polí tak vždycky zbývá volná ulička a nikdo se nemůže zavřít.
+
+const STEP := 32.0
+
+var _grid := AStarGrid2D.new()
+
+
+func _init(size: Vector2i) -> void:
+	_grid.region = Rect2i(Vector2i.ONE, size * 2 - Vector2i.ONE)
+	_grid.cell_size = Vector2(STEP, STEP)
+	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grid.update()
+
+
+func rebuild(things: Dictionary, buildings: Dictionary, sites: Dictionary) -> void:
+	_grid.fill_solid_region(_grid.region, false)
+	for cell: Vector2i in things:
+		match things[cell]:
+			"tree":
+				_fill(cell, Rect2i(0, 0, 1, 1))
+			"rock", "berry", "deer":
+				_fill(cell, Rect2i(-1, 0, 3, 1))
+	for cell: Vector2i in sites:
+		_fill(cell, Rect2i(-2, -1, 5, 2))
+	for cell: Vector2i in buildings:
+		match buildings[cell]:
+			"farm":
+				_fill(cell, Rect2i(-3, -3, 7, 5))
+				_fill(cell, Rect2i(-2, -2, 5, 3), false)
+				_fill(cell, Rect2i(0, 1, 1, 1), false)
+			"townhall":
+				_fill(cell, Rect2i(-3, -2, 7, 3))
+			_:
+				_fill(cell, Rect2i(-2, -1, 5, 2))
+
+
+## rect = v políčkách mřížky kolem středu pole.
+func _fill(cell: Vector2i, rect: Rect2i, wall: bool = true) -> void:
+	_grid.fill_solid_region(Rect2i(cell * 2 + Vector2i.ONE + rect.position, rect.size), wall)
+
+
+## Stojí na tom místě něco, čím se nedá projít?
+func solid(at: Vector2) -> bool:
+	return _wall(Vector2i((at / STEP).round()))
+
+
+func _wall(cell: Vector2i) -> bool:
+	return _grid.region.has_point(cell) and _grid.is_point_solid(cell)
+
+
+## Dá se dojít rovně? Projde všechna políčka, přes která úsečka vede.
+func clear(from: Vector2, to: Vector2) -> bool:
+	var begin := from / STEP + Vector2(0.5, 0.5)
+	var way := (to - from) / STEP
+	var cell := Vector2i(begin.floor())
+	var last := Vector2i((begin + way).floor())
+	var step := Vector2i(way.sign())
+	# Kolikátá část úsečky chybí k další svislé a vodorovné čáře mřížky.
+	var next := Vector2(INF, INF)
+	if step.x != 0:
+		next.x = (cell.x + maxi(step.x, 0) - begin.x) / way.x
+	if step.y != 0:
+		next.y = (cell.y + maxi(step.y, 0) - begin.y) / way.y
+	for i in absi(last.x - cell.x) + absi(last.y - cell.y) + 1:
+		if _wall(cell):
+			return false
+		if next.x < next.y:
+			next.x += 1.0 / absf(way.x)
+			cell.x += step.x
+		elif step.y != 0:
+			next.y += 1.0 / absf(way.y)
+			cell.y += step.y
+	return true
+
+
+## Body, přes které se jde. Když žádná cesta nevede, jde se rovně.
+func path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var straight := PackedVector2Array([to])
+	if clear(from, to):
+		return straight
+	var steps := _grid.get_point_path(_open(from, to), _open(to, from))
+	if steps.is_empty():
+		return straight
+	steps.append(to)
+	# Cesta po mřížce je samý zub: vynechají se body, za které je vidět.
+	var way := PackedVector2Array()
+	var at := from
+	var i := 0
+	while i < steps.size():
+		while i + 1 < steps.size() and clear(at, steps[i + 1]):
+			i += 1
+		at = steps[i]
+		way.append(at)
+		i += 1
+	return way
+
+
+## Nejbližší místo, kde nic nestojí.
+func open_place(at: Vector2, other: Vector2) -> Vector2:
+	return Vector2(_open(at, other)) * STEP if solid(at) else at
+
+
+## Nejbližší volné políčko; ze stejně dobrých to blíž k druhému konci cesty.
+func _open(at: Vector2, other: Vector2) -> Vector2i:
+	var cell := Vector2i((at / STEP).round()).clamp(_grid.region.position, _grid.region.end - Vector2i.ONE)
+	if not _grid.is_point_solid(cell):
+		return cell
+	var best := cell
+	var least := INF
+	for y in range(-4, 5):
+		for x in range(-4, 5):
+			var near := cell + Vector2i(x, y)
+			if not _grid.region.has_point(near) or _grid.is_point_solid(near):
+				continue
+			var far := at.distance_to(Vector2(near) * STEP) + (Vector2(near) * STEP).distance_to(other)
+			if far < least:
+				least = far
+				best = near
+	return best

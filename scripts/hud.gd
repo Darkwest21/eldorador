@@ -22,6 +22,10 @@ signal settings_closed
 
 const EKO := preload("res://scripts/eko.gd")
 const MENU_SHOW := preload("res://scripts/menu_show.gd")
+const Art := preload("res://scripts/art.gd")
+const PANEL := Color(0.11, 0.129, 0.118)
+const CREAM := Color(0.953, 0.933, 0.894)
+const GOLD := Color(0.92, 0.75, 0.39)
 
 var _food: Label
 var _lives: Label
@@ -32,7 +36,13 @@ var _upgrade: Button
 var _in_village: bool = false
 var _wood: Label
 var _branches: Label
-const Art := preload("res://scripts/art.gd")
+## Tmavý podklad pod počítadly v osadě, ať se čísla neztrácejí ve stromech.
+var _tray: Panel
+## Všechno, co patří ke hře samotné. Pod menu se nekreslí.
+var _stage: Control
+var _bars: Array[ColorRect] = []
+## Čerstvá "+N" nahoře: surovina -> [nápis, kolik, kdy].
+var _gains: Dictionary = {}
 var _battle_row: HBoxContainer
 var _eko_row: HBoxContainer
 var _place_row: HBoxContainer
@@ -51,14 +61,15 @@ var _pause: Control
 ## Pořadí dlaždic: budova, co dělá (krátce), podrobnosti do "i".
 const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
-	["farm", "+ maso", "Jedna žena sklízí: +3 jídla každých 6 s. Po 4 sklizních přijde náhodně sad, pšenice, kukuřice, prasata nebo slepice."],
-	["house", "+ člověk", "Z prvního přijde žena. Další lidé: 10 masa, 30 s. Nosí se sem i dřevo."],
-	["townhall", "levnější lidé", "Verbování za 5 masa a 9 s. Chce domeček, je jen jedna."],
+	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla každých 6 s. Po 4 sklizních přijde náhodně sad, pšenice, kukuřice, prasata nebo slepice."],
+	["house", "+ člověk", "Z prvního přijde žena. Další lidé: 10 jídla, 30 s. Nosí se sem i dřevo."],
+	["townhall", "levnější lidé", "Verbování za 5 jídla a 9 s. Chce domeček, je jen jedna."],
 	["lodge", "+ stromy", "Přijde lesník, sází a ošetřuje nové stromy."],
 ]
 var _evolve: Button
 var _shown: Node2D
 var _wave_number: int = 0
+var _lives_shown: int = 0
 var _gear: GearButton
 var _panel: SettingsPanel
 var _over: Control
@@ -74,11 +85,37 @@ var _build_buttons: Array[Button] = []
 func setup(config: GameConfig, updater: Updater) -> void:
 	# Rozhraní musí reagovat i při zastavené hře.
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var top := _row(Vector2(16, 8))
+	_stage = Control.new()
+	_stage.size = Vector2(1280, 720)
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stage)
+	# Tmavé lišty nad a pod bojištěm, ať do nich nepřesahuje tráva ani dosah jednotek.
+	for bar in [Rect2(0, 0, 1280, 72), Rect2(0, 648, 1280, 72)]:
+		var strip := ColorRect.new()
+		strip.color = PANEL
+		strip.position = bar.position
+		strip.size = bar.size
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_stage.add_child(strip)
+		_bars.append(strip)
+	_tray = Panel.new()
+	var tray_style := StyleBoxFlat.new()
+	tray_style.bg_color = Color(PANEL, 0.92)
+	tray_style.set_corner_radius_all(14)
+	tray_style.set_border_width_all(2)
+	tray_style.border_color = Color(CREAM, 0.22)
+	_tray.add_theme_stylebox_override("panel", tray_style)
+	_tray.position = Vector2(8, 8)
+	_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tray.visible = false
+	_stage.add_child(_tray)
+	var top := _row(Vector2(18, 8))
+	top.sort_children.connect(func() -> void: _tray.size = Vector2(_branches.get_parent().get_rect().end.x + 24, 56))
 	_food = _counter(top, "food")
 	_lives = _label(top)
 	_wave = _label(top)
 	_next = _button(top, "Další vlna")
+	_paint(_next, false)
 	_next.pressed.connect(func() -> void: next_wave_pressed.emit())
 
 	_wood = _counter(top, "wood")
@@ -89,6 +126,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	# Mezi bojem a osadou se přechází jen přes menu.
 	var menu_button := _button(top, "Menu")
 	menu_button.custom_minimum_size = Vector2(130, 56)
+	_paint(menu_button, false)
 	menu_button.pressed.connect(func() -> void: menu_pressed.emit())
 
 	var bottom := _row(Vector2(16, 656))
@@ -98,14 +136,17 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	for data in config.units + config.traps:
 		var button := _picture_button(bottom, data.resource_path.get_file().get_basename(), "food", Vector2(104, 64))
 		_price_label(button).text = str(data.cost)
+		_paint(button, false)
 		button.toggle_mode = true
 		button.pressed.connect(_on_build_pressed.bind(button, data))
 		_build_buttons.append(button)
 	_upgrade = _button(bottom, "Vylepšit")
 	_upgrade.visible = false
+	_paint(_upgrade, false)
 	_upgrade.pressed.connect(func() -> void: upgrade_pressed.emit())
 	_evolve = _button(bottom, "Vývoj")
 	_evolve.visible = false
+	_paint(_evolve, false)
 	_evolve.pressed.connect(func() -> void: evolve_pressed.emit())
 	_hint = _hint_label()
 
@@ -121,7 +162,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	about.custom_minimum_size = Vector2(58, 100)
 	about.add_theme_font_size_override("font_size", 30)
 	_paint(about, false)
-	about.pressed.connect(func() -> void: _info.visible = true)
+	about.pressed.connect(func() -> void:
+		_info.visible = true
+		_appear(_info))
 	_place_row = _row(Vector2(16, 652))
 	_place_row.visible = false
 	_center(_place_row, 628, 24)
@@ -167,7 +210,8 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_gear.custom_minimum_size = Vector2(64, 56)
 	_gear.focus_mode = Control.FOCUS_NONE
 	_gear.pressed.connect(_open_settings)
-	add_child(_gear)
+	_paint(_gear, false)
+	_stage.add_child(_gear)
 
 	_build_info()
 
@@ -182,8 +226,13 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_over.add_child(box)
 	_over_text = _label(box)
 	_over_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_button(box, "Hrát znovu").pressed.connect(func() -> void: restart_pressed.emit())
-	_button(box, "Hlavní menu").pressed.connect(func() -> void: menu_pressed.emit())
+	box.add_theme_constant_override("separation", 16)
+	var again := _button(box, "Hrát znovu")
+	_paint(again, true)
+	again.pressed.connect(func() -> void: restart_pressed.emit())
+	var leave := _button(box, "Hlavní menu")
+	_paint(leave, false)
+	leave.pressed.connect(func() -> void: menu_pressed.emit())
 
 	_build_menu()
 	_build_pause()
@@ -200,21 +249,40 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 
 func _paint(button: Button, main_one: bool) -> void:
-	var fill := Color(0.72, 0.5, 0.16) if main_one else Color(0.11, 0.129, 0.118)
-	for state in ["normal", "hover", "pressed"]:
+	var fill := Color(0.72, 0.5, 0.16) if main_one else PANEL
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var style := StyleBoxFlat.new()
-		style.bg_color = fill.lightened(0.12) if state != "normal" else fill
+		style.bg_color = fill
 		style.set_corner_radius_all(14)
 		style.content_margin_left = 10
 		style.content_margin_right = 10
+		var held: bool = state in ["pressed", "hover_pressed"]
+		# Na dotykovém displeji by zvýraznění po ťuknutí zůstalo viset.
+		if held or (state == "hover" and not OS.has_feature("mobile")):
+			style.bg_color = fill.lightened(0.12)
 		if main_one:
 			style.border_width_bottom = 4
 			style.border_color = fill.darkened(0.4)
 		else:
-			style.bg_color.a = 0.9
-			style.set_border_width_all(2)
-			style.border_color = Color(0.95, 0.93, 0.89, 0.22)
+			style.bg_color.a = 0.55 if state == "disabled" else 0.92
+			style.set_border_width_all(3 if held else 2)
+			style.border_color = GOLD if held else Color(CREAM, 0.1 if state == "disabled" else 0.22)
 		button.add_theme_stylebox_override(state, style)
+	button.add_theme_color_override("font_disabled_color", Color(CREAM, 0.5))
+
+
+## Tlačítko se pod prstem lehce zmáčkne.
+func _squeeze(button: Button, down: bool) -> void:
+	button.pivot_offset = button.size / 2.0
+	var tween := button.create_tween()
+	tween.tween_property(button, "scale", Vector2.ONE * (0.93 if down else 1.0), 0.06 if down else 0.12).set_trans(Tween.TRANS_SINE)
+
+
+## Lišta nebo obrazovka se objeví plynule.
+func _appear(what: CanvasItem) -> void:
+	if what.is_inside_tree():
+		what.modulate.a = 0.0
+		what.create_tween().tween_property(what, "modulate:a", 1.0, 0.16)
 
 
 ## Tlačítko jen s ikonkou.
@@ -306,7 +374,7 @@ func _build_info() -> void:
 	add_child(shade)
 	_info = shade
 	var panel := ColorRect.new()
-	panel.color = Color(0.11, 0.129, 0.118)
+	panel.color = PANEL
 	panel.position = Vector2(140, 24)
 	panel.size = Vector2(1000, 672)
 	shade.add_child(panel)
@@ -328,7 +396,7 @@ func _build_info() -> void:
 		text.add_child(head)
 		var title := _label(head)
 		title.text = EKO.NAMES[item[0]]
-		title.add_theme_color_override("font_color", Color(0.92, 0.75, 0.39))
+		title.add_theme_color_override("font_color", GOLD)
 		_wood_price(head, item[0])
 		var time := _label(head)
 		var seconds: int = int(EKO.BUILD_TIMES[item[0]])
@@ -376,6 +444,7 @@ func _build_pause() -> void:
 
 func show_pause() -> void:
 	_pause.visible = true
+	_appear(_pause)
 
 
 func pause_open() -> bool:
@@ -392,11 +461,11 @@ func _build_menu() -> void:
 	_menu.add_child(MENU_SHOW.new())
 	# Panel je přidaný po animaci, takže leží nad ní.
 	var side := ColorRect.new()
-	side.color = Color(0.11, 0.129, 0.118)
+	side.color = PANEL
 	side.size = Vector2(440, 720)
 	_menu.add_child(side)
 	var edge := ColorRect.new()
-	edge.color = Color(0.92, 0.75, 0.39)
+	edge.color = GOLD
 	edge.position = Vector2(440, 0)
 	edge.size = Vector2(5, 720)
 	_menu.add_child(edge)
@@ -409,7 +478,7 @@ func _build_menu() -> void:
 	var title := _label(_menu)
 	title.text = "Věžář"
 	title.add_theme_font_size_override("font_size", 76)
-	title.add_theme_color_override("font_color", Color(0.953, 0.933, 0.894))
+	title.add_theme_color_override("font_color", CREAM)
 	title.position = Vector2(0, 172)
 	title.size = Vector2(440, 96)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -460,28 +529,44 @@ func show_menu(saved: bool, over: bool = false) -> void:
 	_paint(_new_game, over)
 	_over.visible = false
 	_pause.visible = false
+	_stage.visible = false
 	_menu.visible = true
+	_appear(_menu)
 
 
 func hide_menu() -> void:
 	_menu.visible = false
+	_stage.visible = true
+	_appear(_stage)
 
 
 func menu_open() -> bool:
 	return _menu.visible
 
 
-## Tlačítko Zpět v telefonu: zavře nastavení, ze hry jde do menu, z menu ven.
+## Tlačítko Zpět v telefonu: zavře nejdřív to, co je otevřené navrchu, ze hry jde do menu, z menu ven.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if _panel != null and _panel.visible:
-			_panel.close()
-		elif _info != null and _info.visible:
-			_info.visible = false
-		elif _menu.visible:
-			get_tree().quit()
-		else:
-			menu_pressed.emit()
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST or _panel == null:
+		return
+	if _panel.visible:
+		_panel.close()
+	elif _menu.visible:
+		get_tree().quit()
+	elif _over.visible or _pause.visible:
+		menu_pressed.emit()
+	elif _info.visible:
+		_info.visible = false
+	elif _in_village and _placing:
+		build_cancelled.emit()
+	elif _in_village and _recruit_open:
+		set_recruit("")
+	elif _in_village and _person != "":
+		person_command.emit("back")
+	elif not _in_village and (_shown != null or _build_buttons.any(func(b: Button) -> bool: return b.button_pressed)):
+		clear_build()
+		build_selected.emit(null)
+	else:
+		menu_pressed.emit()
 
 
 func set_hint(text: String) -> void:
@@ -527,10 +612,13 @@ func _refresh_evolve() -> void:
 func show_eko(on: bool) -> void:
 	_in_village = on
 	# Rozběhnutá "+N" z druhé obrazovky sem nepatří.
-	if is_inside_tree():
-		get_tree().call_group("gain", "queue_free")
-	for node in [_lives, _wave, _next, _battle_row, _hint]:
+	for gain_row: Array in _gains.values():
+		if is_instance_valid(gain_row[0]):
+			gain_row[0].queue_free()
+	_gains.clear()
+	for node in [_lives, _wave, _next, _battle_row, _hint] + _bars:
 		node.visible = not on
+	_tray.visible = on
 	_wood.get_parent().visible = on
 	_branches.get_parent().visible = on
 	_recruit_open = false
@@ -541,12 +629,15 @@ func show_eko(on: bool) -> void:
 
 ## Spodní lišta osady: ukazuje vždy jen to, co se právě dá dělat.
 func _bottom() -> void:
-	var normal := _in_village and not _placing
-	_place_row.visible = _in_village and _placing
-	_recruit_row.visible = normal and _recruit_open
-	_person_row.visible = normal and not _recruit_open and _person != ""
-	_eko_row.visible = normal and not _recruit_open and _person == ""
-	_eko_hint.position.y = 564 if _eko_row.visible else 582 if _person_row.visible else 570 if _recruit_row.visible else 582 if _place_row.visible else 604
+	var now: HBoxContainer = null
+	if _in_village:
+		now = _place_row if _placing else _recruit_row if _recruit_open else _person_row if _person != "" else _eko_row
+		# Nápověda leží těsně nad lištou.
+		_eko_hint.position.y = {_eko_row: 564, _recruit_row: 570, _person_row: 582, _place_row: 582}[now]
+	for row: HBoxContainer in [_place_row, _recruit_row, _person_row, _eko_row]:
+		if row == now and not row.visible:
+			_appear(row)
+		row.visible = row == now
 
 
 ## Při rozmisťování stavby jsou dole jen Postavit a Zrušit.
@@ -589,22 +680,31 @@ func _price(button: Button, text: String, kind: String, width: int = 30) -> void
 	button.add_theme_constant_override("icon_max_width", width)
 
 
-## Malé zelené "+N" pod počítadlem nahoře.
+## Malé zelené "+N" pod počítadlem nahoře. Co přijde rychle po sobě, se sečte, ať se čísla nepřekrývají.
 func gain(kind: String, amount: int) -> void:
 	var counter: Label = {"food": _food, "wood": _wood, "branch": _branches}[kind]
 	if not counter.is_visible_in_tree() or amount <= 0:
 		return
-	var label := _label(self)
-	label.add_to_group("gain")
+	var now := Time.get_ticks_msec()
+	if _gains.has(kind):
+		var last: Array = _gains[kind]
+		if is_instance_valid(last[0]):
+			if now - last[2] < 700:
+				amount += last[1]
+			last[0].queue_free()
+	var label := _label(_stage)
+	_gains[kind] = [label, amount, now]
 	label.text = "+%d" % amount
 	label.add_theme_font_size_override("font_size", 22)
 	label.add_theme_color_override("font_color", Color(0.55, 1.0, 0.4))
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 6)
 	label.position = counter.global_position + Vector2(0, 48)
+	label.scale = Vector2.ONE * 1.35
 	var tween := label.create_tween()
-	tween.tween_property(label, "position:y", label.position.y - 10.0, 1.4)
-	tween.parallel().tween_property(label, "modulate:a", 0.0, 1.4).set_delay(0.5)
+	tween.tween_property(label, "scale", Vector2.ONE, 0.18)
+	tween.parallel().tween_property(label, "position:y", label.position.y - 10.0, 1.4)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 1.0).set_delay(0.6)
 	tween.chain().tween_callback(label.queue_free)
 
 
@@ -646,11 +746,27 @@ func set_food(value: int) -> void:
 
 func set_lives(value: int) -> void:
 	_lives.text = "Základna: %d" % value
+	if value < _lives_shown:
+		_flash(_lives, Color(1.0, 0.35, 0.28))
+	_lives_shown = value
+
+
+## Údaj nahoře na chvilku poskočí a zabarví se.
+func _flash(label: Label, color: Color) -> void:
+	if not label.is_visible_in_tree():
+		return
+	label.pivot_offset = label.size / 2.0
+	label.scale = Vector2.ONE * 1.22
+	label.modulate = color
+	var tween := label.create_tween()
+	tween.tween_property(label, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(label, "modulate", Color.WHITE, 0.6)
 
 
 func set_wave(number: int, countdown: float, spawning: bool) -> void:
 	_wave.text = "Vlna: %d" % number
 	if number != _wave_number:
+		_flash(_wave, GOLD)
 		_wave_number = number
 		_refresh_evolve()
 	_next.disabled = spawning
@@ -660,6 +776,7 @@ func set_wave(number: int, countdown: float, spawning: bool) -> void:
 func show_game_over(wave: int) -> void:
 	_over_text.text = "Konec hry\nDošel(a) jsi do vlny %d" % wave
 	_over.visible = true
+	_appear(_over)
 
 
 func _open_settings() -> void:
@@ -676,7 +793,7 @@ func _on_build_pressed(button: Button, data: Resource) -> void:
 
 ## Nápověda leží nad spodní lištou, ať se do ní vejdou všechna tlačítka.
 func _hint_label() -> Label:
-	var label := _label(self)
+	var label := _label(_stage)
 	label.position = Vector2(16, 604)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 8)
@@ -696,7 +813,7 @@ func _row(pos: Vector2) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.position = pos
 	row.add_theme_constant_override("separation", 32)
-	add_child(row)
+	_stage.add_child(row)
 	return row
 
 
@@ -714,5 +831,7 @@ func _button(parent: Node, text: String) -> Button:
 	button.custom_minimum_size = Vector2(200, 56)
 	button.add_theme_font_size_override("font_size", 24)
 	button.focus_mode = Control.FOCUS_NONE
+	button.button_down.connect(_squeeze.bind(button, true))
+	button.button_up.connect(_squeeze.bind(button, false))
 	parent.add_child(button)
 	return button

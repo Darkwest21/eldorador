@@ -1,0 +1,656 @@
+extends Node2D
+## Kreslí osadu: zem, stromy ve větru, budovy, pole a lidi. Pravidla osady jsou v eko.gd.
+## Nehybné věci se skládají jen při změně mapy, každý snímek se řadí jen to, co se hýbe.
+
+const Eko := preload("res://scripts/eko.gd")
+const Art := preload("res://scripts/art.gd")
+const Fx := preload("res://scripts/fx.gd")
+const Zem := preload("res://scripts/zem.gd")
+const Plus := preload("res://scripts/popup.gd")
+
+const TILE := 64
+const DARK := Color(0.17, 0.11, 0.07)
+## Kolik místa kolem mapy ještě pokrývá tráva.
+const EDGE := 260.0
+## Stavba roste po šesti částech.
+const PARTS := 6
+## Kresba budovy v mřížce 64×64: kraje zdí, horní hrana zdí a vrchol střechy (pro rozestavěné části).
+const SHAPES := {"sawmill": [9.0, 44.0, 35.0, 12.0], "house": [9.0, 55.0, 35.0, 7.0], "lodge": [9.0, 49.0, 35.0, 8.0], "townhall": [10.0, 54.0, 35.0, 4.0]}
+const PERSON := Rect2(-50.0, -80.0, 100.0, 100.0)
+const SIZES := {"rock": 70.0, "berry": 58.0, "deer": 64.0}
+## Snímky ženy při sklizni a za kolik sekund se pohyb zopakuje.
+const HARVEST := {"apples": ["picker_", 2.2], "wheat": ["reaper_", 1.5], "corn": ["cobber_", 2.2], "pigs": ["feeder_", 2.0], "chickens": ["sower_", 1.7]}
+## Zvířata ve výběhu: místo v obrázku pole (mřížka 128), velikost, kouká doleva, obrázek.
+const PIGS := [[72, 46, 0.55, true, "pig"], [96, 52, 0.5, true, "pig"], [55, 75, 0.6, false, "pig"], [96, 78, 0.6, true, "pig"],
+	[34, 82, 0.55, false, "pig"], [60, 90, 0.36, false, "pig"], [72, 87, 0.36, true, "pig"]]
+const HENS := [[68, 45, 0.5, false, "hen_white"], [94, 48, 0.5, true, "hen_black"], [72, 68, 0.55, false, "hen_brown"],
+	[92, 66, 0.55, true, "hen_white"], [34, 87, 0.5, false, "hen_black"], [64, 87, 0.55, false, "hen_white"],
+	[76, 62, 0.3, false, "chick"], [82, 68, 0.3, true, "chick"], [75, 75, 0.3, false, "chick"]]
+## Jeden dílek obrázku pole (mřížka 128) v pixelech mapy.
+const FIELD_UNIT := Vector2(1.875, 1.64)
+
+enum {FIELD, HERD, FENCE, BUILDING, SITE, FALLEN, SAPLING, STUMP, MAN}
+
+var eko: Eko
+
+## Stromy, skály, keře a zvěř odzadu dopředu: [y, druh, místo, obrázek, velikost, pole].
+var _still: Array = []
+var _drawn_version: int = -1
+## Hýbe se nebo mění: [y, co to je, na co ukazuje].
+var _moving: Array = []
+var _view := Rect2()
+var _smoke_in: float = 0.0
+## Ptáci nad osadou: [místo, rychlost].
+var _birds: Array = []
+var _bird_in: float = 6.0
+
+
+func _ready() -> void:
+	# Zem se nemění: jedna síť pod vším ostatním.
+	var ground := Node2D.new()
+	ground.show_behind_parent = true
+	var land := _build_land()
+	ground.draw.connect(func() -> void: ground.draw_mesh(land, Art.SHEET))
+	add_child(ground)
+
+
+func _process(delta: float) -> void:
+	for person in eko.people:
+		_work_beats(person, delta)
+	if not eko.visible:
+		return
+	_smoke_in -= delta
+	if _smoke_in <= 0.0:
+		_smoke_in = 0.8
+		_chimneys()
+	_fly(delta)
+	queue_redraw()
+
+
+# --- Zem ---
+
+func _build_land() -> ArrayMesh:
+	var zem := Zem.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var full := Rect2(Vector2.ZERO, Vector2(Eko.SIZE * TILE)).grow(EDGE)
+	var spot := func() -> Vector2: return full.position + Vector2(rng.randf(), rng.randf()) * full.size
+	zem.box(full, Color(0.36, 0.56, 0.27))
+	# Světlejší a tmavší fleky trávy.
+	for i in 300:
+		var size := rng.randf_range(90, 260)
+		zem.put("fx_soft", spot.call(), Vector2(size, size * 0.6), Color(0.5, 0.7, 0.32, 0.34) if i % 2 == 0 else Color(0.16, 0.36, 0.15, 0.3))
+	# Udusaná hlína na místě prvního tábora.
+	for i in 9:
+		var size := rng.randf_range(120, 220)
+		zem.put("fx_soft", eko.center(Eko.SIZE / 2) + Vector2(rng.randf_range(-90, 90), rng.randf_range(-40, 60)), Vector2(size, size * 0.6), Color(0.62, 0.5, 0.3, 0.42))
+	for i in 1000:
+		var size := rng.randf_range(12, 20)
+		zem.put("fx_tuft%d" % (i % 3), spot.call(), Vector2(size, size * 0.76), Color(1, 1, 1, 0.9), i % 4 < 2)
+	for i in 60:
+		var size := rng.randf_range(8, 13)
+		zem.put("fx_pebble%d" % (i % 2), spot.call(), Vector2(size, size * 0.8), Color(0.9, 0.95, 0.9))
+	for i in 190:
+		zem.put("fx_flower%d" % [0, 1, 0, 2][i % 4], spot.call(), Vector2(17, 16))
+	return zem.mesh()
+
+
+# --- Co se děje kolem ---
+
+## Kouř z komínů domečků, které jsou vidět.
+func _chimneys() -> void:
+	for cell: Vector2i in eko.buildings:
+		if eko.buildings[cell] == "house" and _view.grow(100.0).has_point(eko.center(cell)):
+			eko.air.burst("smoke", eko.center(cell) + Vector2(40, -114))
+
+
+func _fly(delta: float) -> void:
+	_bird_in -= delta
+	if _bird_in <= 0.0:
+		_bird_in = randf_range(16.0, 34.0)
+		var way := 1.0 if randf() < 0.5 else -1.0
+		var from := Vector2(_view.get_center().x - way * 760.0, _view.position.y + randf_range(90, 420))
+		for i in randi_range(1, 4):
+			_birds.append([from + Vector2(-way * 34.0 * i, absf(i - 1.5) * 18.0), Vector2(way * randf_range(118, 126), randf_range(-8, 8))])
+	for bird in _birds:
+		bird[0] += bird[1] * delta
+	_birds = _birds.filter(func(bird: Array) -> bool: return absf(bird[0].x - _view.get_center().x) < 1400.0)
+
+
+## Kolikátá část pohybu 0..1 a jestli právě teď došlo na okamžik "at" (dopad sekery, hod zrní).
+func _beat(person: Eko.Person, period: float, at: float) -> bool:
+	var now := fposmod((eko._clock + person.phase) / period, 1.0)
+	var before := person.beat
+	person.beat = now
+	return before < at and now >= at or before > now and at <= now
+
+
+func _phase(person: Eko.Person, period: float) -> float:
+	return fposmod((eko._clock + person.phase) / period, 1.0)
+
+
+## Třísky, piliny, zrní a listí ve chvíli, kdy se to opravdu stane.
+func _work_beats(person: Eko.Person, _delta: float) -> void:
+	if person.change > 0.0 or not eko.visible or not _view.grow(80.0).has_point(person.pos):
+		return
+	var side := Vector2(person.facing, 0)
+	match person.state:
+		"chop":
+			if _beat(person, 0.95, 0.56):
+				eko.air.burst("chips", person.pos + Vector2(44.0 * person.look, -28), 1.0, side)
+				if randf() < 0.6:
+					eko.air.burst("leaves", eko.spot(person.tree) + Vector2(0, -90), 0.5)
+		"building":
+			if _beat(person, 0.95, 0.56):
+				eko.air.burst("chips", person.pos + Vector2(44.0 * person.look, -38), 0.8, side)
+				eko.air.burst("dust", person.pos + Vector2(44.0 * person.look, -34), 0.5)
+		"sawing":
+			if _beat(person, 0.25, 0.5) and person.pos == person.target:
+				eko.air.burst("sawdust", person.pos + Vector2(34.0 * person.look, -26), 1.0, side)
+		"planting", "tending":
+			if _beat(person, 1.25, 0.4):
+				eko.air.burst("dust", person.pos + Vector2(28.0 * person.look, 0), 0.45)
+		"farming":
+			if person.pos != person.target:
+				return
+			var crop: String = eko._field(person.farm)["crop"]
+			if not _beat(person, HARVEST[crop][1], 0.45):
+				return
+			var hand := person.pos + Vector2(26.0 * person.look, -34)
+			match crop:
+				"apples":
+					eko.air.burst("leaves", person.pos + Vector2(18.0 * person.look, -78), 0.35)
+				"wheat":
+					eko.air.burst("straw", hand + Vector2(6.0 * person.look, 20), 1.0, side)
+				"pigs", "chickens":
+					eko.air.burst("grain", hand + Vector2(8.0 * person.look, 0), 1.0, side)
+
+
+# --- Kreslení ---
+
+## Kreslí se odzadu dopředu, ať stromy a domy správně zakrývají to za sebou.
+func _draw() -> void:
+	_view = Rect2(-eko.position, Eko.VIEW)
+	if _drawn_version != eko.version:
+		_drawn_version = eko.version
+		_collect_still()
+	_collect_moving()
+	var hits := _hit_trees()
+	var left := _view.position.x - 90.0
+	var right := _view.end.x + 90.0
+	var bottom := _view.end.y + 140.0
+	var next := 0
+	for i in range(_first_visible(_view.position.y - 40.0), _still.size()):
+		var thing: Array = _still[i]
+		if thing[0] > bottom:
+			break
+		while next < _moving.size() and _moving[next][0] <= thing[0]:
+			_draw_moving(_moving[next])
+			next += 1
+		var at: Vector2 = thing[2]
+		if at.x > left and at.x < right:
+			_draw_still(thing, hits)
+	while next < _moving.size():
+		_draw_moving(_moving[next])
+		next += 1
+	draw_set_transform(Vector2.ZERO)
+	_draw_ghost()
+	_draw_training()
+	for popup in eko.popups:
+		Plus.paint(self, popup[0], popup[2], popup[3], popup[1], 1.6)
+	for bird in _birds:
+		var at: Vector2 = bird[0]
+		var wing := Art.named("fx_bird%d" % (int(eko._clock * 5.0 + absf(bird[1].x) * 3.0) % 2))
+		Fx.soft(self, at + Vector2(20, 130), 10.0, Color(0, 0, 0, 0.2))
+		draw_texture_rect(wing, Rect2(at, Vector2(28, 18)), false)
+
+
+func _collect_still() -> void:
+	_still.clear()
+	for cell: Vector2i in eko.things:
+		var kind: String = eko.things[cell]
+		if kind == "fallen" or kind == "sapling":
+			continue
+		var at := eko.spot(cell)
+		if kind == "tree":
+			_still.append([at.y, kind, at, Art.named(_tree_file(cell)), _tree_size(cell), cell])
+		else:
+			_still.append([at.y, kind, at, null if kind == "deer" else Art.named(kind), SIZES[kind], cell])
+	_still.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+
+
+## První věc, která ještě může být vidět (půlením, řada je seřazená).
+func _first_visible(y: float) -> int:
+	var low := 0
+	var high := _still.size()
+	while low < high:
+		var middle := (low + high) / 2
+		if _still[middle][0] < y:
+			low = middle + 1
+		else:
+			high = middle
+	return low
+
+
+func _collect_moving() -> void:
+	_moving.clear()
+	var near := _view.grow(190.0)
+	for cell: Vector2i in eko.buildings:
+		var at := eko.center(cell)
+		if not near.has_point(at):
+			continue
+		if eko.buildings[cell] == "farm":
+			# Zem a zadní plot jsou pod lidmi, přední plot před nimi.
+			_moving.append([at.y - 100.0, FIELD, cell])
+			_moving.append([at.y - 30.0, HERD, cell])
+			_moving.append([at.y + 39.0, FENCE, cell])
+		else:
+			_moving.append([at.y + 16.0, BUILDING, cell])
+	for cell: Vector2i in eko.sites:
+		# Základy leží na zemi, stavitelé stojí před nimi.
+		if near.has_point(eko.center(cell)):
+			_moving.append([eko.center(cell).y - 40.0, SITE, cell])
+	for cell: Vector2i in eko._fallen:
+		if near.has_point(eko.center(cell)):
+			_moving.append([eko.spot(cell).y, FALLEN, cell])
+	for cell: Vector2i in eko._saplings:
+		if near.has_point(eko.center(cell)):
+			_moving.append([eko.spot(cell).y, SAPLING, cell])
+	for stump in eko.stumps:
+		_moving.append([eko.spot(stump[0]).y, STUMP, stump[0]])
+	for person in eko.people:
+		if near.has_point(person.pos):
+			_moving.append([person.pos.y + 1.0, MAN, person])
+	_moving.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+
+
+func _draw_moving(item: Array) -> void:
+	match item[1]:
+		MAN:
+			_draw_person(item[2])
+		BUILDING:
+			_draw_building(item[2])
+		FIELD:
+			_draw_field(item[2])
+		HERD:
+			_draw_herd(item[2])
+		FENCE:
+			draw_set_transform(Vector2.ZERO)
+			draw_texture_rect(Art.named("field_front"), field_rect(eko.center(item[2])), false)
+		SITE:
+			_draw_site(item[2])
+		FALLEN:
+			_draw_fallen(item[2])
+		SAPLING:
+			_draw_sapling(item[2])
+		STUMP:
+			_sprite("stump", eko.spot(item[2]) + Vector2(0, 6), 56.0)
+
+
+## Obrázek postavený na zemi: at je střed spodku, tam kde věc stojí.
+func _sprite(file: String, at: Vector2, size: float, mirror: float = 1.0, alpha: float = 1.0) -> void:
+	draw_set_transform(at, 0.0, Vector2(mirror, 1.0))
+	draw_texture_rect(Art.named(file), Rect2(-size / 2.0, -size * 0.8, size, size), false, Color(1, 1, 1, alpha))
+
+
+# --- Stromy a věci na mapě ---
+
+func _tree_file(cell: Vector2i) -> String:
+	return "tree2" if absi(hash(cell)) % 3 == 0 else "tree"
+
+
+func _tree_size(cell: Vector2i) -> float:
+	return 150.0 + absi(hash(cell)) % 30 - 12
+
+
+## Stromy, do kterých právě teď někdo sekl.
+func _hit_trees() -> Dictionary:
+	var hits: Dictionary = {}
+	for person in eko.people:
+		if person.state == "chop" and person.change <= 0.0:
+			var t := _phase(person, 0.95)
+			if t > 0.56 and t < 0.82:
+				hits[person.tree] = (0.82 - t) / 0.26 * person.look
+	return hits
+
+
+## Vítr: strom se kloní podle místa na mapě, takže poryvy procházejí lesem.
+func _wind(at: Vector2, clock: float) -> float:
+	return (sin(clock * 1.25 + at.x * 0.011 + at.y * 0.007) + 0.5 * sin(clock * 2.7 + at.x * 0.03)) * (0.013 + 0.009 * sin(clock * 0.31 + at.x * 0.002))
+
+
+func _draw_still(thing: Array, hits: Dictionary) -> void:
+	var at: Vector2 = thing[2]
+	var size: float = thing[4]
+	var texture: Texture2D = thing[3]
+	var lean := 0.0
+	if thing[1] == "tree":
+		lean = _wind(at, eko._clock)
+		if hits.has(thing[5]):
+			lean -= sin(eko._clock * 55.0) * 0.035 * float(hits[thing[5]])
+		draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(lean, 1), at))
+	elif thing[1] == "deer":
+		texture = _deer(thing[5], at)
+	else:
+		draw_set_transform(at)
+	draw_texture_rect(texture, Rect2(-size / 2.0, -size * 0.8, size, size), false)
+
+
+## Jelen se pase, občas zvedne hlavu a otočí se.
+func _deer(cell: Vector2i, at: Vector2) -> Texture2D:
+	var clock := eko._clock * 0.55 + float(absi(hash(cell)) % 100) * 0.37
+	var part := fposmod(clock, 6.0)
+	var frame := 0
+	if part > 1.6 and part < 5.6:
+		# Sklání hlavu, pak chroupe a zase ji zvedne.
+		frame = 5 + int(eko._clock * 3.0) % 3 if part > 2.2 and part < 5.0 else int(clampf((part - 1.6) / 0.6 if part < 3.0 else (5.6 - part) / 0.6, 0.0, 0.99) * 6.0)
+	draw_set_transform(at, 0.0, Vector2(1.0 if int(clock / 6.0) % 3 > 0 else -1.0, 1.0))
+	return Art.named("deer_%d" % frame)
+
+
+func _draw_sapling(cell: Vector2i) -> void:
+	var grow: float = eko._saplings[cell]["grow"]
+	var at := eko.spot(cell)
+	var size := 44.0 + grow * 70.0 if grow < 0.6 else _tree_size(cell) * (0.35 + 0.65 * grow)
+	draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(_wind(at, eko._clock) * 1.6, 1), at))
+	draw_texture_rect(Art.named("sapling" if grow < 0.6 else _tree_file(cell)), Rect2(-size / 2.0, -size * 0.8, size, size), false)
+
+
+## Padající strom, pak ležící kmen s řezy a nakonec čtyři kmeny a větve.
+func _draw_fallen(cell: Vector2i) -> void:
+	var data: Dictionary = eko._fallen[cell]
+	var dir: float = data["dir"]
+	var at := eko.spot(cell)
+	var foot := at + Vector2(0, 6)
+	if data["loose"]:
+		for i in int(data["logs"]):
+			_sprite("log", foot + Vector2((i % 2) * 16.0 - 6.0, 12.0 - i * 8.0), 72.0)
+		return
+	_sprite("stump", foot, 56.0)
+	var age: float = data["t"] - Eko.FALL_TIME
+	if data["logs"] < 0 and age >= 0.0:
+		_draw_trunk(foot + Vector2(dir * 12.0, -2), dir, data["cut"])
+	if age < 0.5:
+		# Zrychluje, dopadne, trochu odskočí a koruna se rozpadne.
+		var size := _tree_size(cell)
+		var fall := pow(minf(data["t"] / Eko.FALL_TIME, 1.0), 2.4)
+		if age > 0.0:
+			fall -= 0.05 * sin(minf(age / 0.3, 1.0) * PI)
+		# Sjede z pařezu tak, aby skončil přesně na místě ležícího kmene.
+		draw_set_transform(at + Vector2(0, size * 0.1).lerp(Vector2(dir * 15.0, 2.0), fall), dir * PI / 2.0 * fall)
+		draw_texture_rect(Art.named(_tree_file(cell) + "_down"), Rect2(-size / 2.0, -size * 0.9, size, size), false, Color(1, 1, 1, 1.0 - clampf((age - 0.1) / 0.4, 0.0, 1.0)))
+	if data["logs"] < 0:
+		return
+	_sprite("branches", foot + Vector2(dir * 140.0, 4), 70.0)
+	var places := [Vector2(34, -8), Vector2(92, -8), Vector2(34, 16), Vector2(92, 16)]
+	for i in int(data["logs"]):
+		_sprite("log", foot + Vector2(places[i].x * dir, places[i].y), 72.0)
+
+
+## Kmen s řezy, které přibývají, jak pila postupuje.
+func _draw_trunk(at: Vector2, dir: float, cut: float) -> void:
+	var size := 156.0
+	var k := size / 128.0
+	var base := Transform2D(0.0, Vector2(dir, 1.0), 0.0, at)
+	draw_set_transform_matrix(base)
+	draw_texture_rect(Art.named("trunk"), Rect2(-6.0 * k, -64.0 * k, size, size), false)
+	for i in [1, 2, 3, 4]:
+		# Každý řez jde postupně shora dolů.
+		var depth := clampf(cut * 4.0 - (i - 1), 0.0, 1.0)
+		if depth > 0.0:
+			var x: float = (19.5 * i - (4.0 if i == 4 else 0.0)) * k
+			Fx.box(self, Rect2(x - 2.0, -11.0, 4.0, 22.0 * depth), DARK)
+			Fx.box(self, Rect2(x + 1.0, -10.0, 2.0, 20.0 * depth), Color(0.93, 0.8, 0.55))
+
+
+# --- Budovy ---
+
+func _draw_building(cell: Vector2i) -> void:
+	var kind: String = eko.buildings[cell]
+	var at := eko.center(cell)
+	var size := 270.0 if kind == "townhall" else 190.0
+	var scale := Vector2.ONE
+	if eko.fresh.has(cell):
+		# Hotová budova dosedne a trochu se zhoupne.
+		var t: float = eko.fresh[cell]
+		var bounce := sin(t * 16.0) * exp(-t * 5.0) * 0.09
+		scale = Vector2(1.0 - bounce, 1.0 + bounce)
+	draw_set_transform(at + Vector2(0, size * 0.12), 0.0, scale)
+	draw_texture_rect(Art.named(kind), Rect2(-size / 2.0, -size * 0.92, size, size), false)
+	if eko.milling.has(cell):
+		# Na pile se řeže donesený kmen.
+		var blade := at + Vector2(-17.8, -24.3)
+		draw_set_transform(blade, eko._clock * 16.0)
+		draw_texture_rect(Art.named("fx_blade"), Rect2(-22, -22, 44, 44), false)
+		if int(eko._clock * 9.0) != int((eko._clock - get_process_delta_time()) * 9.0):
+			eko.air.burst("sawdust", blade + Vector2(0, 16), 1.0, Vector2.LEFT)
+
+
+## Základy: udusaná hlína, kolíky, trámy a cedulka; budova přibývá po částech.
+func _draw_site(cell: Vector2i) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var at := eko.center(cell)
+	var kind: String = eko.sites[cell]["kind"]
+	var parts := int(eko.sites[cell]["progress"] * PARTS)
+	var plot := Rect2(at - Vector2(84, 44), Vector2(168, 78))
+	Fx.box(self, plot, Color(0.55, 0.42, 0.24, 0.85))
+	Fx.box(self, plot.grow(-10), Color(0.63, 0.5, 0.3, 0.8))
+	Fx.frame(self, plot, Color(0.95, 0.9, 0.7, 0.9), 2.0)
+	for corner in [plot.position, Vector2(plot.end.x, plot.position.y), plot.end, Vector2(plot.position.x, plot.end.y)]:
+		_beam(corner + Vector2(0, 4), corner + Vector2(0, -16), 9.0)
+	# Zásoba trámů ubývá, jak se staví.
+	for k in maxi(3 - parts / 2, 0):
+		_beam(at + Vector2(-76, 12 + k * 9), at + Vector2(-18, 6 + k * 9), 9.0)
+	if kind == "farm":
+		# Pole přibývá zleva doprava.
+		if parts > 0:
+			_part("farm", field_rect(at), Rect2(0, 0, parts / float(PARTS), 1))
+	else:
+		_draw_parts(kind, at, 270.0 if kind == "townhall" else 190.0, SHAPES[kind], parts)
+	# Malá cedulka s obrázkem budovy, která tu bude.
+	var foot := at + Vector2(72, 36)
+	_beam(foot, foot + Vector2(0, -12), 7.0)
+	var board := Rect2(foot + Vector2(-13, -34), Vector2(26, 23))
+	Fx.box(self, board, Color(0.86, 0.69, 0.43))
+	Fx.frame(self, board, DARK, 2.0)
+	draw_texture_rect(Art.named(kind), Rect2(board.position + Vector2(2, 0), Vector2(22, 22)), false)
+
+
+## Jen část obrázku (share = výřez 0..1) na stejném místě, kde by ležel celý.
+func _part(file: String, whole: Rect2, share: Rect2, tint: Color = Color.WHITE) -> void:
+	var texture := Art.named(file)
+	draw_texture_rect_region(texture, Rect2(whole.position + whole.size * share.position, whole.size * share.size),
+		Rect2(texture.get_size() * share.position, texture.get_size() * share.size), tint)
+
+
+func _beam(from: Vector2, to: Vector2, width: float) -> void:
+	Fx.line(self, from, to, DARK, width)
+	Fx.line(self, from, to, Color(0.7, 0.5, 0.28), width - 4.0)
+
+
+## 1 kamenný základ, 2 kostra z trámů, 3 spodek zdí, 4 celé zdi, 5 krovy, 6 střecha (hotovo).
+func _draw_parts(kind: String, at: Vector2, size: float, shape: Array, parts: int) -> void:
+	if parts < 1:
+		return
+	var left: float = shape[0]
+	var right: float = shape[1]
+	var top: float = shape[2]
+	var peak: float = shape[3]
+	# Bod kresby 64×64 na mapě.
+	var point := func(u: float, v: float) -> Vector2: return at + Vector2((u - 32.0) / 64.0 * size, (v / 64.0 - 0.8) * size)
+	var x := left
+	while x < right - 1.0:
+		var stone := Rect2(point.call(x, 52.0), Vector2(size * minf(7.0, right - x) / 64.0, size * 5.0 / 64.0))
+		Fx.box(self, stone, Color(0.62, 0.63, 0.6))
+		Fx.frame(self, stone, DARK, 2.0)
+		x += 7.0
+	if parts >= 2:
+		for u in [left, (left + right) / 2.0, right]:
+			_beam(point.call(u, 53.0), point.call(u, top), 10.0)
+		_beam(point.call(left, top), point.call(right, top), 10.0)
+	if parts >= 3:
+		var v := (top if parts >= 4 else (top + 57.0) / 2.0) / 64.0
+		_part(kind, Rect2(at - Vector2(size / 2.0, size * 0.8), Vector2(size, size)), Rect2(0, v, 1, 1.0 - v))
+	if parts >= 5:
+		var tip: Vector2 = point.call((left + right) / 2.0, peak)
+		for u in [left - 4.0, (left * 3.0 + right) / 4.0, (left + right) / 2.0, (left + right * 3.0) / 4.0, right + 4.0]:
+			_beam(point.call(u, top), tip, 8.0)
+
+
+# --- Pole ---
+
+func field_rect(at: Vector2) -> Rect2:
+	return Rect2(at - Vector2(64, 77.5) * FIELD_UNIT, Vector2(128, 128) * FIELD_UNIT)
+
+
+## Pole se zemí a plotem vzadu; sklizená část se odkrývá zleva.
+func _draw_field(cell: Vector2i) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var field := eko._field(cell)
+	var crop: String = field["crop"]
+	var rect := field_rect(eko.center(cell))
+	var fade: float = 1.0 - field["fade"] / Eko.CROP_FADE
+	if fade < 1.0:
+		var before := "field_" + str(field["old"])
+		draw_texture_rect(Art.named(before + "_done" if Art.named(before + "_done") != null else before), rect, false)
+	draw_texture_rect(Art.named("field_" + crop), rect, false, Color(1, 1, 1, fade))
+	if field["done"] > 0 and Art.named("field_" + crop + "_done") != null:
+		_part("field_" + crop + "_done", rect, Rect2(0, 0, [14.0, 42.0, 64.0, 86.0, 114.0][field["done"]] / 128.0, 1))
+
+
+## Prasata a slepice se po výběhu pomalu procházejí a zobou.
+func _draw_herd(cell: Vector2i) -> void:
+	var field := eko._field(cell)
+	var pigs: bool = field["crop"] == "pigs"
+	if not pigs and field["crop"] != "chickens":
+		return
+	var clock := eko._clock
+	var origin := field_rect(eko.center(cell)).position
+	var tint := Color(1, 1, 1, 1.0 - field["fade"] / Eko.CROP_FADE)
+	var herd: Array = PIGS if pigs else HENS
+	var box := Rect2(-20, -18, 40, 32) if pigs else Rect2(-13, -16, 28, 26)
+	var speed := 0.45 if pigs else 0.8
+	for i in herd.size():
+		var animal: Array = herd[i]
+		var way := cos(clock * speed + i * 2.3)
+		var at := origin + Vector2(animal[0] + sin(clock * speed + i * 2.3) * 2.5, animal[1]) * FIELD_UNIT
+		var left: bool = animal[3]
+		var tilt := 0.0
+		# Když jde, kouká po směru; když stojí, ryje nebo zobe.
+		if absf(way) > 0.55:
+			left = way < 0.0
+			at.y -= absf(sin(clock * 7.0 + i)) * 2.0
+		elif fmod(clock * 0.7 + i * 0.31, 1.0) < 0.45:
+			tilt = 0.22 if pigs else 0.4 * absf(sin(clock * 8.0 + i))
+		var size: Vector2 = animal[2] * FIELD_UNIT
+		draw_set_transform(at, -tilt if left else tilt, Vector2(-size.x if left else size.x, size.y))
+		draw_texture_rect(Art.named(animal[4]), box, false, tint)
+
+
+# --- Lidé ---
+
+func _draw_person(person: Eko.Person) -> void:
+	if person == eko.selected:
+		# Kroužek pod vybraným člověkem se jemně nadechuje.
+		draw_set_transform(person.pos + Vector2(0, 8), 0.0, Vector2(1.0, 0.45))
+		Fx.ring(self, Vector2.ZERO, 30.0 + sin(eko._clock * 4.0) * 1.5, Color(1, 0.9, 0.2))
+	# Při otáčení se na chvilku zúží, úplně nezmizí.
+	var side := signf(person.facing) * maxf(absf(person.facing), 0.25) if person.facing != 0.0 else 0.25
+	if person.change > 0.0:
+		_draw_change(person, side)
+		return
+	var breath := 1.0 + sin(eko._clock * 1.9 + person.phase) * 0.011 if person.state == "idle" else 1.0
+	draw_set_transform(person.pos, 0.0, Vector2(side, breath))
+	draw_texture_rect(_figure(person), PERSON, false)
+	if person.state == "unload" and _done(person, Eko.UNLOAD_TIME) >= 0.72 and person.drop.x >= 0:
+		# Položený kmen na hromadě u pily.
+		_sprite("log", eko.center(person.drop) + Eko.DROP_PILE + Vector2(0, 14), 72.0)
+
+
+## Staré oblečení se prolne do nového a kolem poletují kousky látky.
+func _draw_change(person: Eko.Person, side: float) -> void:
+	var t := 1.0 - person.change / Eko.CHANGE_TIME
+	draw_set_transform(person.pos, 0.0, Vector2(side, 1.0 + sin(t * TAU * 2.0) * 0.02))
+	draw_texture_rect(Art.named(person.old_outfit + "_ch"), PERSON, false)
+	draw_texture_rect(Art.named(person.outfit + "_ch"), PERSON, false, Color(1, 1, 1, clampf((t - 0.3) / 0.4, 0.0, 1.0)))
+	draw_set_transform(Vector2.ZERO)
+	var middle := person.pos + Vector2(0, -34)
+	for i in 6:
+		var angle := eko._clock * 3.0 + i * TAU / 6.0
+		Fx.dot(self, middle + Vector2(cos(angle) * 22.0, sin(angle) * 9.0 + (i % 3) * 8.0 - 8.0), 2.5 + (i % 2) * 1.5, Color(0.93, 0.85, 0.66, sin(t * PI) * 0.9))
+
+
+## Jak daleko je s činností, 0..1.
+func _done(person: Eko.Person, total: float) -> float:
+	return clampf(1.0 - person.timer / total, 0.0, 1.0)
+
+
+## part = kolikátá část pohybu (0..1) -> snímek.
+func _shot(prefix: String, part: float) -> Texture2D:
+	var frames := Art.strip(prefix)
+	return frames[clampi(int(part * frames.size()), 0, frames.size() - 1)]
+
+
+func _figure(person: Eko.Person) -> Texture2D:
+	match person.state:
+		"idle":
+			return Art.named(person.outfit if person.outfit != "" else "man")
+		"chop":
+			return _shot("chop_", _phase(person, 0.95))
+		"building":
+			return _shot("hammer_woman_" if eko._is_woman(person) else "hammer_", _phase(person, 0.95))
+		"sawing":
+			if person.pos == person.target:
+				return _shot("saw_", _phase(person, 0.8))
+		"to_saw":
+			# Dokud strom padá, stojí a kouká.
+			if eko._fallen.get(person.tree, {"t": Eko.FALL_TIME})["t"] < Eko.FALL_TIME:
+				return Art.named("worker")
+		"planting", "tending":
+			return _shot("dig_", _phase(person, 1.25))
+		"lift":
+			return _shot("lift_", _done(person, Eko.LIFT_TIME))
+		"unload":
+			# Totéž pozpátku, pak se narovná.
+			var t := _done(person, Eko.UNLOAD_TIME)
+			return _shot("lift_", 1.0 - t / 0.72) if t < 0.72 else Art.named("worker")
+		"farming":
+			if person.pos == person.target:
+				var harvest: Array = HARVEST[eko._field(person.farm)["crop"]]
+				return _shot(harvest[0], _phase(person, harvest[1]))
+	return _shot(_walking_look(person) + "_w", _phase(person, 1.15 if person.state == "carry" else 0.68))
+
+
+## V čem a s čím jde: na cestě s novým nástrojem, bez práce v tom, co má na sobě.
+func _walking_look(person: Eko.Person) -> String:
+	return person.outfit if person.state == "walk" and person.outfit != "" else eko._clothes(person)
+
+
+# --- Náhled stavby a verbování ---
+
+## Průhledný dům tam, kde bude stát: zelený = jde to, červený = nejde.
+func _draw_ghost() -> void:
+	if eko.placing == "" or eko.ghost.x < 0:
+		return
+	var ok := eko._room_for(eko.ghost)
+	var at := eko.center(eko.ghost)
+	var size := 270.0 if eko.placing == "townhall" else 190.0
+	var mark := Color(0.35, 1.0, 0.35) if ok else Color(1.0, 0.3, 0.25)
+	var plot := Rect2(at - Vector2(80, 40), Vector2(160, 70)).grow(2.0 + sin(eko._clock * 5.0) * 2.0)
+	Fx.box(self, plot, Color(mark, 0.35))
+	Fx.frame(self, plot, mark, 4.0)
+	draw_texture_rect(Art.named(eko.placing), field_rect(at) if eko.placing == "farm" else Rect2(at - Vector2(size / 2.0, size * 0.8), Vector2(size, size)), false,
+		Color(1, 1, 1, 0.7) if ok else Color(1.0, 0.55, 0.5, 0.6))
+
+
+## Za jak dlouho přijde naverbovaný člověk.
+func _draw_training() -> void:
+	for cell: Vector2i in eko.training:
+		var info: Dictionary = eko.training[cell]
+		var total: float = Eko.RECRUIT[eko.buildings[cell]]["time"]
+		var at := eko.center(cell) + Vector2(-50, 42)
+		Fx.box(self, Rect2(at, Vector2(100, 14)), Color(0.1, 0.07, 0.05, 0.8))
+		Fx.box(self, Rect2(at + Vector2(2, 2), Vector2(96.0 * (1.0 - info["left"] / total), 10)), Color(1, 0.8, 0.2))
+		var text := "%d s" % ceili(info["left"])
+		draw_string_outline(ThemeDB.fallback_font, at + Vector2(-50, 40), text, HORIZONTAL_ALIGNMENT_CENTER, 200, 24, 6, Color.BLACK)
+		draw_string(ThemeDB.fallback_font, at + Vector2(-50, 40), text, HORIZONTAL_ALIGNMENT_CENTER, 200, 24)
