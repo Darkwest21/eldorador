@@ -55,6 +55,19 @@ func upgrade_all_price() -> int:
 	return sum
 
 
+## Kolik vylepšení si hráč za "budget" může dovolit: x = počet, y = cena dohromady.
+func affordable(budget: int) -> Vector2i:
+	var count := 0
+	var sum := 0
+	for i in range(level, data.max_level):
+		var price: int = data.upgrade_cost * i
+		if sum + price > budget and not Settings.test_mode:
+			break
+		sum += price
+		count += 1
+	return Vector2i(count, sum)
+
+
 ## Polovina ceny jednotky (i s vývojem) a polovina toho, co stála vylepšení.
 func move_price() -> int:
 	var paid := data.cost
@@ -85,6 +98,8 @@ func can_evolve(wave: int) -> bool:
 
 func evolve() -> void:
 	data = data.evolves_to
+	# Nový druh začíná nevylepšený.
+	level = 1
 	_loading = 0.0
 	_since = 99.0
 	cheer()

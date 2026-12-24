@@ -9,6 +9,9 @@ signal move_pressed
 signal demolish_pressed
 signal evolve_pressed
 signal recruit_pressed(art: String)
+signal recruit_cancelled
+## Ťuknutí na počet lidí bez práce.
+signal idle_pressed
 signal eko_build(kind: String)
 signal build_confirmed
 signal build_cancelled
@@ -67,6 +70,14 @@ var _person: String = ""
 var _eko_hint: Label
 var _recruit_row: HBoxContainer
 var _recruit_buttons: Array[Button] = []
+var _queue: Button
+var _queue_pictures: HBoxContainer
+var _menu_button: Button
+var _people_box: HBoxContainer
+var _people_count: Label
+var _idle_count: Label
+var _idle: Button
+var _food_now: int = 0
 var _eko_buttons: Dictionary = {}
 var _info: Control
 var _pause: Control
@@ -145,6 +156,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	menu_button.custom_minimum_size = Vector2(130, 56)
 	_paint(menu_button, false)
 	menu_button.pressed.connect(func() -> void: menu_pressed.emit())
+	_menu_button = menu_button
 
 	var bottom := _row(Vector2(16, 656))
 	_battle_row = bottom
@@ -215,6 +227,17 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		_paint(button, false)
 		button.pressed.connect(func() -> void: recruit_pressed.emit(art))
 		_recruit_buttons.append(button)
+	_queue = _button(_recruit_row, "")
+	_queue.custom_minimum_size = Vector2(84, 94)
+	_queue.visible = false
+	_paint(_queue, false)
+	_queue_pictures = HBoxContainer.new()
+	_queue_pictures.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_queue_pictures.alignment = BoxContainer.ALIGNMENT_CENTER
+	_queue_pictures.add_theme_constant_override("separation", 0)
+	_queue_pictures.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_queue.add_child(_queue_pictures)
+	_queue.pressed.connect(func() -> void: recruit_cancelled.emit())
 	_wreck = _button(_recruit_row, "")
 	_wreck.custom_minimum_size = Vector2(84, 94)
 	_paint(_wreck, false)
@@ -240,6 +263,35 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_gear.pressed.connect(_open_settings)
 	_paint(_gear, false)
 	_stage.add_child(_gear)
+
+	# Osada: kolik je lidí a kolik z nich nic nedělá (vedle ozubeného kolečka).
+	_people_box = HBoxContainer.new()
+	_people_box.add_theme_constant_override("separation", 8)
+	_people_box.position = Vector2(962, 8)
+	_people_box.visible = false
+	_stage.add_child(_people_box)
+	var all := Button.new()
+	_idle = Button.new()
+	for button: Button in [all, _idle]:
+		button.custom_minimum_size = Vector2(110, 56)
+		button.focus_mode = Control.FOCUS_NONE
+		_paint(button, false)
+		_people_box.add_child(button)
+		var row := HBoxContainer.new()
+		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 2)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(row)
+		row.add_child(_picture("man" if button == all else "ico_hand", Vector2(40, 46)))
+		var number := _label(row)
+		number.add_theme_font_size_override("font_size", 24)
+		if button == all:
+			_people_count = number
+		else:
+			_idle_count = number
+	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_idle.pressed.connect(func() -> void: idle_pressed.emit())
 
 	_build_info()
 
@@ -630,9 +682,14 @@ func show_upgrade(unit: Node2D) -> void:
 
 func _refresh_evolve() -> void:
 	var soldier := _shown is Unit
+	if _shown != null and not is_instance_valid(_shown):
+		_shown = null
+		soldier = false
 	_upgrade_all.visible = soldier and _shown.data.max_level - _shown.level >= 2 and (_wave_number >= 6 or Settings.test_mode)
 	if _upgrade_all.visible:
-		_price_label(_upgrade_all).text = str(_shown.upgrade_all_price())
+		var got: Vector2i = _shown.affordable(_food_now)
+		_upgrade_all.disabled = got.x == 0
+		_price_label(_upgrade_all).text = "%d×  %d" % [got.x, got.y] if got.x > 0 else str(_shown.upgrade_price())
 	# Vývoj se nabídne, až když je jednotka vylepšená naplno.
 	var next: Resource = _shown.data.evolves_to if _shown != null else null
 	_evolve.visible = next != null and not (soldier and _shown.can_upgrade() and not Settings.test_mode)
@@ -679,6 +736,9 @@ func show_eko(on: bool) -> void:
 	for node in [_food.get_parent(), _lives, _wave, _next, _battle_row, _hint] + _bars:
 		node.visible = not on
 	_tray.visible = on
+	# V osadě se do menu jde přes ozubené kolečko.
+	_menu_button.visible = not on
+	_people_box.visible = on
 	_wood.get_parent().visible = on
 	_larder.get_parent().visible = on
 	_branches.get_parent().visible = on
@@ -797,6 +857,26 @@ func set_recruit(kind: String) -> void:
 	_bottom()
 
 
+## Fronta verbování: obrázky čekajících a křížek. Ťuknutím se poslední zruší a jídlo vrátí.
+func set_queue(arts: Array) -> void:
+	for child in _queue_pictures.get_children():
+		_queue_pictures.remove_child(child)
+		child.queue_free()
+	_queue.visible = not arts.is_empty()
+	if arts.is_empty():
+		return
+	for art: String in arts:
+		_queue_pictures.add_child(_picture("man" if art == "worker" else "woman", Vector2(34, 60)))
+	_queue_pictures.add_child(_picture("ico_cancel", Vector2(30, 30)))
+	_queue.custom_minimum_size = Vector2(52 + 34 * arts.size(), 94)
+
+
+func set_people(total: int, idle: int) -> void:
+	_people_count.text = str(total)
+	_idle_count.text = str(idle)
+	_idle.modulate.a = 1.0 if idle > 0 else 0.45
+
+
 func set_eko_hint(text: String) -> void:
 	_eko_hint.text = text
 
@@ -808,6 +888,9 @@ func clear_build() -> void:
 
 
 func set_food(value: int) -> void:
+	_food_now = value
+	if _shown != null and is_instance_valid(_shown) and _shown is Unit:
+		_refresh_evolve()
 	_food.text = "∞" if Settings.test_mode else str(value)
 
 

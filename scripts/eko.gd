@@ -15,6 +15,9 @@ signal hint(text: String)
 signal larder_changed(count: int)
 ## Hráč ťuknul na budovu, kde se dá verbovat ("" = nikam).
 signal building_picked(kind: String)
+## Kdo čeká ve frontě vybrané budovy ("worker" / "gatherer").
+signal queue_changed(arts: Array)
+signal people_changed(total: int, idle: int)
 
 const Zvuk := preload("res://scripts/zvuk.gd")
 const Priblizeni := preload("res://scripts/priblizeni.gd")
@@ -65,6 +68,10 @@ const BUILD_TIMES := {"sawmill": 30.0, "farm": 36.0, "house": 60.0, "lodge": 60.
 const WOMAN_BUILD := 1.05
 ## Verbování: cena v jídle a za jak dlouho člověk přijde. Radnice je o 70 % rychlejší.
 const RECRUIT := {"house": {"cost": 10, "time": 45.0}, "townhall": {"cost": 5, "time": 12.0}}
+## Kolik lidí může v jedné budově čekat (i s tím, kdo zrovna přichází).
+const QUEUE_MAX := 5
+## Jak daleko od vybraného stromu dřevorubec sám hledá další.
+const AREA_REACH := 4
 const FARM_TIME := 6.0
 const FARM_FOOD := 3
 ## Co na poli roste. Vybere se jednou a zůstane.
@@ -101,6 +108,8 @@ class Person:
 	var way_to := Vector2.INF
 	var way_age: int = -1
 	var tree := NONE
+	## Kolem kterého místa kácí (poslal ho tam hráč).
+	var area := NONE
 	## Základy, na kterých staví.
 	var site := NONE
 	var farm := NONE
@@ -174,6 +183,10 @@ var _fallen: Dictionary = {}
 var _saplings: Dictionary = {}
 var _told_placing := [false, false]
 var _told_person: String = ""
+var _told_queue: Array = []
+var _told_people := [-1, -1]
+var _idle_shown: Person
+var _idle_centred: bool = false
 var _picture: Node2D
 var _press := Vector2.ZERO
 var _pressed: bool = false
@@ -412,7 +425,7 @@ func toggle_demolish() -> void:
 		return
 	demolish[cell] = 0.0
 	if training.has(cell):
-		larder += RECRUIT[buildings[cell]]["cost"]
+		larder += RECRUIT[buildings[cell]]["cost"] * queue_of(cell).size()
 		larder_changed.emit(larder)
 		training.erase(cell)
 	for person in people:
@@ -456,8 +469,11 @@ func _wrecked(cell: Vector2i) -> void:
 func recruit(art: String) -> void:
 	if not RECRUIT.has(buildings.get(picked, "")):
 		return
-	if training.has(picked):
-		hint.emit("Tady už někdo přichází")
+	if demolish.has(picked):
+		hint.emit("Tohle se bourá")
+		return
+	if queue_of(picked).size() >= QUEUE_MAX:
+		hint.emit("Fronta je plná")
 		return
 	var info: Dictionary = RECRUIT[buildings[picked]]
 	if larder < info["cost"]:
@@ -465,8 +481,51 @@ func recruit(art: String) -> void:
 		return
 	larder -= info["cost"]
 	larder_changed.emit(larder)
-	training[picked] = {"art": art, "left": info["time"]}
-	hint.emit("Přijde za %d s" % int(info["time"]))
+	if training.has(picked):
+		training[picked]["queue"].append(art)
+		hint.emit("Ve frontě: %d" % queue_of(picked).size())
+	else:
+		training[picked] = {"art": art, "left": info["time"], "queue": []}
+		hint.emit("Přijde za %d s" % int(info["time"]))
+
+
+func queue_of(cell: Vector2i) -> Array:
+	if not training.has(cell):
+		return []
+	return [training[cell]["art"]] + training[cell]["queue"]
+
+
+## Zruší posledního ve frontě vybrané budovy a vrátí za něj jídlo.
+func cancel_recruit() -> void:
+	if not training.has(picked):
+		return
+	if training[picked]["queue"].is_empty():
+		training.erase(picked)
+	else:
+		training[picked]["queue"].pop_back()
+	larder += RECRUIT[buildings[picked]]["cost"]
+	larder_changed.emit(larder)
+	hint.emit("Zrušeno, jídlo vráceno")
+
+
+## Ťuknutí na "bez práce": první označí člověka, druhé na něj najede, další vezme dalšího.
+func pick_idle() -> void:
+	if placing != "":
+		cancel_build()
+	var idle := people.filter(func(p: Person) -> bool: return p.state == "idle" and p.art != "forester")
+	if idle.is_empty():
+		hint.emit("Všichni mají práci")
+		return
+	if _idle_shown in idle and selected == _idle_shown and not _idle_centred:
+		_idle_centred = true
+		_glide = Vector2.ZERO
+		_scroll_to(VIEW / 2.0 - _idle_shown.pos * scale.x)
+		return
+	_idle_shown = idle[(idle.find(_idle_shown) + 1) % idle.size()]
+	_idle_centred = false
+	_pick_building(NONE)
+	selected = _idle_shown
+	hint.emit("Ťukni znovu a najedu na něj")
 
 
 func _train(delta: float) -> void:
@@ -475,7 +534,11 @@ func _train(delta: float) -> void:
 		if training[cell]["left"] > 0.0:
 			continue
 		var art: String = training[cell]["art"]
-		training.erase(cell)
+		if training[cell]["queue"].is_empty():
+			training.erase(cell)
+		else:
+			training[cell]["art"] = training[cell]["queue"].pop_front()
+			training[cell]["left"] = RECRUIT[buildings[cell]]["time"]
 		var person := _come_out(art, "Žena" if art == "gatherer" else "Muž", cell)
 		if _is_woman(person) and _free_farm().x >= 0:
 			_go_farm(person, _free_farm())
@@ -762,6 +825,7 @@ func _tap_ground(cell: Vector2i) -> void:
 				hint.emit("Nejdřív musí stát pila")
 			else:
 				_go_chop(selected, cell)
+				selected.area = cell
 				_given()
 		"":
 			_let_go(selected)
@@ -820,6 +884,7 @@ func _command(what: String) -> void:
 				hint.emit("Žádný strom k pokácení")
 			else:
 				_go_chop(person, tree)
+				person.area = tree
 				_given()
 		"farm":
 			var free := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] == "farm" and (not _farm_taken(c) or person.farm == c)))
@@ -842,6 +907,7 @@ func _let_go(person: Person) -> void:
 	person.farm = NONE
 	person.tree = NONE
 	person.site = NONE
+	person.area = NONE
 
 
 ## Odloží kmen na nejbližší volné pole. Vrací false, když žádné není.
@@ -1010,7 +1076,9 @@ func _go_farm(person: Person, cell: Vector2i) -> void:
 # --- Kácení ---
 
 func _go_chop(person: Person, cell: Vector2i) -> void:
+	var area := person.area
 	_let_go(person)
+	person.area = area
 	person.tree = cell
 	person.state = "to_tree"
 	# Stojí tak, aby sekera dosáhla právě na kmen.
@@ -1037,12 +1105,20 @@ func _tree_to_cut(person: Person) -> Vector2i:
 			busy[other.tree] = busy.get(other.tree, 0) + 1
 	var lying := _nearest(person, _fallen.keys().filter(func(c: Vector2i) -> bool:
 		var logs: int = _fallen[c]["logs"]
-		return busy.get(c, 0) < (2 if logs < 0 else logs)))
+		return _in_area(person, c) and busy.get(c, 0) < (2 if logs < 0 else logs)))
 	if lying.x >= 0:
 		return lying
-	var trees := things.keys().filter(func(c: Vector2i) -> bool: return things[c] == "tree")
+	var trees := things.keys().filter(func(c: Vector2i) -> bool: return things[c] == "tree" and _in_area(person, c))
+	if trees.is_empty() and person.area.x >= 0:
+		# V okolí už nic není, hledá dál.
+		person.area = NONE
+		return _tree_to_cut(person)
 	var free := _nearest(person, trees.filter(func(c: Vector2i) -> bool: return not busy.has(c)))
 	return free if free.x >= 0 else _nearest(person, trees)
+
+
+func _in_area(person: Person, cell: Vector2i) -> bool:
+	return person.area.x < 0 or (absi(cell.x - person.area.x) <= AREA_REACH and absi(cell.y - person.area.y) <= AREA_REACH)
 
 
 ## Nejdřív dodělá rozpracovaný strom, teprve pak jde na další.
@@ -1268,6 +1344,14 @@ func _tell() -> void:
 	if who != _told_person:
 		_told_person = who
 		person_changed.emit(who)
+	var waiting := queue_of(picked)
+	if waiting != _told_queue:
+		_told_queue = waiting.duplicate()
+		queue_changed.emit(_told_queue)
+	var count := [people.size(), people.filter(func(p: Person) -> bool: return p.state == "idle" and p.art != "forester").size()]
+	if count != _told_people:
+		_told_people = count
+		people_changed.emit(count[0], count[1])
 
 
 func _update(person: Person, delta: float) -> void:
@@ -1498,10 +1582,10 @@ func to_save() -> Dictionary:
 		"people": people.map(func(p: Person) -> Dictionary: return {
 			"art": p.art, "title": p.title, "x": p.pos.x, "y": p.pos.y, "state": p.state, "tx": p.target.x, "ty": p.target.y,
 			"tree": _xy(p.tree), "site": _xy(p.site), "farm": _xy(p.farm), "home": _xy(p.home), "drop": _xy(p.drop),
-			"timer": p.timer, "look": p.look, "outfit": p.outfit}),
+			"timer": p.timer, "look": p.look, "outfit": p.outfit, "area": _xy(p.area)}),
 		"buildings": _to_rows(buildings, func(kind: String) -> Array: return [kind]),
 		"things": _to_rows(things, func(kind: String) -> Array: return [kind]),
-		"training": _to_rows(training, func(t: Dictionary) -> Array: return [t["art"], t["left"]]),
+		"training": _to_rows(training, func(t: Dictionary) -> Array: return [t["art"], t["left"]] + t["queue"]),
 		"fields": _to_rows(fields, func(f: Dictionary) -> Array: return [f["crop"], f["done"]]),
 		"demolish": _to_rows(demolish, func(p: float) -> Array: return [p]),
 		"sites": _to_rows(sites, func(s: Dictionary) -> Array: return [s["kind"], s["progress"]]),
@@ -1546,7 +1630,8 @@ func from_save(state: Dictionary) -> void:
 			demolish[_cell_of(item)] = float(item[2])
 	for item in state.get("training", []):
 		if RECRUIT.has(buildings.get(_cell_of(item), "")):
-			training[_cell_of(item)] = {"art": item[2], "left": float(item[3])}
+			training[_cell_of(item)] = {"art": item[2], "left": float(item[3]),
+				"queue": item.slice(4).filter(func(a: Variant) -> bool: return str(a) in ["worker", "gatherer"])}
 	for item in state["people"]:
 		_load_person(item)
 	_pick_building(NONE)
@@ -1572,6 +1657,8 @@ func _load_person(item: Dictionary) -> void:
 	p.look = -1.0 if item["look"] < 0.0 else 1.0
 	p.facing = p.look
 	p.outfit = str(item.get("outfit", ""))
+	if item.get("area") is Array:
+		p.area = _cell_of(item["area"])
 	if item.get("home") is Array:
 		p.home = _cell_of(item["home"])
 	# Hry ze starší verze měly rozestavěnou stavbu u člověka.

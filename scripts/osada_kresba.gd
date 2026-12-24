@@ -702,8 +702,48 @@ func _draw_ghost() -> void:
 
 
 ## Značka cíle, revír hájovny a křížek na bouraných budovách.
+## Praporek tam, kde má dřevorubec kácet, a u označeného člověka místa, kam ho lze poslat.
+func _draw_targets() -> void:
+	var areas: Dictionary = {}
+	for person in eko.people:
+		if person.area.x >= 0 and person.state in ["to_tree", "chop", "to_saw", "sawing", "lift", "carry", "unload"]:
+			areas[person.area] = true
+	for cell: Vector2i in areas:
+		var half := Vector2.ONE * (Eko.AREA_REACH + 0.5) * Eko.TILE
+		Fx.frame(self, Rect2(eko.center(cell) - half, half * 2.0), Color(1, 0.85, 0.4, 0.3), 2.0)
+		var foot: Vector2 = eko.spot(cell) + Vector2(-30, 14)
+		draw_line(foot, foot + Vector2(0, -46), Color(0.1, 0.07, 0.05), 6.0)
+		draw_line(foot, foot + Vector2(0, -46), Color(0.75, 0.55, 0.32), 3.0)
+		draw_colored_polygon(PackedVector2Array([foot + Vector2(1, -46), foot + Vector2(26, -38), foot + Vector2(1, -30)]), Color(0.93, 0.3, 0.2))
+	var who = eko.selected
+	if who == null or eko.placing != "":
+		return
+	var woman: bool = eko._is_woman(who)
+	var glow := Color(0.65, 1.0, 0.4, 0.65 + 0.3 * sin(eko._clock * 5.0))
+	for cell: Vector2i in eko.sites.keys() + eko.demolish.keys():
+		_ring(eko.center(cell) + Vector2(0, 20), 62.0, glow)
+	for cell: Vector2i in eko.buildings:
+		if woman and eko.buildings[cell] == "farm" and (not eko._farm_taken(cell) or who.farm == cell):
+			Fx.frame(self, Rect2(eko.center(cell) - Vector2(112, 102), Vector2(224, 146)), glow, 4.0)
+		elif not woman and eko.buildings[cell] == "lodge" and not eko.people.any(func(p) -> bool: return p.home == cell):
+			_ring(eko.center(cell) + Vector2(0, 30), 62.0, glow)
+	if not woman and not eko._drop_offs().is_empty():
+		for cell: Vector2i in eko.things:
+			if eko.things[cell] in ["tree", "fallen"] and _view.has_point(eko.center(cell)):
+				_ring(eko.spot(cell) + Vector2(0, 10), 20.0, glow)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Zploštělý kroužek na zemi.
+func _ring(at: Vector2, radius: float, color: Color) -> void:
+	draw_set_transform(at, 0.0, Vector2(1.0, 0.45))
+	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, color, 5.0)
+	draw_set_transform(Vector2.ZERO)
+
+
 func _draw_marks() -> void:
 	draw_set_transform(Vector2.ZERO)
+	_draw_targets()
 	if eko.mark_left > 0.0:
 		var a := clampf(eko.mark_left, 0.0, 1.0)
 		var r := 9.0 + 9.0 * clampf(eko.mark_left - 1.2, 0.0, 0.4) * 2.5
@@ -736,5 +776,7 @@ func _draw_training() -> void:
 		Fx.box(self, Rect2(at, Vector2(100, 14)), Color(0.1, 0.07, 0.05, 0.8))
 		Fx.box(self, Rect2(at + Vector2(2, 2), Vector2(96.0 * (1.0 - info["left"] / total), 10)), Color(1, 0.8, 0.2))
 		var text := "%d s" % ceili(info["left"])
+		if not info["queue"].is_empty():
+			text += "  +%d" % info["queue"].size()
 		draw_string_outline(ThemeDB.fallback_font, at + Vector2(-50, 40), text, HORIZONTAL_ALIGNMENT_CENTER, 200, 24, 6, Color.BLACK)
 		draw_string(ThemeDB.fallback_font, at + Vector2(-50, 40), text, HORIZONTAL_ALIGNMENT_CENTER, 200, 24)

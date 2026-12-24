@@ -24,3 +24,10 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
   encyklopedie (jen co už potkal); dinosauři (jiná mapa); ptáci holub/orel/sup/kondor + boss obří vrána (silueta jako Argentavis)
 - větší mapa: poslány návrhy A říční údolí / B palouk s jezerem / C čtyři kraje (doporučeno), čeká se na výběr
 - otázka: má se po evoluci úroveň vrátit na 1? (zatím zůstává)
+
+## Verze 43 (25. 12.)
+- Po evoluci je jednotka nevylepšená (úroveň 1); trojitá šipka koupí tolik vylepšení, na kolik je jídlo.
+- Fronta verbování (max 5) se zrušením; v osadě menu jen přes kolečko, vedle počet lidí a lidí bez práce.
+- Dřevorubec drží okolí vybraného stromu; po označení člověka svítí místa, kam ho lze poslat.
+- Čeká na schválení: krajiny a výběr mapy (80×48, /tmp návrh: Les, Step, Prales, Savana, Polopoušť, Tajga, Tundra) a zvuk kladiva A/B/C.
+- K rozhodnutí: vyvinutá jednotka na 1. úrovni je slabší než plně vylepšená předchozí.

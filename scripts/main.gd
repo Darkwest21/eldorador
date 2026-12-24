@@ -115,6 +115,10 @@ func _ready() -> void:
 	hud.eko_build.connect(eko.choose)
 	eko.building_picked.connect(hud.set_recruit)
 	hud.recruit_pressed.connect(eko.recruit)
+	hud.recruit_cancelled.connect(eko.cancel_recruit)
+	hud.idle_pressed.connect(eko.pick_idle)
+	eko.queue_changed.connect(hud.set_queue)
+	eko.people_changed.connect(hud.set_people)
 	if Settings.skip_menu:
 		Settings.skip_menu = false
 		_started = true
@@ -293,10 +297,11 @@ func _upgrade_picked() -> void:
 func _upgrade_all_picked() -> void:
 	if not picked is Unit or not picked.can_upgrade():
 		return
-	if not economy.spend(picked.upgrade_all_price()):
+	var got: Vector2i = picked.affordable(economy.food)
+	if got.x == 0 or not economy.spend(got.y):
 		hud.set_hint("Málo jídla")
 		return
-	while picked.can_upgrade():
+	for i in got.x:
 		picked.upgrade()
 	Zvuk.play("upgrade")
 	_pick(picked)
