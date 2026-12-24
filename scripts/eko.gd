@@ -23,7 +23,7 @@ const VIEW := Vector2(1280, 720)
 const BAR := 72.0
 ## Chůze klidným krokem, s kmenem na ramenou pomaleji.
 const WALK_SPEED := 1.3 * TILE
-const CARRY_SPEED := 0.95 * TILE
+const CARRY_SPEED := 0.62 * TILE
 const CHOP_TIME := 6.0
 const LIFT_TIME := 1.2
 const UNLOAD_TIME := 2.0
@@ -934,7 +934,7 @@ func _draw() -> void:
 		items.append([at.y, "stump", at + Vector2(0, 6), 56.0, 1.0])
 	for i in people.size():
 		var person := people[i]
-		var bob := absf(sin(_clock * 7.5 + i)) * 2.5 if person.state in WALKING else 0.0
+		var bob := absf(sin(_clock * (5.0 if person.state == "carry" else 7.5) + i)) * 2.5 if person.state in WALKING else 0.0
 		items.append([person.pos.y + 1.0, _picture(person, i), person.pos - Vector2(0, bob), 132.0, person.look, person])
 	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for item in items:
@@ -1120,7 +1120,7 @@ func _picture(person: Person, index: int) -> String:
 ## Který snímek pohybu teď ukázat (přípona souboru).
 func _frame(person: Person, index: int) -> String:
 	if person.state in WALKING:
-		return ["_w1", "", "_w2", ""][int(_clock * (5.0 if person.state == "carry" else 6.0) + index) % 4]
+		return ["_w1", "", "_w2", ""][int(_clock * (3.3 if person.state == "carry" else 6.0) + index) % 4]
 	if person.state in ["chop", "building"]:
 		var t := _swing_phase(index)
 		if t < 0.4 or t >= 0.9:
