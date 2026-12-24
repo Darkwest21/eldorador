@@ -6,6 +6,7 @@ const ENEMY := preload("res://scenes/enemy.tscn")
 const UNIT := preload("res://scenes/unit.tscn")
 const TRAP := preload("res://scenes/trap.tscn")
 const EKO := preload("res://scripts/eko.gd")
+const FALLEN := preload("res://scripts/fallen.gd")
 const POPUP := preload("res://scripts/popup.gd")
 const Save := preload("res://scripts/save.gd")
 ## Jak často se hra sama ukládá, v sekundách.
@@ -298,6 +299,13 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	enemy.remove_from_group("enemies")
 	economy.add(enemy.data.reward)
 	hud.gain("food", enemy.data.reward)
+	var body := FALLEN.new()
+	body.data = enemy.data
+	body.angle = enemy.facing()
+	body.position = enemy.position
+	entities.add_child(body)
+	# Ležící zvíře je pod všemi živými.
+	entities.move_child(body, 0)
 	var popup := POPUP.new()
 	popup.amount = enemy.data.reward
 	popup.position = enemy.position

@@ -116,30 +116,56 @@ unit('bow', '#3f6b3f', lambda s: rod('M40 10 Q62 32 40 54', '#8a5a2b', 3.2) + li
 unit('crossbow', '#6a4f7a', lambda s: path('M30 29 L58 29 L58 36 L30 36 Z', s.grad('#8a5a2b')) + rod('M48 12 Q62 32 48 53', '#5b5b58', 3.6) + line('M48 12 L38 32 L48 53', 1.2, '#eee6d0') + poly([(57, 29), (64, 32), (57, 35)], STONE), hat='helmet', hands=((48, 26), (36, 38)))
 
 # ---------- zvířata shora ----------
-def legs(s, color, pts):
-    return ''.join(ell(x, y, 4, 3, shade(color, -0.25)) for x, y in pts)
+def leg(color, hip, paw):
+    (hx, hy), (px, py) = hip, paw
+    return rod(f'M{hx} {hy} L{px:.1f} {py}', shade(color, -0.15), 3.6) + ell(f'{px:.1f}', py, 3.8, 3.0, shade(color, -0.3))
 
 
-s = Svg()
-c = '#8d9097'
-save('wolf', s, path('M17 28 Q4 25 2 32 Q6 37 18 36 Z', s.grad('#767980'))
-     + legs(s, c, ((20, 21), (20, 43), (40, 21), (40, 43)))
-     + path('M14 32 Q15 21 29 23 Q37 19 45 24 Q50 32 45 40 Q37 45 29 41 Q15 43 14 32 Z', s.grad(c))
-     + line('M18 32 Q30 29 42 32', 3.0, shade(c, -0.3))
-     + path('M42 24 L45 16 L51 25 Z', s.grad(c)) + path('M42 40 L45 48 L51 39 Z', s.grad(c))
-     + path('M42 26 Q52 23 55 28 L63 30 Q65 32 63 34 L55 36 Q52 41 42 38 Q39 32 42 26 Z', s.grad(c))
-     + ell(54, 28.5, 1.4, 1.4, '#ffd34d', 'stroke="none"') + ell(54, 35.5, 1.4, 1.4, '#ffd34d', 'stroke="none"') + ell(62.5, 32, 2, 2, O))
-s = Svg()
-c = '#80563b'
-save('boar', s, line('M10 32 Q2 30 4 24', 2.5)
-     + legs(s, c, ((18, 17), (18, 47), (40, 18), (40, 46)))
-     + path('M8 32 Q9 17 27 17 Q42 16 47 24 Q52 32 47 40 Q42 48 27 47 Q9 47 8 32 Z', s.grad(c))
-     + path('M12 32 L18 28 L20 31 L25 27 L28 31 L34 27 L36 31 L42 29 L44 32 L42 35 L36 33 L34 37 L28 33 L25 37 L20 33 L18 36 Z', '#3f2a1c')
-     + path('M42 23 L43 14 L50 22 Z', s.grad(c)) + path('M42 41 L43 50 L50 42 Z', s.grad(c))
-     + path('M43 23 Q55 22 61 28 L61 36 Q55 42 43 41 Q39 32 43 23 Z', s.grad('#73492f'))
-     + ell(60, 32, 3.5, 5, '#d79a86') + ell(61, 30, 0.9, 1.1, O) + ell(61, 34, 0.9, 1.1, O)
-     + line('M52 24 Q62 18 63 25', 2.6, '#f4ecd8') + line('M52 40 Q62 46 63 39', 2.6, '#f4ecd8')
-     + ell(51, 27, 1.5, 1.5, O) + ell(51, 37, 1.5, 1.5, O))
+def wave(p, shift=0.0):
+    return math.sin((p + shift) * math.tau)
+
+
+def wolf(p):
+    """Trysk: přední a zadní pár nohou se natahují proti sobě. p = fáze kroku 0-1, None = stoj."""
+    s = Svg()
+    c = '#8d9097'
+    move = lambda shift, k: 0.0 if p is None else wave(p, shift) * k
+    sway, bob = move(0.25, 5.0), move(0.1, 1.6)
+    body = path(f'M17 28 Q4 {25 + sway:.1f} 2 {32 + sway:.1f} Q6 {37 + sway:.1f} 18 36 Z', s.grad('#767980'))
+    for side, y_hip, y_paw, lag in ((0, 25, 17, 0.0), (1, 39, 47, 0.09)):
+        body += leg(c, (21, y_hip), (18 + move(0.55 + lag, 8.0), y_paw))
+        body += leg(c, (39, y_hip), (42 + move(lag, 8.0), y_paw))
+    body += (path('M14 32 Q15 21 29 23 Q37 19 45 24 Q50 32 45 40 Q37 45 29 41 Q15 43 14 32 Z', s.grad(c))
+             + line('M18 32 Q30 29 42 32', 3.0, shade(c, -0.3)))
+    face = (path('M42 24 L45 16 L51 25 Z', s.grad(c)) + path('M42 40 L45 48 L51 39 Z', s.grad(c))
+            + path('M42 26 Q52 23 55 28 L63 30 Q65 32 63 34 L55 36 Q52 41 42 38 Q39 32 42 26 Z', s.grad(c))
+            + ell(54, 28.5, 1.4, 1.4, '#ffd34d', 'stroke="none"') + ell(54, 35.5, 1.4, 1.4, '#ffd34d', 'stroke="none"') + ell(62.5, 32, 2, 2, O))
+    return s, body + f'<g transform="translate({bob:.1f} 0)">{face}</g>'
+
+
+def boar(p):
+    """Klus: nohy se střídají křížem."""
+    s = Svg()
+    c = '#80563b'
+    move = lambda shift, k: 0.0 if p is None else wave(p, shift) * k
+    sway, bob = move(0.0, 3.0), move(0.0, 1.2)
+    body = line(f'M10 32 Q2 {30 + sway:.1f} 4 {24 + sway * 1.6:.1f}', 2.5)
+    for x_hip, y_hip, y_paw, shift in ((20, 22, 11, 0.0), (20, 42, 53, 0.5), (38, 22, 12, 0.5), (38, 42, 52, 0.0)):
+        body += leg(c, (x_hip, y_hip), (x_hip + move(shift, 8.5), y_paw))
+    body += (path('M8 32 Q9 17 27 17 Q42 16 47 24 Q52 32 47 40 Q42 48 27 47 Q9 47 8 32 Z', s.grad(c))
+             + path('M12 32 L18 28 L20 31 L25 27 L28 31 L34 27 L36 31 L42 29 L44 32 L42 35 L36 33 L34 37 L28 33 L25 37 L20 33 L18 36 Z', '#3f2a1c'))
+    face = (path('M42 23 L43 14 L50 22 Z', s.grad(c)) + path('M42 41 L43 50 L50 42 Z', s.grad(c))
+            + path('M43 23 Q55 22 61 28 L61 36 Q55 42 43 41 Q39 32 43 23 Z', s.grad('#73492f'))
+            + ell(60, 32, 3.5, 5, '#d79a86') + ell(61, 30, 0.9, 1.1, O) + ell(61, 34, 0.9, 1.1, O)
+            + line('M52 24 Q62 18 63 25', 2.6, '#f4ecd8') + line('M52 40 Q62 46 63 39', 2.6, '#f4ecd8')
+            + ell(51, 27, 1.5, 1.5, O) + ell(51, 37, 1.5, 1.5, O))
+    return s, body + f'<g transform="translate({bob:.1f} 0)">{face}</g>'
+
+
+for name, make in (('wolf', wolf), ('boar', boar)):
+    save(name, *make(None))
+    for i in range(6):
+        save(f'{name}_{i}', *make(i / 6))
 
 # ---------- past a tábor shora ----------
 s = Svg()

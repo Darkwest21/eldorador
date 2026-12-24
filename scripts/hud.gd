@@ -44,6 +44,15 @@ var _eko_hint: Label
 var _recruit_row: HBoxContainer
 var _recruit_buttons: Array[Button] = []
 var _eko_buttons: Dictionary = {}
+var _info: Control
+## Pořadí dlaždic: budova, co dělá (krátce), podrobnosti do "i".
+const BUILDINGS := [
+	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
+	["farm", "+ maso", "Jedna žena na ní sbírá jídlo: +3 každých 6 s."],
+	["house", "+ člověk", "Z prvního přijde žena. Další lidé: 10 masa, 30 s. Nosí se sem i dřevo."],
+	["townhall", "levnější lidé", "Verbování za 5 masa a 9 s. Chce domeček, je jen jedna."],
+	["lodge", "+ stromy", "Přijde lesník, sází a ošetřuje nové stromy."],
+]
 var _evolve: Button
 var _shown: Node2D
 var _wave_number: int = 0
@@ -101,10 +110,18 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 	_eko_row = _row(Vector2(16, 656))
 	_eko_row.visible = false
-	for kind in ["sawmill", "farm", "house", "townhall", "lodge"]:
-		var button := _button(_eko_row, "")
+	_eko_row.position.y = 586
+	_eko_row.add_theme_constant_override("separation", 14)
+	for item in BUILDINGS:
+		var kind: String = item[0]
+		var button := _tile(_eko_row, kind, item[1])
 		button.pressed.connect(func() -> void: eko_build.emit(kind))
 		_eko_buttons[kind] = button
+	var about := _button(_eko_row, "i")
+	about.custom_minimum_size = Vector2(76, 126)
+	about.add_theme_font_size_override("font_size", 40)
+	_paint(about, false)
+	about.pressed.connect(func() -> void: _info.visible = true)
 	_place_row = _row(Vector2(16, 652))
 	_place_row.visible = false
 	_place_ok = _button(_place_row, "Postavit")
@@ -149,6 +166,8 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_gear.pressed.connect(_open_settings)
 	add_child(_gear)
 
+	_build_info()
+
 	_over = ColorRect.new()
 	(_over as ColorRect).color = Color(0, 0, 0, 0.75)
 	_over.size = Vector2(1280, 720)
@@ -185,6 +204,101 @@ func _paint(button: Button, main_one: bool) -> void:
 		style.border_width_bottom = 4
 		style.border_color = fill.darkened(0.4)
 		button.add_theme_stylebox_override(state, style)
+
+
+## Dlaždice stavby: obrázek, co dělá, a cena.
+func _tile(parent: Node, kind: String, short: String) -> Button:
+	var button := _button(parent, "")
+	button.custom_minimum_size = Vector2(190, 126)
+	_paint(button, false)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.offset_top = 4
+	box.offset_bottom = -6
+	box.add_theme_constant_override("separation", 0)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(box)
+	box.add_child(_picture(kind, Vector2(0, 66)))
+	var text := _label(box)
+	text.text = short
+	text.add_theme_font_size_override("font_size", 19)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var price := _wood_price(box, kind)
+	price.alignment = BoxContainer.ALIGNMENT_CENTER
+	return button
+
+
+func _picture(kind: String, size: Vector2) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = Art.named(kind)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.custom_minimum_size = size
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
+
+
+func _wood_price(parent: Node, kind: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+	var cost := _label(row)
+	cost.text = str(EKO.COSTS[kind])
+	cost.add_theme_font_size_override("font_size", 22)
+	row.add_child(_picture("ico_wood", Vector2(26, 26)))
+	return row
+
+
+## Okno pod "i": co která budova dělá. Zavře se tlačítkem i ťuknutím vedle.
+func _build_info() -> void:
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.6)
+	shade.size = Vector2(1280, 720)
+	shade.visible = false
+	shade.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			shade.visible = false)
+	add_child(shade)
+	_info = shade
+	var panel := ColorRect.new()
+	panel.color = Color(0.11, 0.129, 0.118)
+	panel.position = Vector2(140, 24)
+	panel.size = Vector2(1000, 672)
+	shade.add_child(panel)
+	var box := VBoxContainer.new()
+	box.position = Vector2(28, 16)
+	box.custom_minimum_size = Vector2(944, 0)
+	box.add_theme_constant_override("separation", 6)
+	panel.add_child(box)
+	for item in BUILDINGS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 20)
+		box.add_child(row)
+		row.add_child(_picture(item[0], Vector2(104, 104)))
+		var text := VBoxContainer.new()
+		text.add_theme_constant_override("separation", 0)
+		row.add_child(text)
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 16)
+		text.add_child(head)
+		var title := _label(head)
+		title.text = EKO.NAMES[item[0]]
+		title.add_theme_color_override("font_color", Color(0.92, 0.75, 0.39))
+		_wood_price(head, item[0])
+		var time := _label(head)
+		var seconds: int = int(EKO.BUILD_TIMES[item[0]])
+		time.text = "stavba %d s" % seconds
+		time.add_theme_font_size_override("font_size", 20)
+		time.add_theme_color_override("font_color", Color(0.56, 0.62, 0.57))
+		var about := _label(text)
+		about.text = item[2]
+		about.add_theme_font_size_override("font_size", 22)
+		about.custom_minimum_size = Vector2(800, 0)
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var close := _button(box, "Zavřít")
+	_paint(close, true)
+	close.pressed.connect(func() -> void: shade.visible = false)
 
 
 ## Úvodní menu. Leží pod nastavením, takže nastavení se otevírá nad ním.
@@ -280,6 +394,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _panel != null and _panel.visible:
 			_panel.close()
+		elif _info != null and _info.visible:
+			_info.visible = false
 		elif _menu.visible:
 			get_tree().quit()
 		else:
@@ -336,6 +452,7 @@ func show_eko(on: bool) -> void:
 	_wood.get_parent().visible = on
 	_branches.get_parent().visible = on
 	_recruit_open = false
+	_info.visible = false
 	_eko_hint.visible = on
 	_bottom()
 
@@ -347,7 +464,7 @@ func _bottom() -> void:
 	_recruit_row.visible = normal and _recruit_open
 	_person_row.visible = normal and not _recruit_open and _person != ""
 	_eko_row.visible = normal and not _recruit_open and _person == ""
-	_eko_hint.position.y = 552 if _person_row.visible else 604
+	_eko_hint.position.y = 538 if _eko_row.visible else 552 if _person_row.visible else 604
 
 
 ## Při rozmisťování stavby jsou dole jen Postavit a Zrušit.
@@ -408,11 +525,9 @@ func gain(kind: String, amount: int) -> void:
 
 func set_eko(wood: int) -> void:
 	_wood.text = str(wood)
-	_price(_eko_buttons["sawmill"], "Pila  2", "wood")
-	_price(_eko_buttons["farm"], "Farma  5", "wood")
-	_price(_eko_buttons["house"], "Domeček  10", "wood")
-	_price(_eko_buttons["townhall"], "Radnice  15", "wood")
-	_price(_eko_buttons["lodge"], "Hájovna  10", "wood")
+	# Na co není dřevo, je ztlumené (ťuknout jde, napíše, kolik chybí).
+	for kind: String in _eko_buttons:
+		_eko_buttons[kind].modulate = Color.WHITE if wood >= EKO.COSTS[kind] else Color(0.62, 0.62, 0.62)
 
 
 func set_branches(count: int) -> void:

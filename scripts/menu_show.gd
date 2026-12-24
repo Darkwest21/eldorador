@@ -3,6 +3,8 @@ extends Node2D
 ## Nic z toho nepatří do hry: nepřátelé i střely jsou jen na okrasu (bez skupin a poškození ve hře).
 
 const Art := preload("res://scripts/art.gd")
+const Animal := preload("res://scripts/animal.gd")
+const Fallen := preload("res://scripts/fallen.gd")
 const Smoke := preload("res://scripts/smoke.gd")
 const Impact := preload("res://scripts/impact.gd")
 const PROJECTILE := preload("res://scenes/projectile.tscn")
@@ -70,7 +72,7 @@ func _spawn(dt: float) -> void:
 		_spawn_wait = 0.45
 		var data: EnemyData = _queue.pop_front()
 		var hp := 9.0 if data == BOAR else 4.0
-		_enemies.append({"data": data, "at": ROUTE[0], "next": 1, "angle": 0.0, "hp": hp, "max": hp, "gone": 0.0,
+		_enemies.append({"data": data, "at": ROUTE[0], "next": 1, "angle": 0.0, "hp": hp, "max": hp, "gone": 0.0, "hurt": 0.0,
 			"side": randf_range(-30.0, 30.0)})
 
 
@@ -82,6 +84,7 @@ func _move_enemies(dt: float) -> void:
 		enemy["angle"] = lerp_angle(enemy["angle"], (target - at).angle(), minf(dt * 10.0, 1.0))
 		enemy["at"] = at.move_toward(target, step)
 		enemy["gone"] += step
+		enemy["hurt"] = maxf(enemy["hurt"] - dt, 0.0)
 		if enemy["at"].is_equal_approx(target):
 			enemy["next"] += 1
 			if enemy["next"] >= ROUTE.size():
@@ -94,8 +97,13 @@ func _hit(enemy: Dictionary, amount: float) -> void:
 	if enemy["hp"] <= 0.0:
 		return
 	enemy["hp"] -= amount
+	enemy["hurt"] = 0.15
 	if enemy["hp"] <= 0.0:
-		_puff(enemy["at"])
+		var body := Fallen.new()
+		body.data = enemy["data"]
+		body.angle = enemy["angle"]
+		body.position = enemy["at"]
+		add_child(body)
 
 
 func _hit_around(at: Vector2, radius: float, amount: float) -> void:
@@ -242,11 +250,7 @@ func _draw_land() -> void:
 func _draw_enemy(enemy: Dictionary) -> void:
 	var data: EnemyData = enemy["data"]
 	var at: Vector2 = enemy["at"]
-	var size := data.radius * 3.5
-	draw_circle(at + Vector2(3, 5), data.radius * 0.8, Color(0, 0, 0, 0.22))
-	draw_set_transform(at, enemy["angle"], Vector2.ONE)
-	draw_texture_rect(Art.of(data), Rect2(-size / 2.0, -size / 2.0, size, size), false)
-	draw_set_transform(Vector2.ZERO)
+	Animal.draw(self, data, at, enemy["angle"], enemy["gone"], enemy["hurt"])
 	if enemy["hp"] < enemy["max"]:
 		var top: Vector2 = at + Vector2(-data.radius, -data.radius - 9.0)
 		draw_rect(Rect2(top, Vector2(data.radius * 2.0, 4)), Color(0.2, 0, 0))

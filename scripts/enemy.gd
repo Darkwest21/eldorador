@@ -5,10 +5,11 @@ signal died(enemy: Enemy)
 signal reached_base(enemy: Enemy)
 signal entered_cell(enemy: Enemy, cell: Vector2i)
 
-const Art := preload("res://scripts/art.gd")
+const Animal := preload("res://scripts/animal.gd")
 
 var data: EnemyData
 var _angle: float = 0.0
+var _hurt: float = 0.0
 var max_hp: float
 var hp: float
 ## Ujetá vzdálenost v pixelech, podle ní jednotky vybírají cíl.
@@ -38,7 +39,9 @@ func _process(delta: float) -> void:
 		var wanted := (_points[_next] - position).angle()
 		if absf(angle_difference(_angle, wanted)) > 0.01:
 			_angle = lerp_angle(_angle, wanted, minf(delta * 10.0, 1.0))
-			queue_redraw()
+	_hurt = maxf(_hurt - delta, 0.0)
+	# Nohy běží pořád, takže se překresluje každý snímek.
+	queue_redraw()
 	var step := data.speed * GameMap.TILE * delta
 	if _slow_left > 0.0:
 		step *= 1.0 - _slow
@@ -107,6 +110,7 @@ func take_damage(amount: float) -> void:
 	if not alive:
 		return
 	hp -= amount
+	_hurt = 0.15
 	queue_redraw()
 	if hp <= 0.0:
 		alive = false
@@ -114,17 +118,12 @@ func take_damage(amount: float) -> void:
 		queue_free()
 
 
+func facing() -> float:
+	return _angle
+
+
 func _draw() -> void:
-	var texture := Art.of(data)
-	if texture != null:
-		# Pohled shora, obrázky koukají doprava.
-		var size := data.radius * 3.5
-		draw_circle(Vector2(3, 5), data.radius * 0.8, Color(0, 0, 0, 0.22))
-		draw_set_transform(Vector2.ZERO, _angle, Vector2.ONE)
-		draw_texture_rect(texture, Rect2(-size / 2.0, -size / 2.0, size, size), false)
-		draw_set_transform(Vector2.ZERO)
-	else:
-		draw_circle(Vector2.ZERO, data.radius, data.color)
+	Animal.draw(self, data, Vector2.ZERO, _angle, travelled, _hurt)
 	if _slow_left > 0.0:
 		if _muddy:
 			# Cákance bahna od nohou.
