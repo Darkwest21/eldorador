@@ -5,6 +5,8 @@ signal build_selected(data: Resource)
 signal next_wave_pressed
 signal upgrade_pressed
 signal evolve_pressed
+signal eko_toggled
+signal eko_build(kind: String)
 signal restart_pressed
 signal menu_pressed
 signal game_requested
@@ -17,6 +19,12 @@ var _wave: Label
 var _next: Button
 var _hint: Label
 var _upgrade: Button
+var _em: Button
+var _wood: Label
+var _battle_row: HBoxContainer
+var _eko_row: HBoxContainer
+var _eko_hint: Label
+var _eko_buttons: Dictionary = {}
 var _evolve: Button
 var _shown: Unit
 var _wave_number: int = 0
@@ -40,7 +48,13 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_next = _button(top, "Další vlna")
 	_next.pressed.connect(func() -> void: next_wave_pressed.emit())
 
+	_wood = _label(top)
+	_wood.visible = false
+	_em = _button(top, "EM")
+	_em.pressed.connect(func() -> void: eko_toggled.emit())
+
 	var bottom := _row(Vector2(16, 656))
+	_battle_row = bottom
 	for data in config.units + config.traps:
 		var button := _button(bottom, "%s (%d)" % [data.display_name, data.cost])
 		button.toggle_mode = true
@@ -53,6 +67,14 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_evolve.visible = false
 	_evolve.pressed.connect(func() -> void: evolve_pressed.emit())
 	_hint = _label(bottom)
+
+	_eko_row = _row(Vector2(16, 656))
+	_eko_row.visible = false
+	for kind in ["sawmill", "house"]:
+		var button := _button(_eko_row, "")
+		button.pressed.connect(func() -> void: eko_build.emit(kind))
+		_eko_buttons[kind] = button
+	_eko_hint = _label(_eko_row)
 
 	_gear = GearButton.new()
 	_gear.position = Vector2(1200, 8)
@@ -147,6 +169,8 @@ func _notification(what: int) -> void:
 			_panel.close()
 		elif _menu.visible:
 			get_tree().quit()
+		elif _eko_row.visible:
+			eko_toggled.emit()
 		else:
 			menu_pressed.emit()
 
@@ -179,6 +203,24 @@ func _refresh_evolve() -> void:
 	_evolve.disabled = not open
 	_evolve.text = "Vývoj: %s (%d)" % [next.display_name, _shown.data.evolve_cost] if open \
 		else "%s od vlny %d" % [next.display_name, _shown.data.evolve_wave]
+
+
+func show_eko(on: bool) -> void:
+	for node in [_food, _lives, _wave, _next, _battle_row]:
+		node.visible = not on
+	_wood.visible = on
+	_eko_row.visible = on
+	_em.text = "Na bojiště" if on else "EM"
+
+
+func set_eko(wood: int, cost: int) -> void:
+	_wood.text = "Dřevo: %d" % wood
+	_eko_buttons["sawmill"].text = "Pila (%d dřeva)" % cost
+	_eko_buttons["house"].text = "Domeček (%d dřeva)" % cost
+
+
+func set_eko_hint(text: String) -> void:
+	_eko_hint.text = text
 
 
 ## Zruší vybranou stavbu (odmáčkne tlačítka).

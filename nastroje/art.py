@@ -37,6 +37,56 @@ svg('dagger', man('#7a3030', '#c98a2e',
     '<path d="M46 36 L53 18 L59 14 L58 22 L50 38 Z" fill="#d09a4a"/><path d="M42 34 L54 39" fill="none" stroke="#6b4a2f" stroke-width="4"/>'))
 svg('sword', man('#8a2f2f', '#3b2414',
     '<path d="M45 35 L55 8 L61 3 L61 11 L51 37 Z" fill="#d8b060"/><path d="M41 33 L55 39" fill="none" stroke="#6b4a2f" stroke-width="4.5"/>'))
+# Stroje.
+def small(tunic, hair, dx, dy, s=0.68):
+    return f'<g transform="translate({dx} {dy}) scale({s})">{man(tunic, hair, "")}</g>'
+WOOD, DARK, IRON = '#a8753f', '#6b4a2f', '#9a9a96'
+svg('gastraphetes', man('#6a5a3a', '#2e2018',
+    f'<path d="M12 41 Q34 22 60 38" fill="none" stroke="{DARK}" stroke-width="4.5"/><path d="M12 41 L34 47 L60 38" fill="none" stroke-width="1.2"/>'
+    f'<path d="M30 28 L38 28 L38 53 L30 53 Z" fill="{WOOD}"/><path d="M34 28 L34 18" fill="none"/><path d="M31 21 L34 14 L37 21 Z" fill="{IRON}"/>'))
+svg('oxybeles', small('#4a6a6a', '#7a3d1e', -4, 14) +
+    f'<path d="M36 36 L28 56 M36 36 L48 56 M36 36 L37 54" fill="none" stroke="{DARK}" stroke-width="3.5"/>'
+    f'<path d="M22 36 L58 26 L60 32 L24 42 Z" fill="{WOOD}"/>'
+    f'<path d="M44 10 Q64 28 54 50" fill="none" stroke="{DARK}" stroke-width="4"/><path d="M44 10 L28 37 L54 50" fill="none" stroke-width="1.2"/>'
+    f'<path d="M57 25 L63 25 L59 32 Z" fill="{IRON}"/>')
+svg('balista',
+    f'<path d="M26 40 L14 56 M32 40 L46 56" fill="none" stroke="{DARK}" stroke-width="4"/>'
+    f'<path d="M6 38 L52 28 L55 36 L9 46 Z" fill="{WOOD}"/>'
+    f'<path d="M34 14 L42 12 L46 30 L38 32 Z M42 34 L50 32 L54 50 L46 52 Z" fill="#c9a06a"/>'
+    f'<path d="M40 20 Q30 14 20 8 M48 44 Q38 52 26 56" fill="none" stroke="{DARK}" stroke-width="4"/>'
+    f'<path d="M20 8 L14 40 L26 56" fill="none" stroke-width="1.4"/>'
+    f'<path d="M50 30 L60 27 L62 33 L54 36 Z" fill="{IRON}"/>', (32, 56, 27, 6))
+svg('catapult',
+    f'<path d="M20 44 L32 20 L44 44" fill="none" stroke="{DARK}" stroke-width="4"/>'
+    f'<path d="M5 42 L59 42 L57 50 L7 50 Z" fill="{WOOD}"/>'
+    f'<path d="M46 44 L14 13" fill="none" stroke="{DARK}" stroke-width="6"/>'
+    f'<circle cx="12" cy="11" r="8" fill="{IRON}"/>'
+    f'<circle cx="16" cy="51" r="8" fill="#8a5a2b"/><circle cx="48" cy="51" r="8" fill="#8a5a2b"/>'
+    f'<circle cx="16" cy="51" r="2" fill="{DARK}"/><circle cx="48" cy="51" r="2" fill="{DARK}"/>', (32, 59, 29, 4))
+# EM.
+svg('worker', man('#7a6a4a', '#5a3a1e', ''))
+svg('tree',
+    '<path d="M28 56 L29 38 L35 38 L36 56 Z" fill="#6b4a2f"/>'
+    '<path d="M32 4 Q46 6 47 17 Q58 24 50 35 Q46 45 32 41 Q18 45 14 35 Q6 24 17 17 Q18 6 32 4 Z" fill="#2f6b33"/>'
+    '<path d="M22 20 Q27 15 32 18 M36 28 Q41 25 45 29" fill="none" stroke="#1f4a24" stroke-width="2"/>', (32, 56, 17, 5))
+svg('rock', '<path d="M7 50 L14 30 L28 22 L40 27 L52 34 L58 50 Z" fill="#9a9a96"/><path d="M28 22 L32 38 L52 34" fill="none"/>', (32, 51, 27, 6))
+svg('berry',
+    '<path d="M10 48 Q4 34 18 30 Q20 18 34 22 Q48 18 50 32 Q62 36 54 50 Q32 56 10 48 Z" fill="#3f7f3a"/>'
+    + ''.join(f'<circle cx="{x}" cy="{y}" r="3.2" fill="#c0303a"/>' for x, y in ((18, 40), (30, 32), (42, 38), (32, 45), (48, 45))), (32, 52, 25, 5))
+svg('deer',
+    '<path d="M18 40 L16 56 L20 56 L24 42 Z M36 42 L38 56 L42 56 L42 40 Z" fill="#6b4a2f"/>'
+    '<ellipse cx="29" cy="37" rx="16" ry="9" fill="#b07a48"/><path d="M39 34 L44 17 L52 19 L47 38 Z" fill="#b07a48"/>'
+    '<ellipse cx="50" cy="19" rx="8" ry="5.5" fill="#b07a48"/>'
+    '<path d="M46 14 L43 4 M44 9 L38 7 M50 14 L55 4 M53 8 L59 8" fill="none" stroke="#6b4a2f"/>'
+    '<circle cx="52" cy="18" r="1.4" fill="#2b1d12"/>')
+svg('sawmill',
+    '<path d="M10 30 L10 54 L14 54 L14 30 Z M46 30 L46 54 L50 54 L50 30 Z" fill="#6b4a2f"/>'
+    '<path d="M4 32 L20 10 L44 10 L58 32 Z" fill="#a97f4c"/>'
+    '<path d="M16 46 L44 46 L44 52 L16 52 Z" fill="#a8753f"/><circle cx="30" cy="40" r="8" fill="#c8c8c2"/><circle cx="30" cy="40" r="2" fill="#2b1d12"/>'
+    '<circle cx="54" cy="50" r="5" fill="#e6c89a"/><circle cx="58" cy="42" r="5" fill="#e6c89a"/>', (32, 55, 29, 6))
+svg('house',
+    '<path d="M12 28 L52 28 L52 54 L12 54 Z" fill="#b8894f"/><path d="M12 36 L52 36 M12 45 L52 45" fill="none" stroke-width="1.5"/>'
+    '<path d="M5 30 L32 6 L59 30 Z" fill="#8a4a2a"/><path d="M27 54 L27 40 L37 40 L37 54 Z" fill="#3a281a"/>', (32, 55, 28, 6))
 svg('wolf',
     '<path d="M12 34 Q4 30 5 22 Q11 28 17 30 Z" fill="#77797f"/>'
     '<path d="M18 40 L17 53 L22 53 L24 42 Z M36 42 L37 53 L42 53 L42 40 Z" fill="#5f6167"/>'

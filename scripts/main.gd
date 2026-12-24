@@ -5,6 +5,7 @@ const CONFIG := preload("res://data/game.tres")
 const ENEMY := preload("res://scenes/enemy.tscn")
 const UNIT := preload("res://scenes/unit.tscn")
 const TRAP := preload("res://scenes/trap.tscn")
+const EKO := preload("res://scripts/eko.gd")
 
 var lives: int
 var selected: Resource = null
@@ -12,6 +13,7 @@ var traps: Dictionary = {}
 var units: Dictionary = {}
 var picked: Unit = null
 var game_over: bool = false
+var eko: EKO
 
 @onready var map: GameMap = $Map
 @onready var entities: Node2D = $Map/Entities
@@ -46,12 +48,35 @@ func _ready() -> void:
 	hud.settings_closed.connect(_on_settings_closed)
 	hud.menu_pressed.connect(_show_menu)
 	hud.game_requested.connect(func() -> void: get_tree().paused = game_over)
+	eko = EKO.new()
+	eko.visible = false
+	add_child(eko)
+	# Kreslí se pod rozhraním, na stejné místě jako bojiště.
+	eko.changed.connect(func(wood: int) -> void: hud.set_eko(wood, eko.cost()))
+	eko.hint.connect(hud.set_eko_hint)
+	hud.set_eko(eko.wood, eko.cost())
+	hud.set_eko_hint("Máš 2 dřeva. Postav pilu nebo domeček")
+	hud.eko_toggled.connect(_toggle_eko)
+	hud.eko_build.connect(eko.choose)
 	if Settings.skip_menu:
 		Settings.skip_menu = false
 		get_tree().paused = false
 	else:
 		hud.show_menu(false)
 		get_tree().paused = true
+
+
+## Na EM bojiště stojí, osada běží pořád.
+func _toggle_eko() -> void:
+	var on := not eko.visible
+	if on:
+		_pick(null)
+		preview.clear()
+	eko.visible = on
+	map.visible = not on
+	for node in [map, waves, economy]:
+		node.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	hud.show_eko(on)
 
 
 func _show_menu() -> void:
@@ -67,7 +92,7 @@ func _process(_delta: float) -> void:
 # Na Androidu se ťuknutí převádí na kliknutí myší, stačí tedy jedna obsluha.
 func _unhandled_input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouse
-	if mouse == null:
+	if mouse == null or eko.visible:
 		return
 	var touch := event.device == InputEvent.DEVICE_ID_EMULATION
 	var cell := map.cell_at((map.make_input_local(mouse) as InputEventMouse).position)
