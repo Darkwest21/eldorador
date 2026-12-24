@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/dagger.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Kopí"
+cost = 50
+damage = 24.0
+attack_range = 2.0
+cooldown = 0.9
+projectile_speed = 0.0
+upgrade_cost = 40
+color = Color(0.6, 0.35, 0.15, 1)
+evolves_to = ExtResource("2")
+evolve_cost = 120
+evolve_wave = 8

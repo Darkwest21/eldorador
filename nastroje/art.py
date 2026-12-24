@@ -29,6 +29,14 @@ svg('bow', man('#3f6b3f', '#c9672a',
 svg('crossbow', man('#6a4f7a', '#3b2414',
     '<path d="M28 37 L56 37 L56 42 L28 42 Z" fill="#8a5a2b"/><path d="M50 25 Q62 39 50 54" fill="none" stroke="#5b5b58" stroke-width="4"/>'
     '<path d="M50 25 L38 39 L50 54" fill="none" stroke-width="1.2"/>'))
+svg('axe', man('#9a6b3a', '#2e2018',
+    '<path d="M44 46 L55 14" fill="none" stroke="#8a5a2b" stroke-width="4"/><path d="M49 16 Q56 7 63 13 L60 25 L52 22 Z" fill="#9a9a96"/>'))
+svg('spear', man('#8c4a3a', '#7a3d1e',
+    '<path d="M42 56 L55 12" fill="none" stroke="#8a5a2b" stroke-width="3.5"/><path d="M52 14 L58 2 L61 16 Z" fill="#9a9a96"/>'))
+svg('dagger', man('#7a3030', '#c98a2e',
+    '<path d="M46 36 L53 18 L59 14 L58 22 L50 38 Z" fill="#d09a4a"/><path d="M42 34 L54 39" fill="none" stroke="#6b4a2f" stroke-width="4"/>'))
+svg('sword', man('#8a2f2f', '#3b2414',
+    '<path d="M45 35 L55 8 L61 3 L61 11 L51 37 Z" fill="#d8b060"/><path d="M41 33 L55 39" fill="none" stroke="#6b4a2f" stroke-width="4.5"/>'))
 svg('wolf',
     '<path d="M12 34 Q4 30 5 22 Q11 28 17 30 Z" fill="#77797f"/>'
     '<path d="M18 40 L17 53 L22 53 L24 42 Z M36 42 L37 53 L42 53 L42 40 Z" fill="#5f6167"/>'
