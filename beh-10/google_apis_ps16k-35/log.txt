@@ -1,0 +1,151 @@
+12-24 19:00:20.459  3960  3960 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 19:00:20.466  3960  3960 I AndroidRuntime: Using default boot image
+12-24 19:00:20.466  3960  3960 I AndroidRuntime: Leaving lock profiling enabled
+12-24 19:00:20.641  3960  3960 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 19:00:20.817  3960  3960 I AndroidRuntime: VM exiting with result code 0.
+12-24 19:00:22.086  4030  4030 V GodotActivity: Creating new Godot fragment instance.
+12-24 19:00:22.166  4030  4030 V Godot   : Initializing Godot plugin registry
+12-24 19:00:22.166  4030  4030 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 19:00:22.167  4030  4030 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 19:00:22.685  4030  4030 V Godot   : Godot native layer initialization completed: true
+12-24 19:00:22.686  4030  4030 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-24 19:00:23.115  4030  4030 V Godot   : Godot native layer setup completed
+12-24 19:00:23.115  4030  4030 V Godot   : OnInitRenderView: GodotFragment{9fd8019} (12afb5ab-e831-4e6f-9e7d-9dbedaf010a4 id=0x7f07002c)
+12-24 19:00:23.129  4030  4030 D Godot   : Render view should be transparent: false
+12-24 19:00:23.129  4030  4030 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-24 19:00:23.129  4030  4030 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-24 19:00:23.139  4030  4030 V Godot   : OnStart: GodotFragment{9fd8019} (12afb5ab-e831-4e6f-9e7d-9dbedaf010a4 id=0x7f07002c)
+12-24 19:00:23.145  4030  4030 V Godot   : OnResume: GodotFragment{9fd8019} (12afb5ab-e831-4e6f-9e7d-9dbedaf010a4 id=0x7f07002c)
+12-24 19:00:23.524  4030  4167 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-24 19:00:24.019  4030  4167 I godot   : Requested V-Sync mode: Enabled - FPS will likely be capped to the monitor refresh rate.
+12-24 19:00:24.772  4030  4167 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 19:00:24.788  4030  4167 I godot   : 
+12-24 19:00:26.332  4030  4167 V Godot   : OnGodotSetupCompleted
+12-24 19:00:26.338  4030  4167 V Godot   : OnGodotMainLoopStarted
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: FATAL EXCEPTION: lowpool[2]
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: Process: com.google.android.gms.persistent, PID: 1171
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: java.lang.IllegalStateException: czwg.sizeOf() is reporting inconsistent results!
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at android.util.LruCache.trimToSize(LruCache.java:205)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at android.util.LruCache.evictAll(LruCache.java:323)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at czwh.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at czwc.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1480)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at czwb.i(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at czvx.h(:com.google.android.gms@242335041@24.23.35 (190800-646585959):18)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at czvx.f(:com.google.android.gms@242335041@24.23.35 (190800-646585959):11)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at boey.hj(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at bofh.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):97)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at angs.c(:com.google.android.gms@242335041@24.23.35 (190800-646585959):50)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at angs.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):76)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at anmg.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 	Suppressed: emtl: 
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 		at tk_trace.51-CommitToConfigurationOperationCall(Unknown Source:0)
+12-24 19:00:59.359  1171  1826 E AndroidRuntime: 		at tk_trace.core-PhenotypeUpdateOperation_onHandleIntentWithRedelivery(Unknown Source:0)
+12-24 19:00:59.361  1171  1182 E AndroidRuntime: FATAL EXCEPTION: ReferenceQueueDaemon
+12-24 19:00:59.361  1171  1182 E AndroidRuntime: Process: com.google.android.gms.persistent, PID: 1171
+12-24 19:00:59.361  1171  1182 E AndroidRuntime: java.lang.NullPointerException: Attempt to read from field 'java.lang.ref.ReferenceQueue java.lang.ref.Reference.queue' on a null object reference in method 'void java.lang.ref.ReferenceQueue.enqueuePending(java.lang.ref.Reference, java.util.concurrent.atomic.AtomicInteger)'
+12-24 19:00:59.361  1171  1182 E AndroidRuntime: 	at java.lang.ref.ReferenceQueue.enqueuePending(ReferenceQueue.java:239)
+12-24 19:00:59.361  1171  1182 E AndroidRuntime: 	at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:260)
+12-24 19:00:59.361  1171  1182 E AndroidRuntime: 	at java.lang.Daemons$Daemon.run(Daemons.java:131)
+12-24 19:00:59.361  1171  1182 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:01:22.655  6040  6040 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-24 19:01:22.655  6040  6040 F DEBUG   : Build fingerprint: 'google/sdk_gphone16k_x86_64/emu64xa16k:15/AE3A.240806.043/12960925:userdebug/dev-keys'
+12-24 19:01:22.655  6040  6040 F DEBUG   : Revision: '0'
+12-24 19:01:22.655  6040  6040 F DEBUG   : ABI: 'x86_64'
+12-24 19:01:22.655  6040  6040 F DEBUG   : Timestamp: 2026-12-24 19:01:22.321070980+0000
+12-24 19:01:22.655  6040  6040 F DEBUG   : Process uptime: 74s
+12-24 19:01:22.655  6040  6040 F DEBUG   : Page size: 16384 bytes
+12-24 19:01:22.655  6040  6040 F DEBUG   : Cmdline: com.google.android.apps.nexuslauncher
+12-24 19:01:22.655  6040  6040 F DEBUG   : pid: 2698, tid: 2716, name: ReferenceQueueD  >>> com.google.android.apps.nexuslauncher <<<
+12-24 19:01:22.655  6040  6040 F DEBUG   : uid: 10180
+12-24 19:01:22.655  6040  6040 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000080
+12-24 19:01:22.655  6040  6040 F DEBUG   : Cause: null pointer dereference
+12-24 19:01:22.655  6040  6040 F DEBUG   :     rax 000000006fbbb9e0  rbx 0000000014244000  rcx 0000000020000000  rdx 0000000000050913
+12-24 19:01:22.655  6040  6040 F DEBUG   :     r8  00000000000000b8  r9  00000000000b800a  r10 36520000000b800a  r11 000000005c000000
+12-24 19:01:22.655  6040  6040 F DEBUG   :     r12 000000006fafb398  r13 0000000014361fc0  r14 000000006fd28c70  r15 000000006fa90560
+12-24 19:01:22.655  6040  6040 F DEBUG   :     rdi 0000000000000000  rsi 0000000014243fe8
+12-24 19:01:22.655  6040  6040 F DEBUG   :     rbp 0000000014243fe8  rsp 00007548114b4570  rip 000000007116eb50
+12-24 19:01:22.655  6040  6040 F DEBUG   : 11 total frames
+12-24 19:01:22.655  6040  6040 F DEBUG   : backtrace:
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #00 pc 000000000024ab50  /system/framework/x86_64/boot.oat (sun.misc.Cleaner.clean+80) (BuildId: 68b5d9df423be4ebd4a6c38087fc90e635afb135)
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #01 pc 00000000000b98cb  /system/framework/x86_64/boot.oat (java.lang.ref.ReferenceQueue.enqueuePending+523) (BuildId: 68b5d9df423be4ebd4a6c38087fc90e635afb135)
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #02 pc 0000000000048efb  /system/framework/x86_64/boot-core-libart.oat (java.lang.Daemons$ReferenceQueueDaemon.runInternal+507) (BuildId: 2745a90d2047b0ef078df0f659dab52c701a4608)
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #03 pc 0000000000023b58  /system/framework/x86_64/boot-core-libart.oat (java.lang.Daemons$Daemon.run+120) (BuildId: 2745a90d2047b0ef078df0f659dab52c701a4608)
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #04 pc 000000000015c3ba  /system/framework/x86_64/boot.oat (java.lang.Thread.run+74) (BuildId: 68b5d9df423be4ebd4a6c38087fc90e635afb135)
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #05 pc 0000000000212154  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+756) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #06 pc 0000000000563fd5  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+181) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #07 pc 00000000009b5243  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback(void*)+1427) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #08 pc 00000000009b4ca5  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallbackWithUffdGc(void*)+5) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #09 pc 000000000006d62a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58) (BuildId: eb58b4d427279994f00c0e1818477e4f)
+12-24 19:01:22.655  6040  6040 F DEBUG   :       #10 pc 0000000000060348  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+56) (BuildId: eb58b4d427279994f00c0e1818477e4f)
+12-24 19:03:18.226  4030  4030 V Godot   : OnDestroy: GodotFragment{9fd8019} (12afb5ab-e831-4e6f-9e7d-9dbedaf010a4 id=0x7f07002c)
+12-24 19:03:18.261  4030  4167 V Godot   : OnGodotTerminating
+12-24 19:03:18.330  4030  4167 D GodotRenderer: Destroying Godot Engine
+12-24 19:03:18.336  4030  4030 V Godot   : OnPause: GodotFragment{9fd8019} (12afb5ab-e831-4e6f-9e7d-9dbedaf010a4 id=0x7f07002c)
+12-24 19:03:18.434  6533  6533 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 19:03:18.669  6554  6554 V GodotActivity: Creating new Godot fragment instance.
+12-24 19:03:18.678  6554  6554 V Godot   : Initializing Godot plugin registry
+12-24 19:03:18.681  6554  6554 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 19:03:18.681  6554  6554 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 19:03:18.767  6554  6554 V Godot   : Godot native layer initialization completed: true
+12-24 19:03:18.768  6554  6554 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-24 19:03:19.127  6554  6554 V Godot   : Godot native layer setup completed
+12-24 19:03:19.128  6554  6554 V Godot   : OnInitRenderView: GodotFragment{9fd8019} (c36c9690-2c74-428a-bd14-9b8f42f8707d id=0x7f07002c)
+12-24 19:03:19.132  6554  6554 D Godot   : Render view should be transparent: false
+12-24 19:03:19.132  6554  6554 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-24 19:03:19.132  6554  6554 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-24 19:03:19.134  6554  6554 V Godot   : OnStart: GodotFragment{9fd8019} (c36c9690-2c74-428a-bd14-9b8f42f8707d id=0x7f07002c)
+12-24 19:03:19.136  6554  6554 V Godot   : OnResume: GodotFragment{9fd8019} (c36c9690-2c74-428a-bd14-9b8f42f8707d id=0x7f07002c)
+12-24 19:03:19.259  6554  6575 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-24 19:03:19.603  6554  6575 I godot   : Requested V-Sync mode: Enabled - FPS will likely be capped to the monitor refresh rate.
+12-24 19:03:19.696  6554  6575 E godot   : WARNING: Failed to load cached shader, recompiling.
+12-24 19:03:19.696  6554  6575 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-24 19:03:20.192  6554  6575 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 19:03:20.200  6554  6575 I godot   : 
+12-24 19:03:20.798  6554  6575 V Godot   : OnGodotSetupCompleted
+12-24 19:03:20.809  6554  6575 V Godot   : OnGodotMainLoopStarted
+12-24 19:04:45.089  6554  6554 V Godot   : OnPause: GodotFragment{9fd8019} (c36c9690-2c74-428a-bd14-9b8f42f8707d id=0x7f07002c)
+12-24 19:04:48.665  6554  6554 V Godot   : OnStop: GodotFragment{9fd8019} (c36c9690-2c74-428a-bd14-9b8f42f8707d id=0x7f07002c)
+12-24 19:04:49.301  6700  6700 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 19:04:49.305  6700  6700 I AndroidRuntime: Using default boot image
+12-24 19:04:49.305  6700  6700 I AndroidRuntime: Leaving lock profiling enabled
+12-24 19:04:49.449  6700  6700 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 19:04:49.561  6554  6554 V Godot   : OnStart: GodotFragment{9fd8019} (c36c9690-2c74-428a-bd14-9b8f42f8707d id=0x7f07002c)
+12-24 19:04:49.561  6554  6554 V Godot   : OnResume: GodotFragment{9fd8019} (c36c9690-2c74-428a-bd14-9b8f42f8707d id=0x7f07002c)
+12-24 19:04:49.605  6700  6700 I AndroidRuntime: VM exiting with result code 0.
+12-24 19:05:14.260  6754  6754 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 19:05:14.263  6754  6754 I AndroidRuntime: Using default boot image
+12-24 19:05:14.263  6754  6754 I AndroidRuntime: Leaving lock profiling enabled
+12-24 19:05:14.328  6754  6754 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 19:05:14.530  6754  6754 I AndroidRuntime: VM exiting with result code 0.
+12-24 19:05:15.039  6766  6766 V GodotActivity: Creating new Godot fragment instance.
+12-24 19:05:15.059  6766  6766 V Godot   : Initializing Godot plugin registry
+12-24 19:05:15.060  6766  6766 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 19:05:15.060  6766  6766 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 19:05:15.173  6766  6766 V Godot   : Godot native layer initialization completed: true
+12-24 19:05:15.173  6766  6766 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-24 19:05:15.587  6766  6766 V Godot   : Godot native layer setup completed
+12-24 19:05:15.593  6766  6766 V Godot   : OnInitRenderView: GodotFragment{9fd8019} (8b1d22ce-5885-4f56-8396-96c9d30a30cc id=0x7f07002c)
+12-24 19:05:15.600  6766  6766 D Godot   : Render view should be transparent: false
+12-24 19:05:15.601  6766  6766 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-24 19:05:15.601  6766  6766 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-24 19:05:15.607  6766  6766 V Godot   : OnStart: GodotFragment{9fd8019} (8b1d22ce-5885-4f56-8396-96c9d30a30cc id=0x7f07002c)
+12-24 19:05:15.609  6766  6766 V Godot   : OnResume: GodotFragment{9fd8019} (8b1d22ce-5885-4f56-8396-96c9d30a30cc id=0x7f07002c)
+12-24 19:05:15.732  6766  6789 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-24 19:05:16.002  6766  6789 I godot   : Requested V-Sync mode: Enabled - FPS will likely be capped to the monitor refresh rate.
+12-24 19:05:16.140  6766  6789 E godot   : WARNING: Failed to load cached shader, recompiling.
+12-24 19:05:16.141  6766  6789 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-24 19:05:16.685  6766  6789 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 19:05:16.693  6766  6789 I godot   : 
+12-24 19:05:17.363  6766  6789 V Godot   : OnGodotSetupCompleted
+12-24 19:05:17.373  6766  6789 V Godot   : OnGodotMainLoopStarted
+12-24 19:05:18.659  6050  6055 E AndroidRuntime: FATAL EXCEPTION: ReferenceQueueDaemon
+12-24 19:05:18.659  6050  6055 E AndroidRuntime: Process: com.google.android.apps.nexuslauncher, PID: 6050
+12-24 19:05:18.659  6050  6055 E AndroidRuntime: java.lang.NullPointerException: Attempt to read from field 'java.lang.ref.ReferenceQueue java.lang.ref.Reference.queue' on a null object reference in method 'void java.lang.ref.ReferenceQueue.enqueuePending(java.lang.ref.Reference, java.util.concurrent.atomic.AtomicInteger)'
+12-24 19:05:18.659  6050  6055 E AndroidRuntime: 	at java.lang.ref.ReferenceQueue.enqueuePending(ReferenceQueue.java:239)
+12-24 19:05:18.659  6050  6055 E AndroidRuntime: 	at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:260)
+12-24 19:05:18.659  6050  6055 E AndroidRuntime: 	at java.lang.Daemons$Daemon.run(Daemons.java:131)
+12-24 19:05:18.659  6050  6055 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)

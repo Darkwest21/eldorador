@@ -1,0 +1,23 @@
+12-24 19:05:50.291  7107  7107 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 19:05:50.295  7107  7107 I AndroidRuntime: Using default boot image
+12-24 19:05:50.295  7107  7107 I AndroidRuntime: Leaving lock profiling enabled
+12-24 19:05:50.376  7107  7107 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 19:05:50.587  7107  7107 I AndroidRuntime: VM exiting with result code 0.
+12-24 19:05:51.395  7138  7138 V GodotActivity: Creating new Godot fragment instance.
+12-24 19:05:51.469  7138  7138 V Godot   : Initializing Godot plugin registry
+12-24 19:05:51.469  7138  7138 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 19:05:51.469  7138  7138 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 19:05:51.896  7138  7138 V Godot   : Godot native layer initialization completed: true
+12-24 19:05:51.896  7138  7138 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-24 19:05:52.269  7138  7138 V Godot   : Godot native layer setup completed
+12-24 19:05:52.269  7138  7138 V Godot   : OnInitRenderView: GodotFragment{9fd8019} (bd6be7c8-845b-407d-94af-3ae0a86e056b id=0x7f07002c)
+12-24 19:05:52.274  7138  7138 D Godot   : Render view should be transparent: false
+12-24 19:05:52.274  7138  7138 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-24 19:05:52.274  7138  7138 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-24 19:05:52.281  7138  7138 V Godot   : OnStart: GodotFragment{9fd8019} (bd6be7c8-845b-407d-94af-3ae0a86e056b id=0x7f07002c)
+12-24 19:05:52.282  7138  7138 V Godot   : OnResume: GodotFragment{9fd8019} (bd6be7c8-845b-407d-94af-3ae0a86e056b id=0x7f07002c)
+12-24 19:05:52.426  7138  7174 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-24 19:05:53.305  7138  7174 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 19:05:53.313  7138  7174 I godot   : 
+12-24 19:05:53.905  7138  7174 V Godot   : OnGodotSetupCompleted
+12-24 19:05:53.909  7138  7174 V Godot   : OnGodotMainLoopStarted
