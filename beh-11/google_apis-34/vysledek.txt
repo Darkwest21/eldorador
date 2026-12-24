@@ -1,0 +1,13 @@
+Android 14, nová verze 40
+instalace 39: Success
+menu 39: 6.2 FPS, paměť 492 MB
+obrana 39: 13.9 FPS, paměť 494 MB
+osada 39: 7.5 FPS, paměť 498 MB
+aktualizace: proces 4292 -> 6403
+menu 40: 17.8 FPS, paměť 489 MB
+osada 40: 17.0 FPS, paměť 489 MB
+obrana 40: 18.9 FPS, paměť 491 MB
+čistá instalace 40: Success
+běží: 1
+Stažené soubory: []
+chyby skriptů a pády hry: 0
