@@ -1,10 +1,10 @@
 {
- "build": 33,
- "name": "0.33",
- "file": "Vezar-33.pck",
- "news": "Po shození hry se hra pozastaví a čeká na Pokračovat.",
- "sha256": "381a6980ee134a10c268b65c00952322c6fbd8263bd34808216fae9ec4a13431",
+ "build": 34,
+ "name": "0.34",
+ "file": "Vezar-34.pck",
+ "news": "Lidé v osadě jsou o čtvrtinu menší. Po shození hry se hra pozastaví.",
+ "sha256": "9044a4df2ab9ef6efbd68a700b1d2baf6c4028d1923f6e33b4ba748f906b1f34",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.33.apk",
- "apk_sha256": "45fb54bd15e67905dad4f0dd81b0fd0ef9cd455f089a1a2ea7c13ec8893aada3"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.34.apk",
+ "apk_sha256": "e4260ddf2e5eddb0b6b46edb84314c8aab5f0baf9b72f7a17eb61e5406eec593"
 }
