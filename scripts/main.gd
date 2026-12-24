@@ -61,6 +61,7 @@ func _ready() -> void:
 		get_tree().paused = true)
 	hud.settings_closed.connect(_on_settings_closed)
 	hud.menu_pressed.connect(_show_menu)
+	hud.resume_pressed.connect(func() -> void: get_tree().paused = game_over)
 	hud.game_requested.connect(func(village: bool) -> void:
 		_started = true
 		if eko.visible != village:
@@ -119,6 +120,11 @@ func _notification(what: int) -> void:
 	# Android ukládá při odchodu z aplikace, počítač při zavření okna.
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		_save()
+	# Po shození se hra zastaví a po návratu čeká na Pokračovat.
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		if is_node_ready() and _started and not game_over and not hud.menu_open():
+			hud.show_pause()
+			get_tree().paused = true
 
 
 ## V osadě bojiště stojí, osada běží i během boje a posílá do něj jídlo.
@@ -337,7 +343,7 @@ func _on_settings_closed() -> void:
 		get_tree().reload_current_scene.call_deferred()
 	Engine.time_scale = Settings.speed
 	preview.queue_redraw()
-	get_tree().paused = game_over or hud.menu_open()
+	get_tree().paused = game_over or hud.menu_open() or hud.pause_open()
 
 
 func _restart() -> void:

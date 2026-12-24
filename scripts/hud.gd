@@ -12,6 +12,8 @@ signal build_cancelled
 ## Rozkaz označenému člověku.
 signal person_command(what: String)
 signal restart_pressed
+## Hráč po návratu do hry ťukl na Pokračovat.
+signal resume_pressed
 signal menu_pressed
 ## Hráč si v menu vybral, kam jde: boj, nebo osada.
 signal game_requested(village: bool)
@@ -45,6 +47,7 @@ var _recruit_row: HBoxContainer
 var _recruit_buttons: Array[Button] = []
 var _eko_buttons: Dictionary = {}
 var _info: Control
+var _pause: Control
 ## Pořadí dlaždic: budova, co dělá (krátce), podrobnosti do "i".
 const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
@@ -183,6 +186,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_button(box, "Hlavní menu").pressed.connect(func() -> void: menu_pressed.emit())
 
 	_build_menu()
+	_build_pause()
 
 	_panel = SettingsPanel.new()
 	add_child(_panel)
@@ -301,6 +305,43 @@ func _build_info() -> void:
 	close.pressed.connect(func() -> void: shade.visible = false)
 
 
+## Obrazovka po shození hry. Pokračuje se jen tlačítkem, ne náhodným ťuknutím.
+func _build_pause() -> void:
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.6)
+	shade.size = Vector2(1280, 720)
+	shade.visible = false
+	add_child(shade)
+	_pause = shade
+	var box := VBoxContainer.new()
+	box.position = Vector2(440, 220)
+	box.custom_minimum_size = Vector2(400, 0)
+	box.add_theme_constant_override("separation", 20)
+	shade.add_child(box)
+	var title := _label(box)
+	title.text = "Pozastaveno"
+	title.add_theme_font_size_override("font_size", 56)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var go := _button(box, "Pokračovat")
+	go.custom_minimum_size = Vector2(400, 96)
+	go.add_theme_font_size_override("font_size", 34)
+	_paint(go, true)
+	go.pressed.connect(func() -> void:
+		shade.visible = false
+		resume_pressed.emit())
+	var menu := _button(box, "Menu")
+	_paint(menu, false)
+	menu.pressed.connect(func() -> void: menu_pressed.emit())
+
+
+func show_pause() -> void:
+	_pause.visible = true
+
+
+func pause_open() -> bool:
+	return _pause.visible
+
+
 ## Úvodní menu. Leží pod nastavením, takže nastavení se otevírá nad ním.
 ## Vlevo tlačítka, vpravo animace, která je nepřekrývá.
 func _build_menu() -> void:
@@ -378,6 +419,7 @@ func show_menu(saved: bool, over: bool = false) -> void:
 	_paint(_village, true)
 	_paint(_new_game, over)
 	_over.visible = false
+	_pause.visible = false
 	_menu.visible = true
 
 
