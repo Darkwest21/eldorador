@@ -6,6 +6,7 @@ const ENEMY := preload("res://scenes/enemy.tscn")
 const UNIT := preload("res://scenes/unit.tscn")
 const TRAP := preload("res://scenes/trap.tscn")
 const EKO := preload("res://scripts/eko.gd")
+const POPUP := preload("res://scripts/popup.gd")
 const Save := preload("res://scripts/save.gd")
 ## Jak často se hra sama ukládá, v sekundách.
 const AUTOSAVE := 5.0
@@ -70,10 +71,16 @@ func _ready() -> void:
 	# Kreslí se pod rozhraním, na stejné místě jako bojiště.
 	eko.changed.connect(hud.set_eko)
 	eko.branches_changed.connect(hud.set_branches)
+	eko.gained.connect(hud.gain)
+	eko.placing_changed.connect(hud.show_placing)
+	eko.person_changed.connect(hud.show_person)
+	hud.build_confirmed.connect(eko.confirm_build)
+	hud.build_cancelled.connect(eko.cancel_build)
+	hud.person_command.connect(eko.command)
 	eko.food.connect(economy.add)
 	eko.hint.connect(hud.set_eko_hint)
 	hud.set_eko(eko.wood)
-	hud.set_eko_hint("Máš 2 dřeva, postav pilu")
+	hud.set_eko_hint("Postav pilu, pak ťukni na muže a dej Stavět")
 	hud.eko_build.connect(eko.choose)
 	eko.pay = economy.spend
 	eko.building_picked.connect(hud.set_recruit)
@@ -262,6 +269,7 @@ func _on_wait_skipped(seconds: float) -> void:
 	var bonus := roundi(seconds * CONFIG.food_per_second)
 	if bonus > 0:
 		economy.add(bonus)
+		hud.gain("food", bonus)
 		hud.set_hint("+%d jídla navíc" % bonus)
 
 
@@ -289,6 +297,11 @@ func _on_build_selected(data: Resource) -> void:
 func _on_enemy_died(enemy: Enemy) -> void:
 	enemy.remove_from_group("enemies")
 	economy.add(enemy.data.reward)
+	hud.gain("food", enemy.data.reward)
+	var popup := POPUP.new()
+	popup.amount = enemy.data.reward
+	popup.position = enemy.position
+	entities.add_child(popup)
 
 
 func _on_enemy_entered_cell(enemy: Enemy, cell: Vector2i) -> void:

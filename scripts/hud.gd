@@ -7,6 +7,10 @@ signal upgrade_pressed
 signal evolve_pressed
 signal recruit_pressed(art: String)
 signal eko_build(kind: String)
+signal build_confirmed
+signal build_cancelled
+## Rozkaz označenému člověku.
+signal person_command(what: String)
 signal restart_pressed
 signal menu_pressed
 ## Hráč si v menu vybral, kam jde: boj, nebo osada.
@@ -26,8 +30,16 @@ var _upgrade: Button
 var _in_village: bool = false
 var _wood: Label
 var _branches: Label
+const Art := preload("res://scripts/art.gd")
 var _battle_row: HBoxContainer
 var _eko_row: HBoxContainer
+var _place_row: HBoxContainer
+var _place_ok: Button
+var _person_row: HBoxContainer
+var _person_buttons: Dictionary = {}
+var _placing: bool = false
+var _recruit_open: bool = false
+var _person: String = ""
 var _eko_hint: Label
 var _recruit_row: HBoxContainer
 var _recruit_buttons: Array[Button] = []
@@ -51,16 +63,16 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	# Rozhraní musí reagovat i při zastavené hře.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var top := _row(Vector2(16, 8))
-	_food = _label(top)
+	_food = _counter(top, "food")
 	_lives = _label(top)
 	_wave = _label(top)
 	_next = _button(top, "Další vlna")
 	_next.pressed.connect(func() -> void: next_wave_pressed.emit())
 
-	_wood = _label(top)
-	_wood.visible = false
-	_branches = _label(top)
-	_branches.visible = false
+	_wood = _counter(top, "wood")
+	_wood.get_parent().visible = false
+	_branches = _counter(top, "branch")
+	_branches.get_parent().visible = false
 	set_branches(0)
 	# Mezi bojem a osadou se přechází jen přes menu.
 	var menu_button := _button(top, "Menu")
@@ -76,6 +88,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		button.custom_minimum_size = Vector2(158, 64)
 		button.add_theme_font_size_override("font_size", 21)
 		button.toggle_mode = true
+		_price(button, button.text, "food", 24)
 		button.pressed.connect(_on_build_pressed.bind(button, data))
 		_build_buttons.append(button)
 	_upgrade = _button(bottom, "Vylepšit")
@@ -92,6 +105,32 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		var button := _button(_eko_row, "")
 		button.pressed.connect(func() -> void: eko_build.emit(kind))
 		_eko_buttons[kind] = button
+	_place_row = _row(Vector2(16, 652))
+	_place_row.visible = false
+	_place_ok = _button(_place_row, "Postavit")
+	_place_ok.custom_minimum_size = Vector2(360, 64)
+	_paint(_place_ok, true)
+	_place_ok.pressed.connect(func() -> void: build_confirmed.emit())
+	var cancel := _button(_place_row, "Zrušit")
+	cancel.custom_minimum_size = Vector2(240, 64)
+	_paint(cancel, false)
+	cancel.pressed.connect(func() -> void: build_cancelled.emit())
+	_person_row = _row(Vector2(16, 598))
+	_person_row.visible = false
+	_person_row.add_theme_constant_override("separation", 16)
+	for item in [["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["stop", "Stát", "stop"], ["back", "Zpět", ""]]:
+		var button := _button(_person_row, item[1])
+		button.custom_minimum_size = Vector2(150, 92)
+		button.add_theme_font_size_override("font_size", 20)
+		if item[2] != "":
+			button.icon = Art.named("ico_" + item[2])
+			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			button.add_theme_constant_override("icon_max_width", 48)
+		_paint(button, false)
+		var what: String = item[0]
+		button.pressed.connect(func() -> void: person_command.emit(what))
+		_person_buttons[what] = button
 	_recruit_row = _row(Vector2(16, 656))
 	_recruit_row.visible = false
 	for art in ["worker", "gatherer"]:
@@ -265,7 +304,11 @@ func show_upgrade(unit: Node2D) -> void:
 		set_hint(unit.data.display_name)
 		return
 	_upgrade.disabled = not unit.can_upgrade()
-	_upgrade.text = "Vylepšit (%d)" % unit.upgrade_price() if unit.can_upgrade() else "Nejvyšší úroveň"
+	if unit.can_upgrade():
+		_price(_upgrade, "Vylepšit  %d" % unit.upgrade_price(), "food")
+	else:
+		_upgrade.icon = null
+		_upgrade.text = "Nejvyšší úroveň"
 	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
 
 
@@ -276,43 +319,114 @@ func _refresh_evolve() -> void:
 		return
 	var open: bool = _shown.can_evolve(_wave_number)
 	_evolve.disabled = not open
-	_evolve.text = "Vývoj: %s (%d)" % [next.display_name, _shown.data.evolve_cost] if open \
-		else "%s od vlny %d" % [next.display_name, _shown.data.evolve_wave]
+	if open:
+		_price(_evolve, "Vývoj: %s  %d" % [next.display_name, _shown.data.evolve_cost], "food")
+	else:
+		_evolve.icon = null
+		_evolve.text = "%s od vlny %d" % [next.display_name, _shown.data.evolve_wave]
 
 
 func show_eko(on: bool) -> void:
 	_in_village = on
+	# Rozběhnutá "+N" z druhé obrazovky sem nepatří.
+	if is_inside_tree():
+		get_tree().call_group("gain", "queue_free")
 	for node in [_lives, _wave, _next, _battle_row, _hint]:
 		node.visible = not on
-	_wood.visible = on
-	_branches.visible = on
-	_eko_row.visible = on
-	_recruit_row.visible = false
+	_wood.get_parent().visible = on
+	_branches.get_parent().visible = on
+	_recruit_open = false
 	_eko_hint.visible = on
+	_bottom()
+
+
+## Spodní lišta osady: ukazuje vždy jen to, co se právě dá dělat.
+func _bottom() -> void:
+	var normal := _in_village and not _placing
+	_place_row.visible = _in_village and _placing
+	_recruit_row.visible = normal and _recruit_open
+	_person_row.visible = normal and not _recruit_open and _person != ""
+	_eko_row.visible = normal and not _recruit_open and _person == ""
+	_eko_hint.position.y = 552 if _person_row.visible else 604
+
+
+## Při rozmisťování stavby jsou dole jen Postavit a Zrušit.
+func show_placing(active: bool, fits: bool) -> void:
+	_placing = active
+	_place_ok.disabled = not fits
+	_bottom()
+
+
+## Kdo je označený: "", "man" nebo "woman".
+func show_person(kind: String) -> void:
+	_person = kind
+	_person_buttons["chop"].visible = kind == "man"
+	_person_buttons["farm"].visible = kind == "woman"
+	_bottom()
+
+
+## Počítadlo suroviny: ikonka a číslo.
+func _counter(parent: Node, kind: String) -> Label:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	parent.add_child(box)
+	var icon := TextureRect.new()
+	icon.texture = Art.named("ico_" + kind)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(40, 56)
+	box.add_child(icon)
+	return _label(box)
+
+
+## Text tlačítka s ikonkou suroviny za cenou.
+func _price(button: Button, text: String, kind: String, width: int = 30) -> void:
+	button.text = text
+	button.icon = Art.named("ico_" + kind)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	button.add_theme_constant_override("icon_max_width", width)
+
+
+## Malé zelené "+N" pod počítadlem nahoře.
+func gain(kind: String, amount: int) -> void:
+	var counter: Label = {"food": _food, "wood": _wood, "branch": _branches}[kind]
+	if not counter.is_visible_in_tree() or amount <= 0:
+		return
+	var label := _label(self)
+	label.add_to_group("gain")
+	label.text = "+%d" % amount
+	label.add_theme_font_size_override("font_size", 22)
+	label.add_theme_color_override("font_color", Color(0.55, 1.0, 0.4))
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
+	label.position = counter.global_position + Vector2(0, 48)
+	var tween := label.create_tween()
+	tween.tween_property(label, "position:y", label.position.y - 10.0, 1.4)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 1.4).set_delay(0.5)
+	tween.chain().tween_callback(label.queue_free)
 
 
 func set_eko(wood: int) -> void:
-	_wood.text = "Dřevo: %d" % wood
-	_eko_buttons["sawmill"].text = "Pila (2 dřeva)"
-	_eko_buttons["farm"].text = "Farma (5 dřeva)"
-	_eko_buttons["house"].text = "Domeček (10 dřeva)"
-	_eko_buttons["townhall"].text = "Radnice (15 dřeva)"
-	_eko_buttons["lodge"].text = "Hájovna (10 dřeva)"
+	_wood.text = str(wood)
+	_price(_eko_buttons["sawmill"], "Pila  2", "wood")
+	_price(_eko_buttons["farm"], "Farma  5", "wood")
+	_price(_eko_buttons["house"], "Domeček  10", "wood")
+	_price(_eko_buttons["townhall"], "Radnice  15", "wood")
+	_price(_eko_buttons["lodge"], "Hájovna  10", "wood")
 
 
 func set_branches(count: int) -> void:
-	_branches.text = "Větve: %d" % count
+	_branches.text = str(count)
 
 
 ## Tlačítka verbování místo stavění, "" = zpět na stavění.
 func set_recruit(kind: String) -> void:
-	var open := EKO.RECRUIT.has(kind) and _in_village
-	_recruit_row.visible = open
-	_eko_row.visible = not open and _in_village
-	if open:
+	_recruit_open = EKO.RECRUIT.has(kind) and _in_village
+	if _recruit_open:
 		var cost: int = EKO.RECRUIT[kind]["cost"]
-		_recruit_buttons[0].text = "Muž (%d jídla)" % cost
-		_recruit_buttons[1].text = "Žena (%d jídla)" % cost
+		_price(_recruit_buttons[0], "Muž  %d" % cost, "food")
+		_price(_recruit_buttons[1], "Žena  %d" % cost, "food")
+	_bottom()
 
 
 func set_eko_hint(text: String) -> void:
@@ -326,7 +440,7 @@ func clear_build() -> void:
 
 
 func set_food(value: int) -> void:
-	_food.text = "Jídlo: ∞" if Settings.test_mode else "Jídlo: %d" % value
+	_food.text = "∞" if Settings.test_mode else str(value)
 
 
 func set_lives(value: int) -> void:

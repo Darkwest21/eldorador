@@ -282,7 +282,7 @@ def axe(s):
             + line('M47 15 L52 20 M47.2 19 L51.5 15', 1.2, '#d9c3a0'))
 
 
-def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=True, band='#a2432f', back=None, cloak=None, pose=None):
+def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=True, band='#a2432f', back=None, cloak=None, pose=None, load=None):
     """Osadník šikmo shora. tool se drží v pravé ruce, back se kreslí za zády."""
     s = Svg()
     # Póza: natočení nohou a paží ve stupních, "dip" = předklon.
@@ -335,6 +335,9 @@ def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=T
     right_arm += path('M40 21 Q45 22 46.5 27 L50 32 L48.5 38 L45 37.5 L45.5 33 L41.5 30 L38.5 25 Z', s.grad(skin))
     right_arm += path('M45.2 34.5 L49.2 35 L48.6 37.6 L45 37.2 Z', leather, 'stroke-width="0.8"') + ell(46.8, 39, 2.6, 2.7, skin)
     body += turn(right_arm, pose.get('ra', 0), 40, 23)
+    # kmen na ramenou leží za hlavou, ruce ho drží shora
+    if load == 'shoulders':
+        body += shoulder_log(s, 18) + ell(5, 17, 2.8, 2.9, skin) + ell(57, 18.5, 2.8, 2.9, skin)
     # hlava
     body += path('M26.5 9 Q27 4.5 32 4.5 Q37.5 4.5 37.5 10 L37 14 Q35.5 18.5 32 19 Q28.5 18.5 27 14 Z', s.grad(skin))
     if beard:
@@ -348,10 +351,20 @@ def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=T
     if female:
         body += path('M26.5 10 Q22 20 24.5 30 L27 29 Q25.5 20 28 12 Z', s.grad(hair), 'stroke-width="0.8"') + line('M23.8 26 L27 25.3', 1.4, band)
     body += line('M26.3 8 Q32 6.3 38 8', 1.5, band)
+    # kmen v rukou před tělem (zvedání a pokládání)
+    if load and load != 'shoulders':
+        body += shoulder_log(s, load) + ell(17.5, load - 1, 2.8, 2.9, skin) + ell(46.5, load - 1, 2.8, 2.9, skin)
     dip = pose.get('dip', 0)
     if dip:
         body = body[:upper] + f'<g transform="translate(0 {dip}) rotate({dip * 1.6} 32 37)">{body[upper:]}</g>'
     save(name, s, body, px=256, stroke=1.1)
+
+
+def shoulder_log(s, y):
+    "Kmen nesený napříč, y = výška jeho středu."
+    return (path(f'M9 {y - 5.5} L55 {y - 5.5} L55 {y + 5.5} L9 {y + 5.5} Z', s.grad('#8a5a2b'))
+            + line(f'M15 {y - 2} L27 {y - 2} M36 {y + 2} L48 {y + 2}', 0.8, '#5e3d22')
+            + ''.join(ell(x, y, 3.2, 5.5, s.grad('#d6a96a'), 'stroke-width="1"') + ell(x, y, 1.5, 2.7, 'none', 'stroke="#7a5433" stroke-width="0.7"') for x in (9, 55)))
 
 
 def basket(s):
@@ -384,7 +397,8 @@ def staff(s):
 
 
 POSES = {'': {}, '_w1': {'ll': 20, 'rl': -20, 'la': -16, 'ra': 14}, '_w2': {'ll': -12, 'rl': 12, 'la': 18, 'ra': -16},
-         '_a1': {'ra': -40, 'la': 14}, '_a2': {'ra': 30, 'la': -10, 'dip': 2.5}}
+         '_a1': {'ra': -40, 'la': 14}, '_a2': {'ra': 30, 'la': -10, 'dip': 2.5},
+         '_am': {'ra': -4, 'la': 2, 'dip': 1}}
 for suffix, pose in POSES.items():
     settler('man' + suffix, tool=None, pose=pose)
     settler('worker' + suffix, fur='#4d6b34', band='#c9a06a', pose=pose)
@@ -405,10 +419,15 @@ def spade(s):
             + path('M42.5 48 L51.5 48 L51 57 Q47 62 43 57 Z', s.grad('#9b9c96')))
 
 
-for suffix, pose in (('', {}), ('_w1', POSES['_w1']), ('_w2', POSES['_w2']), ('_a1', {'ra': -9, 'la': -26, 'dip': 4}), ('_a2', {'ra': 12, 'la': -8, 'dip': 5})):
+for suffix, pose in (('', {}), ('_w1', POSES['_w1']), ('_w2', POSES['_w2']), ('_a1', {'ra': -9, 'la': -26, 'dip': 4}), ('_a2', {'ra': 12, 'la': -8, 'dip': 5}), ('_am', {'ra': 2, 'la': -17, 'dip': 4.5})):
     settler('sawyer' + suffix, fur='#4d6b34', tool=bow_saw, band='#c9a06a', pose=pose)
 for suffix, pose in POSES.items():
     settler('forester' + suffix, fur='#2f5436', hair='#5a3a1e', tool=spade, band='#8a5a2b', cloak='#3f6b3f', pose={'dip': 5, 'ra': 6} if suffix == '_a2' else ({} if suffix == '_a1' else pose))
+CARRY = {'la': 88, 'ra': -82}
+for suffix in ('', '_w1', '_w2'):
+    settler('carrier' + suffix, fur='#4d6b34', tool=None, band='#c9a06a', pose={**POSES[suffix], **CARRY}, load='shoulders')
+for suffix, dip, height in (('_a1', 5, 37), ('_a2', 10, 45)):
+    settler('carrier' + suffix, fur='#4d6b34', tool=None, band='#c9a06a', pose={'dip': dip, 'la': -6, 'ra': 6}, load=height)
 settler('gatherer_a1', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -38, 'ra': -18, 'dip': 6})
 settler('gatherer_a2', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -12, 'ra': -4, 'dip': 2})
 settler('mason', fur='#6f6a62', hair='#5a3a1e', tool=pick, band='#4f6a8a')
@@ -825,3 +844,29 @@ body += path('M38 42 h7 v7 h-7 Z', '#3a281a') + line('M41.5 42 v7 M38 45.5 h7', 
 body += rod('M57 55 L57 38', '#7a5433', 1.6) + leaves(s, '#5a9a3f', ((53, 39, 5), (60, 39, 5), (57, 33, 6)))
 body += path('M50 50 L63 50 L61 58 L52 58 Z', s.grad('#9a6b3c'))
 save('lodge', s, body, px=384, stroke=1.2)
+
+
+# ---------- ikonky surovin ----------
+s = Svg()
+save('ico_food', s, rod('M40 40 L53 53', '#f2ead6', 5) + ell(52, 58, 5, 5, '#f2ead6') + ell(58, 52, 5, 5, '#f2ead6')
+     + path('M8 22 Q9 6 27 6 Q46 8 48 30 Q48 46 34 46 Q10 42 8 22 Z', s.grad('#c4673a'))
+     + line('M17 18 Q22 12 30 13', 3, '#f0b487'), px=96, stroke=2.6)
+s = Svg()
+save('ico_wood', s, ''.join(ell(x, y, 15, 15, s.grad('#8a5a2b')) + ell(x, y, 10.5, 10.5, s.grad('#e0b477'), 'stroke="none"')
+                            + ell(x, y, 5.5, 5.5, 'none', 'stroke="#7a5433" stroke-width="2"') + ell(x, y, 1.8, 1.8, '#7a5433', 'stroke="none"')
+                            for x, y in ((18, 45), (46, 45), (32, 20))), px=96, stroke=2.4)
+s = Svg()
+save('ico_branch', s, rod('M8 56 L48 16', '#8a5a2b', 4.5) + rod('M22 42 L20 20', '#8a5a2b', 3) + rod('M34 30 L54 36', '#8a5a2b', 3)
+     + ''.join(ell(x, y, 8, 6, s.grad('#5a9a3f')) for x, y in ((20, 15), (51, 13), (54, 40), (12, 32))), px=96, stroke=2.4)
+
+
+# ---------- ikonky příkazů ----------
+s = Svg()
+save('ico_hammer', s, rod('M14 54 L40 24', '#a86f38', 6) + path('M28 12 L40 4 L60 28 L48 36 Z', s.grad('#b9bec4')), px=96, stroke=2.6)
+s = Svg()
+save('ico_axe', s, rod('M14 56 L44 14', '#a86f38', 6) + path('M32 10 Q52 2 58 16 Q62 30 50 36 Q50 24 38 20 Z', s.grad('#b9bec4')), px=96, stroke=2.6)
+s = Svg()
+save('ico_basket', s, line('M14 30 Q32 4 50 30', 4, '#5e3d22') + ''.join(ell(x, y, 6, 6, s.grad('#c8323c')) for x, y in ((20, 30), (32, 26), (44, 30)))
+     + path('M8 30 L56 30 L50 54 Q32 60 14 54 Z', s.grad('#c49a56')) + line('M11 40 L53 40 M14 48 L50 48 M24 32 L26 56 M40 32 L38 56', 2, '#7a5a28'), px=96, stroke=2.6)
+s = Svg()
+save('ico_stop', s, path('M22 6 L42 6 L58 22 L58 42 L42 58 L22 58 L6 42 L6 22 Z', s.grad('#c8323c')) + path('M18 27 L46 27 L46 37 L18 37 Z', '#f2ead6'), px=96, stroke=2.6)
