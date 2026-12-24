@@ -1,7 +1,7 @@
 {
- "build": 15,
- "name": "0.15",
- "file": "Vezar-15.pck",
- "news": "Nová síť: dva chlapi a prázdná síť, kameny vyletí až při hodu.",
- "sha256": "455011c75b7a1071e24af430f9c4bb08b5085d43bcbc676641729d3cc4d30f23"
+ "build": 16,
+ "name": "0.16",
+ "file": "Vezar-16.pck",
+ "news": "Samostříl s vylepšením a průrazem, plošná síť s nakládáním, kůly a bahno.",
+ "sha256": "1fc55f7973751ef9a61ffebc2fa4468379f6fddb2e912123f794283fe1cb5b0c"
 }
