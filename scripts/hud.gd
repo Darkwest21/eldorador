@@ -271,7 +271,7 @@ func clear_build() -> void:
 
 
 func set_food(value: int) -> void:
-	_food.text = "Jídlo: %d" % value
+	_food.text = "Jídlo: ∞" if Settings.test_mode else "Jídlo: %d" % value
 
 
 func set_lives(value: int) -> void:

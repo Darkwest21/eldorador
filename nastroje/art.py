@@ -706,34 +706,23 @@ def wheel_top(s, x, y):
 
 
 def cannon(name, fired):
+    "Jen kanón: hlaveň, lafeta a dvě kola."
     s = Svg()
     r = -11 if fired else 0
     bronze = '#b98a3e'
-    # koule a soudky s prachem
-    body = ''.join(ell(x, y, 4.6, 4.6, s.grad('#4b4a48')) for x, y in ((16, 30), (25, 30), (20.5, 23), (20.5, 33)))
-    for x, y in ((14, 100), (26, 106)):
-        body += ell(x, y, 7, 7, s.grad('#8a5a2b')) + ell(x, y, 5, 5, 'none', f'stroke="{IRON}" stroke-width="1.6"') + line(f'M{x - 4} {y} L{x + 4} {y}', 0.8, '#3d2a16')
-    # lafeta: dvě mohutná prkna, vzadu ocas
-    body += f'<g transform="translate({r} 0)">'
-    body += path('M22 56 L76 44 L88 46 L88 54 L30 66 Z', s.grad('#96622f')) + path('M22 72 L76 84 L88 82 L88 74 L30 62 Z', s.grad('#96622f'))
-    body += path('M18 57 L32 55 L34 73 L18 71 Z', s.grad('#7a4e28')) + ell(17, 64, 4, 6, 'none', f'stroke="{IRON}" stroke-width="2.6"')
-    body += rod('M70 34 L70 94', '#66625a', 4.5) + wheel_top(s, 70, 34) + wheel_top(s, 70, 94)
-    # hlaveň
+    body = f'<g transform="translate({r} 0)">'
+    body += path('M22 56 L76 46 L88 48 L88 54 L30 66 Z', s.grad('#96622f')) + path('M22 72 L76 82 L88 80 L88 74 L30 62 Z', s.grad('#96622f'))
+    body += path('M18 57 L32 55 L34 73 L18 71 Z', s.grad('#7a4e28'))
+    body += rod('M70 36 L70 92', '#66625a', 4.5) + wheel_top(s, 70, 36) + wheel_top(s, 70, 92)
     body += path('M40 54 Q34 56 34 64 Q34 72 40 74 L70 73 L108 70 L108 58 L70 55 Z', s.grad(bronze))
     body += ell(32, 64, 4, 4, s.grad(bronze))
-    for x, h in ((44, 20), (66, 19), (88, 15)):
-        body += path(f'M{x} {64 - h / 2} h4.5 v{h} h-4.5 Z', s.grad('#d9a93f'))
-    body += path('M106 56 L116 54.5 L116 73.5 L106 72 Z', s.grad('#d9a93f')) + ell(116, 64, 2.6, 7, '#1d1a17')
-    body += shine(42, 59, 104, 61, 2.0, '#ffe8b0') + ell(48, 64, 1.8, 1.8, '#1d1a17')
-    body += path('M58 62 q5 -5 10 0 q-5 2 -10 0 Z', s.grad('#d9a93f'))
+    body += path('M106 56 L116 54.5 L116 73.5 L106 72 Z', s.grad(bronze)) + ell(116, 64, 2.6, 7, '#1d1a17')
+    body += shine(42, 59, 104, 61, 2.0, '#ffe8b0')
     body += '</g>'
-    # dělostřelci
-    body += small_man(s, 52, 112, -80, '#8a2f34', hat='helmet') + small_man(s, 36, 24, 65, '#2f4a6e', hat='cap', hands=((47, 27), (50, 40)))
-    body += rod('M40 30 L48 50', '#7a5433', 1.6) + (ell(48.5, 51, 2.4, 2.4, '#ffd34d', 'stroke="none"') if not fired else '')
     if fired:
         body += flash(113, 64, 10)
     save_big(name, s, body)
-    shadow_file(name, f'<rect x="{50 + r}" y="28" width="40" height="72" rx="6"/><rect x="{20 + r}" y="54" width="96" height="20" rx="10"/>')
+    shadow_file(name, f'<rect x="{50 + r}" y="30" width="40" height="68" rx="6"/><rect x="{20 + r}" y="54" width="96" height="20" rx="10"/>')
 
 
 def straw_man(s, x, y, angle, tunic, hands=((44, 25), (44, 39))):
@@ -744,35 +733,48 @@ def straw_man(s, x, y, angle, tunic, hands=((44, 25), (44, 39))):
     return f'<g transform="translate({x} {y}) rotate({angle}) scale(0.4) translate(-32 -32)" stroke-width="2.6">{man(s, tunic, "", hands=hands)}{hat}</g>'
 
 
+def hwacha_wheel(s, y):
+    "Velké loukoťové kolo, trochu z boku, ať je vidět, že je to kolo."
+    body = ell(62, y, 24, 12.5, 'none', f'stroke="{O}" stroke-width="7.6"')
+    body += ell(62, y, 24, 12.5, 'none', 'stroke="#8a5a2b" stroke-width="4.8"')
+    spokes = [(62 + math.cos(i * math.pi / 6) * 22, y + math.sin(i * math.pi / 6) * 11) for i in range(12)]
+    body += ''.join(rod(f'M62 {y} L{x:.1f} {q:.1f}', '#a86f38', 1.5) for x, q in spokes)
+    return body + ell(62, y, 5.5, 4, s.grad('#6d4522')) + ell(62, y, 2.2, 1.8, s.grad(IRON))
+
+
 def rockets(name, fired):
+    "Raketový vůz podle korejské hwači: kára, mřížka hlavní a svazek šípů."
     s = Svg()
-    lacquer = '#a82a2a'
-    # oje a kola vozíku
-    body = rod('M44 46 L10 40', '#96622f', 4) + rod('M44 82 L10 88', '#96622f', 4) + rod('M16 41 L16 87', '#7a4e28', 2.6)
-    body += rod('M62 30 L62 98', IRON, 4) + wheel_top(s, 62, 31) + wheel_top(s, 62, 97)
-    body += path('M34 42 L94 38 L94 90 L34 86 Z', s.grad('#7a4e28')) + line('M36 52 L92 50 M36 76 L92 78', 1.0, '#4a3020')
-    # pouzdro s raketami, dopředu se rozšiřuje
-    body += path('M42 50 L92 38 L92 90 L42 78 Z', s.grad(lacquer))
-    body += path('M46 52.5 L88 42.5 L88 85.5 L46 75.5 Z', 'none', f'stroke="{GOLD}" stroke-width="1.6"')
-    body += ''.join(line(f'M{x} {64 - h} L{x} {64 + h}', 3.0, IRON) for x, h in ((52, 16.3), (78, 22.6)))
-    body += ell(65, 64, 7.5, 7.5, s.grad(GOLD)) + ell(65, 64, 4, 4, lacquer) + poly([(65, 60.5), (68.5, 64), (65, 67.5), (61.5, 64)], GOLD)
-    body += path('M92 37 L98 37 L98 91 L92 91 Z', s.grad('#c99a5c'))
-    for i in range(8):
-        y = 41.5 + i * 6.4
-        if fired:
-            body += ell(95, y, 2.0, 2.3, '#1d1a17')
-        else:
-            body += rod(f'M97 {y} L111 {y}', '#c8453a', 3.2) + rod(f'M110 {y} L116 {y}', '#a86f38', 1.2)
-            body += poly([(115, y - 2.6), (123, y), (115, y + 2.6)], STEEL) + line(f'M100 {y - 1.6} L100 {y + 1.6}', 1.2, GOLD)
-    # praporky vzadu
-    for y, d in ((46, -1), (82, 1)):
-        body += rod(f'M38 {y} L36 {y + d * 2}', '#7a5433', 2) + path(f'M37 {y + d} L18 {y + d * 9} L24 {y + d * 2} L14 {y - d} Z', s.grad(RED if d < 0 else GOLD))
-    if fired:
-        body += flash(36, 64, 12) + ''.join(ell(x, y, q, q, '#d9d4c8', 'stroke="none" opacity="0.75"') for x, y, q in ((24, 56, 7), (18, 68, 9), (28, 76, 6), (10, 60, 6)))
-    body += straw_man(s, 24, 108, -55, '#2f5a4a') + straw_man(s, 34, 20, 60, '#3a3f6e', hands=((48, 26), (50, 38)))
-    body += rod('M38 28 L44 46', '#7a5433', 1.6) + ('' if fired else ell(44.5, 47, 2.6, 2.6, '#ffd34d', 'stroke="none"'))
+    wood, dark = '#8a5a2b', '#5c3a1c'
+    ys = [43 + i * 7 for i in range(7)]
+    body = ''
+    # dlouhé násady raket trčí dozadu
+    if not fired:
+        for i, y in enumerate(range(45, 85, 3)):
+            x = 8 + (i * 7) % 11
+            body += rod(f'M{x} {y + (y - 64) * 0.22:.1f} L52 {y}', '#c99a5c', 0.9)
+    # dvě dlouhé oje k tažení a příčka
+    body += rod('M4 34 L84 36', wood, 4.2) + rod('M4 94 L84 92', wood, 4.2) + rod('M9 34 L9 40', dark, 3) + rod('M9 88 L9 94', dark, 3)
+    body += rod('M62 22 L62 106', dark, 4) + hwacha_wheel(s, 22) + hwacha_wheel(s, 106)
+    # odpalovací bedna s mřížkou otvorů
+    body += path('M44 36 L98 34 L98 94 L44 92 Z', s.grad(dark))
+    body += path('M48 39.5 L94 38 L94 90 L48 88.5 Z', s.grad('#a06c36'))
+    for x in (54, 64, 74, 84):
+        for y in ys:
+            body += path(f'M{x} {y - 2.7} h6.6 v5.4 h-6.6 Z', '#24160c', 'stroke="#3d2814" stroke-width="0.8"')
+    body += rod('M47 37 L47 91', IRON, 1.6) + rod('M95 35.5 L95 92.5', IRON, 1.6)
+    # z každého otvoru kouká hrot, z přední řady celé šípy
+    if not fired:
+        for x in (54, 64, 74, 84):
+            for y in ys:
+                if x == 84:
+                    body += rod(f'M{x + 3} {y} L104 {y}', '#c8453a', 1.8) + poly([(103.5, y - 2.3), (110, y), (103.5, y + 2.3)], STEEL)
+                else:
+                    body += line(f'M{x + 2} {y} L{x + 5} {y}', 2.6, '#d4503f') + path(f'M{x + 4.6} {y - 1.7} L{x + 8.4} {y} L{x + 4.6} {y + 1.7} Z', STEEL, 'stroke="none"')
+    else:
+        body += flash(40, 64, 12) + ''.join(ell(x, y, q, q, '#d9d4c8', 'stroke="none" opacity="0.75"') for x, y, q in ((28, 54, 8), (18, 68, 10), (30, 77, 7), (9, 58, 6)))
     save_big(name, s, body)
-    shadow_file(name, '<rect x="34" y="34" width="66" height="62" rx="6"/><rect x="10" y="40" width="34" height="48" opacity="0.5"/>')
+    shadow_file(name, '<rect x="44" y="34" width="56" height="62" rx="6"/><ellipse cx="62" cy="22" rx="26" ry="14"/><ellipse cx="62" cy="106" rx="26" ry="14"/><rect x="6" y="40" width="40" height="48" opacity="0.5"/>')
 
 
 knight()

@@ -5,6 +5,10 @@ const FILE := "user://nastaveni.cfg"
 
 ## Jen v paměti: po "Nová hra" nebo "Hrát znovu" jít rovnou do hry, ne do menu.
 static var skip_menu: bool = false
+## Jen v paměti: po přepnutí testovacího režimu pokračovat ve hře, ne v menu.
+static var resume: bool = false
+## Vše odemčené a jídla dost. Taková hra se neukládá, opravdová zůstane.
+static var test_mode: bool = false
 static var speed: int = 1
 static var auto_wave: bool = true
 static var show_ranges: bool = false
@@ -19,6 +23,7 @@ static func load_all() -> void:
 	speed = clampi(file.get_value("hra", "speed", 1), 1, 3)
 	auto_wave = file.get_value("hra", "auto_wave", true)
 	show_ranges = file.get_value("hra", "show_ranges", false)
+	test_mode = file.get_value("hra", "test_mode", false)
 	auto_update = file.get_value("hra", "auto_update", true)
 	last_check = file.get_value("hra", "last_check", 0)
 
@@ -28,6 +33,7 @@ static func save_all() -> void:
 	file.set_value("hra", "speed", speed)
 	file.set_value("hra", "auto_wave", auto_wave)
 	file.set_value("hra", "show_ranges", show_ranges)
+	file.set_value("hra", "test_mode", test_mode)
 	file.set_value("hra", "auto_update", auto_update)
 	file.set_value("hra", "last_check", last_check)
 	file.save(FILE)

@@ -16,6 +16,8 @@ var traps: Dictionary = {}
 var units: Dictionary = {}
 var picked: Node2D = null
 var game_over: bool = false
+## Testovací hra: drží se od startu scény, aby nikdy nepřepsala opravdové uložení.
+var _testing: bool = false
 var eko: EKO
 ## Hraje se (nová i načtená hra) — jen tehdy se ukládá.
 var _started: bool = false
@@ -37,6 +39,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	var config: GameConfig = CONFIG
 	Engine.time_scale = Settings.speed
+	_testing = Settings.test_mode
 	lives = config.base_lives
 	hud.setup(config, updater)
 	hud.set_lives(lives)
@@ -82,8 +85,24 @@ func _ready() -> void:
 		if not state.is_empty():
 			_load(state)
 			_started = true
-		hud.show_menu(_started)
-		get_tree().paused = true
+		if Settings.resume:
+			_started = true
+			get_tree().paused = false
+		else:
+			hud.show_menu(_started)
+			get_tree().paused = true
+	Settings.resume = false
+	if _testing:
+		_boost()
+
+
+func _boost() -> void:
+	economy.food = 99999
+	economy.food_changed.emit(economy.food)
+	eko.wood = 999
+	eko.changed.emit(eko.wood)
+	hud.set_hint("Testovací režim: hra se neukládá")
+	eko.hint.emit("Testovací režim: hra se neukládá")
 
 
 func _notification(what: int) -> void:
@@ -106,6 +125,7 @@ func _toggle_eko() -> void:
 
 
 func _show_menu() -> void:
+	Settings.resume = false
 	_save()
 	# Po konci hry není k čemu se vracet.
 	hud.show_menu(not game_over)
@@ -279,12 +299,17 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 	if lives == 0:
 		game_over = true
 		_started = false
-		Save.delete()
+		if not _testing:
+			Save.delete()
 		hud.show_game_over(waves.wave)
 		get_tree().paused = true
 
 
 func _on_settings_closed() -> void:
+	if Settings.test_mode != _testing:
+		# Zapnutí pracuje s kopií hry, vypnutí se vrátí k opravdové.
+		Settings.resume = not hud.menu_open() and not game_over
+		get_tree().reload_current_scene.call_deferred()
 	Engine.time_scale = Settings.speed
 	preview.queue_redraw()
 	get_tree().paused = game_over or hud.menu_open()
@@ -292,7 +317,8 @@ func _on_settings_closed() -> void:
 
 func _restart() -> void:
 	_started = false
-	Save.delete()
+	if not _testing:
+		Save.delete()
 	Settings.save_all()
 	Settings.skip_menu = true
 	get_tree().paused = false
@@ -304,7 +330,7 @@ func _restart() -> void:
 func _save() -> void:
 	_unsaved = 0.0
 	# Bez eko ještě není hotové _ready.
-	if not _started or game_over or eko == null:
+	if not _started or game_over or eko == null or _testing:
 		return
 	var placed: Array = []
 	for cell in units:

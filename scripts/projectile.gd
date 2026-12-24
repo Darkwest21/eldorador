@@ -129,8 +129,10 @@ func _draw() -> void:
 			var k := float(i + 1) / _trail.size()
 			draw_circle(to_local(_trail[i]) + Vector2(-18, 0), 2.0 + 4.0 * (1.0 - k), Color(0.85, 0.83, 0.78, 0.5 * k))
 		draw_colored_polygon(PackedVector2Array([Vector2(-24 - randf() * 8.0, 0), Vector2(-12, -5), Vector2(-12, 5)]), Color(1.0, 0.6, 0.1))
-		draw_line(Vector2(-14, 0), Vector2(6, 0), Color(0.17, 0.11, 0.07), 7.0)
-		draw_line(Vector2(-13, 0), Vector2(5, 0), Color(0.82, 0.22, 0.18), 4.5)
+		draw_line(Vector2(-30, 0), Vector2(8, 0), Color(0.17, 0.11, 0.07), 5.0)
+		draw_line(Vector2(-29, 0), Vector2(8, 0), Color(0.79, 0.6, 0.36), 2.5)
+		draw_line(Vector2(-12, -3), Vector2(3, -3), Color(0.17, 0.11, 0.07), 6.0)
+		draw_line(Vector2(-11, -3), Vector2(2, -3), Color(0.82, 0.22, 0.18), 3.5)
 		draw_colored_polygon(PackedVector2Array([Vector2(13, 0), Vector2(4, -4), Vector2(4, 4)]), Color(0.8, 0.8, 0.78))
 	elif kind == "ball":
 		for i in _trail.size():

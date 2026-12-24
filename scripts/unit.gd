@@ -45,7 +45,7 @@ func upgrade() -> void:
 
 
 func can_evolve(wave: int) -> bool:
-	return data.evolves_to != null and wave >= data.evolve_wave
+	return data.evolves_to != null and (wave >= data.evolve_wave or Settings.test_mode)
 
 
 func evolve() -> void:

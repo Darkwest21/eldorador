@@ -29,10 +29,10 @@ func setup(updater: Updater) -> void:
 	add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 24)
+		margin.add_theme_constant_override("margin_" + side, 24 if side in ["left", "right"] else 14)
 	panel.add_child(margin)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 7)
 	margin.add_child(box)
 
 	var head := _row(box)
@@ -53,6 +53,8 @@ func setup(updater: Updater) -> void:
 		func(on: bool) -> void: Settings.auto_wave = on)
 	_switch(box, "Ukazovat dosah všech jednotek", Settings.show_ranges,
 		func(on: bool) -> void: Settings.show_ranges = on)
+	_switch(box, "Testovací režim (vše odemčené, neukládá se)", Settings.test_mode,
+		func(on: bool) -> void: Settings.test_mode = on)
 	_game_row = _row(box)
 	var again := _button(_game_row, "Začít hru znovu")
 	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -137,7 +139,7 @@ func _label(parent: Node, text: String, font_size: int) -> Label:
 func _button(parent: Node, text: String) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(88, 56)
+	button.custom_minimum_size = Vector2(88, 52)
 	button.add_theme_font_size_override("font_size", 24)
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_stylebox_override("normal", _flat(Color(0.3, 0.35, 0.28)))
@@ -161,7 +163,7 @@ func _switch(parent: Node, text: String, on: bool, action: Callable) -> void:
 	var button := CheckButton.new()
 	button.text = text
 	button.button_pressed = on
-	button.custom_minimum_size = Vector2(0, 56)
+	button.custom_minimum_size = Vector2(0, 50)
 	button.add_theme_font_size_override("font_size", 26)
 	button.focus_mode = Control.FOCUS_NONE
 	button.toggled.connect(action)
