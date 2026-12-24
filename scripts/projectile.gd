@@ -134,6 +134,10 @@ func _draw() -> void:
 		draw_line(Vector2(-12, -3), Vector2(3, -3), Color(0.17, 0.11, 0.07), 6.0)
 		draw_line(Vector2(-11, -3), Vector2(2, -3), Color(0.82, 0.22, 0.18), 3.5)
 		draw_colored_polygon(PackedVector2Array([Vector2(13, 0), Vector2(4, -4), Vector2(4, 4)]), Color(0.8, 0.8, 0.78))
+		# zlatý ovaz a bílé opeření jako na voze
+		draw_line(Vector2(-4, -5.5), Vector2(-4, 0), Color(0.85, 0.66, 0.25), 2.0)
+		for side in [-1.0, 1.0]:
+			draw_colored_polygon(PackedVector2Array([Vector2(-30, 0), Vector2(-33, side * 5.0), Vector2(-25, side * 4.0), Vector2(-22, 0)]), Color(0.95, 0.92, 0.84))
 	elif kind == "ball":
 		for i in _trail.size():
 			var k := float(i + 1) / _trail.size()
