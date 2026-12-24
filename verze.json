@@ -1,10 +1,10 @@
 {
- "build": 28,
- "name": "0.28",
- "file": "Vezar-28.pck",
- "news": "U základů už není pruh a cedulka je mnohem menší.",
- "sha256": "fd30fea3021c6de058b05d73a5c2032a3ad55f1790808ab86ee6653d6d2d9aff",
+ "build": 29,
+ "name": "0.29",
+ "file": "Vezar-29.pck",
+ "news": "Stavby dole s obrázky a tlačítkem i. Zvířata v obraně běhají, bliknou po zásahu a padají.",
+ "sha256": "9bcccad227e4b48cb42348d3180a0d9597d9aad7710f84a4799d725d8e5ea7e6",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.28.apk",
- "apk_sha256": "73c1be2c6a3b63b2bd3ee34598120f1cf262e8e7280f0e897d02311b6f83d616"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-0.29.apk",
+ "apk_sha256": "2ce0d84cc602eac8832e97c8008b1354ddb1b8369bbbe669fc521deb47a63783"
 }
