@@ -34,7 +34,8 @@ Androidu, spustí a výsledek i s obrázky uloží do větve `vysledky`.
 Původní Eldorador je ve větvi `eldorador-zaloha`.
 
 ## Vydání nové verze
-1. Zvyš `BUILD` a `NAME` ve `scripts/version.gd` (při novém APK i `config/build` a `version/*`).
+1. Zvyš o 1 `BUILD` ve `scripts/version.gd`. Víc nic, `NAME`, `config/build` a `version/*` se dopočítají samy.
+   Verze je jedno celé číslo všude (ve hře, v souborech, v commitu „38: co se změnilo“). Nikdy 0.38.
 2. `nastroje/sestavit.sh vystup` (GODOT, KLIC, HESLO, NEWS v proměnných prostředí).
 3. `Vezar-<build>.pck` a `verze.json` přidej do větve `aktualizace`. Hra se aktualizuje sama uvnitř.
 Nové APK je potřeba jen při změně Godotu, oprávnění nebo `scripts/boot.gd`.
