@@ -1,7 +1,7 @@
 {
- "build": 16,
- "name": "0.16",
- "file": "Vezar-16.pck",
- "news": "Samostříl s vylepšením a průrazem, plošná síť s nakládáním, kůly a bahno.",
- "sha256": "1fc55f7973751ef9a61ffebc2fa4468379f6fddb2e912123f794283fe1cb5b0c"
+ "build": 17,
+ "name": "0.17",
+ "file": "Vezar-17.pck",
+ "news": "Kamenomety: síť, katapult, těžký katapult, trebuchet. Radnice, verbování, nové oblečení, ikona.",
+ "sha256": "7c2b7fa7cda7dfb902e6d81a6ae81b272486c8af34ec763cc83bc4658a87532b"
 }
