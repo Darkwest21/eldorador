@@ -1,7 +1,7 @@
 {
- "build": 17,
- "name": "0.17",
- "file": "Vezar-17.pck",
- "news": "Kamenomety: síť, katapult, těžký katapult, trebuchet. Radnice, verbování, nové oblečení, ikona.",
- "sha256": "7c2b7fa7cda7dfb902e6d81a6ae81b272486c8af34ec763cc83bc4658a87532b"
+ "build": 18,
+ "name": "0.18",
+ "file": "Vezar-18.pck",
+ "news": "Nový obří trebuchet se stínem a nová ikona.",
+ "sha256": "2a58ea48f8b944b8b1412c2e0abeb07597c8c6cc596581ad5a4bd4bbb00688de"
 }
