@@ -34,6 +34,7 @@ var _over: Control
 var _over_text: Label
 var _menu: Control
 var _continue: Button
+var _new_game: Button
 var _menu_settings: Button
 var _build_buttons: Array[Button] = []
 
@@ -133,11 +134,14 @@ func _build_menu() -> void:
 	_continue.pressed.connect(func() -> void:
 		hide_menu()
 		game_requested.emit())
-	var new_game := _button(box, "Nová hra")
-	new_game.pressed.connect(func() -> void:
+	_new_game = _button(box, "Nová hra")
+	_new_game.pressed.connect(func() -> void:
 		if _continue.visible:
-			# Rozehraná hra: začít čistě.
-			restart_pressed.emit()
+			# Rozehraná hra: začít čistě, ale až po druhém ťuknutí.
+			if _new_game.text == "Nová hra":
+				_new_game.text = "Opravdu? Smaže uloženou hru"
+			else:
+				restart_pressed.emit()
 		else:
 			hide_menu()
 			game_requested.emit())
@@ -150,6 +154,7 @@ func _build_menu() -> void:
 
 
 func show_menu(can_continue: bool) -> void:
+	_new_game.text = "Nová hra"
 	_continue.visible = can_continue
 	_over.visible = false
 	_menu.visible = true

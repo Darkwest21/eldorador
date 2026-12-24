@@ -66,6 +66,30 @@ func _process(delta: float) -> void:
 		entered_cell.emit(self, cell)
 
 
+func to_save() -> Dictionary:
+	var route: Array = []
+	for point in _points:
+		route.append([point.x, point.y])
+	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": position.x, "y": position.y,
+		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left}
+
+
+func from_save(state: Dictionary) -> void:
+	var route := PackedVector2Array()
+	for point in state["route"]:
+		route.append(Vector2(point[0], point[1]))
+	setup(load(state["data"]), route, 1.0)
+	max_hp = state["max_hp"]
+	hp = state["hp"]
+	position = Vector2(state["x"], state["y"])
+	_next = int(state["next"])
+	travelled = state["travelled"]
+	_slow = state["slow"]
+	_slow_left = state["slow_left"]
+	# Ať past nezraní podruhé hned po načtení.
+	_cell = Vector2i((position / GameMap.TILE).floor())
+
+
 func slow(amount: float, time: float) -> void:
 	_slow = amount
 	_slow_left = time

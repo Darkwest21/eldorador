@@ -66,3 +66,18 @@ func _process(delta: float) -> void:
 	elif get_tree().get_nodes_in_group("enemies").is_empty():
 		# Vlna je poražená, začíná pauza.
 		countdown = _config.wave_pause
+
+
+func to_save() -> Dictionary:
+	return {"wave": wave, "countdown": countdown, "timer": _spawn_timer,
+		"queue": _queue.map(func(data: EnemyData) -> String: return data.resource_path)}
+
+
+func from_save(state: Dictionary) -> void:
+	wave = int(state.get("wave", wave))
+	countdown = float(state.get("countdown", countdown))
+	_spawn_timer = float(state.get("timer", 0.0))
+	_queue.clear()
+	for path in state.get("queue", []):
+		if ResourceLoader.exists(path):
+			_queue.append(load(path))

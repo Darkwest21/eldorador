@@ -457,3 +457,58 @@ func _sprite(file: String, at: Vector2, size: float, mirror: float = 1.0) -> voi
 	draw_set_transform(at, 0.0, Vector2(mirror, 1.0))
 	draw_texture_rect(Art.named(file), Rect2(-size / 2.0, -size * 0.8, size, size), false)
 	draw_set_transform(Vector2.ZERO)
+
+
+# --- Uložení a načtení ---
+
+func _xy(cell: Vector2i) -> Array:
+	return [cell.x, cell.y]
+
+
+func _cell_of(value: Array) -> Vector2i:
+	return Vector2i(int(value[0]), int(value[1]))
+
+
+func to_save() -> Dictionary:
+	var crew: Array = []
+	for p in people:
+		crew.append({"art": p.art, "title": p.title, "x": p.pos.x, "y": p.pos.y, "state": p.state,
+			"tx": p.target.x, "ty": p.target.y, "tree": _xy(p.tree), "site": _xy(p.site),
+			"site_kind": p.site_kind, "farm": _xy(p.farm), "timer": p.timer, "look": p.look})
+	return {
+		"wood": wood, "people": crew, "selected": people.find(selected), "view": [position.x, position.y],
+		"buildings": buildings.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, buildings[c]]),
+		"things": things.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, things[c]]),
+		"left": _left.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, _left[c]]),
+	}
+
+
+func from_save(state: Dictionary) -> void:
+	if state.is_empty():
+		return
+	wood = int(state["wood"])
+	buildings.clear()
+	for item in state["buildings"]:
+		buildings[_cell_of(item)] = item[2]
+	things.clear()
+	for item in state["things"]:
+		things[_cell_of(item)] = item[2]
+	_left.clear()
+	for item in state["left"]:
+		_left[_cell_of(item)] = int(item[2])
+	people.clear()
+	for item in state["people"]:
+		var p := _add_person(item["art"], item["title"], Vector2(item["x"], item["y"]))
+		p.state = item["state"]
+		p.target = Vector2(item["tx"], item["ty"])
+		p.tree = _cell_of(item["tree"])
+		p.site = _cell_of(item["site"])
+		p.site_kind = item["site_kind"]
+		p.farm = _cell_of(item["farm"])
+		p.timer = item["timer"]
+		p.look = item["look"]
+	selected = people[clampi(int(state["selected"]), 0, people.size() - 1)]
+	position = Vector2(state["view"][0], state["view"][1])
+	changed.emit(wood)
+	hint.emit("")
+	queue_redraw()

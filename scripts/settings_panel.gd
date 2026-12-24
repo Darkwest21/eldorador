@@ -8,6 +8,7 @@ signal menu_pressed
 
 var _updater: Updater
 var _back: Button
+var _again: Button
 var _game_row: HBoxContainer
 var _speed_buttons: Array[Button] = []
 var _update_text: Label
@@ -55,7 +56,13 @@ func setup(updater: Updater) -> void:
 	_game_row = _row(box)
 	var again := _button(_game_row, "Začít hru znovu")
 	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	again.pressed.connect(func() -> void: restart_pressed.emit())
+	_again = again
+	again.pressed.connect(func() -> void:
+		# Smaže uloženou hru, proto na dvě ťuknutí.
+		if again.text == "Začít hru znovu":
+			again.text = "Opravdu smazat?"
+		else:
+			restart_pressed.emit())
 	var menu := _button(_game_row, "Hlavní menu")
 	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	menu.pressed.connect(func() -> void:
@@ -84,6 +91,7 @@ func setup(updater: Updater) -> void:
 
 
 func open(from_menu: bool = false) -> void:
+	_again.text = "Začít hru znovu"
 	_back.text = "Zpět" if from_menu else "Zpět do hry"
 	_game_row.visible = not from_menu
 	visible = true
