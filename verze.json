@@ -1,7 +1,10 @@
 {
- "build": 5,
- "name": "0.5",
- "file": "Vezar-5.pck",
- "news": "Úvodní menu a u vybrané jednotky jen vylepšení.",
- "sha256": "94437089fdc4efa49f09a9dbf4531ed70a3b5081d8aeefa12f9ecde3067c4c86"
+ "build": 40,
+ "name": "40",
+ "file": "Vezar-40.pck",
+ "news": "Hra běží plynuleji, lidé obcházejí domy a ploty, lepší animace a spousta oprav.",
+ "sha256": "9f00476b4cef96f805658ade0aad8fc14f1b0666d63dce00cf73ab6e14705930",
+ "apk_min": 23,
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-40.apk",
+ "apk_sha256": "1144126e3f6738ca29a03ca87834cb2abeb91e2fe8002f55c1e7456359efd847"
 }
