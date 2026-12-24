@@ -1,0 +1,20 @@
+Android 15, nová verze 40
+instalace 40: Success
+menu 40: FPS neznámé, paměť 
+obrana 40: FPS neznámé, paměť 
+osada 40: FPS neznámé, paměť 
+před aktualizací: versionCode=40
+okno instalace zatím není
+okno instalace zatím není
+okno instalace zatím není
+okno instalace zatím není
+okno instalace zatím není
+okno instalace zatím není
+po aktualizaci: versionCode=40
+menu 40: FPS neznámé, paměť 496 MB
+osada 40: FPS neznámé, paměť 497 MB
+obrana 40: FPS neznámé, paměť 498 MB
+čistá instalace 40: Success
+běží: 1
+Stažené soubory: []
+chyby skriptů a pády hry: 0

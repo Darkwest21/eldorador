@@ -1,0 +1,15 @@
+Android 14, nová verze 40
+instalace 40: Success
+menu 40: FPS neznámé, paměť 497 MB
+obrana 40: FPS neznámé, paměť 499 MB
+osada 40: FPS neznámé, paměť 499 MB
+před aktualizací: versionCode=40
+instalace potvrzena (1. pokus)
+po aktualizaci: versionCode=41
+menu 40: FPS neznámé, paměť 487 MB
+osada 40: FPS neznámé, paměť 491 MB
+obrana 40: FPS neznámé, paměť 492 MB
+čistá instalace 40: Success
+běží: 1
+Stažené soubory: []
+chyby skriptů a pády hry: 0

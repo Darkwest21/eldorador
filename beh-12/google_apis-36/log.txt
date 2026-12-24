@@ -1,0 +1,94 @@
+12-24 22:54:36.745  2740  2740 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:54:36.750  2740  2740 I AndroidRuntime: Using default boot image
+12-24 22:54:36.755  2740  2740 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:54:36.921  2740  2740 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 22:54:38.102  2740  2740 I AndroidRuntime: VM exiting with result code 0.
+12-24 22:54:41.429  2779  2779 V GodotActivity: Creating new Godot fragment instance.
+12-24 22:54:41.443  2779  2779 V Godot   : Initializing Godot plugin registry
+12-24 22:54:41.444  2779  2779 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 22:54:41.444  2779  2779 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 22:54:41.773  2779  2779 V Godot   : Godot native layer initialization completed: true
+12-24 22:54:41.773  2779  2779 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-24 22:54:42.382  2779  2779 V Godot   : Godot native layer setup completed
+12-24 22:54:42.382  2779  2779 V Godot   : OnInitRenderView: GodotFragment{46733c3} (d56b034b-96cd-4fc0-a15e-59245049dc51 id=0x7f07002c)
+12-24 22:54:42.394  2779  2779 D Godot   : Render view should be transparent: false
+12-24 22:54:42.403  2779  2779 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-24 22:54:42.403  2779  2779 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-24 22:54:42.411  2779  2779 V Godot   : OnStart: GodotFragment{46733c3} (d56b034b-96cd-4fc0-a15e-59245049dc51 id=0x7f07002c)
+12-24 22:54:42.414  2779  2779 V Godot   : OnResume: GodotFragment{46733c3} (d56b034b-96cd-4fc0-a15e-59245049dc51 id=0x7f07002c)
+12-24 22:54:42.871  2779  2921 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-24 22:54:49.758  2779  2921 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 22:54:49.806  2779  2921 I godot   : 
+12-24 22:54:52.914  2779  2921 V Godot   : OnGodotSetupCompleted
+12-24 22:54:52.945  2779  2921 V Godot   : OnGodotMainLoopStarted
+12-24 22:57:33.304  2779  2779 V Godot   : OnPause: GodotFragment{46733c3} (d56b034b-96cd-4fc0-a15e-59245049dc51 id=0x7f07002c)
+12-24 22:58:25.642  5373  5373 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:58:25.647  5373  5373 I AndroidRuntime: Using default boot image
+12-24 22:58:25.647  5373  5373 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:58:25.845  5373  5373 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 22:58:27.197  5373  5373 D AndroidRuntime: Shutting down VM
+12-24 22:59:08.591  5518  5518 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:59:08.594  5518  5518 I AndroidRuntime: Using default boot image
+12-24 22:59:08.594  5518  5518 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:59:08.676  5518  5518 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 22:59:09.718  5518  5518 D AndroidRuntime: Shutting down VM
+12-24 22:59:10.665  5538  5538 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:59:10.670  5538  5538 I AndroidRuntime: Using default boot image
+12-24 22:59:10.670  5538  5538 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:59:11.124  5538  5538 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 22:59:12.274  5538  5538 I AndroidRuntime: VM exiting with result code 0.
+12-24 22:59:13.683  5553  5553 V GodotActivity: Creating new Godot fragment instance.
+12-24 22:59:13.691  5553  5553 V Godot   : Initializing Godot plugin registry
+12-24 22:59:13.698  5553  5553 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 22:59:13.703  5553  5553 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 22:59:14.864  5553  5553 V Godot   : Godot native layer initialization completed: true
+12-24 22:59:14.864  5553  5553 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-24 22:59:15.399  5553  5553 V Godot   : Godot native layer setup completed
+12-24 22:59:15.399  5553  5553 V Godot   : OnInitRenderView: GodotFragment{46733c3} (21558548-7de0-49d2-a244-df92898af152 id=0x7f07002c)
+12-24 22:59:15.407  5553  5553 D Godot   : Render view should be transparent: false
+12-24 22:59:15.408  5553  5553 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-24 22:59:15.408  5553  5553 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-24 22:59:15.413  5553  5553 V Godot   : OnStart: GodotFragment{46733c3} (21558548-7de0-49d2-a244-df92898af152 id=0x7f07002c)
+12-24 22:59:15.413  5553  5553 V Godot   : OnResume: GodotFragment{46733c3} (21558548-7de0-49d2-a244-df92898af152 id=0x7f07002c)
+12-24 22:59:15.707  5553  5576 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-24 22:59:16.619  5553  5576 E godot   : WARNING: Failed to load cached shader, recompiling.
+12-24 22:59:16.619  5553  5576 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-24 22:59:17.287  5553  5576 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 22:59:17.296  5553  5576 I godot   : 
+12-24 22:59:18.471  5553  5576 V Godot   : OnGodotSetupCompleted
+12-24 22:59:18.482  5553  5576 V Godot   : OnGodotMainLoopStarted
+12-24 23:00:55.154  5553  5553 V Godot   : OnPause: GodotFragment{46733c3} (21558548-7de0-49d2-a244-df92898af152 id=0x7f07002c)
+12-24 23:00:57.222  5553  5553 V Godot   : OnStop: GodotFragment{46733c3} (21558548-7de0-49d2-a244-df92898af152 id=0x7f07002c)
+12-24 23:00:59.233  5755  5755 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 23:00:59.236  5755  5755 I AndroidRuntime: Using default boot image
+12-24 23:00:59.236  5755  5755 I AndroidRuntime: Leaving lock profiling enabled
+12-24 23:00:59.318  5755  5755 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 23:00:59.372  5553  5553 V Godot   : OnStart: GodotFragment{46733c3} (21558548-7de0-49d2-a244-df92898af152 id=0x7f07002c)
+12-24 23:00:59.373  5553  5553 V Godot   : OnResume: GodotFragment{46733c3} (21558548-7de0-49d2-a244-df92898af152 id=0x7f07002c)
+12-24 23:00:59.480  5755  5755 I AndroidRuntime: VM exiting with result code 0.
+12-24 23:01:18.315  5553  5553 V Godot   : Invoking onMainBackPressed for plugin AndroidRuntime
+12-24 23:01:25.304  5804  5804 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 23:01:25.307  5804  5804 I AndroidRuntime: Using default boot image
+12-24 23:01:25.307  5804  5804 I AndroidRuntime: Leaving lock profiling enabled
+12-24 23:01:25.390  5804  5804 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 23:01:25.455  5804  5804 I AndroidRuntime: VM exiting with result code 0.
+12-24 23:01:26.933  5815  5815 V GodotActivity: Creating new Godot fragment instance.
+12-24 23:01:26.948  5815  5815 V Godot   : Initializing Godot plugin registry
+12-24 23:01:26.948  5815  5815 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 23:01:26.948  5815  5815 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 23:01:27.482  5815  5815 V Godot   : Godot native layer initialization completed: true
+12-24 23:01:27.484  5815  5815 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-24 23:01:28.371  5815  5815 V Godot   : Godot native layer setup completed
+12-24 23:01:28.371  5815  5815 V Godot   : OnInitRenderView: GodotFragment{46733c3} (dc76210b-194e-40d4-a60e-2df3a5cab418 id=0x7f07002c)
+12-24 23:01:28.376  5815  5815 D Godot   : Render view should be transparent: false
+12-24 23:01:28.377  5815  5815 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-24 23:01:28.377  5815  5815 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-24 23:01:28.379  5815  5815 V Godot   : OnStart: GodotFragment{46733c3} (dc76210b-194e-40d4-a60e-2df3a5cab418 id=0x7f07002c)
+12-24 23:01:28.381  5815  5815 V Godot   : OnResume: GodotFragment{46733c3} (dc76210b-194e-40d4-a60e-2df3a5cab418 id=0x7f07002c)
+12-24 23:01:28.749  5815  5839 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-24 23:01:29.706  5815  5839 E godot   : WARNING: Failed to load cached shader, recompiling.
+12-24 23:01:29.706  5815  5839 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-24 23:01:30.296  5815  5839 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 23:01:30.307  5815  5839 I godot   : 
+12-24 23:01:31.519  5815  5839 V Godot   : OnGodotSetupCompleted
+12-24 23:01:31.530  5815  5839 V Godot   : OnGodotMainLoopStarted

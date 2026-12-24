@@ -1,0 +1,187 @@
+12-24 22:54:18.665  2500  2500 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:54:18.685  2500  2500 I AndroidRuntime: Using default boot image
+12-24 22:54:18.685  2500  2500 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:54:18.917  2500  2500 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 22:54:19.064  2500  2500 I AndroidRuntime: VM exiting with result code 0.
+12-24 22:54:20.721  2606  2606 V GodotActivity: Creating new Godot fragment instance.
+12-24 22:54:21.070  2606  2606 V Godot   : Initializing Godot plugin registry
+12-24 22:54:21.071  2606  2606 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 22:54:21.072  2606  2606 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 22:54:21.327  2606  2606 V Godot   : Godot native layer initialization completed: true
+12-24 22:54:21.328  2606  2606 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-24 22:54:21.995  2606  2606 V Godot   : Godot native layer setup completed
+12-24 22:54:21.997  2606  2606 V Godot   : OnInitRenderView: GodotFragment{3100c8d} (e5c7aeb5-aa6e-409e-b060-7594af44b2d1 id=0x7f07002c)
+12-24 22:54:22.004  2606  2606 D Godot   : Render view should be transparent: false
+12-24 22:54:22.006  2606  2606 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-24 22:54:22.006  2606  2606 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-24 22:54:22.017  2606  2606 V Godot   : OnStart: GodotFragment{3100c8d} (e5c7aeb5-aa6e-409e-b060-7594af44b2d1 id=0x7f07002c)
+12-24 22:54:22.024  2606  2606 V Godot   : OnResume: GodotFragment{3100c8d} (e5c7aeb5-aa6e-409e-b060-7594af44b2d1 id=0x7f07002c)
+12-24 22:54:22.243  2606  2946 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-24 22:54:27.509  2606  2946 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 22:54:27.543  2606  2946 I godot   : 
+12-24 22:54:31.851  2606  2946 V Godot   : OnGodotSetupCompleted
+12-24 22:54:31.858  2606  2946 V Godot   : OnGodotMainLoopStarted
+12-24 22:54:42.285  4423  4423 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-24 22:54:42.285  4423  4423 F DEBUG   : Build fingerprint: 'google/sdk_gphone16k_x86_64/emu64xa16k:15/AE3A.240806.043/12960925:userdebug/dev-keys'
+12-24 22:54:42.285  4423  4423 F DEBUG   : Revision: '0'
+12-24 22:54:42.285  4423  4423 F DEBUG   : ABI: 'x86_64'
+12-24 22:54:42.285  4423  4423 F DEBUG   : Timestamp: 2026-12-24 22:54:41.459171179+0000
+12-24 22:54:42.285  4423  4423 F DEBUG   : Process uptime: 30s
+12-24 22:54:42.285  4423  4423 F DEBUG   : Page size: 16384 bytes
+12-24 22:54:42.285  4423  4423 F DEBUG   : Cmdline: system_server
+12-24 22:54:42.285  4423  4423 F DEBUG   : pid: 1722, tid: 1741, name: android.fg  >>> system_server <<<
+12-24 22:54:42.285  4423  4423 F DEBUG   : uid: 1000
+12-24 22:54:42.285  4423  4423 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000000
+12-24 22:54:42.285  4423  4423 F DEBUG   : Cause: null pointer dereference
+12-24 22:54:42.285  4423  4423 F DEBUG   :     rax 000073c242449b90  rbx 0000000000000020  rcx 000073c0611b3f00  rdx 0000000000000000
+12-24 22:54:42.285  4423  4423 F DEBUG   :     r8  0000000000000000  r9  000000000000000e  r10 0000000070ec8d38  r11 0000000000000000
+12-24 22:54:42.285  4423  4423 F DEBUG   :     r12 000073c029680908  r13 000073bf3b527f88  r14 000073c0611b0800  r15 000073bf3b527f80
+12-24 22:54:42.285  4423  4423 F DEBUG   :     rdi 000073bf94523158  rsi 0000000014d13148
+12-24 22:54:42.285  4423  4423 F DEBUG   :     rbp 0000000000000001  rsp 000073bf3b527f58  rip 0000000000000000
+12-24 22:54:42.285  4423  4423 F DEBUG   : 29 total frames
+12-24 22:54:42.285  4423  4423 F DEBUG   : backtrace:
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #00 pc 0000000000000000  <unknown>
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #01 pc 00000000002098c4  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #02 pc 0000000000480908  /system/framework/services.jar (com.android.server.companion.devicepresence.CompanionAppBinder.onPackagesChanged+4)
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #03 pc 0000000000209808  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #04 pc 0000000000475608  /system/framework/services.jar (com.android.server.companion.CompanionDeviceManagerService.onPackageModifiedInternal+72)
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #05 pc 0000000000209808  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #06 pc 0000000000475138  /system/framework/services.jar (com.android.server.companion.CompanionDeviceManagerService.-$$Nest$monPackageModifiedInternal+0)
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #07 pc 00000000002089a8  /apex/com.android.art/lib64/libart.so (nterp_helper+56) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #08 pc 0000000000474090  /system/framework/services.jar (com.android.server.companion.CompanionDeviceManagerService$2.onPackageModified+12)
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #09 pc 0000000000209808  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #10 pc 0000000000403bee  /system/framework/framework.jar (com.android.internal.content.PackageMonitor.doHandlePackageEvent+622)
+12-24 22:54:42.285  4423  4423 F DEBUG   :       #11 pc 0000000000209808  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #12 pc 0000000000403e70  /system/framework/framework.jar (com.android.internal.content.PackageMonitor.lambda$postHandlePackageEvent$0+0)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #13 pc 0000000000209808  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #14 pc 00000000004038fc  /system/framework/framework.jar (com.android.internal.content.PackageMonitor.$r8$lambda$bSKEInwdT6Kd7GAyzMZPsXTTqeQ+0)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #15 pc 00000000002089a8  /apex/com.android.art/lib64/libart.so (nterp_helper+56) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #16 pc 0000000000403590  /system/framework/framework.jar (com.android.internal.content.PackageMonitor$$ExternalSyntheticLambda0.run+8)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #17 pc 000000000052bb4f  /system/framework/x86_64/boot-framework.oat (android.os.Handler.dispatchMessage+79) (BuildId: bc047a67a4076b80992fbdfabdfba12acbd1924a)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #18 pc 000000000052ed9e  /system/framework/x86_64/boot-framework.oat (android.os.Looper.loopOnce+942) (BuildId: bc047a67a4076b80992fbdfabdfba12acbd1924a)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #19 pc 000000000052e93b  /system/framework/x86_64/boot-framework.oat (android.os.Looper.loop+235) (BuildId: bc047a67a4076b80992fbdfabdfba12acbd1924a)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #20 pc 000000000052dc37  /system/framework/x86_64/boot-framework.oat (android.os.HandlerThread.run+503) (BuildId: bc047a67a4076b80992fbdfabdfba12acbd1924a)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #21 pc 000000000020986d  /apex/com.android.art/lib64/libart.so (nterp_helper+3837) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #22 pc 0000000000218848  /system/framework/services.jar (com.android.server.ServiceThread.run+24)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #23 pc 0000000000212154  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+756) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #24 pc 0000000000563fd5  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+181) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #25 pc 00000000009b5243  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback(void*)+1427) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #26 pc 00000000009b4ca5  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallbackWithUffdGc(void*)+5) (BuildId: e4a3c6c284a8b17d09fd84d661cf181b)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #27 pc 000000000006d62a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58) (BuildId: eb58b4d427279994f00c0e1818477e4f)
+12-24 22:54:42.286  4423  4423 F DEBUG   :       #28 pc 0000000000060348  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+56) (BuildId: eb58b4d427279994f00c0e1818477e4f)
+12-24 22:54:43.664  2700  2700 D AndroidRuntime: Shutting down VM
+12-24 22:54:43.665  2700  2700 E AndroidRuntime: FATAL EXCEPTION: main
+12-24 22:54:43.665  2700  2700 E AndroidRuntime: Process: com.google.android.googlequicksearchbox:search, PID: 2700
+12-24 22:54:43.665  2700  2700 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+12-24 22:54:43.851  2589  2743 E AndroidRuntime: FATAL EXCEPTION: fg
+12-24 22:54:43.851  2589  2743 E AndroidRuntime: Process: com.google.android.providers.media.module, PID: 2589
+12-24 22:54:43.851  2589  2743 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+12-24 22:54:43.858  3530  3530 D AndroidRuntime: Shutting down VM
+12-24 22:54:43.858  3530  3530 E AndroidRuntime: FATAL EXCEPTION: main
+12-24 22:54:43.858  3530  3530 E AndroidRuntime: Process: com.google.android.googlequicksearchbox:interactor, PID: 3530
+12-24 22:54:43.858  3530  3530 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+12-24 22:54:44.089  4497  4497 D AndroidRuntime: Shutting down VM
+12-24 22:54:44.090  4497  4497 E AndroidRuntime: FATAL EXCEPTION: main
+12-24 22:54:44.090  4497  4497 E AndroidRuntime: Process: com.google.android.settings.intelligence, PID: 4497
+12-24 22:54:44.090  4497  4497 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+12-24 22:54:44.100  2192  3004 E AndroidRuntime: FATAL EXCEPTION: lowpool[10]
+12-24 22:54:44.100  2192  3004 E AndroidRuntime: Process: com.google.android.gms.persistent, PID: 2192
+12-24 22:54:44.100  2192  3004 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+12-24 22:54:44.543  4548  4548 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-24 22:54:44.547  4548  4548 I AndroidRuntime: Using default boot image
+12-24 22:54:44.547  4548  4548 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:54:47.012  4844  4844 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 22:58:01.363  7843  7843 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:58:01.368  7843  7843 I AndroidRuntime: Using default boot image
+12-24 22:58:01.368  7843  7843 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:58:01.473  7843  7843 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 22:58:02.514  7843  7843 D AndroidRuntime: Shutting down VM
+12-24 22:58:18.444  7861  7861 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:58:18.448  7861  7861 I AndroidRuntime: Using default boot image
+12-24 22:58:18.448  7861  7861 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:58:18.545  7861  7861 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 22:58:19.567  7861  7861 D AndroidRuntime: Shutting down VM
+12-24 22:58:35.501  7876  7876 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:58:35.506  7876  7876 I AndroidRuntime: Using default boot image
+12-24 22:58:35.506  7876  7876 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:58:35.599  7876  7876 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 22:58:36.647  7876  7876 D AndroidRuntime: Shutting down VM
+12-24 22:58:52.581  7892  7892 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:58:52.585  7892  7892 I AndroidRuntime: Using default boot image
+12-24 22:58:52.585  7892  7892 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:58:52.684  7892  7892 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 22:58:53.712  7892  7892 D AndroidRuntime: Shutting down VM
+12-24 22:59:09.641  7912  7912 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:59:09.646  7912  7912 I AndroidRuntime: Using default boot image
+12-24 22:59:09.646  7912  7912 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:59:09.745  7912  7912 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 22:59:10.792  7912  7912 D AndroidRuntime: Shutting down VM
+12-24 22:59:26.727  7927  7927 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 22:59:26.731  7927  7927 I AndroidRuntime: Using default boot image
+12-24 22:59:26.731  7927  7927 I AndroidRuntime: Leaving lock profiling enabled
+12-24 22:59:26.829  7927  7927 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 22:59:27.850  7927  7927 D AndroidRuntime: Shutting down VM
+12-24 23:00:24.451  7996  7996 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 23:00:24.455  7996  7996 I AndroidRuntime: Using default boot image
+12-24 23:00:24.455  7996  7996 I AndroidRuntime: Leaving lock profiling enabled
+12-24 23:00:24.553  7996  7996 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 23:00:25.572  7996  7996 D AndroidRuntime: Shutting down VM
+12-24 23:00:26.500  8012  8012 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 23:00:26.504  8012  8012 I AndroidRuntime: Using default boot image
+12-24 23:00:26.504  8012  8012 I AndroidRuntime: Leaving lock profiling enabled
+12-24 23:00:26.602  8012  8012 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 23:00:26.983  8012  8012 I AndroidRuntime: VM exiting with result code 0.
+12-24 23:00:27.737  8023  8023 V GodotActivity: Creating new Godot fragment instance.
+12-24 23:00:27.781  8023  8023 V Godot   : Initializing Godot plugin registry
+12-24 23:00:27.781  8023  8023 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 23:00:27.781  8023  8023 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 23:00:28.600  8023  8023 V Godot   : Godot native layer initialization completed: true
+12-24 23:00:28.600  8023  8023 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-24 23:00:29.475  8023  8023 V Godot   : Godot native layer setup completed
+12-24 23:00:29.476  8023  8023 V Godot   : OnInitRenderView: GodotFragment{a8a28ad} (bb7c4a01-6490-4a3a-8b4b-5a431653b5b7 id=0x7f07002c)
+12-24 23:00:29.481  8023  8023 D Godot   : Render view should be transparent: false
+12-24 23:00:29.481  8023  8023 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-24 23:00:29.481  8023  8023 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-24 23:00:29.484  8023  8023 V Godot   : OnStart: GodotFragment{a8a28ad} (bb7c4a01-6490-4a3a-8b4b-5a431653b5b7 id=0x7f07002c)
+12-24 23:00:29.487  8023  8023 V Godot   : OnResume: GodotFragment{a8a28ad} (bb7c4a01-6490-4a3a-8b4b-5a431653b5b7 id=0x7f07002c)
+12-24 23:00:29.684  8023  8083 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-24 23:00:30.656  8023  8083 E godot   : WARNING: Failed to load cached shader, recompiling.
+12-24 23:00:30.656  8023  8083 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-24 23:00:31.356  8023  8083 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 23:00:31.369  8023  8083 I godot   : 
+12-24 23:00:32.712  8023  8083 V Godot   : OnGodotSetupCompleted
+12-24 23:00:32.718  8023  8083 V Godot   : OnGodotMainLoopStarted
+12-24 23:02:09.239  8023  8023 V Godot   : OnPause: GodotFragment{a8a28ad} (bb7c4a01-6490-4a3a-8b4b-5a431653b5b7 id=0x7f07002c)
+12-24 23:02:10.638  8023  8023 V Godot   : OnStop: GodotFragment{a8a28ad} (bb7c4a01-6490-4a3a-8b4b-5a431653b5b7 id=0x7f07002c)
+12-24 23:02:13.307  8373  8373 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 23:02:13.313  8373  8373 I AndroidRuntime: Using default boot image
+12-24 23:02:13.313  8373  8373 I AndroidRuntime: Leaving lock profiling enabled
+12-24 23:02:13.411  8373  8373 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 23:02:13.461  8023  8023 V Godot   : OnStart: GodotFragment{a8a28ad} (bb7c4a01-6490-4a3a-8b4b-5a431653b5b7 id=0x7f07002c)
+12-24 23:02:13.465  8023  8023 V Godot   : OnResume: GodotFragment{a8a28ad} (bb7c4a01-6490-4a3a-8b4b-5a431653b5b7 id=0x7f07002c)
+12-24 23:02:13.747  8373  8373 I AndroidRuntime: VM exiting with result code 0.
+12-24 23:02:39.150  8424  8424 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 23:02:39.154  8424  8424 I AndroidRuntime: Using default boot image
+12-24 23:02:39.154  8424  8424 I AndroidRuntime: Leaving lock profiling enabled
+12-24 23:02:39.247  8424  8424 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 23:02:39.381  8424  8424 I AndroidRuntime: VM exiting with result code 0.
+12-24 23:02:40.373  8435  8435 V GodotActivity: Creating new Godot fragment instance.
+12-24 23:02:40.397  8435  8435 V Godot   : Initializing Godot plugin registry
+12-24 23:02:40.399  8435  8435 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 23:02:40.402  8435  8435 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 23:02:40.708  8435  8435 V Godot   : Godot native layer initialization completed: true
+12-24 23:02:40.712  8435  8435 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-24 23:02:41.661  8435  8435 V Godot   : Godot native layer setup completed
+12-24 23:02:41.662  8435  8435 V Godot   : OnInitRenderView: GodotFragment{a8a28ad} (8762ef20-10ad-44d1-89be-50559b9cefd0 id=0x7f07002c)
+12-24 23:02:41.677  8435  8435 D Godot   : Render view should be transparent: false
+12-24 23:02:41.678  8435  8435 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-24 23:02:41.678  8435  8435 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-24 23:02:41.688  8435  8435 V Godot   : OnStart: GodotFragment{a8a28ad} (8762ef20-10ad-44d1-89be-50559b9cefd0 id=0x7f07002c)
+12-24 23:02:41.689  8435  8435 V Godot   : OnResume: GodotFragment{a8a28ad} (8762ef20-10ad-44d1-89be-50559b9cefd0 id=0x7f07002c)
+12-24 23:02:41.864  8435  8460 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-24 23:02:42.533  8435  8460 E godot   : WARNING: Failed to load cached shader, recompiling.
+12-24 23:02:42.533  8435  8460 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-24 23:02:43.123  8435  8460 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 23:02:43.134  8435  8460 I godot   : 
+12-24 23:02:44.382  8435  8460 V Godot   : OnGodotSetupCompleted
+12-24 23:02:44.389  8435  8460 V Godot   : OnGodotMainLoopStarted
