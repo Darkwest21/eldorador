@@ -1,7 +1,7 @@
 {
- "build": 10,
- "name": "0.10",
- "file": "Vezar-10.pck",
- "news": "Jednotky na bojišti shora, hezčí EM mapa se správnými velikostmi.",
- "sha256": "4c7a1893969100ff75b61822557b573a5d6df8e41a8d9ea01ba763f72e7a71cb"
+ "build": 11,
+ "name": "0.11",
+ "file": "Vezar-11.pck",
+ "news": "Člověk na EM má dobové oblečení.",
+ "sha256": "4c56fc543dd978ea83ab886fd47de6ec0d5417a00d8a7bf2802c3e470294258a"
 }
