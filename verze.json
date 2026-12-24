@@ -1,7 +1,7 @@
 {
- "build": 20,
- "name": "0.20",
- "file": "Vezar-20.pck",
- "news": "Testovací režim, jednodušší kanón, nový raketový vůz.",
- "sha256": "4b5f8e69cbc878cc57eff27a09cfc88df12004f1417da465235b6fbfc0812c52"
+ "build": 21,
+ "name": "0.21",
+ "file": "Vezar-21.pck",
+ "news": "Nový raketový vůz s otevřeným roštem.",
+ "sha256": "1a7d41bf423ed69db97f788e0bb48f21eaa361d9330aea651fe05178280be2c7"
 }
