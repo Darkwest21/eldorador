@@ -375,26 +375,12 @@ def mallet(s, x, y):
             + lashing(x - 0.4, y - 1.4, 3, 2.4))
 
 
-def pick(s, x, y):
-    """Parohový špičák."""
-    return (haft(f'M{x - 0.8} {y + 7} L{x + 1.8} {y - 15}')
-            + form(s, f'M{x - 8} {y - 9} Q{x - 3} {y - 19} {x + 2} {y - 17.4} Q{x + 8} {y - 18} {x + 11} {y - 10} Q{x + 7} {y - 14.4} {x + 2.4} {y - 14} Q{x - 3} {y - 15} {x - 8} {y - 9} Z', '#cdbf9c')
-            + thin(f'M{x - 4} {y - 14.6} Q{x + 1} {y - 17} {x + 6} {y - 15.6}', '#8f8264', 0.45) + lashing(x + 1.7, y - 17, 4, 3.0))
-
-
 def spade(s, x, y):
     """Dřevěný rýč s okovanou hranou."""
     return (haft(f'M{x} {y - 15} L{x} {y + 11}') + haft(f'M{x - 3} {y - 15.4} L{x + 3} {y - 15.4}', 1.6)
             + form(s, f'M{x - 3.6} {y + 9} Q{x} {y + 8} {x + 3.6} {y + 9} L{x + 3.4} {y + 19} Q{x} {y + 23} {x - 3.4} {y + 19} Z', '#9a6c3c')
             + form(s, f'M{x - 3.45} {y + 17} L{x + 3.45} {y + 17} L{x + 3.4} {y + 19} Q{x} {y + 23} {x - 3.4} {y + 19} Z', '#6f7274', 0.4)
             + thin(f'M{x} {y + 10} L{x} {y + 16}', '#6e4a2a', 0.45))
-
-
-def staff(s, x, y):
-    return (haft(f'M{x + 0.4} {y + 23} Q{x - 0.8} {y} {x + 1} {y - 25}', 1.8, '#73502f')
-            + form(s, f'M{x - 1.6} {y - 29} L{x + 2.4} {y - 30} L{x + 4} {y - 26.6} L{x + 1.4} {y - 23.6} L{x - 1.6} {y - 25.4} Z', '#9b9c94')
-            + lashing(x + 0.9, y - 25, 4, 3.0)
-            + form(s, f'M{x - 0.4} {y - 21} q-4 2.6 -3.6 8 q3.4 -2.4 3.6 -8 Z', '#8a3b30', 0.35))
 
 
 def basket(s, x, y):
@@ -436,18 +422,10 @@ def bow_saw(s, x, y):
             + thin(teeth, '#4d4a44', 0.4))
 
 
-def shoulder_log(s, y):
-    """Kmen nesený napříč, y = výška jeho středu."""
-    ends = ''.join(dot(x, y, 2.7, 4.6, '#c99a62', 0.5) + thin(f'M{x} {y - 2.6} a1.6 2.6 0 1 0 0.1 0 M{x} {y - 0.9} a0.6 0.9 0 1 0 0.1 0', '#7a5433', 0.45) for x in (8, 56))
-    return (form(s, f'M8 {y - 4.6} L56 {y - 4.6} L56 {y + 4.6} L8 {y + 4.6} Z', '#77502f')
-            + ''.join(thin(f'M{a} {y + b} q3 0.7 {c} 0', '#4a2f1c', 0.55) for a, b, c in ((12, -2.4, 9), (24, 1.8, 11), (38, -1.6, 10), (16, 2.6, 6), (44, 2.4, 8)))
-            + thin(f'M11 {y - 3.4} L52 {y - 3.4}', '#a9835a', 0.5, 0.8) + ends)
-
-
-def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=True, band='#a2432f', back=None, cloak=None, pose=None, load=None):
+def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=True, band='#a2432f', back=None, cloak=None, pose=None):
     """Osadník šikmo shora. tool se drží v pravé ruce, back se kreslí za zády."""
     s = Svg()
-    # Póza: natočení nohou a paží ve stupních, "dip" = předklon, "carry" = ruce drží kmen na ramenou.
+    # Póza: natočení nohou a paží ve stupních, "dip" = předklon.
     pose = pose or {}
 
     def turn(part, angle, cx, cy):
@@ -482,27 +460,20 @@ def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=T
         body += form(s, f'M{32 - hr - 0.6} {head_y - 1} Q{32 - hr - 2.2} {head_y + 9} {32 - hr - 0.8} {sy + 6} L{32 + hr + 0.8} {sy + 6} Q{32 + hr + 2.2} {head_y + 9} {32 + hr + 0.6} {head_y - 1} Z', hair)
 
     # paže (pod trupem, ať ramena sedí); ruce a nástroj přijdou až nad trup
-    over, held = '', ''
+    held = ''
     for side, key in ((-1, 'la'), (1, 'ra')):
         shx = 32 + side * (sh - 0.9)
         busy = tool is not None and side == 1
-        if pose.get('carry'):
-            pts = [(shx, sy + 1.6), (shx + side * 7.5, sy + 5.5), (shx + side * 7, sy - 1.5)]
-        elif load and load != 'shoulders':
-            pts = [(shx, sy + 1.6), (shx + side * 2.6, (sy + load) / 2), (shx + side * 2, load - 1.5)]
-        elif busy:
+        if busy:
             pts = [(shx, sy + 1.6), (shx + 3.0, sy + 8.4), (shx + 5.4, sy + 13.4)]
         else:
             pts = [(shx, sy + 1.6), (shx + side * 1.7, sy + 9.4), (shx + side * 1.9, sy + 17)]
-        angle = 0 if pose.get('carry') else pose.get(key, 0)
+        angle = pose.get(key, 0)
         px, py = round(shx, 2), round(sy + 1.6, 2)
         body += turn(limb(s, pts, [3.9, 2.8, 1.9], skin), angle, px, py)
         hx, hy = pts[2]
-        if pose.get('carry'):
-            over += dot(hx, hy - 0.6, 1.35, 1.7, skin, 0.45)
-        else:
-            gear = tool(s, round(hx, 2), round(hy + 0.8, 2)) if busy else ''
-            held += turn(gear + dot(hx, hy + 1.0, 1.4, 1.75, skin, 0.45), angle, px, py)
+        gear = tool(s, round(hx, 2), round(hy + 0.8, 2)) if busy else ''
+        held += turn(gear + dot(hx, hy + 1.0, 1.4, 1.75, skin, 0.45), angle, px, py)
 
     # krk a trup
     body += form(s, f'M30.2 {head_y + hr} L33.8 {head_y + hr} L34.2 {sy} L29.8 {sy} Z', skin)
@@ -524,8 +495,6 @@ def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=T
     body += form(s, f'M30.9 {wy - 1.3} L33.1 {wy - 1.3} L33.1 {wy + 1.1} L30.9 {wy + 1.1} Z', '#b8a27a', 0.3)
     body += form(s, f'M{32 + hip * 0.35} {wy + 1} l3 0 q0.8 3.4 -1.4 4.2 q-2.3 -0.3 -1.6 -4.2 Z', '#8a6438', 0.4)
     body += held
-    if load == 'shoulders':
-        body += shoulder_log(s, 18) + over
 
     # hlava
     body += form(s, f'M32 {head_y - ry} C{32 + hr * 1.1} {head_y - ry} {32 + hr * 1.15} {head_y} {32 + hr * 0.82} {head_y + ry * 0.55} Q{32 + hr * 0.45} {head_y + ry} 32 {head_y + ry} Q{32 - hr * 0.45} {head_y + ry} {32 - hr * 0.82} {head_y + ry * 0.55} C{32 - hr * 1.15} {head_y} {32 - hr * 1.1} {head_y - ry} 32 {head_y - ry} Z', skin)
@@ -544,9 +513,6 @@ def settler(name, fur='#96653a', hair='#3f2714', tool=axe, female=False, beard=T
     body += form(s, f'M{32 - hr * 1.12} {head_y + 0.6} C{32 - hr * 1.5} {head_y - ry * 1.5} {32 + hr * 1.5} {head_y - ry * 1.5} {32 + hr * 1.12} {head_y + 0.6} Q{32 + hr * 0.95} {head_y - ry * 0.45} {32 + hr * 0.35} {head_y - ry * 0.6} Q{32 - hr * 0.3} {head_y - ry * 0.35} {32 - hr * 0.95} {head_y - ry * 0.45} Z', hair)
     body += ''.join(thin(f'M{32 - hr * 0.8 + i * hr * 0.4:.1f} {head_y - ry * 0.95} q-0.6 1 -0.9 2', shade(hair, 0.25), 0.35, 0.8) for i in range(5))
     body += thin(f'M{32 - hr * 1.05} {head_y - ry * 0.5} Q32 {head_y - ry * 0.72} {32 + hr * 1.05} {head_y - ry * 0.5}', band, 0.9)
-    # kmen v rukou před tělem (zvedání a pokládání)
-    if load and load != 'shoulders':
-        body += shoulder_log(s, load) + ''.join(dot(32 + side * (sh + 1.1), load - 0.4, 1.4, 1.75, skin, 0.45) for side in (-1, 1))
     dip = pose.get('dip', 0)
     if dip:
         body = body[:upper] + f'<g transform="translate(0 {dip}) rotate({dip * 1.6} 32 {hipy})">{body[upper:]}</g>'
@@ -568,15 +534,95 @@ for suffix, pose in (('', {}), ('_w1', POSES['_w1']), ('_w2', POSES['_w2']), ('_
     settler('sawyer' + suffix, fur='#4d6b34', tool=bow_saw, band='#c9a06a', pose=pose)
 for suffix, pose in POSES.items():
     settler('forester' + suffix, fur='#2f5436', hair='#5a3a1e', tool=spade, band='#8a5a2b', cloak='#3f6b3f', pose={'dip': 5, 'ra': 6} if suffix == '_a2' else ({} if suffix == '_a1' else pose))
-CARRY = {'carry': 1}
-for suffix in ('', '_w1', '_w2'):
-    settler('carrier' + suffix, fur='#4d6b34', tool=None, band='#c9a06a', pose={**POSES[suffix], **CARRY}, load='shoulders')
-for suffix, dip, height in (('_a1', 5, 36), ('_a2', 8, 41)):
-    settler('carrier' + suffix, fur='#4d6b34', tool=None, band='#c9a06a', pose={'dip': dip, 'la': -6, 'ra': 6}, load=height)
+# ---------- nosič dřeva z boku (kouká doprava, hra ho zrcadlí podle směru) ----------
+def timber(s, x, y, angle=0):
+    """Kmen z boku: kůra, na předním konci je vidět řez."""
+    body = (form(s, 'M-19 -3.6 L19 -3.6 L19 3.6 L-19 3.6 Q-21 0 -19 -3.6 Z', '#77502f')
+            + ''.join(thin(f'M{a} {b} q3 0.7 {c} 0', '#4a2f1c', 0.55) for a, b, c in ((-16, -1.8, 9), (-4, 1.4, 11), (7, -1.2, 8), (-12, 2.0, 6), (9, 1.9, 6)))
+            + thin('M-17 -2.6 L17 -2.6', '#a9835a', 0.5, 0.8) + thin('M-7 -3.6 l1 -1.6 l1.6 1.6', '#4a2f1c', 0.7)
+            + dot(19, 0, 2.0, 3.6, '#c99a62', 0.5) + thin('M19 -2 a1.1 2 0 1 0 0.1 0 M19 -0.7 a0.4 0.7 0 1 0 0.1 0', '#7a5433', 0.4))
+    return f'<g transform="translate({x:.1f} {y:.1f}) rotate({angle})">{body}</g>'
+
+
+def carrier(name, near, far, lean=0, hip=(31, 33), hands=None):
+    """near, far = (koleno, kotník). Bez hands nese na rameni, jinak drží kmen rukama dole."""
+    s = Svg()
+    skin, boot, cloth, hair, band = '#cf9c74', '#5c4028', mix('#4d6b34', '#7d6a52', 0.28), '#3f2714', '#c9a06a'
+    hx, hy = hip
+    turn = math.radians(lean)
+
+    def up(x, y):
+        """Bod trupu (počítaný od kyčle) po předklonu."""
+        return round(hx + x * math.cos(turn) - y * math.sin(turn), 2), round(hy + x * math.sin(turn) + y * math.cos(turn), 2)
+
+    def leg(knee, ankle, color, shoe):
+        ax, ay = ankle
+        part = limb(s, [(hx, hy), knee, ankle], [5.4, 3.6, 2.3], color)
+        part += form(s, f'M{ax - 1.6} {ay - 3} L{ax + 1.4} {ay - 3} L{ax + 2} {ay + 0.8} Q{ax + 5.4} {ay + 1.4} {ax + 5.2} {ay + 3.4} L{ax - 2.2} {ay + 3.4} Q{ax - 2.6} {ay + 0.6} {ax - 1.6} {ay - 3} Z', shoe)
+        kx, ky = knee
+        for k in (0.3, 0.52, 0.74):
+            x, y = kx + (ax - kx) * k, ky + (ay - ky) * k
+            part += thin(f'M{x - 1.8:.1f} {y:.1f} l3.6 1', '#d2bd98', 0.55, 0.85)
+        return part
+
+    shoulder = up(1, -13)
+    neck = up(2, -16.5)
+    head = up(3.5, -21)
+    body = dot(32, 59.5, 12, 2.3, '#000').replace('stroke="none"', 'stroke="none" opacity="0.24"')
+    # vzdálenější ruka a noha jsou ve stínu
+    if hands:
+        body += limb(s, [(shoulder[0] + 1.5, shoulder[1]), ((shoulder[0] + hands[0]) / 2 + 3, (shoulder[1] + hands[1]) / 2), (hands[0] + 5, hands[1])], [3.6, 2.6, 1.8], shade(skin, -0.2))
+    body += leg(*far, shade(skin, -0.2), shade(boot, -0.25))
+    body += leg(*near, skin, boot)
+    body += limb(s, [up(1.5, -15), neck], [3.6, 3.6], skin)
+    d = 'M{} {} '.format(*up(-2, -15))
+    d += 'Q{} {} {} {} '.format(*up(-5.4, -10), *up(-3.4, -3))
+    d += 'L{} {} '.format(*up(-4.8, 7.5))
+    for i in range(1, 6):
+        d += 'L{} {} L{} {} '.format(*up(-4.8 + 9.6 * (i - 0.5) / 5, 9.6 if i % 2 else 8.8), *up(-4.8 + 9.6 * i / 5, 7.4))
+    d += 'L{} {} '.format(*up(3.8, -2))
+    d += 'Q{} {} {} {} '.format(*up(6.6, -9), *up(3.6, -15))
+    d += 'Q{} {} {} {} Z'.format(*up(1, -16.4), *up(-2, -15))
+    body += form(s, d, cloth)
+    for i in range(34):
+        x, y = -3.2 + (i * 4.7) % 6.4, -11 + (i * 5.3) % 17
+        px, py = up(x, y)
+        body += thin(f'M{px} {py} l{0.3 if i % 2 else -0.3} 1.3', shade(cloth, -0.5 if i % 3 else 0.3), 0.4, 0.8)
+    body += form(s, 'M{} {} L{} {} L{} {} L{} {} Z'.format(*up(-3.9, -2.6), *up(4.1, -2.6), *up(4.2, -0.2), *up(-4, -0.2)), '#5a3d26')
+
+    if not hands:
+        body += timber(s, 33, 17.6, -5)
+    # hlava z profilu
+    x, y = head
+    body += form(s, f'M{x - 0.6} {y - 4.8} Q{x + 3.6} {y - 4.6} {x + 3.8} {y - 1.2} L{x + 5.2} {y + 1.2} L{x + 3.6} {y + 1.8} Q{x + 3.6} {y + 4.6} {x + 0.8} {y + 5} Q{x - 3.6} {y + 3.6} {x - 4} {y} Q{x - 4} {y - 4.4} {x - 0.6} {y - 4.8} Z', skin)
+    body += form(s, f'M{x + 0.2} {y + 1.2} Q{x + 2} {y + 2.6} {x + 4} {y + 2.4} Q{x + 4.6} {y + 5.6} {x + 1.6} {y + 6.6} Q{x - 1.6} {y + 6} {x - 1.4} {y + 1} Z', hair, 0.35)
+    body += dot(x + 2.3, y - 0.4, 0.5, 0.45, '#2a1c12') + thin(f'M{x + 1.4} {y - 1.6} l2 -0.2', shade(hair, -0.1), 0.55)
+    body += form(s, f'M{x - 3.8} {y + 2.6} Q{x - 5.6} {y - 4.4} {x - 0.4} {y - 6} Q{x + 4.2} {y - 6} {x + 4} {y - 2.4} Q{x + 1.6} {y - 3.6} {x} {y - 2} Q{x - 0.4} {y + 0.6} {x - 1.6} {y + 0.6} Q{x - 2} {y + 3} {x - 3.8} {y + 2.6} Z', hair)
+    body += dot(x - 0.9, y + 0.6, 0.8, 1.3, skin, 0.3) + thin(f'M{x - 4} {y - 1.6} Q{x} {y - 3.8} {x + 3.9} {y - 2.9}', band, 0.9)
+    # bližší ruka
+    sx, sy = shoulder
+    if hands:
+        body += timber(s, hands[0] + 1, hands[1] + 1.5, 0 if hands[1] < 48 else 3)
+        pts = [shoulder, ((sx + hands[0]) / 2 - 1.5, (sy + hands[1]) / 2 + 1), (hands[0] - 4, hands[1] - 1.5)]
+    else:
+        pts = [shoulder, (sx + 6.5, sy + 7.5), (sx + 10.5, 17)]
+    body += limb(s, pts, [4.2, 3.0, 2.0], skin)
+    body += dot(pts[2][0] + 0.2, pts[2][1] - 0.2, 1.7, 1.8, skin, 0.45)
+    body += form(s, f'M{sx - 2.6} {sy - 1.4} Q{sx + 0.4} {sy - 3.4} {sx + 2.8} {sy - 0.6} L{sx + 3.4} {sy + 3} L{sx - 1.4} {sy + 3.8} Z', shade(cloth, -0.22))
+    save(name, s, body, px=256, stroke=0.55)
+
+
+# chůze: došlap jednou nohou, míjení, došlap druhou
+carrier('carrier_w1', ((35.5, 45), (39, 56)), ((28.5, 45.5), (23.5, 54.5)), lean=5)
+carrier('carrier', ((32.5, 45), (31.5, 56.5)), ((34, 43.5), (28.5, 52.5)), lean=5)
+carrier('carrier_w2', ((29, 45.5), (24, 55)), ((35, 45), (38.5, 55.5)), lean=5)
+# zvedání a pokládání
+carrier('carrier_a1', ((34, 45.5), (31, 56.5)), ((32, 46), (27, 55.5)), lean=14, hip=(31, 34.5), hands=(37, 37))
+carrier('carrier_a2', ((38.5, 46), (31.5, 56.5)), ((35.5, 48), (26, 55.5)), lean=48, hip=(28.5, 40), hands=(41, 50))
+
 settler('gatherer_a1', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -38, 'ra': -18, 'dip': 6})
 settler('gatherer_a2', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -12, 'ra': -4, 'dip': 2})
-settler('mason', fur='#6f6a62', hair='#5a3a1e', tool=pick, band='#4f6a8a')
-settler('elder', fur='#8a7350', hair='#c9c6bd', tool=staff, band='#7a2a30', cloak='#7a3b32')
+
 
 # Síť (pohled shora): dva chlapi napínají prázdnou síť, kameny vyletí až při hodu.
 def puller(s, x, y, tunic, hair, angle):
@@ -1008,10 +1054,10 @@ save('ico_branch', s, rod('M8 56 L48 16', '#8a5a2b', 4.5) + rod('M22 42 L20 20',
 # ---------- ikonky příkazů ----------
 s = Svg()
 s = Svg()
-save('ico_hammer', s, f'<g transform="translate(32 32) scale(2.4) translate(-1.2 6)">{mallet(s, 0, 0)}</g>', px=96, stroke=0.6)
+save('ico_hammer', s, f'<g transform="translate(32 32) rotate(38) scale(2.7) translate(-1.2 6)">{mallet(s, 0, 0)}</g>', px=96, stroke=0.6)
 s = Svg()
 s = Svg()
-save('ico_axe', s, f'<g transform="translate(32 32) scale(2.3) translate(-3.6 6)">{axe(s, 0, 0)}</g>', px=96, stroke=0.6)
+save('ico_axe', s, f'<g transform="translate(32 32) rotate(38) scale(2.6) translate(-3.2 6)">{axe(s, 0, 0)}</g>', px=96, stroke=0.6)
 s = Svg()
 s = Svg()
 save('ico_basket', s, f'<g transform="translate(32 32) scale(4.0) translate(0 -5.5)">{basket(s, 0, 0)}</g>', px=96, stroke=0.6)
