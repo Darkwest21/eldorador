@@ -15,6 +15,7 @@ signal settings_opened
 signal settings_closed
 
 const EKO := preload("res://scripts/eko.gd")
+const MENU_SHOW := preload("res://scripts/menu_show.gd")
 
 var _food: Label
 var _lives: Label
@@ -129,22 +130,51 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		_menu_settings.text = "Nastavení (nová verze)" if updater.has_offer() else "Nastavení")
 
 
+func _paint(button: Button, main_one: bool) -> void:
+	var fill := Color(0.72, 0.5, 0.16) if main_one else Color(0.22, 0.27, 0.23)
+	for state in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = fill.lightened(0.12) if state != "normal" else fill
+		style.set_corner_radius_all(14)
+		style.border_width_bottom = 4
+		style.border_color = fill.darkened(0.4)
+		button.add_theme_stylebox_override(state, style)
+
+
 ## Úvodní menu. Leží pod nastavením, takže nastavení se otevírá nad ním.
+## Vlevo tlačítka, vpravo animace, která je nepřekrývá.
 func _build_menu() -> void:
-	_menu = ColorRect.new()
-	(_menu as ColorRect).color = Color(0.11, 0.14, 0.1)
+	_menu = Control.new()
 	_menu.size = Vector2(1280, 720)
 	_menu.visible = false
 	add_child(_menu)
+	_menu.add_child(MENU_SHOW.new())
+	# Panel je přidaný po animaci, takže leží nad ní.
+	var side := ColorRect.new()
+	side.color = Color(0.11, 0.129, 0.118)
+	side.size = Vector2(440, 720)
+	_menu.add_child(side)
+	var edge := ColorRect.new()
+	edge.color = Color(0.92, 0.75, 0.39)
+	edge.position = Vector2(440, 0)
+	edge.size = Vector2(5, 720)
+	_menu.add_child(edge)
+	var icon := TextureRect.new()
+	icon.texture = preload("res://art/ikona.png")
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.position = Vector2(155, 36)
+	icon.size = Vector2(130, 130)
+	_menu.add_child(icon)
 	var title := _label(_menu)
 	title.text = "Věžář"
-	title.add_theme_font_size_override("font_size", 72)
-	title.position = Vector2(0, 110)
-	title.size = Vector2(1280, 90)
+	title.add_theme_font_size_override("font_size", 76)
+	title.add_theme_color_override("font_color", Color(0.953, 0.933, 0.894))
+	title.position = Vector2(0, 172)
+	title.size = Vector2(440, 96)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var box := VBoxContainer.new()
-	box.position = Vector2(440, 260)
-	box.custom_minimum_size = Vector2(400, 0)
+	box.position = Vector2(40, 296)
+	box.custom_minimum_size = Vector2(360, 0)
 	box.add_theme_constant_override("separation", 16)
 	_menu.add_child(box)
 	_continue = _button(box, "Pokračovat")
@@ -166,13 +196,23 @@ func _build_menu() -> void:
 	_menu_settings.pressed.connect(_open_settings)
 	var quit := _button(box, "Konec")
 	quit.pressed.connect(func() -> void: get_tree().quit())
-	for button in box.get_children():
-		button.custom_minimum_size = Vector2(400, 64)
+	for button: Button in box.get_children():
+		button.custom_minimum_size = Vector2(360, 68)
+		button.add_theme_font_size_override("font_size", 26)
+		_paint(button, false)
+	var version := _label(_menu)
+	version.text = "Verze " + Version.NAME
+	version.add_theme_font_size_override("font_size", 18)
+	version.add_theme_color_override("font_color", Color(0.56, 0.62, 0.57))
+	version.position = Vector2(40, 680)
 
 
 func show_menu(can_continue: bool) -> void:
 	_new_game.text = "Nová hra"
 	_continue.visible = can_continue
+	# Zlaté je to, co člověk nejspíš chce zmáčknout.
+	_paint(_continue, true)
+	_paint(_new_game, not can_continue)
 	_over.visible = false
 	_menu.visible = true
 

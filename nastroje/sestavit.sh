@@ -17,10 +17,13 @@ if grep -E 'SCRIPT ERROR|Parse Error' import.log; then exit 1; fi
 python3 nastroje/fix_apk.py raw.apk fixed.apk
 zipalign -f -p 4 fixed.apk aligned.apk
 apksigner sign --ks "$KLIC" --ks-pass "file:$HESLO" --ks-key-alias vezar --v4-signing-enabled false --out "$OUT/Vezar-$NAME.apk" aligned.apk >/dev/null 2>&1
-NEWS=${NEWS:-} python3 - "$OUT" "$BUILD" "$NAME" <<'P'
+# APK_MIN = nejstarší instalace, která ještě stačí (zvýšit, když se změní ikona nebo oprávnění).
+APK_MIN=${APK_MIN:-23} NEWS=${NEWS:-} python3 - "$OUT" "$BUILD" "$NAME" <<'P'
 import hashlib,json,os,sys
 out,build,name=sys.argv[1:]; f=f"Vezar-{build}.pck"
 json.dump({"build":int(build),"name":name,"file":f,"news":os.environ["NEWS"],
-  "sha256":hashlib.sha256(open(f"{out}/{f}","rb").read()).hexdigest()},open(f"{out}/verze.json","w"),ensure_ascii=False,indent=1)
+  "sha256":hashlib.sha256(open(f"{out}/{f}","rb").read()).hexdigest(),
+  "apk_min":int(os.environ["APK_MIN"]),"apk_url":f"https://github.com/Darkwest21/eldorador/raw/apk/Vezar-{name}.apk",
+  "apk_sha256":hashlib.sha256(open(f"{out}/Vezar-{name}.apk","rb").read()).hexdigest()},open(f"{out}/verze.json","w"),ensure_ascii=False,indent=1)
 P
 rm -rf "$W"; ls -l "$OUT"

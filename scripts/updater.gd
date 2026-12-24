@@ -9,6 +9,9 @@ const PACK := "user://aktualizace.pck"
 const INFO := "user://aktualizace.cfg"
 const TEMP := "user://aktualizace.tmp"
 const DAY := 86400
+const APK := "user://Vezar.apk"
+## Od tohoto sestavení má nainstalovaná appka právo spustit instalaci nové verze sama sebe.
+const APK_INSTALLER := 23
 
 var offer: Dictionary = {}
 var message: String = ""
@@ -25,6 +28,7 @@ func _ready() -> void:
 	_http.timeout = 30.0
 	add_child(_http)
 	DirAccess.remove_absolute(TEMP)
+	DirAccess.remove_absolute(APK)
 	# Hra se rozběhla, stažená verze je tedy v pořádku.
 	get_tree().create_timer(3.0, true, false, true).timeout.connect(_confirm_running)
 	var now := int(Time.get_unix_time_from_system())
@@ -57,11 +61,16 @@ func check() -> void:
 	offer = {}
 	if int(data["build"]) > Version.BUILD and int(data["build"]) != int(info.get_value("pack", "bad", 0)):
 		offer = data
+	if _needs_apk(data):
+		offer = data
 	_set_state(false, "" if has_offer() else "Máš nejnovější verzi.")
 
 
 func install() -> void:
 	if busy or not has_offer():
+		return
+	if _needs_apk(offer):
+		await _install_apk()
 		return
 	_set_state(true, "Aktualizuji…")
 	var body := await _fetch(_url + "/" + str(offer["file"]).get_file())
@@ -88,6 +97,32 @@ func install() -> void:
 	await get_tree().create_timer(0.8, true, false, true).timeout
 	OS.set_restart_on_exit(true)
 	get_tree().quit()
+
+
+## Některé změny (ikona na ploše, oprávnění) umí jen nová appka, soubor aktualizace nestačí.
+func _needs_apk(data: Dictionary) -> bool:
+	var installed := int(ProjectSettings.get_setting("application/config/build", 0))
+	return OS.has_feature("android") and installed >= APK_INSTALLER \
+		and int(data.get("apk_min", 0)) > installed and data.has_all(["apk_url", "apk_sha256"])
+
+
+## Stáhne appku do vlastní paměti a rovnou otevře instalaci, uživatel jen potvrdí.
+func _install_apk() -> void:
+	_set_state(true, "Stahuji novou verzi appky…")
+	_http.timeout = 600.0
+	_http.download_file = APK
+	var ok: bool = _http.request(str(offer["apk_url"])) == OK
+	if ok:
+		var result: Array = await _http.request_completed
+		ok = result[0] == HTTPRequest.RESULT_SUCCESS and result[1] == 200
+	_http.download_file = ""
+	_http.timeout = 30.0
+	if not ok or FileAccess.get_sha256(APK) != offer["apk_sha256"]:
+		DirAccess.remove_absolute(APK)
+		_set_state(false, "Stažení se nepovedlo. Zkus to znovu.")
+		return
+	OS.shell_open(ProjectSettings.globalize_path(APK))
+	_set_state(false, "Potvrď instalaci. Uložená hra zůstane.")
 
 
 func _fetch(url: String) -> PackedByteArray:
