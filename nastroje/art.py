@@ -620,6 +620,12 @@ carrier('carrier_w2', ((29, 45.5), (24, 55)), ((35, 45), (38.5, 55.5)), lean=5)
 carrier('carrier_a1', ((34, 45.5), (31, 56.5)), ((32, 46), (27, 55.5)), lean=14, hip=(31, 34.5), hands=(37, 37))
 carrier('carrier_a2', ((38.5, 46), (31.5, 56.5)), ((35.5, 48), (26, 55.5)), lean=48, hip=(28.5, 40), hands=(41, 50))
 
+# převlékání: ohnutý, ruce u pasu, bez nástroje
+for name, kw in (('man', {}), ('worker', {'fur': '#4d6b34', 'band': '#c9a06a'}), ('builder', {'fur': '#47688c', 'band': '#e0b64a'}),
+                 ('woman', {'fur': '#a46a55', 'hair': '#8a4a1e', 'female': True, 'beard': False, 'band': '#e0c9a0'}),
+                 ('gatherer', {'fur': '#c08a3a', 'hair': '#8a4a1e', 'female': True, 'beard': False, 'band': '#3f7a4a'}),
+                 ('builder_woman', {'fur': '#47688c', 'hair': '#8a4a1e', 'female': True, 'beard': False, 'band': '#e0b64a'})):
+    settler(name + '_ch', tool=None, pose={'dip': 6, 'la': -30, 'ra': 30}, **kw)
 settler('gatherer_a1', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -38, 'ra': -18, 'dip': 6})
 settler('gatherer_a2', fur='#c08a3a', hair='#8a4a1e', tool=basket, female=True, beard=False, band='#3f7a4a', pose={'la': -12, 'ra': -4, 'dip': 2})
 

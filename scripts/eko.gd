@@ -57,6 +57,8 @@ const NAMES := {"sawmill": "Pila", "farm": "Farma", "house": "Domeček", "townha
 const COSTS := {"sawmill": 2, "farm": 5, "house": 10, "townhall": 15, "lodge": 10}
 ## Kam se nosí dřevo.
 const DROP_OFF := ["sawmill", "house"]
+const PERSON_SIZE := 100.0
+const CHANGE_TIME := 2.0
 const WALKING := ["walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend"]
 
 
@@ -74,6 +76,10 @@ class Person:
 	var look: float = 1.0
 	## Hájovna, ke které patří lesník.
 	var home := Vector2i(-1, -1)
+	## Co má na sobě, z čeho se převléká a kolik sekund ještě.
+	var outfit: String = ""
+	var old_outfit: String = ""
+	var change: float = 0.0
 
 
 var wood: int = 2
@@ -157,6 +163,44 @@ func _clothes(person: Person) -> String:
 	if female:
 		return "gatherer" if person.state in ["to_farm", "farming"] else "woman"
 	return "worker" if person.state in ["to_tree", "chop"] else "man"
+
+
+## Oblečení bez ohledu na nástroj: pila i nošení jsou v pracovním.
+func _outfit(person: Person) -> String:
+	# Bez práce se nepřevléká zpátky, zůstane v tom, co má.
+	if person.outfit != "" and person.state in ["idle", "walk"]:
+		return person.outfit
+	var clothes := _clothes(person)
+	return "worker" if clothes in ["sawyer", "carrier"] else clothes
+
+
+## Než začne něco jiného, pomalu se převlékne. Vrací true, dokud to trvá.
+func _changing(person: Person, delta: float) -> bool:
+	if person.change > 0.0:
+		person.change = maxf(person.change - delta, 0.0)
+		return true
+	var wanted := _outfit(person)
+	if wanted == person.outfit:
+		return false
+	if person.outfit == "" or person.art == "forester":
+		person.outfit = wanted
+		return false
+	person.old_outfit = person.outfit
+	person.outfit = wanted
+	person.change = CHANGE_TIME
+	return true
+
+
+## Staré oblečení se prolne do nového a kolem poletují kousky látky.
+func _draw_change(person: Person) -> void:
+	var t := 1.0 - person.change / CHANGE_TIME
+	_sprite(person.old_outfit + "_ch", person.pos, PERSON_SIZE, person.look)
+	_sprite(person.outfit + "_ch", person.pos, PERSON_SIZE, person.look, clampf((t - 0.3) / 0.4, 0.0, 1.0))
+	var middle := person.pos + Vector2(0, -34)
+	for i in 6:
+		var angle := _clock * 3.0 + i * TAU / 6.0
+		var spot := middle + Vector2(cos(angle) * 22.0, sin(angle) * 9.0 + (i % 3) * 8.0 - 8.0)
+		draw_circle(spot, 2.0 + (i % 2) * 1.5, Color(0.93, 0.85, 0.66, sin(t * PI) * 0.9))
 
 
 func center(cell: Vector2i) -> Vector2:
@@ -686,6 +730,8 @@ func _process(delta: float) -> void:
 
 
 func _update(person: Person, delta: float) -> void:
+	if _changing(person, delta):
+		return
 	if person.state in WALKING:
 		if absf(person.target.x - person.pos.x) > 1.0:
 			person.look = signf(person.target.x - person.pos.x)
@@ -934,8 +980,8 @@ func _draw() -> void:
 		items.append([at.y, "stump", at + Vector2(0, 6), 56.0, 1.0])
 	for i in people.size():
 		var person := people[i]
-		var bob := absf(sin(_clock * (5.0 if person.state == "carry" else 7.5) + i)) * 2.5 if person.state in WALKING else 0.0
-		items.append([person.pos.y + 1.0, _picture(person, i), person.pos - Vector2(0, bob), 100.0, person.look, person])
+		var bob := absf(sin(_clock * (5.0 if person.state == "carry" else 7.5) + i)) * 2.5 if person.state in WALKING and person.change <= 0.0 else 0.0
+		items.append([person.pos.y + 1.0, "@change" if person.change > 0.0 else _picture(person, i), person.pos - Vector2(0, bob), PERSON_SIZE, person.look, person])
 	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for item in items:
 		if selected != null and item.size() > 5 and item[5] == selected:
@@ -947,6 +993,9 @@ func _draw() -> void:
 			continue
 		if item[1] == "@fallen":
 			_draw_fallen(item[2])
+			continue
+		if item[1] == "@change":
+			_draw_change(item[5])
 			continue
 		var at: Vector2 = item[2]
 		# Kácený strom se při ráně zachvěje.
@@ -961,6 +1010,8 @@ func _draw() -> void:
 		if person.state == "unload" and _done(person, UNLOAD_TIME) >= 0.72:
 			_sprite("log", person.target - DROP_STAND + DROP_PILE + Vector2(0, 14), 72.0)
 		var doing: String = {"chop": "kácí…", "sawing": "řeže…", "building": "staví…", "farming": "sbírá…", "planting": "sází…", "tending": "zalévá…"}.get(person.state, "")
+		if person.change > 0.0:
+			doing = "převléká se…"
 		if doing != "":
 			_text(person.pos + Vector2(-60, -84), doing, Color.WHITE)
 	for cell in training:
@@ -1113,8 +1164,11 @@ func _picture(person: Person, index: int) -> String:
 				return "carrier"
 			if t < 0.48:
 				return "carrier_a1"
-			return "carrier_a2" if t < 0.72 else "man_a2"
-	return _clothes(person) + _frame(person, index)
+			return "carrier_a2" if t < 0.72 else "worker_ch"
+	var clothes := _clothes(person)
+	if person.outfit != "" and person.outfit != ("worker" if clothes == "sawyer" else clothes):
+		clothes = person.outfit
+	return clothes + _frame(person, index)
 
 
 ## Který snímek pohybu teď ukázat (přípona souboru).
@@ -1183,14 +1237,14 @@ func _draw_ghost() -> void:
 
 
 func _text(at: Vector2, text: String, color: Color) -> void:
-	draw_string_outline(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 120, 24, 6, Color.BLACK)
-	draw_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 120, 24, color)
+	draw_string_outline(ThemeDB.fallback_font, at - Vector2(40, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 200, 24, 6, Color.BLACK)
+	draw_string(ThemeDB.fallback_font, at - Vector2(40, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 200, 24, color)
 
 
 ## "at" je střed spodku obrázku (kde stojí na zemi).
-func _sprite(file: String, at: Vector2, size: float, mirror: float = 1.0) -> void:
+func _sprite(file: String, at: Vector2, size: float, mirror: float = 1.0, alpha: float = 1.0) -> void:
 	draw_set_transform(at, 0.0, Vector2(mirror, 1.0))
-	draw_texture_rect(Art.named(file), Rect2(-size / 2.0, -size * 0.8, size, size), false)
+	draw_texture_rect(Art.named(file), Rect2(-size / 2.0, -size * 0.8, size, size), false, Color(1, 1, 1, alpha))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -1209,7 +1263,7 @@ func to_save() -> Dictionary:
 	for p in people:
 		crew.append({"art": p.art, "title": p.title, "x": p.pos.x, "y": p.pos.y, "state": p.state,
 			"tx": p.target.x, "ty": p.target.y, "tree": _xy(p.tree), "site": _xy(p.site),
-			"farm": _xy(p.farm), "timer": p.timer, "look": p.look, "home": _xy(p.home)})
+			"farm": _xy(p.farm), "timer": p.timer, "look": p.look, "home": _xy(p.home), "outfit": p.outfit})
 	return {
 		"wood": wood, "people": crew,
 		"training": training.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y, training[c]["art"], training[c]["left"]]), "selected": people.find(selected), "view": [position.x, position.y],
@@ -1261,6 +1315,7 @@ func from_save(state: Dictionary) -> void:
 		p.farm = _cell_of(item["farm"])
 		p.timer = item["timer"]
 		p.look = item["look"]
+		p.outfit = item.get("outfit", "")
 		p.home = _cell_of(item.get("home", [-1, -1]))
 		p.title = "Lesník" if p.art == "forester" else ("Žena" if _is_woman(p) else "Muž")
 		# Uložené hry ze starší verze: práci, kterou už dělat nesmí, pustí.

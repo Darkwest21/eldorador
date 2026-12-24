@@ -113,16 +113,15 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 	_eko_row = _row(Vector2(16, 656))
 	_eko_row.visible = false
-	_eko_row.position.y = 586
-	_eko_row.add_theme_constant_override("separation", 14)
+	_center(_eko_row, 610, 10)
 	for item in BUILDINGS:
 		var kind: String = item[0]
 		var button := _tile(_eko_row, kind, item[1])
 		button.pressed.connect(func() -> void: eko_build.emit(kind))
 		_eko_buttons[kind] = button
 	var about := _button(_eko_row, "i")
-	about.custom_minimum_size = Vector2(76, 126)
-	about.add_theme_font_size_override("font_size", 40)
+	about.custom_minimum_size = Vector2(58, 100)
+	about.add_theme_font_size_override("font_size", 30)
 	_paint(about, false)
 	about.pressed.connect(func() -> void: _info.visible = true)
 	_place_row = _row(Vector2(16, 652))
@@ -135,18 +134,17 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	cancel.custom_minimum_size = Vector2(240, 64)
 	_paint(cancel, false)
 	cancel.pressed.connect(func() -> void: build_cancelled.emit())
-	_person_row = _row(Vector2(16, 598))
+	_person_row = _row(Vector2(0, 646))
 	_person_row.visible = false
-	_person_row.add_theme_constant_override("separation", 16)
+	_center(_person_row, 646, 12)
 	for item in [["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["stop", "Stát", "stop"], ["back", "Zpět", ""]]:
 		var button := _button(_person_row, item[1])
-		button.custom_minimum_size = Vector2(150, 92)
-		button.add_theme_font_size_override("font_size", 20)
+		button.custom_minimum_size = Vector2(148, 60)
+		button.add_theme_font_size_override("font_size", 21)
 		if item[2] != "":
 			button.icon = Art.named("ico_" + item[2])
-			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-			button.add_theme_constant_override("icon_max_width", 48)
+			button.add_theme_constant_override("icon_max_width", 40)
+			button.add_theme_constant_override("h_separation", 8)
 		_paint(button, false)
 		var what: String = item[0]
 		button.pressed.connect(func() -> void: person_command.emit(what))
@@ -160,6 +158,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	var back := _button(_recruit_row, "Zpět")
 	back.pressed.connect(func() -> void: set_recruit(""))
 	_eko_hint = _hint_label()
+	_eko_hint.position.x = 0
+	_eko_hint.size.x = 1280
+	_eko_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_eko_hint.visible = false
 
 	_gear = GearButton.new()
@@ -200,20 +201,27 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 
 func _paint(button: Button, main_one: bool) -> void:
-	var fill := Color(0.72, 0.5, 0.16) if main_one else Color(0.22, 0.27, 0.23)
+	var fill := Color(0.72, 0.5, 0.16) if main_one else Color(0.11, 0.129, 0.118)
 	for state in ["normal", "hover", "pressed"]:
 		var style := StyleBoxFlat.new()
 		style.bg_color = fill.lightened(0.12) if state != "normal" else fill
 		style.set_corner_radius_all(14)
-		style.border_width_bottom = 4
-		style.border_color = fill.darkened(0.4)
+		style.content_margin_left = 10
+		style.content_margin_right = 10
+		if main_one:
+			style.border_width_bottom = 4
+			style.border_color = fill.darkened(0.4)
+		else:
+			style.bg_color.a = 0.9
+			style.set_border_width_all(2)
+			style.border_color = Color(0.95, 0.93, 0.89, 0.22)
 		button.add_theme_stylebox_override(state, style)
 
 
 ## Dlaždice stavby: obrázek, co dělá, a cena.
 func _tile(parent: Node, kind: String, short: String) -> Button:
 	var button := _button(parent, "")
-	button.custom_minimum_size = Vector2(190, 126)
+	button.custom_minimum_size = Vector2(152, 100)
 	_paint(button, false)
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -222,12 +230,14 @@ func _tile(parent: Node, kind: String, short: String) -> Button:
 	box.add_theme_constant_override("separation", 0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(box)
-	box.add_child(_picture(kind, Vector2(0, 66)))
+	box.add_child(_picture(kind, Vector2(0, 46)))
 	var text := _label(box)
 	text.text = short
-	text.add_theme_font_size_override("font_size", 19)
+	text.add_theme_font_size_override("font_size", 17)
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var price := _wood_price(box, kind)
+	(price.get_child(0) as Label).add_theme_font_size_override("font_size", 18)
+	(price.get_child(1) as TextureRect).custom_minimum_size = Vector2(20, 20)
 	price.alignment = BoxContainer.ALIGNMENT_CENTER
 	return button
 
@@ -506,7 +516,7 @@ func _bottom() -> void:
 	_recruit_row.visible = normal and _recruit_open
 	_person_row.visible = normal and not _recruit_open and _person != ""
 	_eko_row.visible = normal and not _recruit_open and _person == ""
-	_eko_hint.position.y = 538 if _eko_row.visible else 552 if _person_row.visible else 604
+	_eko_hint.position.y = 564 if _eko_row.visible else 600 if _person_row.visible else 604
 
 
 ## Při rozmisťování stavby jsou dole jen Postavit a Zrušit.
@@ -535,7 +545,10 @@ func _counter(parent: Node, kind: String) -> Label:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.custom_minimum_size = Vector2(40, 56)
 	box.add_child(icon)
-	return _label(box)
+	var number := _label(box)
+	number.add_theme_color_override("font_outline_color", Color.BLACK)
+	number.add_theme_constant_override("outline_size", 8)
+	return number
 
 
 ## Text tlačítka s ikonkou suroviny za cenou.
@@ -567,9 +580,10 @@ func gain(kind: String, amount: int) -> void:
 
 func set_eko(wood: int) -> void:
 	_wood.text = str(wood)
-	# Na co není dřevo, je ztlumené (ťuknout jde, napíše, kolik chybí).
+	# Na co není dřevo, má červenou cenu (ťuknout jde, napíše, kolik chybí).
 	for kind: String in _eko_buttons:
-		_eko_buttons[kind].modulate = Color.WHITE if wood >= EKO.COSTS[kind] else Color(0.62, 0.62, 0.62)
+		var price: Label = _eko_buttons[kind].get_child(0).get_child(2).get_child(0)
+		price.add_theme_color_override("font_color", Color.WHITE if wood >= EKO.COSTS[kind] else Color(1.0, 0.5, 0.4))
 
 
 func set_branches(count: int) -> void:
@@ -637,6 +651,15 @@ func _hint_label() -> Label:
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 8)
 	return label
+
+
+## Řada tlačítek uprostřed obrazovky; prázdné místo vedle propouští ťuknutí do mapy.
+func _center(row: HBoxContainer, y: float, gap: int) -> void:
+	row.position = Vector2(0, y)
+	row.size.x = 1280
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", gap)
 
 
 func _row(pos: Vector2) -> HBoxContainer:
