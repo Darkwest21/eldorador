@@ -3,6 +3,7 @@ extends Node2D
 ## Statická jednotka mimo údolí.
 
 const PROJECTILE := preload("res://scenes/projectile.tscn")
+const Smoke := preload("res://scripts/smoke.gd")
 
 const Art := preload("res://scripts/art.gd")
 
@@ -104,7 +105,7 @@ func _attack(target: Enemy) -> void:
 	var hit := damage() * (data.special_damage if special else 1.0)
 	if data.projectile_speed > 0.0:
 		var near := _enemies_around(target.position, 1.2)
-		_thrown = 0.7 if data.splash >= 0.7 else 0.3
+		_thrown = 0.7 if data.splash >= 0.7 or data.smoke > 0.0 else 0.3
 		queue_redraw()
 		for i in _volley_size():
 			var projectile: Projectile = PROJECTILE.instantiate()
@@ -117,9 +118,21 @@ func _attack(target: Enemy) -> void:
 			if special:
 				projectile.set_slow(data.special_slow, data.special_slow_time)
 			# Ze sítě vylétají zepředu, kameny ze salvy neletí přesně přes sebe.
-			var mouth := Vector2.from_angle(_angle) * (data.draw_size * 0.35 if _art("_throw") != null else 0.0)
+			var mouth := Vector2.from_angle(_angle) * (data.muzzle if data.muzzle > 0.0 else (data.draw_size * 0.35 if _art("_throw") != null else 0.0))
 			projectile.position = position + mouth + (Vector2.ZERO if i == 0 else Vector2(randf_range(-18, 18), randf_range(-18, 18)))
+			if data.shot == "rocket":
+				# Rakety vylétají rychle po sobě a trochu se rozptýlí.
+				projectile.delay = i * 0.07
+				projectile.scatter = Vector2(randf_range(-16, 16), randf_range(-16, 16))
 			get_parent().add_child(projectile)
+		if data.smoke > 0.0:
+			var cloud := Smoke.new()
+			# Rakety kouří dozadu, hlavně dopředu.
+			var side := -1.0 if data.shot == "rocket" else 1.0
+			cloud.position = position + Vector2.from_angle(_angle) * data.muzzle * side
+			cloud.direction = Vector2.from_angle(_angle) * side
+			cloud.strength = data.smoke
+			get_parent().add_child(cloud)
 	else:
 		_swing = 0.15
 		_swing_to = (target.position - position).limit_length(GameMap.TILE * 0.8)
@@ -194,7 +207,9 @@ func _draw() -> void:
 	elif _thrown > 0.0 and _art("_throw") != null:
 		texture = _art("_throw")
 	# Velké stroje mají zvlášť stín, posunutý pořád stejně bez ohledu na natočení.
-	var shade_art := _art("_throw_shadow" if _thrown > 0.0 else "_shadow")
+	var shade_art: Texture2D = _art("_throw_shadow") if _thrown > 0.0 else null
+	if shade_art == null:
+		shade_art = _art("_shadow")
 	if shade_art != null:
 		draw_set_transform(Vector2(10, 14), _angle, Vector2.ONE)
 		draw_texture_rect(shade_art, Rect2(Vector2.ONE * -data.draw_size / 2.0, Vector2.ONE * data.draw_size), false)

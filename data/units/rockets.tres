@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Rakety"
+cost = 0
+damage = 32.0
+attack_range = 6.5
+cooldown = 4.0
+projectile_speed = 7.5
+upgrade_cost = 220
+splash = 0.5
+draw_size = 160.0
+shot = "rocket"
+smoke = 0.8
+muzzle = 68.0
+volley_min = 8
+volley_chances = Array[float]([1.0])
+color = Color(0.65, 0.15, 0.15, 1)

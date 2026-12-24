@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Kanón"
+cost = 0
+damage = 220.0
+attack_range = 7.0
+cooldown = 4.5
+projectile_speed = 14.0
+upgrade_cost = 250
+splash = 1.2
+draw_size = 176.0
+shot = "ball"
+smoke = 1.8
+muzzle = 72.0
+color = Color(0.7, 0.55, 0.25, 1)

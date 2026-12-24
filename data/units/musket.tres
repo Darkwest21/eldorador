@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mušketýr"
+cost = 0
+damage = 150.0
+attack_range = 5.5
+cooldown = 2.8
+projectile_speed = 22.0
+upgrade_cost = 130
+pierce = 2
+draw_size = 168.0
+shot = "bullet"
+smoke = 1.0
+muzzle = 66.0
+color = Color(0.2, 0.3, 0.45, 1)

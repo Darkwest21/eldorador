@@ -1,6 +1,7 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/musket.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -13,3 +14,6 @@ projectile_speed = 14.0
 upgrade_cost = 50
 shot = "bolt"
 color = Color(0.25, 0.45, 0.75, 1)
+evolves_to = ExtResource("2")
+evolve_cost = 280
+evolve_wave = 14

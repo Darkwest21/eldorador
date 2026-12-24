@@ -18,6 +18,11 @@ var _slow_time: float = 0.0
 ## Plošná střela doletí na místo, i když cíl mezitím padne.
 var _aim := Vector2.ZERO
 var _total: float = 0.0
+## Zpoždění před vypuštěním (salva raket) a rozptyl dopadu.
+var delay: float = 0.0
+var scatter := Vector2.ZERO
+## Poslední polohy pro kouřovou stopu.
+var _trail: PackedVector2Array = []
 
 const Impact := preload("res://scripts/impact.gd")
 
@@ -26,6 +31,7 @@ func setup(target: Enemy, damage: float, speed: float) -> void:
 	_target = target
 	_damage = damage
 	_speed = speed
+	_aim = target.position
 
 
 ## Hovno: cíl po zásahu na chvíli zpomalí.
@@ -63,12 +69,21 @@ func _fly_through(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	visible = delay <= 0.0
+	if delay > 0.0:
+		delay -= delta
+		return
+	if kind in ["rocket", "ball", "bullet"]:
+		_trail.append(position)
+		if _trail.size() > (9 if kind == "rocket" else 5):
+			_trail.remove_at(0)
+		queue_redraw()
 	if pierce > 0:
 		_fly_through(delta)
 		return
 	var alive := is_instance_valid(_target) and _target.alive
 	if alive:
-		_aim = _target.position
+		_aim = _target.position + scatter
 	elif splash <= 0.0 or _aim == Vector2.ZERO:
 		queue_free()
 		return
@@ -86,10 +101,11 @@ func _process(delta: float) -> void:
 		for node in get_tree().get_nodes_in_group("enemies"):
 			if node.alive and position.distance_to(node.position) <= splash * GameMap.TILE:
 				node.take_damage(_damage)
-		if splash >= 0.7:
+		if splash >= 0.7 or kind == "rocket":
 			var impact := Impact.new()
 			impact.position = position
 			impact.radius = splash * GameMap.TILE
+			impact.fire = kind == "ball" or kind == "rocket"
 			get_parent().add_child(impact)
 	else:
 		_target.take_damage(_damage)
@@ -108,6 +124,26 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, size, Color(0.17, 0.11, 0.07))
 		draw_circle(Vector2.ZERO, size - 2.5, Color(0.6, 0.6, 0.57))
 		draw_circle(Vector2(-size * 0.25, -size * 0.25).rotated(-rotation), size * 0.3, Color(0.74, 0.74, 0.7))
+	elif kind == "rocket":
+		for i in _trail.size():
+			var k := float(i + 1) / _trail.size()
+			draw_circle(to_local(_trail[i]) + Vector2(-18, 0), 2.0 + 4.0 * (1.0 - k), Color(0.85, 0.83, 0.78, 0.5 * k))
+		draw_colored_polygon(PackedVector2Array([Vector2(-24 - randf() * 8.0, 0), Vector2(-12, -5), Vector2(-12, 5)]), Color(1.0, 0.6, 0.1))
+		draw_line(Vector2(-14, 0), Vector2(6, 0), Color(0.17, 0.11, 0.07), 7.0)
+		draw_line(Vector2(-13, 0), Vector2(5, 0), Color(0.82, 0.22, 0.18), 4.5)
+		draw_colored_polygon(PackedVector2Array([Vector2(13, 0), Vector2(4, -4), Vector2(4, 4)]), Color(0.8, 0.8, 0.78))
+	elif kind == "ball":
+		for i in _trail.size():
+			var k := float(i + 1) / _trail.size()
+			draw_circle(to_local(_trail[i]), 4.0 + 5.0 * k, Color(0.8, 0.8, 0.78, 0.3 * k))
+		draw_circle(Vector2.ZERO, 11, Color(0.08, 0.07, 0.06))
+		draw_circle(Vector2.ZERO, 9, Color(0.3, 0.29, 0.28))
+		draw_circle(Vector2(-3, -3).rotated(-rotation), 3, Color(0.62, 0.61, 0.58))
+	elif kind == "bullet":
+		if not _trail.is_empty():
+			draw_line(to_local(_trail[0]), Vector2.ZERO, Color(1.0, 0.92, 0.6, 0.6), 2.5)
+		draw_circle(Vector2.ZERO, 4.5, Color(0.1, 0.09, 0.08))
+		draw_circle(Vector2(-1, -1), 2.0, Color(0.6, 0.6, 0.58))
 	elif kind == "stone":
 		draw_circle(Vector2.ZERO, 6, Color(0.35, 0.35, 0.35))
 	else:

@@ -40,6 +40,9 @@ extends Resource
 @export var splash: float = 0.0
 ## Průrazná střela: kolik nepřátel v řadě zasáhne. 0 = obyčejná střela.
 @export var pierce: int = 0
+## Střelný prach: velikost kouře u hlavně (0 = bez kouře) a jak daleko od středu je ústí (px).
+@export var smoke: float = 0.0
+@export var muzzle: float = 0.0
 
 @export_group("Náhoda")
 ## Šance na zvláštní útok (0.1 = 1 z 10).
