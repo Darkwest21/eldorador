@@ -1,10 +1,10 @@
 {
- "build": 42,
- "name": "42",
- "file": "Vezar-42.pck",
- "news": "Bourání za 50 %, přesun jednotky, šipky u vylepšení, další vlny hned, značka cíle, revír hajného, pole drží plodinu, pomalejší kácení.",
- "sha256": "fed2a439e13b4a70a14a6f81e4e27796a798d8c3e85cb38d7afdad4bbff828ab",
+ "build": 43,
+ "name": "43",
+ "file": "Vezar-43.pck",
+ "news": "Po evoluci začíná jednotka na 1. úrovni. Trojitá šipka koupí, na kolik máš. Fronta verbování. Kolečko s počtem lidí a nečinných. Zvýrazněná místa, kam lze člověka poslat.",
+ "sha256": "292fc0b6d38fe7457fcb7cb5c0e70c44a2bad1dbabc2b319fdb7d56bb75d831c",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-42.apk",
- "apk_sha256": "74f191c3110b0dcd8d0c699e457dedfa12eeb5333a960f2a8c2adda14418f866"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-43.apk",
+ "apk_sha256": "6b78c167600cdf604db32ffe6516cf3c276140deb7f6216cccf688263adf69ac"
 }
