@@ -1,10 +1,10 @@
 {
- "build": 73,
- "name": "73",
- "file": "Vezar-73.pck",
- "news": "Dvojklik staví, staveniště jde zrušit, menší farma.",
- "sha256": "95ba3a22320de2a494c678043acb68b1b56096fd2b3421e9bf06e6bc22c0a4ca",
+ "build": 74,
+ "name": "74",
+ "file": "Vezar-74.pck",
+ "news": "Schování v domečku, vlezení oknem.",
+ "sha256": "5ac49721296338c69c9f0ca33a974f85b0600bb6418322d3bfa50ce859321168",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-73.apk",
- "apk_sha256": "30b5bfe2d10a2a154e06c53473bf64c8d8a0dd5a7519d4630262463c8799e6db"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-74.apk",
+ "apk_sha256": "5371d1e3fcd66768018cc4a03f5838c3180174c4ed88f774d7cf640f2aa4b207"
 }
