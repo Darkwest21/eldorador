@@ -1,10 +1,10 @@
 {
- "build": 74,
- "name": "74",
- "file": "Vezar-74.pck",
- "news": "Schování v domečku, vlezení oknem.",
- "sha256": "5ac49721296338c69c9f0ca33a974f85b0600bb6418322d3bfa50ce859321168",
+ "build": 75,
+ "name": "75",
+ "file": "Vezar-75.pck",
+ "news": "Materiál se už neteleportuje, nové značky povelů.",
+ "sha256": "a6c791808562cd256f1290f8b675135bd58809f03413c3349fc8636c4f11b82f",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-74.apk",
- "apk_sha256": "5371d1e3fcd66768018cc4a03f5838c3180174c4ed88f774d7cf640f2aa4b207"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-75.apk",
+ "apk_sha256": "c8c5190a13874b27777a6307c0b0eaffeda2d6469ffc7888b5a7ffe65dfb3e71"
 }
