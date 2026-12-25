@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[53, "U člověka jsou dvě volby: Vyrobit a Poslat. Nový pazourek a kladivo.\nBílá mlha; u kraje mapy se otevře další kus krajiny (plně v nové hře).\nKrávy na farmě, dojení, kůže. Luk se vyrábí z kůže.\nRadnice po Domečku. Jídlo je v Surovinách, menší tlačítka, bez zelených kroužků.\nOpravená úzká postava a dva košíky, lepší zvuk sekání, střecha se klade po řadách."],
 	[52, "Síť zasahuje celou plochu, ne jen jednoho.\nTábor je na náhodném místě, v náhledu ho značí stan.\nBudovy se odemykají postupně."],
 	[51, "Stavitelé po pár pohybech popojdou, nosí si polena a střídají práce.\nMenší lopata v hromadě, nový zvuk hotové výroby.\nPrvní vlnu spouštíš sám tlačítkem."],
 	[50, "Budovy jsou rozdělené do kategorií, šipka vrací zpět.\nZ prasečí kůže lze vyrobit lepší prak a luk s delším dostřelem.\nVýroba v pokleku, hotová věc vyskočí; nové zvuky. Vývoj jednotky má animaci.\nNový nepřítel T-rex. Novinky (i) a chyba (!) jsou v nastavení, keře se neobkružují."],

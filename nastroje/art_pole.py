@@ -88,6 +88,29 @@ def nest(s, x, y):
 def trough(s, x, y):
     return P(f'M{x-13} {y} L{x+13} {y} L{x+10} {y+7} L{x-10} {y+7} Z', s.g('#8a5a2b')) + P(f'M{x-11} {y+1} L{x+11} {y+1} L{x+9} {y+3.5} L{x-9} {y+3.5} Z', '#c9b06a', 0)
 
+def cow(s, graze=False):
+    """Strakatá kráva z boku, kouká doprava. graze = hlava u země."""
+    white, spot, dark = '#efe8da', '#4a3426', '#b9ab97'
+    out = El(0, 16, 21, 3.5, '#000', 0, .22)
+    out += rod('M-13 4 L-14 15', dark, 3.4) + rod('M7 4 L6 15', dark, 3.4)
+    out += L('M-18 -5 q-7 3 -5 13', E, 2.6) + L('M-18 -5 q-7 3 -5 13', white, 1.2) + El(-23, 9, 2, 2.8, spot, .5)
+    out += P('M-19 -3 Q-18 -11 -6 -10 Q6 -11 14 -7 Q18 1 12 7 Q2 10 -8 8 Q-19 9 -19 -3 Z', s.g(white))
+    out += P('M-15 -8 Q-8 -10 -5 -5 Q-7 1 -13 0 Q-18 -2 -15 -8 Z', spot, 0) + P('M2 -9 Q10 -9 11 -3 Q8 2 3 0 Q-1 -4 2 -9 Z', spot, 0) + P('M-4 5 Q0 2 4 5 Q2 9 -3 8 Z', spot, 0)
+    out += El(-6, 9, 4.6, 3, '#e8a79a', .6) + L('M-8 11 v2 M-5 11.6 v2', '#c98678', 1.4)
+    out += rod('M-8 6 L-8 16', white, 3.6) + rod('M12 4 L13 16', white, 3.6) + El(-8, 16, 2.2, 1.4, spot, .4) + El(13, 16, 2.2, 1.4, spot, .4)
+    head = P('M-3 -6 Q4 -9 8 -3 L10 5 Q8 9 3 8 Q-3 6 -3 -6 Z', s.g(white)) + P('M-3 -6 Q1 -8 3 -5 Q2 0 -2 0 Z', spot, 0)
+    head += El(7, 6, 4.4, 3.4, '#e8a79a', .7) + El(5.6, 6, .7, .8, E, 0) + El(8.8, 6, .7, .8, E, 0) + El(2.5, -1.5, 1, 1.1, E, 0)
+    head += P('M-3 -5 L-9 -6 L-5 -1 Z', s.g(white), .6) + L('M-1 -8 q-2 -4 1 -6 M4 -7.6 q3 -3 1 -6', '#e8dcb8', 1.8)
+    if graze:
+        return out + P('M10 -7 Q17 -3 19 6 L13 9 Q10 2 7 -2 Z', s.g(white), .7) + f'<g transform="translate(17 8) rotate(18)">{head}</g>'
+    return out + P('M9 -7 Q15 -10 19 -10 L20 -2 Q15 -1 12 3 Z', s.g(white), .7) + f'<g transform="translate(18 -8)">{head}</g>'
+
+def hay(s, x, y):
+    return El(x, y + 4, 11, 3, '#000', 0, .2) + P(f'M{x-10} {y+4} Q{x-8} {y-8} {x} {y-7} Q{x+9} {y-8} {x+10} {y+4} Z', s.g('#d9b14a')) + L(f'M{x-6} {y+2} l3 -6 M{x-1} {y+3} v-8 M{x+4} {y+2} l2 -6', '#8a6a24', .8)
+
+def cows(s):
+    return hay(s, 24, 36) + hay(s, 33, 33) + trough(s, 100, 33)
+
 def fence_rail(s):
     post = lambda x, y: rod(f'M{x} {y+2} L{x} {y-9}', '#9a6b3c', 3.2)
     back = rod(f'M{X0} {Y0-6} L{X1} {Y0-6}', '#8a5a2b', 1.8) + ''.join(post(x, Y0) for x in (X0, 39, 64, 89, X1))
@@ -162,7 +185,7 @@ def chickens(s):
     return seeds + f'<g transform="translate(11 19) scale(.9)">{coop2(s)}</g>' + f'<g transform="translate(97 89) scale(.72)">{nest(s, 0, 0)}</g>'
 
 
-SOIL = {'apples': '#5f8a3e', 'wheat': '#8a6434', 'corn': '#80592f', 'pigs': '#8a6a45', 'chickens': '#b39a68'}
+SOIL = {'apples': '#5f8a3e', 'wheat': '#8a6434', 'corn': '#80592f', 'pigs': '#8a6a45', 'chickens': '#b39a68', 'cows': '#6f9148'}
 
 
 def field(name, key, content, front=False):
@@ -180,6 +203,10 @@ field('field_corn', 'corn', lambda s: corn(s, True))
 field('field_corn_done', 'corn', lambda s: corn(s, False))
 field('field_pigs', 'pigs', pigs)
 field('field_chickens', 'chickens', chickens)
+field('field_cows', 'cows', cows)
+for name, graze in (('cow', False), ('cow_graze', True)):
+    s = S()
+    write(name, s, cow(s, graze), box=(-27, -24, 58, 44), px=174)
 # obrázek do nabídky staveb, náhledu a rozestavěného pole
 field('farm', 'wheat', lambda s: wheat(s, True), front=True)
 s = S()

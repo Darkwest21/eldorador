@@ -3,6 +3,8 @@ extends RefCounted
 ## a nic se nenačítá až uprostřed hry. List skládá nastroje/listy.py.
 
 const SHEET: Texture2D = preload("res://art/list.png")
+## Druhý list: pole a jejich zvířata (na první by se nevešly).
+const SHEET2: Texture2D = preload("res://art/list2.png")
 const Listy := preload("res://scripts/listy.gd")
 
 # Musí se držet v paměti, jinak se textura po vykreslení uvolní a zůstane bílý čtverec.
@@ -50,7 +52,7 @@ static func _cut(file: String) -> Texture2D:
 		return null
 	var spot: Array = Listy.MAP[file]
 	var part := AtlasTexture.new()
-	part.atlas = SHEET
+	part.atlas = SHEET2 if spot.size() > 8 else SHEET
 	part.region = Rect2(spot[0], spot[1], spot[2], spot[3])
 	# Okraje dopočítají původní velikost kresby, takže o ořezu nikdo jiný neví.
 	part.margin = Rect2(spot[4], spot[5], spot[6] - spot[2], spot[7] - spot[3])

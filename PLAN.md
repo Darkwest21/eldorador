@@ -99,3 +99,11 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Mapa i tábor se losují zvlášť pro každou krajinu; v náhledu je stan.
 - Odemykání: od začátku Domeček a Pila; po Pile Farma a Hájovna; po Domečku Řezbář; po Řezbáři Kamenolom; po Kamenolomu Radnice.
 - Návrhy k výběru: menu lidí a základní nástroje. Mlha za krajem mapy: čeká na upřesnění.
+
+## Verze 53 – menu lidí, mlha, krávy
+- U člověka: Vyrobit / Poslat, šipka zpět. Pazourek (návrh C) a kladivo (návrh E).
+- Mlha je bílá, lehce průhledná (shaders/mlha.gdshader). U kraje mapa přiroste (ORIGIN, STRIP, ROOM v eko.gd); staré uložené hry jen vpravo a dolů.
+- Krávy (HERDS = prasata, krávy). Luk stojí kůži, vylepšený luk skrytý.
+- Druhý list kreseb art/list2.png (pole a zvířata).
+- Radnice po Domečku. Farma je v kategorii Suroviny. Zelené kroužky cílů zrušené.
+- Čeká: různé mapy do Obrany (návrhy k výběru).

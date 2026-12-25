@@ -42,7 +42,7 @@ const BIOMES := {
 
 
 ## {"things": buňka -> druh, "fords": [buňky], "camp": buňka, "animals": [[druh, buňka]]}
-static func generate(biome: String, seed_: int, size: Vector2i) -> Dictionary:
+static func generate(biome: String, seed_: int, size: Vector2i, rivers: bool = true) -> Dictionary:
 	var info: Dictionary = BIOMES[biome]
 	var rng := RandomNumberGenerator.new()
 	# Každá krajina má ze stejného čísla vlastní mapu i místo tábora.
@@ -63,7 +63,7 @@ static func generate(biome: String, seed_: int, size: Vector2i) -> Dictionary:
 						things[c] = kind
 
 	# Řeky od kraje ke kraji, na každé dva brody.
-	for i in info["rivers"]:
+	for i in (info["rivers"] if rivers else 0):
 		var vertical := rng.randf() < 0.5
 		var length := size.y if vertical else size.x
 		var path: Array = []

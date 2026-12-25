@@ -78,18 +78,16 @@ pic('scarecrow', lambda s: ell(32, 60, 12, 3, '#000', 'opacity="0.25" stroke="no
 ico = lambda name, make: pic('ico_' + name, make, px=96, stroke=2.4)
 ico('stone', lambda s: rock(s, 20, 42, 17) + rock(s, 45, 43, 15, '#95958e') + rock(s, 32, 24, 15, '#b5b5ac'))
 # Pazourek: pěstní klín bez násady, kapka s odštípanými ploškami.
-ico('flint', lambda s: path('M50 7 Q60 24 52 42 Q43 58 26 58 Q12 56 12 42 Q13 30 26 21 Q37 12 50 7 Z', s.grad('#6b6259'))
-    + path('M50 7 L38 27 L26 21 Q37 12 50 7 Z', '#958b7f', 'stroke="none"') + path('M38 27 L52 42 Q60 24 50 7 Z', '#4d453e', 'stroke="none"')
-    + path('M38 27 L32 43 L12 42 Q13 30 26 21 Z', '#7d7368', 'stroke="none"') + path('M32 43 L26 58 Q43 58 52 42 Z', '#5a524a', 'stroke="none"')
-    + line('M50 7 L38 27 L32 43 L26 58 M26 21 L38 27 L52 42 M12 42 L32 43 L52 42', 1.1, '#c6bcae')
-    + line('M44 11 Q52 24 48 38', 1.6, '#e8e0d2') + line('M15 47 l4 -1 M18 52 l4 -2 M23 55 l3 -3', 1.0, '#c6bcae'))
-# Kladivo: podlouhlý kámen přivázaný napříč na klacku, tvar T.
-ico('mallet', lambda s: rod('M15 60 L39 27', '#8a5a2b', 6.0) + line('M20 53 l4 2 M27 44 l4 2', 1.2, '#5a3a1a')
-    + '<g transform="translate(40 22) rotate(36)">'
-    + path('M-20 -8 Q-17 -13 -6 -12 Q8 -13 18 -9 Q23 -5 21 4 Q19 11 8 11 Q-6 13 -17 10 Q-23 5 -20 -8 Z', s.grad('#9b9c94'))
-    + path('M-15 -8 Q-4 -11 10 -8', 'none', 'stroke="#d4d4cc" stroke-width="2"') + ell(12, 3, 2.4, 1.6, '#73746d', 'stroke="none"') + ell(-13, 4, 1.8, 1.3, '#73746d', 'stroke="none"')
-    + line('M-6 -13 L6 12 M6 -13 L-6 12 M-7 -2 L7 -3', 2.8, '#c99a5c') + '</g>'
-    + line('M32 34 L40 41 M29 39 L37 45', 2.6, '#c99a5c'))
+# Pazourek s koženou rukojetí a kamenný mlat s vybroušenou drážkou (vybrané návrhy C a E).
+ico('flint', lambda s: path('M33 3 Q47 16 46 32 L42 40 L23 40 L19 30 Q21 14 33 3 Z', s.grad('#7f7a72'))
+    + path('M33 3 L31 22 L21 30 Q22 14 33 3 Z', '#bcb8b0', 'stroke="none"') + path('M31 22 L43 30 L42 40 L31 40 Z', '#5f5a53', 'stroke="none"')
+    + line('M33 3 L31 22 L21 30 M31 22 L43 30 M31 22 L31 40', 1.2, '#d8d3c9')
+    + path('M21 38 L44 38 Q47 50 41 60 Q33 64 24 59 Q18 50 21 38 Z', s.grad('#9a5a2e'))
+    + line('M21 43 l22 4 M21 48 l22 4 M22 53 l20 4', 2.8, '#e3c38c'))
+ico('mallet', lambda s: rod('M14 60 L38 28', '#a9743f', 6.0)
+    + path('M22 14 Q29 3 42 7 L57 17 Q64 28 53 35 Q42 42 31 31 Q18 22 22 14 Z', s.grad('#a3a29a'))
+    + path('M27 13 Q33 8 41 10', 'none', 'stroke="#dcdcd4" stroke-width="2"')
+    + line('M47 8 Q36 20 39 36', 8.0, O) + line('M47 8 Q36 20 39 36', 5.0, '#a9602f') + line('M46 9.5 Q37.5 20 40 34', 1.4, '#e3c38c'))
 # Sekyrka od řezbáře: broušený klín, hladká násada a kožená rukojeť.
 ico('axe', lambda s: rod('M13 59 Q24 46 43 17', '#b07c44', 5.2) + line('M16 56 l5 3 M19 52 l5 3 M22 48 l5 3', 2.4, '#6b4128')
     + path('M31 13 Q40 7 50 13 L63 25 Q61 39 48 46 Q45 36 38 29 L30 22 Q28 16 31 13 Z', s.grad('#9aa3a6'))
@@ -296,5 +294,7 @@ farm('stf_5_pigs', lambda s: fenced(s, shape('M30 56 h34 v24 h-34 Z', s.g('#b98d
      + ''.join(thick(f'M72 {90-i*5} h30', NEW, 3) for i in range(4)) + P_trough(s, 90, 56)), '#8a6a45')
 farm('stf_5_chickens', lambda s: fenced(s, ''.join(thin(f'M{56+(i*19)%44} {48+(i*13)%42} l7 -3', '#e8c85a', 1.4) for i in range(40))
      + sack(s, 34, 62, True) + sack(s, 46, 76)), '#b39a68')
+farm('stf_5_cows', lambda s: fenced(s, ''.join(circle(x, y, 11, 7, '#d9b14a') + thin(f'M{x-6} {y+2} l3 -7 M{x} {y+3} v-9 M{x+5} {y+2} l2 -6', '#8a6a24', 1.0) for x, y in ((34, 54), (48, 50), (38, 74)))
+     + ''.join(thick(f'M72 {90-i*5} h30', NEW, 3) for i in range(4)) + P_trough(s, 90, 56)), '#6f9148')
 farm('stf_6', lambda s: fenced(s, furrows() + ''.join(thin(f'M{x} {y} v-7 M{x} {y-3} l-2 -2 M{x} {y-4} l2 -2', '#6fae3a', 1.6)
      for y in range(40, 99, 9) for x in range(22, 108, 7)) + sack(s, 30, 86, True)))

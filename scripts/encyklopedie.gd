@@ -12,13 +12,13 @@ const TABS := [["u", "Jednotky"], ["t", "Pasti"], ["e", "Nepřátelé"], ["b", "
 const BUILDING_INFO := {
 	"tent": "Začátek osady. Žena sem nosí plody.",
 	"sawmill": "Nosí se sem dřevo. Kácení je rychlejší.",
-	"farm": "Sad, pšenice, kukuřice nebo slepice pro ženu. K prasatům jen muž, občas z nich je kůže.",
+	"farm": "Sad, pšenice, kukuřice nebo slepice pro ženu. K prasatům a kravám jen muž, občas z nich je kůže.",
 	"house": "Verbování lidí za jídlo. Nosí se sem dřevo.",
 	"townhall": "Levnější a rychlejší verbování.",
 	"lodge": "Lesník sází a ošetřuje stromy.",
 	"quarry": "Kameník opracovává kámen, který muži nosí ze skal. Jde vylepšit na důl.",
 	"mine": "Až 3 horníci kopou kámen. Každých 25 kamenů chce 5 dřeva na výztuhy.",
-	"carver": "Řezbář vyrábí sekyru, motyku, nůž, kladivo a luk. Z prasečí kůže udělá lepší prak a luk: v obraně dostřelí o 25 % dál.",
+	"carver": "Řezbář vyrábí sekyru, motyku, nůž, kladivo a luk. Luk potřebuje kůži od prasat nebo krav. Z kůže udělá i lepší prak: v obraně dostřelí o 25 % dál.",
 }
 const TRAP_INFO := {"stake": "Jde vylepšit na víc kůlů.", "stakes": "Silnější kůly.", "mud": "Zpomaluje."}
 

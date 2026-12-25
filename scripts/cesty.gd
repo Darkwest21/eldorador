@@ -11,8 +11,8 @@ var _fence := {}
 const CLIMB_COST := 7.0
 
 
-func _init(size: Vector2i) -> void:
-	_grid.region = Rect2i(Vector2i.ONE, size * 2 - Vector2i.ONE)
+func _init(area: Rect2i) -> void:
+	_grid.region = Rect2i(area.position * 2 + Vector2i.ONE, area.size * 2 - Vector2i.ONE)
 	_grid.cell_size = Vector2(STEP, STEP)
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.update()

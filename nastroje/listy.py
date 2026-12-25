@@ -40,7 +40,7 @@ def sizes():
         out[f.stem] = 64
     out.update({'camp': 96, 'tree': 168, 'tree_down': 168, 'tree2': 168, 'tree2_down': 168, 'rock': 70, 'berry': 58, 'stump': 56, 'sapling': 86,
                 'log': 72, 'branches': 70, 'trunk': 156, 'sawmill': 190, 'house': 190, 'lodge': 190, 'townhall': 270, 'farm': 225,
-                'pig': 45, 'hen_white': 30, 'hen_brown': 30, 'hen_black': 30, 'chick': 18})
+                'pig': 45, 'cow': 58, 'cow_graze': 58, 'hen_white': 30, 'hen_brown': 30, 'hen_black': 30, 'chick': 18})
     for name in ('birch', 'palm', 'jungle', 'acacia', 'baobab', 'pine_snow', 'drytree'):
         out[name] = out[name + '_down'] = 168
     out.update({'cactus': 90, 'redrock': 78, 'ore': 70, 'mountain': 170, 'tent': 170, 'berry_half': 58, 'berry_empty': 58, 'bio_blob': 64})
@@ -129,23 +129,27 @@ def main():
         jobs.append((path, shown(path.stem, table, width)))
     with concurrent.futures.ProcessPoolExecutor() as pool:
         items = list(pool.map(draw, jobs, chunksize=8))
-    places, height = pack(items)
-    height = (height + 3) // 4 * 4
-    sheet = Image.new('RGBA', (WIDTH, height))
+    # Dva listy: pole a stavby polí mají vlastní, na jeden by se všechno nevešlo.
+    second = lambda item: item[0].startswith(('field', 'farm', 'stf_', 'cow'))
     lines = []
-    for name, image, offset, full in sorted(items):
-        x, y = places[name]
-        sheet.paste(image, (x, y))
-        lines.append(f'\t"{name}": [{x}, {y}, {image.width}, {image.height}, {offset[0]}, {offset[1]}, {full[0]}, {full[1]}],')
-    sheet.save('art/list.png')
+    for page, part in enumerate(([i for i in items if not second(i)], [i for i in items if second(i)])):
+        places, height = pack(part)
+        height = (height + 3) // 4 * 4
+        sheet = Image.new('RGBA', (WIDTH, height))
+        for name, image, offset, full in sorted(part):
+            x, y = places[name]
+            sheet.paste(image, (x, y))
+            tail = ', 1' if page else ''
+            lines.append(f'\t"{name}": [{x}, {y}, {image.width}, {image.height}, {offset[0]}, {offset[1]}, {full[0]}, {full[1]}{tail}],')
+        sheet.save(f'art/list{page + 1 if page else ""}.png')
+        print(f'list {page + 1}: {len(part)} kreseb, {WIDTH}×{height}')
+        if height > 4096:
+            sys.exit('List je moc velký pro některé telefony (víc než 4096).')
+    lines.sort()
     pathlib.Path('scripts/listy.gd').write_text(
         '## Kde v obrázku art/list.png co leží. Píše nastroje/listy.py, ručně neupravovat.\n'
         '## Jméno: [x, y, šířka, výška, posun x, posun y, celá šířka, celá výška]\n'
         'const MAP := {\n' + '\n'.join(lines) + '\n}\n')
-    used = sum(image.width * image.height for _, image, *_ in items) / (WIDTH * height)
-    print(f'{len(items)} kreseb, list {WIDTH}×{height}, zaplněno {used:.0%}, v paměti {WIDTH * height * 4 / 1e6:.0f} MB')
-    if height > 4096:
-        sys.exit('List je moc velký pro některé telefony (víc než 4096).')
 
 
 main()

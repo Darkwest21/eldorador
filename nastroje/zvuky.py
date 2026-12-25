@@ -207,9 +207,23 @@ def making():
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hotovo.wav"), os.path.join(OUT, "made.wav"))
 
 
+def chop():
+    """Sekera do kmene: ostré seknutí, dřevěné zadunění a zapraskání třísek."""
+    own = np.random.default_rng(21)
+
+    def hiss(seconds, low_, high_, tau, attack=0.0005):
+        return decay(band(own.uniform(-1, 1, int(RATE * seconds)), low_, high_), tau, attack)
+
+    cut = hiss(0.05, 1500, 7000, 0.006)
+    wood = sum(a * decay(tone(f, 0.22), tau, 0.001) for f, tau, a in ((165, .060, 1.0), (392, .030, .7), (676, .018, .45), (1130, .010, .25)))
+    thump = decay(sweep(120, 55, 0.16), 0.045)
+    crackle = mix(*[(at, a * hiss(0.02, 900, 4500, 0.003)) for at, a in ((0.028, .5), (0.047, .32), (0.072, .2))])
+    save("chop", mix((0, 1.1 * cut), (0.004, wood), (0.004, 0.9 * thump), (0, crackle)), 0.85)
+
+
 def village():
     making()
-    save("chop", mix((0, knock(190, 0.04, 0.2, 1.4)), (0, 0.8 * decay(sweep(140, 70, 0.12), 0.035))), 0.7)
+    chop()
     rasp = band(noise(0.22), 1400, 5200) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 62 * t(0.22))))
     save("saw", bell(rasp, 0.5, 0.24), 0.32)
     hammers()
@@ -226,6 +240,8 @@ def village():
                     (0.15, animal(300, 180, 0.17, rough=0.9, buzz=0.9, cut=1300))), 0.4)
     cluck = lambda f: animal(f, f * 0.72, 0.07, buzz=0.6, cut=2800)
     save("chicken", mix((0, cluck(620)), (0.12, cluck(560)), (0.22, animal(520, 880, 0.14, buzz=0.55, cut=3200))), 0.35)
+
+    save("cow", mix((0, animal(120, 165, 0.28, rough=0.25, buzz=0.85, cut=1100)), (0.24, animal(165, 105, 0.6, rough=0.3, buzz=0.85, cut=950))), 0.3)
 
     def ding(freq, tau, seconds):
         return decay(tone(freq, seconds, (1.0, 0.0, 0.18)), tau, 0.002)

@@ -4,12 +4,12 @@ extends Node
 ## Stejný zvuk nejdřív za tolik milisekund, ať se hromada jednotek neslije v rámus.
 const GAP := {"hit": 70, "throw": 90, "bow": 80, "thud": 90, "blade": 90, "wolf": 140, "boar": 180,
 	"bear": 300, "hippo": 350, "mammoth": 500, "stake": 200, "mud": 250, "saw": 420, "chop": 120,
-	"hammer": 110, "rustle": 220, "apple": 180, "pig": 2500, "chicken": 2500, "food": 250,
+	"hammer": 110, "rustle": 220, "apple": 180, "pig": 2500, "chicken": 2500, "cow": 4500, "food": 250,
 	"wood": 300, "alarm": 300, "tap": 40}
 const NAMES := ["throw", "bow", "thud", "blade", "catapult", "boom", "net", "musket", "cannon",
 	"rocket", "pop", "hit", "splat", "wolf", "boar", "bear", "hippo", "mammoth", "alarm", "horn",
 	"lose", "mud", "stake", "chop", "saw", "hammer", "hammer2", "fall", "log", "rustle", "apple", "pig",
-	"chicken", "food", "wood", "done", "newcomer", "bird1", "bird2", "tap", "build", "upgrade", "knap", "made"]
+	"chicken", "cow", "food", "wood", "done", "newcomer", "bird1", "bird2", "tap", "build", "upgrade", "knap", "made"]
 const VOICES := 12
 
 static var node: Node

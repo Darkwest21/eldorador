@@ -765,15 +765,17 @@ def acting(name, kind, count, keys, **fixed):
 
 
 def flint_hand(s, x, y):
-    """Pěstní klín přímo v ruce, bez násady."""
-    return (form(s, f'M{x - 2.2} {y + 2} Q{x - 3.4} {y - 3} {x + 2.6} {y - 8.4} Q{x + 5.4} {y - 3} {x + 3} {y + 1.6} Q{x + 0.6} {y + 3.8} {x - 2.2} {y + 2} Z', '#6d665e', 0.45)
-            + thin(f'M{x + 2.4} {y - 7.4} L{x + 0.6} {y - 2.6} L{x + 2.8} {y + 0.6} M{x + 0.6} {y - 2.6} L{x - 1.8} {y - 0.8}', '#c9c4ba', 0.5))
+    """Pazourkový hrot s koženou rukojetí v dlani."""
+    return (form(s, f'M{x} {y - 9.6} Q{x + 4.4} {y - 5.6} {x + 3.4} {y - 1.2} L{x - 3} {y - 1.2} Q{x - 3.6} {y - 5.6} {x} {y - 9.6} Z', '#8a857c', 0.45)
+            + thin(f'M{x} {y - 9} L{x - 0.4} {y - 4} L{x - 2.8} {y - 2.4} M{x - 0.4} {y - 4} L{x + 3} {y - 2.6}', '#d8d3c9', 0.45)
+            + form(s, f'M{x - 3} {y - 1.6} L{x + 3.4} {y - 1.6} Q{x + 3.8} {y + 2.4} {x + 2} {y + 4.6} Q{x} {y + 5.4} {x - 2} {y + 4.4} Q{x - 3.8} {y + 2} {x - 3} {y - 1.6} Z', '#9a5a2e', 0.45)
+            + thin(f'M{x - 3} {y + 0.2} l6.4 1.1 M{x - 2.8} {y + 2.2} l5.8 1', '#e3c38c', 0.7))
 
 
 def stone_hammer(s, x, y):
-    """Jednoduché kladivo: kámen přivázaný napříč na klacku."""
-    head = (form(s, 'M-4.8 -2.2 Q-4 -3.9 0 -3.6 Q4.6 -3.8 5 -1.4 Q5.4 2.6 1 3.2 Q-4.6 3.6 -4.8 1 Z', '#98978f', 0.45)
-            + thin('M-1.6 -3.6 L1.8 3.2 M1.6 -3.6 L-1.4 3.2', '#c99a5c', 0.9))
+    """Kamenný mlat: v drážce kamene drží řemen."""
+    head = (form(s, 'M-4.8 -2.2 Q-4 -4.2 0 -3.9 Q5.2 -4 5.6 -1.2 Q6 2.8 1.4 3.4 Q-4.6 3.8 -4.8 1 Z', '#a3a29a', 0.45)
+            + thin('M0.9 -3.9 Q-1 0 0.3 3.5', '#5a3218', 1.7) + thin('M0.9 -3.8 Q-1 0 0.3 3.4', '#a9602f', 0.95))
     return haft(f'M{x - 0.8} {y + 5} L{x + 1.4} {y - 9}') + f'<g transform="translate({x + 1.5} {y - 10}) rotate(9)">{head}</g>'
 
 
@@ -803,6 +805,7 @@ walking('worker', load=True)
 walking('builder', load=True, name='builder_log')
 walking('man', how='hold', name='hold_man')
 walking('woman', how='hold', name='hold_woman')
+walking('builder_woman', how='hold', name='hold_builder_woman')
 
 # ---------- práce ----------
 STANCE = {'near_foot': (24.8, GROUND), 'far_foot': (39.4, GROUND)}
@@ -921,7 +924,7 @@ def corn_on_ground(s):
     return on_ground(s).replace('#8e2b33', '#f0c93e').replace('#e08890', '#fff0a0')
 
 
-def gathering(name, keys, carried=None, held=(0.0, 0.0), **fixed):
+def gathering(name, keys, carried=None, held=(0.0, 0.0), who='gatherer', **fixed):
     """Sklizeň; carried se drží v ruce jen v čase held."""
     for i in range(HARVEST):
         t = i / HARVEST
@@ -929,7 +932,7 @@ def gathering(name, keys, carried=None, held=(0.0, 0.0), **fixed):
         kw = dict(fixed)
         if carried is not None and held[0] <= t <= held[1]:
             kw['tool'] = carried
-        figure(f'{name}_{i}', LOOKS['gatherer'], hip=pose['hip'], lean=pose['lean'], nod=pose.get('nod', 0), angle=pose.get('angle', 0),
+        figure(f'{name}_{i}', LOOKS[who], hip=pose['hip'], lean=pose['lean'], nod=pose.get('nod', 0), angle=pose.get('angle', 0),
                feet=((26, GROUND), (36.5, GROUND)), hands=(pose['hand'], pose['other']), **kw)
 
 
@@ -945,9 +948,22 @@ gathering('cobber', [(0.0, {**STEM, 'hand': (45, 22), 'other': (43, 25)}), (0.2,
                      (0.62, {**DOWN, 'hand': (47, 41.5), 'other': (41, 37)}), (0.74, {**DOWN, 'hand': (47, 43), 'other': (41, 38)})],
           carried=cob, held=(0.12, 0.66), under=corn_on_ground)
 gathering('feeder', [(0.0, {'hip': (30.6, 33.8), 'lean': 3, 'nod': 0, 'hand': (35, 32), 'other': (44, 33), 'angle': 0}), (0.4, {'hip': (31.4, 34.6), 'lean': 17, 'nod': 6, 'hand': (41, 32), 'other': (49, 36), 'angle': 58}),
-                     (0.68, {'hip': (31.4, 34.6), 'lean': 17, 'nod': 6, 'hand': (41, 31.4), 'other': (49, 36), 'angle': 64})], tool=tub)
+                     (0.68, {'hip': (31.4, 34.6), 'lean': 17, 'nod': 6, 'hand': (41, 31.4), 'other': (49, 36), 'angle': 64})], tool=tub, who='worker')  # ke zvířatům chodí jen muži
 gathering('sower', [(0.0, {'hip': (31, 33.6), 'lean': 3, 'nod': 2, 'hand': (35.6, 33), 'other': (37, 32)}), (0.34, {'hip': (31, 33.8), 'lean': 7, 'nod': 4, 'hand': (45, 30), 'other': (37, 32)}),
                     (0.5, {'hip': (31.4, 34), 'lean': 9, 'nod': 6, 'hand': (48.6, 25), 'other': (37, 32)})])
+
+
+def milk_pail(s):
+    """Dížka na mléko na zemi, z ruky do ní stříká."""
+    return (form(s, 'M44 45.5 L54 45.5 L52.8 56 L45.2 56 Z', '#8d9296') + dot(49, 45.5, 5.2, 1.6, '#f7f3ea', 0.45)
+            + thin('M44.4 49 L53.6 49', '#4d4a44', 0.9))
+
+
+# Dojení: dřepí u dížky a střídá ruce.
+for i in range(HARVEST):
+    up = (0, 1.6, 3.4, 1.6, 0, 1.6, 3.4, 1.6)[i % 8]
+    figure(f'milker_{i}', LOOKS['worker'], hip=(28.4, 42.5), lean=22, nod=6, feet=((24, GROUND), (38, GROUND)),
+           hands=((46.5, 37.5 + up), (50.5, 40.9 - up)), under=milk_pail)
 
 
 # Síť (pohled shora): dva chlapi napínají prázdnou síť, kameny vyletí až při hodu.
