@@ -846,17 +846,17 @@ func _draw_fallen(cell: Vector2i) -> void:
 		return
 	_sprite("stump", foot, 56.0)
 	var age: float = data["t"] - Eko.FALL_TIME
-	if data["logs"] < 0 and age >= 0.0:
-		_draw_trunk(foot + Vector2(dir * 12.0, -2), dir, data["cut"])
-	if age < 0.5:
-		# Zrychluje, dopadne, trochu odskočí a koruna se rozpadne.
+	if data["logs"] < 0:
+		# Zrychluje, dopadne, trochu odskočí a pak leží tentýž strom.
 		var size := _tree_size(cell)
 		var fall := pow(minf(data["t"] / Eko.FALL_TIME, 1.0), 2.4)
 		if age > 0.0:
 			fall -= 0.05 * sin(minf(age / 0.3, 1.0) * PI)
-		# Sjede z pařezu tak, aby skončil přesně na místě ležícího kmene.
-		draw_set_transform(at + Vector2(0, size * 0.1).lerp(Vector2(dir * 15.0, 2.0), fall), dir * PI / 2.0 * fall)
-		draw_texture_rect(Art.named(_tree_file(cell) + "_down"), Rect2(-size / 2.0, -size * 0.9, size, size), false, Color(1, 1, 1, 1.0 - clampf((age - 0.1) / 0.4, 0.0, 1.0)))
+		# Sjede z pařezu a na zemi se koruna trochu slehne.
+		draw_set_transform(at + Vector2(0, size * 0.1).lerp(Vector2(dir * 15.0, 2.0), fall), dir * PI / 2.0 * fall, Vector2(lerpf(1.0, 0.68, fall), 1.0))
+		draw_texture_rect(Art.named(_tree_file(cell) + "_down"), Rect2(-size / 2.0, -size * 0.9, size, size), false)
+		if age >= 0.0:
+			_draw_cuts(at + Vector2(dir * 15.0, 2.0), dir, data["cut"])
 	if data["logs"] < 0:
 		return
 	_sprite("branches", foot + Vector2(dir * 140.0, 4), 70.0)
@@ -865,20 +865,16 @@ func _draw_fallen(cell: Vector2i) -> void:
 		_sprite("log", foot + Vector2(places[i].x * dir, places[i].y), 72.0)
 
 
-## Kmen s řezy, které přibývají, jak pila postupuje.
-func _draw_trunk(at: Vector2, dir: float, cut: float) -> void:
-	var size := 156.0
-	var k := size / 128.0
-	var base := Transform2D(0.0, Vector2(dir, 1.0), 0.0, at)
-	draw_set_transform_matrix(base)
-	draw_texture_rect(Art.named("trunk"), Rect2(-6.0 * k, -64.0 * k, size, size), false)
+## Řezy, které přibývají, jak pila postupuje kmenem.
+func _draw_cuts(at: Vector2, dir: float, cut: float) -> void:
+	draw_set_transform(at)
 	for i in [1, 2, 3, 4]:
 		# Každý řez jde postupně shora dolů.
 		var depth := clampf(cut * 4.0 - (i - 1), 0.0, 1.0)
 		if depth > 0.0:
-			var x: float = (19.5 * i - (4.0 if i == 4 else 0.0)) * k
-			Fx.box(self, Rect2(x - 2.0, -11.0, 4.0, 22.0 * depth), DARK)
-			Fx.box(self, Rect2(x + 1.0, -10.0, 2.0, 20.0 * depth), Color(0.93, 0.8, 0.55))
+			var x: float = dir * (10.0 + 14.0 * i)
+			Fx.box(self, Rect2(x - 2.0, -7.0, 4.0, 14.0 * depth), DARK)
+			Fx.box(self, Rect2(x + 1.0, -6.0, 2.0, 12.0 * depth), Color(0.93, 0.8, 0.55))
 
 
 # --- Budovy ---
@@ -906,7 +902,9 @@ func _draw_building(cell: Vector2i) -> void:
 	if eko.parties.has(cell):
 		_draw_party(cell)
 	if eko.milling.has(cell):
-		# Na pile se řeže donesený kmen.
+		# Na pile se řeže donesený kmen; postupně ho ubývá.
+		var rest := clampf(float(eko.milling[cell]) / Eko.MILL_TIME, 0.0, 1.0)
+		_sprite("log", at + Eko.DROP_PILE + Vector2(0, 14), 72.0 * (0.4 + 0.6 * rest))
 		var blade := at + Vector2(-17.8, -24.3)
 		draw_set_transform(blade, eko._clock * 16.0)
 		draw_texture_rect(Art.named("fx_blade"), Rect2(-22, -22, 44, 44), false)
@@ -1239,20 +1237,48 @@ func _draw_person(person: Eko.Person) -> void:
 	_draw_figure(person)
 
 
-## Do domečku dveřmi, nebo když jsou zastavěné, obloukem a s vrtěním oknem.
+## Do domečku dveřmi, nebo když jsou zastavěné, oknem: otevře, zvedne nohu, vleze a zavře.
 func _draw_climbing(person: Eko.Person) -> void:
-	var k := clampf(1.0 - person.timer / Eko.HIDE_TIME, 0.0, 1.0)
-	if person.state == "leaving":
-		k = 1.0 - k
+	var total: float = eko.hide_time(person.home)
+	var p := clampf(1.0 - person.timer / total, 0.0, 1.0)
+	var leaving: bool = person.state == "leaving"
 	var from: Vector2 = eko.entry_point(person.home, "house")
-	var through: bool = eko.door_blocked(person.home)
-	var to: Vector2 = eko.center(person.home) + (Eko.WINDOW if through else Vector2(2, 22))
-	var stand := person.pos
-	person.pos = from.lerp(to, k)
-	if through:
-		person.pos += Vector2(sin(k * 22.0) * 3.0, -sin(k * PI) * 26.0)
-	_draw_figure(person)
-	person.pos = stand
+	if not eko.door_blocked(person.home):
+		var k := 1.0 - p if leaving else p
+		var stand := person.pos
+		person.pos = from.lerp(eko.center(person.home) + Vector2(2, 22), k)
+		_draw_figure(person)
+		person.pos = stand
+		return
+	var at: Vector2 = eko.center(person.home)
+	_draw_window(at, clampf(p / 0.2, 0.0, 1.0) * clampf((1.0 - p) / 0.2, 0.0, 1.0))
+	# g = jak daleko je uvnitř (0 stojí pod oknem, 1 pryč).
+	var g := clampf((p - 0.2) / 0.6, 0.0, 1.0)
+	if leaving:
+		g = 1.0 - g
+	if g >= 1.0:
+		return
+	var up := clampf((g - 0.35) / 0.65, 0.0, 1.0)
+	var who := "woman" if eko._is_woman(person) else "man"
+	var frame := "climb_%s_%d" % [who, 0 if g < 0.35 else 1]
+	var size := lerpf(1.0, 0.34, up)
+	draw_set_transform(from.lerp(at + Vector2(-43, -10), up), 0.0, Vector2.ONE * size)
+	draw_texture_rect(Art.named(frame), PERSON, false, Color(1, 1, 1, clampf((1.0 - up) / 0.3, 0.0, 1.0)))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Otevřené okno domečku (open 0..1): tmavý otvor a dvě křídla do stran.
+func _draw_window(at: Vector2, open: float) -> void:
+	if open <= 0.0:
+		return
+	draw_set_transform(Vector2.ZERO)
+	var hole := Rect2(at + Vector2(-56, -33), Vector2(26, 24))
+	draw_rect(hole, Color(0.16, 0.1, 0.06))
+	draw_rect(hole, DARK, false, 2.0)
+	var wide := 13.0 * open
+	for leaf: Rect2 in [Rect2(hole.position.x - wide, hole.position.y - 2.0, wide, 28.0), Rect2(hole.end.x, hole.position.y - 2.0, wide, 28.0)]:
+		draw_rect(leaf, Color(0.62, 0.43, 0.24))
+		draw_rect(leaf, DARK, false, 2.0)
 
 
 func _draw_figure(person: Eko.Person) -> void:
@@ -1329,7 +1355,7 @@ func _draw_figure(person: Eko.Person) -> void:
 		var hand := Vector2((19.0 - swing.x * 4.0) * side, -18.0 + swing.y)
 		var back := Vector2(-7.0 * side, -42.0)
 		draw_set_transform(person.pos + back.lerp(hand, out) + Vector2(0, -sin(out * PI) * 12.0), 0.0, Vector2.ONE * (0.45 + 0.55 * out))
-		draw_texture_rect(Art.named("ico_basket"), Rect2(-15, -15, 30, 30), false)
+		draw_texture_rect(Art.named("ico_basket" if person.basket > 0 else "ico_basket_empty"), Rect2(-15, -15, 30, 30), false)
 	if person.state in Eko.HURT:
 		draw_set_transform(Vector2.ZERO)
 		var cross := person.pos + Vector2(0, -92)
@@ -1421,7 +1447,10 @@ func _figure(person: Eko.Person) -> Texture2D:
 			if person.pos == person.target:
 				var harvest: Array = HARVEST[eko._field(person.farm)["crop"]]
 				return _shot(harvest[0], _phase(person, harvest[1]))
-	return _shot(_tooled(person, _walking_look(person)) + "_w", _phase(person, _step_time(person)))
+	var look := _tooled(person, _walking_look(person))
+	if look == "gatherer" and person.basket <= 0:
+		look = "gatherer_e"
+	return _shot(look + "_w", _phase(person, _step_time(person)))
 
 
 func _step_time(person: Eko.Person) -> float:
@@ -1629,7 +1658,7 @@ func _draw_grid(ok: bool) -> void:
 				var mark := Color(1.0, 0.3, 0.25) if busy else Color(0.35, 1.0, 0.35) if ok else Color(1.0, 0.75, 0.2)
 				Fx.box(self, box, Color(mark, 0.3))
 				Fx.frame(self, box, Color(mark, 0.8), 2.0)
-			elif cell == door and eko.things.has(door) and not eko.things[door] in Eko.LOOSE:
+			elif cell == door and eko.placing != "house" and eko.things.has(door) and not eko.things[door] in Eko.LOOSE:
 				# Tady budou dveře a něco v nich stojí.
 				Fx.box(self, box, Color(1.0, 0.3, 0.25, 0.4))
 				Fx.frame(self, box, Color(1.0, 0.3, 0.25, 0.95), 3.0)

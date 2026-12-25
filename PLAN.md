@@ -235,3 +235,10 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Praporek jen u označeného.
 - Nová hra jen z hlavního menu: celá / obrana / osada; z nastavení odstraněno.
 - Čeká: otočné budovy (model domu a pily, A rovně / B šikmo).
+
+## Verze 77 (25. 12.)
+- Pila: dřevo po zpracování (3,5 s), další dřevorubec čeká.
+- Okno: otevře, zvedne nohu, vleze, zavře. Bez hlášky a červených dveří u domečku (easter egg).
+- Košík po vyložení prázdný.
+- Spadlý strom leží týž, dokud ho nerozřežou.
+- Čeká: čas verbování (návrhy A–C), otáčení budov (A/B).

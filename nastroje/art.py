@@ -382,12 +382,12 @@ def spade(s, x, y):
             + thin(f'M{x} {y + 10} L{x} {y + 16}', '#6e4a2a', 0.45))
 
 
-def basket(s, x, y):
-    """Pletený košík s bobulemi."""
+def basket(s, x, y, full=True):
+    """Pletený košík s bobulemi (nebo prázdný)."""
     body = (haft(f'M{x - 5.2} {y + 4} Q{x - 4.6} {y - 2.4} {x} {y - 0.8} Q{x + 4.6} {y - 2.4} {x + 5.2} {y + 4}', 0.9, '#7a5a30')
-            + ''.join(dot(x + a, y + b, 1.5, 1.5, '#8e2b33', 0.35) + dot(x + a - 0.4, y + b - 0.5, 0.45, 0.4, '#e08890')
-                      for a, b in ((-3.6, 3), (-0.8, 2.2), (2.2, 2.8), (4.2, 3.6), (0.8, 3.8), (-2, 4)))
-            + dot(x - 4.6, y + 3.4, 1.8, 1.0, '#4d7a3a', 0.3)
+            + (''.join(dot(x + a, y + b, 1.5, 1.5, '#8e2b33', 0.35) + dot(x + a - 0.4, y + b - 0.5, 0.45, 0.4, '#e08890')
+                       for a, b in ((-3.6, 3), (-0.8, 2.2), (2.2, 2.8), (4.2, 3.6), (0.8, 3.8), (-2, 4)))
+               + dot(x - 4.6, y + 3.4, 1.8, 1.0, '#4d7a3a', 0.3) if full else dot(x, y + 4, 6.2, 1.7, '#4a3420', 0.3))
             + form(s, f'M{x - 6.4} {y + 4} L{x + 6.4} {y + 4} L{x + 4.8} {y + 11.6} Q{x} {y + 13.4} {x - 4.8} {y + 11.6} Z', '#b08a4e'))
     weave = ''.join(thin(f'M{x - 6 + i * 0.5} {y + 6 + i * 2} Q{x} {y + 7.4 + i * 2} {x + 6 - i * 0.5} {y + 6 + i * 2}', '#6f5128', 0.55) for i in range(3))
     weave += ''.join(thin(f'M{x + a} {y + 4.6} L{x + a * 0.8} {y + 11.8}', '#d8b87a', 0.45, 0.8) for a in (-4, -2, 0, 2, 4))
@@ -801,11 +801,19 @@ walking('builder_woman', mallet, 'shoulder')
 walking('sawyer', bow_saw, 'hang')
 walking('forester', spade, 'spade')
 walking('gatherer', basket, 'hang')
+empty_basket = lambda s, x, y: basket(s, x, y, False)
+walking('gatherer', empty_basket, 'hang', name='gatherer_e')
+settler('gatherer_e', tool=empty_basket, **LOOKS['gatherer'])
 walking('worker', load=True)
 walking('builder', load=True, name='builder_log')
 walking('man', how='hold', name='hold_man')
 walking('woman', how='hold', name='hold_woman')
 walking('builder_woman', how='hold', name='hold_builder_woman')
+
+# Lezení oknem: zvedne nohu na parapet a přehoupne se.
+for who in ('man', 'woman'):
+    for i, near in enumerate(((42, 47), (47, 37))):
+        figure(f'climb_{who}_{i}', LOOKS[who], hip=(30, 34), lean=16 + i * 14, feet=(near, (28, 57)), hands=((45, 29), (43, 33)))
 
 # ---------- práce ----------
 STANCE = {'near_foot': (24.8, GROUND), 'far_foot': (39.4, GROUND)}
@@ -1452,6 +1460,8 @@ save('ico_axe', s, f'<g transform="translate(32 32) rotate(38) scale(2.6) transl
 s = Svg()
 s = Svg()
 save('ico_basket', s, f'<g transform="translate(32 32) scale(4.0) translate(0 -5.5)">{basket(s, 0, 0)}</g>', px=96, stroke=0.6)
+s = Svg()
+save('ico_basket_empty', s, f'<g transform="translate(32 32) scale(4.0) translate(0 -5.5)">{basket(s, 0, 0, False)}</g>', px=96, stroke=0.6)
 # dlaň = stát; nejdřív tmavý obrys všech částí, pak výplň, ať ruka drží pohromadě
 s = Svg()
 fingers = ((22, 17), (29.5, 10), (37, 11.5), (44.5, 18))

@@ -155,6 +155,9 @@ const HURT := ["fleeing", "hurt"]
 const HIDDEN := ["entering", "hidden", "leaving"]
 const HIDE_ROOM := 3
 const HIDE_TIME := 0.9
+## Oknem to trvá déle: otevřít, přelézt, zavřít.
+const WINDOW_TIME := 2.0
+const MILL_TIME := 3.5
 const WINDOW := Vector2(-43, -6)
 ## Jak daleko od sebe člověk vidí a kolik kolem sebe budova.
 const SIGHT := 5
@@ -959,7 +962,9 @@ func _wrecked(cell: Vector2i) -> void:
 	buildings.erase(cell)
 	fields.erase(cell)
 	fresh.erase(cell)
-	milling.erase(cell)
+	if milling.has(cell):
+		milling.erase(cell)
+		_add_log(center(cell) + DROP_PILE)
 	training.erase(cell)
 	wood += back
 	changed.emit(wood)
@@ -1146,7 +1151,7 @@ func _move_ghost(cell: Vector2i) -> void:
 	if not _room_for(cell):
 		hint.emit(why_not(cell))
 	else:
-		hint.emit("Dveře budou zastavěné: půjde se oknem" if placing == "house" and door_blocked(cell) else "")
+		hint.emit("")
 
 
 ## Je bod na obrázku náhledu?
@@ -1662,6 +1667,10 @@ func door_blocked(cell: Vector2i) -> bool:
 	return things.has(door) and not things[door] in LOOSE
 
 
+func hide_time(cell: Vector2i) -> float:
+	return WINDOW_TIME if door_blocked(cell) else HIDE_TIME
+
+
 ## Kam se ke stavbě dochází: ke dveřím, k brance, nebo pod okno.
 func entry_point(cell: Vector2i, kind: String) -> Vector2:
 	if kind == "house" and door_blocked(cell):
@@ -1690,7 +1699,7 @@ func _go_hide(person: Person, cell: Vector2i) -> void:
 
 func _go_in(person: Person) -> void:
 	person.state = "entering"
-	person.timer = HIDE_TIME
+	person.timer = hide_time(person.home)
 	person.pos = entry_point(person.home, "house")
 	person.target = person.pos
 	sound(person.pos, "rustle", -6.0)
@@ -1708,7 +1717,7 @@ func _release(cell: Vector2i) -> void:
 		if person.state == "to_hide":
 			person.state = "idle"
 		else:
-			person.timer = HIDE_TIME - person.timer if person.state == "entering" else HIDE_TIME
+			person.timer = hide_time(cell) - person.timer if person.state == "entering" else hide_time(cell)
 			person.state = "leaving"
 
 
@@ -2322,13 +2331,25 @@ func _lay_log(person: Person) -> bool:
 
 ## Kmen je na hromadě: přibude dřevo a pila ho rozřeže.
 func _store_log(person: Person) -> void:
-	wood += LOG_WOOD
-	changed.emit(wood)
 	var pile := center(person.drop) + DROP_PILE if person.drop != NONE else person.pos
-	_gain(pile + Vector2(0, -34), "wood", LOG_WOOD)
 	air.burst("chips", pile + Vector2(0, -10), 0.8)
 	if buildings.get(person.drop, "") == "sawmill":
-		milling[person.drop] = 4.0
+		# Pila kmen nejdřív zpracuje, dřevo přibude až potom.
+		milling[person.drop] = MILL_TIME
+	else:
+		_add_log(pile)
+
+
+func _add_log(pile: Vector2) -> void:
+	wood += LOG_WOOD
+	changed.emit(wood)
+	_gain(pile + Vector2(0, -34), "wood", LOG_WOOD)
+
+
+## Na pile se ještě zpracovává, nebo tam někdo právě skládá.
+func _mill_busy(cell: Vector2i, me: Person) -> bool:
+	return buildings.get(cell, "") == "sawmill" and (milling.has(cell)
+		or people.any(func(p: Person) -> bool: return p != me and p.state == "unload" and p.drop == cell))
 
 
 func _drop_offs() -> Array:
@@ -3249,6 +3270,7 @@ func _process(delta: float) -> void:
 		milling[cell] -= delta
 		if milling[cell] <= 0.0:
 			milling.erase(cell)
+			_add_log(center(cell) + DROP_PILE)
 	if not popups.is_empty():
 		for popup in popups:
 			popup[1] += delta
@@ -3632,6 +3654,9 @@ func _arrived(person: Person) -> void:
 			person.timer = FARM_TIME
 			person.look = 1.0
 		"carry":
+			# Dokud pila pracuje, čeká s kmenem na rameni.
+			if _mill_busy(person.drop, person):
+				return
 			# Kmen se skládá na hromadu pomalu.
 			person.state = "unload"
 			person.timer = UNLOAD_TIME
@@ -3806,7 +3831,7 @@ func to_save() -> Dictionary:
 		"carving": _to_rows(carving, func(c: Dictionary) -> Array: return [c["left"]] + c["queue"]),
 		"raw": _to_rows(raw, func(n: int) -> Array: return [n]),
 		"rocks": _to_rows(rocks, func(n: int) -> Array: return [n]),
-		"wood": wood, "branches": branches, "larder": larder, "view": [position.x, position.y], "zoom": scale.x,
+		"wood": wood + LOG_WOOD * milling.size(), "branches": branches, "larder": larder, "view": [position.x, position.y], "zoom": scale.x,
 		"people": people.map(func(p: Person) -> Dictionary: return {
 			"art": p.art, "title": p.title, "x": p.pos.x, "y": p.pos.y, "basket": p.basket, "tools": p.tools, "ore": p.ore, "load": p.load, "mode": p.mode,
 			"state": "idle" if p.state in HUNTING or p.state in ["to_tool", "crafting"] else "hurt" if p.state == "fleeing" else p.state, "tx": p.target.x, "ty": p.target.y,
