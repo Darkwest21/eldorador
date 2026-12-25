@@ -1,10 +1,10 @@
 {
- "build": 56,
- "name": "56",
- "file": "Vezar-56.pck",
- "news": "Knihovna s výzkumy, vzácné suroviny, krev a lebka, lepší sbírání z keřů.",
- "sha256": "a34a481b46a45ae121dfe30c2d9ed00c7cd03e7a47e7e825c17cdb8136e8bb67",
+ "build": 57,
+ "name": "57",
+ "file": "Vezar-57.pck",
+ "news": "Všech 20 zvířat má nový vzhled.",
+ "sha256": "65cc82a504bfa8eae90b60292bbc6585a9cd43e26542ea8e6ea7a9a2369f96ca",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-56.apk",
- "apk_sha256": "6e7cc820437cadeb1e44b0ed8ca42ada71b72f646f7ac5f63a284f59eff7f724"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-57.apk",
+ "apk_sha256": "e6e85868ac616ff12b21c852d4077e9c02498845c468be54f51dffe937f10f20"
 }
