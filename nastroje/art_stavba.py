@@ -131,7 +131,8 @@ ico('bow_plus', lambda s: path('M16 8 Q62 14 56 56', 'none', f'stroke="{O}" stro
 
 # ---------- stavba domů po krocích ----------
 # Kraje zdí, horní hrana zdí, vrchol střechy a barva zdi (musí sedět na hotovou budovu).
-KINDS = {'sawmill': (9, 44, 35, 12, '#8a5f38'), 'house': (9, 55, 33, 8, '#b98d55'), 'lodge': (9, 49, 34, 9, '#8a5f38'),
+OPEN_WALL = '#4a3422'
+KINDS = {'sawmill': (10, 54, 30, 5, OPEN_WALL), 'house': (9, 55, 33, 8, '#b98d55'), 'lodge': (9, 49, 34, 9, '#8a5f38'),
          'townhall': (10, 54, 33, 5, '#b98d55'), 'library': (9, 55, 34, 3, '#a8753f'), 'quarry': (27, 58, 33, 18, '#a7a7a0'), 'carver': (8, 46, 32, 11, '#a8753f')}
 
 
@@ -198,6 +199,9 @@ def step3(s, a, b, top, *_):
 def walls(s, a, b, top, color):
     out = stones(s, a, b) + rect(a, top, b - a, 51 - top, s.grad(color), 'stroke-width="0.9"')
     out += ''.join(line(f'M{a} {y} H{b}', 0.8, shade(color, -0.4)) for y in range(int(top) + 5, 50, 5))
+    if color == OPEN_WALL:
+        # Otevřená dílna: jen zadní stěna a sloupky, žádné dveře ani okna.
+        return out + rod(f'M{a} {top} V51 M{b} {top} V51', WOOD, 2.6) + rod(f'M{a-1} {top} H{b+1}', DARK, 2)
     door = min(max((a + b) / 2, a + 9), b - 9)
     out += path(f'M{door-6} 51 V{top+8} Q{door} {top+3} {door+6} {top+8} V51 Z', '#2e2017', 'stroke-width="0.9"')
     for x in (a + 4, b - 12):

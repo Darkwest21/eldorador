@@ -1045,13 +1045,27 @@ def logs(s, spots):
     return ''.join(ell(x, y, 4, 4, s.grad('#c99a5c')) + ell(x, y, 1.8, 1.8, 'none', f'stroke="{DARK}" stroke-width="0.8"') for x, y in spots)
 
 
+# Pila: otevřená dílna pod sedlovou střechou, uvnitř kláda na kozách a rámová pila (návrh A).
+def thin_rod(d, color, w):
+    return (f'<path d="{d}" fill="none" stroke="{O}" stroke-width="{w + 1.7}"/>'
+            f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{w}"/>')
+
+
 s = Svg()
-body = shadow(33, 57, 31, 5)
-body += path('M8 33 L44 33 L44 54 L8 54 Z', '#4a3422') + ''.join(rod(f'M{x} 32 L{x} 55', WOOD, 3) for x in (9, 43))
-body += path('M14 45 L38 45 L38 49 L14 49 Z', s.grad(WOOD)) + rod('M17 49 L15 55 M35 49 L37 55', DARK, 2)
-body += ell(26, 43, 7.5, 7.5, s.grad('#c4c6c0')) + ell(26, 43, 1.8, 1.8, O)
-body += path('M1 35 L15 12 L40 12 L53 35 Z', s.grad('#9a6b3c')) + line('M8 24 L47 24 M15 12 L13 35 M27 12 L27 35 M40 12 L42 35', 0.9, '#5a3a20')
-body += logs(s, ((51, 52), (58, 52), (54.5, 46)))
+body = shadow(32, 57, 31, 5) + path('M9 27 h46 v27 h-46 Z', s.grad('#4a3422'))
+body += thin_rod('M10 27 V55', WOOD, 3) + thin_rod('M54 27 V55', WOOD, 3)
+body += ''.join(thin_rod(f'M{x-4} 56 L{x+2} 46 M{x+4} 56 L{x-2} 46', DARK, 2.2) for x in (19, 43))
+# Kláda na kozách.
+body += path('M10 38.5 L50 38.5 L50 47.5 L10 47.5 Z', s.grad('#8a5a30')) + ell(50, 43, 2.9, 4.5, '#e0bd85')
+body += ell(50, 43, 1.1, 1.8, 'none', f'stroke="{DARK}" stroke-width="0.7"') + line('M13 42 h6 M23 45 h7', 0.7, '#5a3a20')
+# Rámová pila: dvě ramena, rozpěra, šňůra a ozubený list.
+body += thin_rod('M25 29 v24 M39 29 v24', WOOD, 2) + thin_rod('M25 36.2 h14', WOOD, 1.4) + line('M25 30 h14', 0.9, '#f2ead6')
+teeth = ''.join(f'L{39 - i * 2.8:.1f} 50.6 L{37.6 - i * 2.8:.1f} 53.2 ' for i in range(5))
+body += path(f'M25 50 L39 50 {teeth}L25 50.6 Z', '#d3d8d8', 'stroke-width="0.8"')
+# Štít a střecha.
+body += path('M7 31 L32 9 L57 31 Z', s.grad('#c9a06a')) + line('M32 11 V30 M23 23 V30 M41 23 V30', 0.8, '#7a5530')
+body += path('M2 30 L32 5 L62 30 L58 33 L32 11 L6 33 Z', s.grad('#a5552f'))
+body += ''.join(path(f'M{46 + (i % 2) * 1.5} {57 - i * 3.2} h15 v3.2 h-15 Z', s.grad('#d9ae6e'), 'stroke-width="0.9"') for i in range(3))
 save('sawmill', s, body, px=384, stroke=1.2)
 s = Svg()
 body = shadow(33, 57, 31, 5)

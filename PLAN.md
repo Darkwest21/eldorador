@@ -175,3 +175,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Pazourek zrušen; jednoduché kladivo dává muži i sekeru 1. úrovně (staré uložené hry se srovnají).
 - Náhled stavby: mřížka, červená pole, důvod (`cell_trouble`, `why_not`).
 - Čeká: výběr nového vzhledu pily.
+
+## Verze 64 (25. 12.)
+- Pila podle návrhu A (art.py), stavební kroky s otevřenou zadní stěnou.
+- Čeká: výběr srdíčka se životy u stanu (návrhy A–F).
