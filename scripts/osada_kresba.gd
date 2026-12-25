@@ -914,6 +914,11 @@ func _draw_person(person: Eko.Person) -> void:
 			Fx.dot(self, Vector2(x + 14, person.pos.y - 104), 14.0, Color(0.11, 0.13, 0.12, 0.85))
 			draw_texture_rect(Art.named("ico_" + file), Rect2(x + 2, person.pos.y - 116, 24, 24), false)
 			x += 28.0
+	if person.load != "":
+		# Sebraná věc v rukou.
+		draw_set_transform(person.pos + Vector2(15.0 * side, -38.0 + absf(sin(eko._clock * 7.0)) * 1.5), 0.0, Vector2(side, 1.0))
+		var thing := "stick" if person.load == "branch" else "pebbles"
+		draw_texture_rect(Art.named(thing), Rect2(-19, -22, 38, 38) if person.load == "branch" else Rect2(-15, -19, 30, 30), false)
 	if person.basket > 0:
 		# Košík s plody v ruce.
 		draw_set_transform(person.pos + Vector2(19.0 * side, -18.0 + sin(eko._clock * 9.0) * 1.5))
@@ -963,10 +968,10 @@ func _figure(person: Eko.Person) -> Texture2D:
 			return _shot("hammer_", _phase(person, 0.95))
 		"carving", "crafting":
 			return _shot("hammer_woman_" if eko._is_woman(person) else "hammer_", _phase(person, 1.3))
-		"picking", "breaking":
-			if eko._is_woman(person):
-				return _shot("picker_", _phase(person, 1.6))
-			return _shot("lift_", absf(_phase(person, 1.5) * 2.0 - 1.0))
+		"picking":
+			return _shot("stoop_woman_" if eko._is_woman(person) else "stoop_man_", _done(person, Eko.PICK_TIME))
+		"breaking":
+			return _shot("break_woman_" if eko._is_woman(person) else "break_man_", _phase(person, 1.1))
 		"sawing":
 			if person.pos == person.target:
 				return _shot("saw_", _phase(person, 0.8))
@@ -990,7 +995,7 @@ func _figure(person: Eko.Person) -> Texture2D:
 			return Art.named("worker" if not eko._is_woman(person) else "gatherer")
 		"farming":
 			if person.pos == person.target and not eko._is_woman(person):
-				return _shot("lift_", absf(_phase(person, 1.5) * 2.0 - 1.0))
+				return _shot("stoop_man_", _phase(person, 1.6))
 			if person.pos == person.target:
 				var harvest: Array = HARVEST[eko._field(person.farm)["crop"]]
 				return _shot(harvest[0], _phase(person, harvest[1]))
@@ -1000,6 +1005,8 @@ func _figure(person: Eko.Person) -> Texture2D:
 
 ## V čem a s čím jde: na cestě s novým nástrojem, bez práce v tom, co má na sobě.
 func _walking_look(person: Eko.Person) -> String:
+	if person.load != "":
+		return "hold_woman" if eko._is_woman(person) else "hold_man"
 	return person.outfit if person.state == "walk" and person.outfit != "" else eko._clothes(person)
 
 
@@ -1048,7 +1055,7 @@ func _draw_targets() -> void:
 			_ring(eko.center(cell) + Vector2(0, 30), 62.0, glow)
 	for cell: Vector2i in eko.things:
 		var kind: String = eko.things[cell]
-		if eko.is_seen(cell) and _view.has_point(eko.center(cell)) and (kind in Eko.LOOSE or (not woman and kind in Eko.ROCKS and eko._quarry(who).x >= 0)):
+		if eko.is_seen(cell) and _view.has_point(eko.center(cell)) and (not woman and kind in Eko.ROCKS and eko._quarry(who).x >= 0):
 			_ring(eko.spot(cell) + Vector2(0, 6), 20.0, glow)
 	if woman:
 		for cell: Vector2i in eko.things:

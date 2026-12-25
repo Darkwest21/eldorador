@@ -41,6 +41,7 @@ const Krajiny := preload("res://scripts/krajiny.gd")
 const Zvirata := preload("res://scripts/zvirata.gd")
 const Art := preload("res://scripts/art.gd")
 const Encyklopedie := preload("res://scripts/encyklopedie.gd")
+const Hlaseni := preload("res://scripts/hlaseni.gd")
 const PANEL := Color(0.11, 0.129, 0.118)
 const CREAM := Color(0.953, 0.933, 0.894)
 const GOLD := Color(0.92, 0.75, 0.39)
@@ -95,6 +96,8 @@ var _recruit_buttons: Array[Button] = []
 var _queue: Button
 var _queue_pictures: HBoxContainer
 var _menu_button: Button
+## Poznámky k verzím a hlášení chyby.
+var report := Hlaseni.new()
 var _people_box: HBoxContainer
 var _people_count: Label
 var _idle_count: Label
@@ -250,7 +253,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_person_row = _row(Vector2(0, 628))
 	_person_row.visible = false
 	_center(_person_row, 628, 14)
-	for item in [["flint", "Vyrobit pazourek", "flint"], ["mallet", "Vyrobit kladivo", "mallet"], ["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["stop", "Stát", "hand"], ["back", "Zrušit", "cancel"]]:
+	for item in [["flint", "Vyrobit pazourek", "flint"], ["mallet", "Vyrobit kladivo", "mallet"], ["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["explore", "Průzkum", "explore"], ["collect", "Sbírat ze země", "collect"], ["stop", "Stát", "hand"], ["back", "Zrušit", "cancel"]]:
 		# Jen ikonka, popis je vidět v nápovědě nad lištou.
 		var button := _button(_person_row, "")
 		button.custom_minimum_size = Vector2(84, 80)
@@ -710,9 +713,9 @@ func _build_menu() -> void:
 	title.size = Vector2(440, 96)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var box := VBoxContainer.new()
-	box.position = Vector2(40, 290)
+	box.position = Vector2(40, 278)
 	box.custom_minimum_size = Vector2(360, 0)
-	box.add_theme_constant_override("separation", 9)
+	box.add_theme_constant_override("separation", 7)
 	_menu.add_child(box)
 	_defence = _button(box, "Obrana")
 	_defence.pressed.connect(func() -> void: _enter(false))
@@ -722,12 +725,22 @@ func _build_menu() -> void:
 	_new_game.pressed.connect(func() -> void: open_chooser(true))
 	var book := _button(box, "Encyklopedie")
 	book.pressed.connect(func() -> void: _book.open(_paint))
+	var info_row := HBoxContainer.new()
+	info_row.add_theme_constant_override("separation", 8)
+	box.add_child(info_row)
+	for item: Array in [["Novinky", false], ["Nahlásit chybu", true]]:
+		var extra := _button(info_row, item[0])
+		extra.custom_minimum_size = Vector2(176, 50)
+		extra.add_theme_font_size_override("font_size", 22)
+		_paint(extra, false)
+		var bug: bool = item[1]
+		extra.pressed.connect(func() -> void: report.open(bug, _paint))
 	_menu_settings = _button(box, "Nastavení")
 	_menu_settings.pressed.connect(_open_settings)
 	var quit := _button(box, "Konec")
 	quit.pressed.connect(func() -> void: get_tree().quit())
-	for button: Button in box.get_children():
-		button.custom_minimum_size = Vector2(360, 54)
+	for button in box.get_children().filter(func(n: Node) -> bool: return n is Button):
+		button.custom_minimum_size = Vector2(360, 50)
 		button.add_theme_font_size_override("font_size", 26)
 		_paint(button, false)
 	_book = Encyklopedie.new()
@@ -735,8 +748,9 @@ func _build_menu() -> void:
 	version.text = "Verze %d" % Version.BUILD
 	version.add_theme_font_size_override("font_size", 18)
 	version.add_theme_color_override("font_color", Color(0.56, 0.62, 0.57))
-	version.position = Vector2(40, 680)
+	version.position = Vector2(40, 684)
 	_menu.add_child(_book)
+	_menu.add_child(report)
 
 
 ## saved = je co ztratit, over = hra skončila porážkou (zbývá jen nová).
@@ -753,6 +767,7 @@ func show_menu(saved: bool, over: bool = false) -> void:
 	_pause.visible = false
 	_lost.visible = false
 	_book.visible = false
+	report.visible = false
 	_stage.visible = false
 	_menu.visible = true
 	_appear(_menu)
@@ -923,6 +938,8 @@ func _notification(what: int) -> void:
 		_chooser.visible = false
 	elif _book.visible:
 		_book.visible = false
+	elif report.visible:
+		report.visible = false
 	elif _lost.visible:
 		menu_pressed.emit()
 	elif _menu.visible:

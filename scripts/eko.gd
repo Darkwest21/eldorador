@@ -112,7 +112,7 @@ const DROP_OFF := ["sawmill", "house"]
 const PANTRY := ["tent", "house"]
 const CHANGE_TIME := 0.7
 const WALKING := ["walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend", "to_lodge",
-	"to_bush", "bring", "to_hunt", "charge", "fleeing", "to_tool", "to_item", "to_branch", "to_rock", "haul", "to_home", "to_mine", "haul_ore"]
+	"to_bush", "bring", "to_hunt", "charge", "fleeing", "to_tool", "to_item", "to_branch", "to_rock", "haul", "to_home", "to_mine", "haul_ore", "haul_item"]
 const HUNTING := ["to_hunt", "lurk", "charge", "fight"]
 ## Kdo je zraněný, neposlouchá.
 const HURT := ["fleeing", "hurt"]
@@ -204,6 +204,11 @@ class Person:
 	var after: Callable
 	## Kolik surového kamene nese.
 	var ore: int = 0
+	## Co nese do stanu: "", "stone" nebo "branch".
+	var load: String = ""
+	## Stálý úkol: "", "explore" (průzkum) nebo "collect" (sbírá ze země).
+	var mode: String = ""
+	var search_in: float = 0.0
 	## Přelézá plot: kolik zbývá a jak dlouho to celé trvá.
 	var climb: float = 0.0
 	var climb_time: float = 1.0
@@ -1212,6 +1217,14 @@ func _command(what: String) -> void:
 					_go_chop(person, tree)
 					person.area = tree
 				_given()
+		"explore", "collect":
+			if person.art in STAY:
+				return
+			_let_go(person)
+			person.mode = what
+			person.search_in = 0.0
+			_given()
+			hint.emit("Jde na průzkum" if what == "explore" else "Sbírá, co najde na zemi, a nosí to do stanu")
 		"farm":
 			var free := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] == "farm" and not _pigs(c) and (not _farm_taken(c) or person.farm == c)))
 			var bush := _free_bush(person, NONE, 0)
@@ -1229,6 +1242,78 @@ func _command(what: String) -> void:
 
 
 # --- Nástroje, sbírání a těžba ---
+
+## Se sebranou věcí do stanu; surovina přibude, až ji tam donese.
+func _haul(person: Person, what: String) -> void:
+	person.load = what
+	var homes := buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] == "tent")
+	if homes.is_empty():
+		homes = buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] in PANTRY)
+	var home := _nearest(person, homes)
+	if home.x < 0:
+		_deposit(person)
+		return
+	person.state = "haul_item"
+	person.target = _free_place(person, [center(home) + Vector2(6, 58), center(home) + Vector2(44, 56), center(home) + Vector2(-36, 56)])
+
+
+func _deposit(person: Person) -> void:
+	if person.load == "stone":
+		stone += 1
+		stone_changed.emit(stone)
+	elif person.load == "branch":
+		branches += 1
+		branches_changed.emit(branches)
+	else:
+		return
+	_gain(person.pos + Vector2(0, -90), person.load, 1)
+	person.load = ""
+
+
+## Průzkum: k nejbližšímu neznámému místu. Sběr: k nejbližší viditelné věci na zemi,
+## a když žádná není, taky na průzkum.
+func _roam(person: Person) -> void:
+	var found := _search(person, person.mode == "collect")
+	if found[0] != NONE:
+		_go_item(person, found[0])
+		person.mode = "collect"
+	elif found[1] != NONE:
+		person.state = "walk"
+		person.target = ways().open_place(center(found[1]), person.pos)
+	else:
+		hint.emit("Všechno je prozkoumané" if person.mode == "explore" else "Nic dalšího k sebrání")
+		person.mode = ""
+
+
+## Prohledá mapu od člověka po volných polích: [první věc na zemi, první neodkryté pole].
+func _search(person: Person, items: bool) -> Array:
+	var taken := {}
+	for other in people:
+		if other != person and other.state in ["to_item", "picking"]:
+			taken[other.tree] = true
+	var start := Vector2i((person.pos / TILE).floor()).clamp(Vector2i.ZERO, SIZE - Vector2i.ONE)
+	var seen_cells := {start: true}
+	var queue: Array[Vector2i] = [start]
+	var i := 0
+	var unknown := NONE
+	var roads := ways()
+	while i < queue.size():
+		var cell := queue[i]
+		i += 1
+		if items and is_seen(cell) and things.get(cell, "") in LOOSE and not taken.has(cell):
+			return [cell, NONE]
+		if unknown == NONE and not is_seen(cell):
+			unknown = cell
+			if not items:
+				break
+		for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next := cell + step
+			if seen_cells.has(next) or not _inside(next):
+				continue
+			seen_cells[next] = true
+			if things.get(next, "") in LOOSE or not roads.solid(center(next)):
+				queue.append(next)
+	return [NONE, unknown]
 
 ## Na stavbu (nebo bourání) jen s kladivem.
 func _send_build(person: Person, cell: Vector2i) -> void:
@@ -1503,6 +1588,8 @@ func _let_go(person: Person) -> void:
 		# Nástroj si nevzal, vrátí se na skládek.
 		stock[person.want] = stock.get(person.want, 0) + 1
 	person.ore = 0
+	_deposit(person)
+	person.mode = ""
 	if person.state == "unload" or (person.state in WITH_LOG and not _lay_log(person)):
 		_store_log(person)
 	person.state = "idle"
@@ -2237,7 +2324,7 @@ func _deliver(person: Person) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	mark_left = maxf(mark_left - delta, 0.0)
+	mark_left = maxf(mark_left - delta * 2.5, 0.0)
 	for field: Dictionary in fields.values():
 		field["fade"] = maxf(field["fade"] - delta, 0.0)
 	for person in people.duplicate():
@@ -2312,7 +2399,7 @@ func _tell() -> void:
 	if waiting != _told_queue:
 		_told_queue = waiting.duplicate()
 		queue_changed.emit(_told_queue)
-	var count := [people.size(), people.filter(func(p: Person) -> bool: return p.state == "idle" and not p.art in STAY).size()]
+	var count := [people.size(), people.filter(func(p: Person) -> bool: return p.state == "idle" and p.mode == "" and not p.art in STAY).size()]
 	if count != _told_people:
 		_told_people = count
 		people_changed.emit(count[0], count[1])
@@ -2341,6 +2428,13 @@ func _update(person: Person, delta: float) -> void:
 		return
 	match person.state:
 		"idle":
+			if person.mode != "":
+				# Průzkum a sběr pokračují samy, dokud nedostane jiný povel.
+				person.search_in -= delta
+				if person != selected and person.search_in <= 0.0:
+					person.search_in = 0.4
+					_roam(person)
+				return
 			if person.art == "forester":
 				_forester_think(person, delta)
 			elif person.art == "miner":
@@ -2414,26 +2508,17 @@ func _done(person: Person) -> void:
 				hint.emit("Vyrobeno: %s" % CRAFT[person.want]["name"])
 		"picking":
 			person.state = "idle"
-			match things.get(person.tree, ""):
-				"pebbles":
-					stone += 1
-					stone_changed.emit(stone)
-					_gain(person.pos + Vector2(0, -90), "stone", 1)
-					things.erase(person.tree)
-					things_changed()
-				"stick":
-					branches += 1
-					branches_changed.emit(branches)
-					_gain(person.pos + Vector2(0, -90), "branch", 1)
-					things.erase(person.tree)
-					things_changed()
+			var found: String = things.get(person.tree, "")
+			if found in LOOSE:
+				things.erase(person.tree)
+				things_changed()
 			person.tree = NONE
+			if found in LOOSE:
+				_haul(person, "stone" if found == "pebbles" else "branch")
 		"breaking":
 			person.state = "idle"
 			person.tree = NONE
-			branches += 1
-			branches_changed.emit(branches)
-			_gain(person.pos + Vector2(0, -90), "branch", 1)
+			_haul(person, "branch")
 		"mining":
 			_mined(person)
 		"digging":
@@ -2496,6 +2581,9 @@ func _arrived(person: Person) -> void:
 	match person.state:
 		"walk":
 			person.state = "idle"
+		"haul_item":
+			person.state = "idle"
+			_deposit(person)
 		"to_tree":
 			if _fallen.has(person.tree):
 				if _fallen[person.tree]["logs"] < 0:
@@ -2696,7 +2784,7 @@ func to_save() -> Dictionary:
 		"rocks": _to_rows(rocks, func(n: int) -> Array: return [n]),
 		"wood": wood, "branches": branches, "larder": larder, "view": [position.x, position.y], "zoom": scale.x,
 		"people": people.map(func(p: Person) -> Dictionary: return {
-			"art": p.art, "title": p.title, "x": p.pos.x, "y": p.pos.y, "basket": p.basket, "tools": p.tools, "ore": p.ore,
+			"art": p.art, "title": p.title, "x": p.pos.x, "y": p.pos.y, "basket": p.basket, "tools": p.tools, "ore": p.ore, "load": p.load, "mode": p.mode,
 			"state": "idle" if p.state in HUNTING or p.state in ["to_tool", "crafting"] else "hurt" if p.state == "fleeing" else p.state, "tx": p.target.x, "ty": p.target.y,
 			"tree": _xy(p.tree), "site": _xy(p.site), "farm": _xy(p.farm), "home": _xy(p.home), "drop": _xy(p.drop),
 			"timer": p.timer, "look": p.look, "outfit": p.outfit, "area": _xy(p.area)}),
@@ -2833,6 +2921,10 @@ func _load_person(item: Dictionary) -> void:
 		for tool: String in tools:
 			p.tools[tool] = clampi(int(tools[tool]), 0, 2)
 	p.ore = int(item.get("ore", 0))
+	if item.get("load", "") in ["stone", "branch"]:
+		p.load = item["load"]
+	if item.get("mode", "") in ["explore", "collect"]:
+		p.mode = item["mode"]
 	p.state = item["state"]
 	p.target = Vector2(item["tx"], item["ty"])
 	p.tree = _cell_of(item["tree"])

@@ -63,3 +63,10 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Encyklopedie v menu: jen to, co hráč potkal.
 - Čeká na schválení: ptáci (holub, orel, sup, kondor), boss vrána (A/B), dinosauři; označení více lidí kroužkem.
 - Zbývá: nápis „Věžař“ u ikony (chce nový APK), co osada odemkne do boje (nejdřív návrh).
+
+## Verze 48 – ptáci, průzkum a sběr, hlášení chyby
+- Ptáci v boji (holub od 4. vlny, orel 7., sup 9., kondor 12.), Černá královna od 12. vlny po šesti, občas místo ní Prokletá (přivolává malé vrány).
+- Na letící dosáhnou jen střelci a vrhači, pasti je nezastaví.
+- Povely průzkum (lupa) a sběr ze země (ranec); sebrané se nosí do stanu.
+- Poznámky k verzím (scripts/novinky.gd – při každém vydání přidat řádek) a hlášení chyby do schránky.
+- Nové ikonky pazourku, kladiva a sekyrky.

@@ -4,6 +4,10 @@ extends Node2D
 signal died(enemy: Enemy)
 signal reached_base(enemy: Enemy)
 signal entered_cell(enemy: Enemy, cell: Vector2i)
+signal summoned(enemy: Enemy)
+
+## Jak dlouho se vrána vznáší na místě, než přiletí posily.
+const CALL_TIME := 1.5
 
 const Zvuk := preload("res://scripts/zvuk.gd")
 const Animal := preload("res://scripts/animal.gd")
@@ -29,6 +33,8 @@ var _slow: float = 0.0
 var _slow_left: float = 0.0
 var _muddy: bool = false
 var _points: PackedVector2Array
+var _call_in: float = 3.0
+var _calling: float = 0.0
 var _next: int = 1
 var _cell := Vector2i(-1, -1)
 
@@ -39,6 +45,20 @@ func setup(enemy_data: EnemyData, points: PackedVector2Array, hp_multiplier: flo
 	hp = max_hp
 	_points = points
 	position = points[0]
+	if data.flying:
+		z_index = 1
+
+
+func route() -> PackedVector2Array:
+	return _points
+
+
+## Přivolaná vrána pokračuje od místa, kde je ta, co ji zavolala.
+func join(leader: Enemy, number: int) -> void:
+	position = leader.position + Vector2.from_angle(number * TAU / 3.0) * 34.0
+	travelled = maxf(leader.travelled - number * 6.0, 0.0)
+	_next = leader._next
+	_angle = leader._angle
 
 
 func _enter_tree() -> void:
@@ -62,6 +82,9 @@ func _process(delta: float) -> void:
 		if absf(angle_difference(_angle, wanted)) > 0.01:
 			_angle = lerp_angle(_angle, wanted, minf(delta * 10.0, 1.0))
 	_hurt = maxf(_hurt - delta, 0.0)
+	if data.summons != null and _calls(delta):
+		queue_redraw()
+		return
 	_walk(_step(delta))
 	if alive and _next >= _points.size():
 		alive = false
@@ -73,6 +96,22 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Prokletá vrána se zastaví a přivolá malé. Vrací true, dokud visí na místě.
+func _calls(delta: float) -> bool:
+	if _calling > 0.0:
+		_calling -= delta
+		if _calling <= 0.0:
+			summoned.emit(self)
+		return true
+	_call_in -= delta
+	if _call_in > 0.0:
+		return false
+	_call_in = data.summon_every
+	_calling = CALL_TIME
+	Zvuk.play("bird2")
+	return true
+
+
 ## O kolik se teď posune.
 func _step(delta: float) -> float:
 	var step := data.speed * GameMap.TILE * delta
@@ -82,7 +121,7 @@ func _step(delta: float) -> float:
 		if _slow_left <= 0.0:
 			stinkers.erase(self)
 	for other in stinkers:
-		if other != self and other.travelled > travelled:
+		if other != self and not data.flying and not other.data.flying and other.travelled > travelled:
 			step = minf(step, maxf(other.travelled - travelled - STINK_GAP, 0.0))
 	return step
 
@@ -153,7 +192,7 @@ func take_damage(amount: float) -> void:
 		alive = false
 		_leave()
 		# wolf, boar, bear, hippo, mammoth: zvuk se jmenuje stejně jako zvíře.
-		Zvuk.play(data.resource_path.get_file().get_basename())
+		Zvuk.play("bird1" if data.flying else data.resource_path.get_file().get_basename())
 		died.emit(self)
 		queue_free()
 
@@ -163,7 +202,14 @@ func facing() -> float:
 
 
 func _draw() -> void:
-	Animal.draw(self, data, Vector2.ZERO, _angle, travelled, _hurt)
+	if _calling > 0.0:
+		# Rudé kruhy: volá posily.
+		var t := 1.0 - _calling / CALL_TIME
+		for i in 2:
+			var k := fposmod(t * 2.0 + i * 0.5, 1.0)
+			Fx.ring(self, Vector2.ZERO, data.radius * (0.8 + k * 1.6), Color(0.95, 0.15, 0.1, 1.0 - k))
+	# Na místě mává dál.
+	Animal.draw(self, data, Vector2.ZERO, _angle, travelled + _calling * 90.0, _hurt)
 	if _slow_left > 0.0:
 		_draw_slowed()
 	Animal.bar(self, data, Vector2.ZERO, hp / max_hp)

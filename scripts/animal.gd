@@ -18,6 +18,9 @@ const GAIT := {
 
 static func draw(on: CanvasItem, data: EnemyData, at: Vector2, angle: float, travelled: float, hurt: float) -> void:
 	var file := Art.file_of(data)
+	if data.flying:
+		_fly(on, data, file, at, angle, travelled, hurt)
+		return
 	var gait: Dictionary = GAIT.get(file, GAIT["boar"])
 	var radius := data.radius
 	var cycle := fposmod(travelled / float(gait["stride"]), 1.0)
@@ -39,6 +42,21 @@ static func draw(on: CanvasItem, data: EnemyData, at: Vector2, angle: float, tra
 	var tint := Color.WHITE if hurt <= 0.0 else Color.WHITE.lerp(Color(2.4, 1.3, 1.2), clampf(hurt / 0.15, 0.0, 1.0))
 	on.draw_set_transform(at - ahead * hurt * 18.0, angle + wave * float(gait["sway"]), Vector2(1.0 + stretch, 1.0 - stretch * 0.6))
 	on.draw_texture_rect(frames[int(cycle * frames.size())], Rect2(-half, -half, half * 2.0, half * 2.0), false, tint)
+	on.draw_set_transform(Vector2.ZERO)
+
+
+## Pták: stín hluboko pod ním a mávání křídly.
+static func _fly(on: CanvasItem, data: EnemyData, file: String, at: Vector2, angle: float, travelled: float, hurt: float) -> void:
+	var frames := Art.strip(file + "_")
+	var half := data.radius * SIZE / 2.0
+	var box := Rect2(-half, -half, half * 2.0, half * 2.0)
+	var cycle := fposmod(travelled / (20.0 + data.radius * 1.4), 1.0)
+	var frame: Texture2D = frames[int(cycle * frames.size())]
+	on.draw_set_transform(at + Vector2(14, 26), angle, Vector2(0.8, 0.8))
+	on.draw_texture_rect(frame, box, false, Color(0, 0, 0, 0.28))
+	var tint := Color.WHITE if hurt <= 0.0 else Color.WHITE.lerp(Color(2.4, 1.3, 1.2), clampf(hurt / 0.15, 0.0, 1.0))
+	on.draw_set_transform(at - Vector2.from_angle(angle) * hurt * 18.0 + Vector2(0, sin(cycle * TAU) * 2.5), angle)
+	on.draw_texture_rect(frame, box, false, tint)
 	on.draw_set_transform(Vector2.ZERO)
 
 

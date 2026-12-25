@@ -1,0 +1,13 @@
+extends RefCounted
+## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
+
+const LIST := [
+	[48, "Ptáci: holub, orel, sup, kondor a dvě obří vrány. Zasáhnou je jen střelci.\nNové povely: průzkum (lupa) a sběr ze země (ranec).\nSebrané kameny a větve se nosí do stanu.\nHezčí pazourek, kladivo a sekyrka.\nPoznámky k verzím a hlášení chyby."],
+	[47, "Důl z kamenolomu, farmy těsně u sebe a přelézání plotu.\nPrasata jen pro muže, občas dají kůži.\nEncyklopedie v menu. Osada může zaniknout."],
+	[46, "Řezbář, kamenolom, první nástroje, stavění v 6 krocích."],
+	[45, "Krajiny s náhledem, obtížnosti, mlha, stan, zvířata a lov."],
+	[44, "Dva zvuky kladiva, silnější vyvinuté jednotky."],
+	[43, "Evoluce od 1. úrovně, fronta verbování, cíle rozkazů."],
+	[42, "Bourání, přesun jednotek, pole a hájovna."],
+	[41, "Hra se jmenuje Věžař, zvuky, přiblížení."],
+]

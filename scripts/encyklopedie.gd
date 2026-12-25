@@ -141,7 +141,14 @@ func _data_rows(folder: String, known: Array) -> int:
 				text += "Zpomalí o %d %% na %.1f s. " % [roundi(data.slow * 100), data.slow_time]
 			_entry(item[0], data.display_name, text + TRAP_INFO.get(item[0], "") + _next(data.evolves_to, "t"))
 		elif data is EnemyData:
-			_entry(item[0] + "_0", data.display_name, "Životy %d, rychlost %.1f, poškodí základnu o %d, odměna %d jídla. Od %d. vlny." % [data.max_hp, data.speed, data.base_damage, data.reward, data.first_wave])
+			var when := "Od %d. vlny." % data.first_wave
+			if item[0] == "vrana_prokleta":
+				when = "Vzácně přiletí místo Černé královny. Zastavuje se a přivolává malé vrány."
+			elif item[0] == "vranka":
+				when = "Přivolává ji Prokletá vrána."
+			if data.flying:
+				when += " Letí: dosáhnou na něj jen střelci, pasti ho nezastaví."
+			_entry(item[0] + "_0", data.display_name, "Životy %d, rychlost %.1f, poškodí základnu o %d, odměna %d jídla. %s" % [data.max_hp, data.speed, data.base_damage, data.reward, when])
 	return files.size()
 
 

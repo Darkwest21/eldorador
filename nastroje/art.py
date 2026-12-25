@@ -725,14 +725,18 @@ LOOKS = {
 WALK, CHOP, SAW, DIG, LIFT, HARVEST = 8, 12, 8, 8, 8, 10
 
 
-def walking(kind, tool=None, how='free', load=None):
+def walking(kind, tool=None, how='free', load=None, name=None):
     for i in range(WALK):
         t = i / WALK
         hip, feet, toes = gait(t, *((7.0, 2.0, 0.9) if load else ()))
         near, far = swing_hands(hip, 4, t)
         kw = {}
         k = math.cos(math.tau * t)
-        if how == 'shoulder':
+        if how == 'hold':
+            # Obě ruce před sebou, drží sebranou věc.
+            near = (hip[0] + 9.4, hip[1] - 6.6 + 0.3 * k)
+            far = (hip[0] + 11.2, hip[1] - 7.4 - 0.3 * k)
+        elif how == 'shoulder':
             # Nástroj opřený o rameno, druhá ruka se kýve.
             near = (hip[0] + 8.6 + 0.5 * k, hip[1] - 7.4)
             kw = {'tool': tool, 'angle': -52 + 2 * k, 'mirror': True}
@@ -748,7 +752,7 @@ def walking(kind, tool=None, how='free', load=None):
             kw['load'] = (hip[0] + 2, top, -5 + 0.8 * k)
             near = (hip[0] + 11.4, top - 0.4)
             far = (hip[0] + 4 + 4.4 * k, hip[1] + 1.4)
-        figure(f'{"carrier" if load else kind}_w{i}', LOOKS[kind], hip=hip, lean=5 if load else 4, feet=feet, toes=toes, hands=(near, far), **kw)
+        figure(f'{name or ("carrier" if load else kind)}_w{i}', LOOKS[kind], hip=hip, lean=5 if load else 4, feet=feet, toes=toes, hands=(near, far), **kw)
 
 
 def acting(name, kind, count, keys, **fixed):
@@ -778,6 +782,8 @@ walking('sawyer', bow_saw, 'hang')
 walking('forester', spade, 'spade')
 walking('gatherer', basket, 'hang')
 walking('worker', load=True)
+walking('man', how='hold', name='hold_man')
+walking('woman', how='hold', name='hold_woman')
 
 # ---------- práce ----------
 STANCE = {'near_foot': (24.8, GROUND), 'far_foot': (39.4, GROUND)}
@@ -804,6 +810,23 @@ LIFT_KEYS = [(0.0, {'hip': (27, 43), 'lean': 42, 'log': (42, 53, 2), 'hand': (38
 for i in range(LIFT):
     pose = between(LIFT_KEYS, i / (LIFT - 1))
     figure(f'lift_{i}', LOOKS['worker'], hip=pose['hip'], lean=pose['lean'], feet=((26, GROUND), (36.5, GROUND)), hands=(pose['hand'], pose['other']), load=pose['log'])
+
+
+# Sehnutí pro kámen či větev ze země a narovnání s věcí v rukou.
+STOOP_KEYS = [(0.0, {'hip': (31, 33.4), 'lean': 4, 'hand': (37, 36), 'other': (39, 36)}),
+              (0.4, {'hip': (27.4, 42.5), 'lean': 44, 'hand': (41, 53.5), 'other': (45, 53.5)}),
+              (0.68, {'hip': (27.6, 42), 'lean': 40, 'hand': (41.5, 52), 'other': (45, 52)}),
+              (1.0, {'hip': (31, 33.6), 'lean': 3, 'hand': (40.4, 27), 'other': (42, 26.4)})]
+# Ulomení větve: natáhne se nahoru a škubne.
+BREAK_KEYS = [(0.0, {'hip': (31, 33), 'lean': 2, 'hand': (42, 9), 'other': (40, 13)}),
+              (0.35, {'hip': (31, 33.2), 'lean': 0, 'hand': (43, 7), 'other': (41, 11)}),
+              (0.55, {'hip': (29.6, 35), 'lean': -6, 'hand': (40, 18), 'other': (38, 21)}),
+              (0.8, {'hip': (30, 34), 'lean': -2, 'hand': (41, 14), 'other': (39, 17)})]
+for who in ('man', 'woman'):
+    for label, keys in (('stoop', STOOP_KEYS), ('break', BREAK_KEYS)):
+        for i in range(LIFT):
+            pose = between(keys, i / (LIFT - 1) if label == 'stoop' else i / LIFT)
+            figure(f'{label}_{who}_{i}', LOOKS[who], hip=pose['hip'], lean=pose['lean'], feet=((26, GROUND), (36.5, GROUND)), hands=(pose['hand'], pose['other']))
 
 
 # ---------- sklizeň podle druhu pole ----------

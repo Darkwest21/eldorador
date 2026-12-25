@@ -57,6 +57,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var config: GameConfig = CONFIG
+	preload("res://scripts/hlaseni.gd").listen()
 	Engine.time_scale = Settings.speed
 	# Fyziku hra nepoužívá, ať zbytečně neběží šedesátkrát za sekundu.
 	Engine.physics_ticks_per_second = 5
@@ -73,13 +74,17 @@ func _ready() -> void:
 	pinch.zoomed.connect(_on_zoom)
 	add_child(pinch)
 	hud.setup(config, updater)
+	hud.report.state = _report_state
 	hud.set_lives(lives)
 	economy.food_changed.connect(hud.set_food)
 	economy.setup(config.start_food, config.food_per_second)
 	waves.setup(config)
 	waves.spawn_requested.connect(_spawn_enemy)
 	waves.skipped.connect(_on_wait_skipped)
-	waves.wave_started.connect(func(_number: int) -> void: Zvuk.play("horn"))
+	waves.wave_started.connect(func(number: int) -> void:
+		Zvuk.play("horn")
+		if number == 4:
+			hud.set_hint("Letí ptáci! Zasáhnou je jen ti, kdo střílejí nebo házejí"))
 	hud.build_selected.connect(_on_build_selected)
 	hud.next_wave_pressed.connect(waves.start_next_wave)
 	hud.restart_pressed.connect(_again)
@@ -190,6 +195,29 @@ func _new_village(biome: String, seed_: int) -> void:
 	Settings.resume = true
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+## Stav hry do hlášení chyby.
+func _report_state() -> String:
+	var counts := {}
+	for cell in units:
+		var label := "%s %d" % [units[cell].data.display_name, units[cell].level]
+		counts[label] = counts.get(label, 0) + 1
+	var lines: PackedStringArray = [
+		"Obrana: vlna %d, životy %d, jídlo %d, pastí %d, nepřátel %d, obtížnost %s%s" % [waves.wave, lives, economy.food, traps.size(), Enemy.all.size(), eko.difficulty, ", TEST" if _testing else ""],
+		"Jednotky: " + str(counts),
+	]
+	var doing := {}
+	for person in eko.people:
+		var key := "%s/%s%s" % [person.art, person.state, "" if person.mode == "" else "/" + person.mode]
+		doing[key] = doing.get(key, 0) + 1
+	var houses := {}
+	for cell in eko.buildings:
+		houses[eko.buildings[cell]] = houses.get(eko.buildings[cell], 0) + 1
+	lines.append("Osada: %s, dřevo %d, kámen %d, větve %d, jídlo %d, kůže %d" % [eko.biome, eko.wood, eko.stone, eko.branches, eko.larder, eko.hides])
+	lines.append("Lidé: " + str(doing))
+	lines.append("Budovy: %s, staví se %d" % [houses, eko.sites.size()])
+	return "\n".join(lines)
 
 
 ## Co už hráč potkal, to se objeví v encyklopedii.
@@ -511,6 +539,7 @@ func _add_enemy(enemy: Enemy) -> void:
 	enemy.died.connect(_on_enemy_died)
 	enemy.reached_base.connect(_on_enemy_reached_base)
 	enemy.entered_cell.connect(_on_enemy_entered_cell)
+	enemy.summoned.connect(_on_summon)
 	entities.add_child(enemy)
 
 
@@ -542,8 +571,17 @@ func _popup(amount: int, at: Vector2) -> void:
 	entities.add_child(popup)
 
 
+## Prokletá vrána přivolala malé.
+func _on_summon(leader: Enemy) -> void:
+	for i in leader.data.summon_count:
+		var enemy: Enemy = ENEMY.instantiate()
+		enemy.setup(leader.data.summons, leader.route(), waves.hp_multiplier(waves.wave) * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
+		_add_enemy(enemy)
+		enemy.join(leader, i)
+
+
 func _on_enemy_entered_cell(enemy: Enemy, cell: Vector2i) -> void:
-	if traps.has(cell):
+	if traps.has(cell) and not enemy.data.flying:
 		traps[cell].affect(enemy)
 
 

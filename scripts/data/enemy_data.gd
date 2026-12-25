@@ -9,9 +9,20 @@ extends Resource
 @export var base_damage: int = 1
 @export var radius: float = 16.0
 @export var color: Color = Color.WHITE
+## Letí: nezastaví ho pasti a zblízka na něj nedosáhnou.
+@export var flying: bool = false
+## Koho cestou přivolává, kolik najednou a jak často (sekundy).
+@export var summons: Resource
+@export var summon_count: int = 3
+@export var summon_every: float = 7.0
 
 @export_group("Ve vlnách")
 @export var first_wave: int = 1
 @export var base_count: int = 5
 @export var count_per_wave: float = 1.0
 @export var spawn_interval: float = 1.0
+## Přijde jen každou kolikátou vlnu (od první).
+@export var every: int = 1
+## Vzácnější podoba, která ho občas nahradí.
+@export var rare: Resource
+@export var rare_chance: float = 0.0

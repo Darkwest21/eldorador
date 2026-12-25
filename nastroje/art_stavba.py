@@ -77,9 +77,32 @@ pic('scarecrow', lambda s: ell(32, 60, 12, 3, '#000', 'opacity="0.25" stroke="no
 # ---------- ikonky ----------
 ico = lambda name, make: pic('ico_' + name, make, px=96, stroke=2.4)
 ico('stone', lambda s: rock(s, 20, 42, 17) + rock(s, 45, 43, 15, '#95958e') + rock(s, 32, 24, 15, '#b5b5ac'))
-ico('flint', lambda s: rod('M17 57 L40 20', '#8a5a2b', 5)
-    + path('M28 12 L50 6 L60 24 L47 36 L40 24 L32 24 Z', s.grad('#77776f')) + line('M50 8 l-4 12 l12 4', 1.4, '#d4d4cc') + line('M34 20 l12 8 M33 26 l10 6', 2.2, NEW))
-ico('mallet', lambda s: rod('M17 57 L38 24', '#8a5a2b', 5) + rock(s, 42, 19, 16, '#9b9c94') + line('M32 24 L50 14 M36 30 L48 10', 2.4, NEW))
+# Pazourek: štípaný kámen s ostrými fasetami zaklíněný v rozštěpeném klacku a ovázaný řemenem.
+ico('flint', lambda s: rod('M14 59 Q22 47 34 30', '#8a5a2b', 5.2) + line('M19 52 l3 1.5 M25 44 l3 1', 1.2, '#5a3a1a')
+    + path('M25 26 L29 12 L41 4 L55 7 L62 17 L52 24 L47 33 L37 35 Z', s.grad('#5d646c'))
+    + path('M41 4 L44 17 L29 12 Z', '#8d969f', 'stroke="none"') + path('M55 7 L44 17 L62 17 Z', '#717983', 'stroke="none"')
+    + path('M44 17 L52 24 L47 33 Z', '#454b53', 'stroke="none"')
+    + line('M41 4 L44 17 L62 17 M44 17 L47 33 M44 17 L29 12', 1.1, '#c9d0d6') + line('M52 6 l-3 4 M58 12 l-4 2', 1.0, '#eef2f4')
+    + line('M27 29 L41 36 M29 24 L43 31 M27 36 L38 25', 2.6, '#c99a5c') + line('M28 29.6 L40 35.4', 0.8, '#f0d9ac'))
+# Kladivo: ohlazený kulatý kámen ve vidlici, křížem svázaný.
+ico('mallet', lambda s: rod('M14 59 L33 33', '#8a5a2b', 5.4) + rod('M31 36 L27 18', '#8a5a2b', 3.4) + rod('M31 36 L52 30', '#8a5a2b', 3.4)
+    + line('M19 52 l3 1.5 M24 45 l3 1', 1.2, '#5a3a1a')
+    + path('M27 14 Q33 3 46 5 Q60 9 60 22 Q58 33 46 33 Q31 34 27 26 Q24 20 27 14 Z', s.grad('#9b9c94'))
+    + path('M32 11 Q39 6 48 9', 'none', 'stroke="#d4d4cc" stroke-width="2"') + ell(49, 25, 2, 1.5, '#73746d', 'stroke="none"') + ell(38, 27, 1.4, 1.1, '#73746d', 'stroke="none"')
+    + line('M27 26 L48 8 M31 31 L54 12 M31 9 L51 32', 2.4, '#c99a5c') + line('M28 34 L36 40 M25 38 L33 43', 2.4, '#c99a5c'))
+# Sekyrka od řezbáře: broušený klín, hladká násada a kožená rukojeť.
+ico('axe', lambda s: rod('M13 59 Q24 46 43 17', '#b07c44', 5.2) + line('M16 56 l5 3 M19 52 l5 3 M22 48 l5 3', 2.4, '#6b4128')
+    + path('M31 13 Q40 7 50 13 L63 25 Q61 39 48 46 Q45 36 38 29 L30 22 Q28 16 31 13 Z', s.grad('#9aa3a6'))
+    + path('M63 25 Q61 39 48 46 Q50 41 55 35 Q59 30 63 25 Z', '#e3e9ea', 'stroke="none"')
+    + line('M34 15 Q43 13 52 21', 1.4, '#d8dee0') + line('M32 24 L45 14 M36 29 L49 19 M33 16 L45 28', 2.4, '#c99a5c'))
+# Průzkum: lupa.
+ico('explore', lambda s: rod('M40 40 L57 57', '#8a5a2b', 7) + ell(27, 27, 20, 20, '#8a6434') + ell(27, 27, 14.5, 14.5, s.grad('#a9d6e8'))
+    + path('M17 24 Q19 16 28 15', 'none', 'stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"'))
+# Sběr ze země: ranec, ze kterého kouká větev a kameny.
+ico('collect', lambda s: rod('M38 30 L58 6', '#8a5a2b', 3.6) + rod('M48 18 L60 18', '#8a5a2b', 2.4) + ell(61, 17, 3.4, 2.4, '#5a9a3f', 'stroke-width="1"')
+    + rock(s, 22, 22, 10) + rock(s, 36, 23, 9, '#95958e')
+    + path('M14 30 Q32 22 50 30 Q62 44 54 56 Q32 64 10 56 Q2 44 14 30 Z', s.grad('#a8753f'))
+    + line('M14 31 Q32 40 50 31', 3, '#e0c060') + line('M20 46 l5 5 M42 48 l6 -5', 1.6, '#6e4a2a'))
 ico('hoe', lambda s: rod('M12 57 L44 14', '#8a5a2b', 5) + path('M38 9 L48 9 L60 26 L50 34 L44 20 Z', s.grad('#9b9c94')) + line('M37 17 l10 7', 2.4, NEW))
 ico('knife', lambda s: rod('M10 55 L25 40', '#6b4a2f', 7) + path('M21 37 L48 8 Q58 6 57 17 L30 44 Z', s.grad('#c4c6c0')) + line('M27 38 L51 13', 1.4, '#f2f2ea') + line('M19 40 l10 10', 3, NEW))
 ico('bow', lambda s: path('M16 8 Q62 14 56 56', 'none', f'stroke="{O}" stroke-width="10"') + path('M16 8 Q62 14 56 56', 'none', 'stroke="#a8753f" stroke-width="5.5"')

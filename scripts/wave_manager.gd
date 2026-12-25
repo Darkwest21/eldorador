@@ -37,11 +37,13 @@ func start_next_wave() -> void:
 	countdown = -1.0
 	for resource in _config.enemies:
 		var data := resource as EnemyData
-		if wave < data.first_wave:
+		if wave < data.first_wave or (wave - data.first_wave) % maxi(data.every, 1) != 0:
 			continue
 		var count := data.base_count + int(data.count_per_wave * (wave - data.first_wave))
+		var rare := data.rare as EnemyData
 		for i in count:
-			_queue.append(data)
+			# Napoprvé přijde vždycky ta obyčejná.
+			_queue.append(rare if rare != null and wave > data.first_wave and randf() < data.rare_chance else data)
 	if not busy:
 		_spawn_timer = 0.0
 	wave_started.emit(wave)

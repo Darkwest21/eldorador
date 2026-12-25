@@ -175,7 +175,7 @@ func _fight(delta: float) -> void:
 
 
 func _in_reach(enemy: Enemy) -> bool:
-	return enemy.alive and position.distance_to(enemy.position) <= attack_range() * GameMap.TILE
+	return enemy.alive and _can_hit(enemy) and position.distance_to(enemy.position) <= attack_range() * GameMap.TILE
 
 
 func _attack(target: Enemy) -> void:
@@ -242,6 +242,7 @@ func _shoot(target: Enemy, hit: float, special: bool) -> void:
 			# Rakety vylétají rychle po sobě a trochu se rozptýlí.
 			projectile.delay = i * 0.07
 			projectile.scatter = Vector2(randf_range(-16, 16), randf_range(-16, 16))
+		projectile.z_index = 2
 		get_parent().add_child(projectile)
 	if data.smoke > 0.0:
 		# Rakety kouří dozadu, hlavně dopředu.
@@ -265,7 +266,13 @@ func _enemies_around(center: Vector2, tiles: float) -> Array:
 
 func _hit_around(center: Vector2, amount: float) -> void:
 	for enemy: Enemy in _enemies_around(center, data.special_radius):
-		enemy.take_damage(amount)
+		if _can_hit(enemy):
+			enemy.take_damage(amount)
+
+
+## Na letící dosáhnou jen ti, kdo střílejí nebo házejí.
+func _can_hit(enemy: Enemy) -> bool:
+	return data.projectile_speed > 0.0 or not enemy.data.flying
 
 
 ## Krátký nápis nad jednotkou, ať je zvláštní útok vidět.
@@ -291,7 +298,7 @@ func _find_target() -> Enemy:
 	var reach := attack_range() * GameMap.TILE
 	reach *= reach
 	for enemy in Enemy.all:
-		if (best == null or enemy.travelled > best.travelled) and enemy.alive and position.distance_squared_to(enemy.position) <= reach:
+		if (best == null or enemy.travelled > best.travelled) and enemy.alive and _can_hit(enemy) and position.distance_squared_to(enemy.position) <= reach:
 			best = enemy
 	return best
 
