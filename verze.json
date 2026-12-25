@@ -1,10 +1,10 @@
 {
- "build": 61,
- "name": "61",
- "file": "Vezar-61.pck",
- "news": "Nové stromy: od každého druhu tři podoby, které se střídají.",
- "sha256": "62259c077935ef39293b554fc7e57d40e68213e9b8dbf938dde34a226b475597",
+ "build": 62,
+ "name": "62",
+ "file": "Vezar-62.pck",
+ "news": "Nový terén, keře a kameny ve třech podobách, trnitý jedovatý keř.",
+ "sha256": "a991e9db3006c94f08b9ce1ffdb81d42220d20c02a930dc2e232c8b5ea557dee",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-61.apk",
- "apk_sha256": "d481ab5eaffb6123fc4e84810be532d1bf2cd179dc99838a38f4f86bd665d699"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-62.apk",
+ "apk_sha256": "99b975d0f118022bcb4af07479ccffc7f7f722b159f939ee65c946f9f0647663"
 }
