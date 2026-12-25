@@ -13,6 +13,8 @@ const PICTURES := {"stone": ["pebble", 13.0], "boulder": ["boulder", 26.0], "spe
 const TRAILS := {"rocket": 9, "ball": 6, "bullet": 5}
 
 var kind: String = "stone"
+## Ohnivý šíp (výzkum z knihovny): cíl po zásahu ještě hoří.
+var fire := false
 var splash: float = 0.0
 ## Průrazná střela: kolik nepřátel ještě zasáhne a jak daleko doletí (px).
 var pierce: int = 0
@@ -54,6 +56,8 @@ func _process(delta: float) -> void:
 	if delay > 0.0:
 		delay -= delta
 		return
+	if fire:
+		queue_redraw()
 	if TRAILS.has(kind):
 		remember()
 	if pierce > 0:
@@ -103,6 +107,8 @@ func _land() -> void:
 		burst(Castice.battle)
 		Zvuk.play("boom" if kind == "ball" or (kind == "boulder" and splash >= 0.7) else "pop" if kind == "rocket" else "hit")
 	elif _alive():
+		if fire:
+			_target.afflict("fire", _damage * 0.5, 3.0)
 		_target.take_damage(_damage)
 		Castice.in_battle("hit", position, 0.7)
 		Zvuk.play("hit")
@@ -152,6 +158,8 @@ func _fly_through(delta: float) -> void:
 		if nearest.distance_to(enemy.position) > enemy.data.radius + 8.0:
 			continue
 		_hit[enemy.get_instance_id()] = true
+		if fire:
+			enemy.afflict("fire", _damage * 0.5, 3.0)
 		enemy.take_damage(_damage)
 		Castice.in_battle("hit", nearest, 0.7)
 		Zvuk.play("hit")
@@ -198,3 +206,10 @@ func _draw() -> void:
 	# Dlouhé střely mají v místě střely hrot, kulaté střed.
 	var from := Vector2(-size.x * 0.8, -size.y / 2.0) if part.size.x > part.size.y * 1.6 else -size / 2.0
 	draw_texture_rect_region(Art.SHEET, Rect2(from, size), part)
+	if fire:
+		# Kometa: plameny od hrotu dozadu.
+		for i in 6:
+			var k := 1.0 - i / 6.0
+			var at := Vector2(-i * 6.0, randf_range(-2.0, 2.0) * (1.0 - k))
+			Fx.soft(self, at, 4.0 + 7.0 * k, Color(1.0, 0.3 + 0.4 * k, 0.05, 0.8 * k))
+		Fx.dot(self, Vector2(1, 0), 3.0, Color(1.0, 0.95, 0.6))

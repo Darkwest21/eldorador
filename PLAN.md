@@ -125,3 +125,11 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
   Výzkumy: ohnivé šípy, jedovaté ostny, ostré zbraně. Stavba knihovny 2 min.
 - Čeká na výběr: knihovna (5 návrhů), ohnivý šíp (4 návrhy).
 - Mapy do boje (A–D, návrhy) a ničení překážek krumpáčem (dřevo 10 s, kámen 15 s, železo 25 s).
+
+## Verze 56 (25. 12.)
+- Knihovna (návrh 5 bez cedule): 20 dřeva + 10 kamene, 2 min, jen jedna, po Domečku.
+- Výzkumy (60 s): ohnivé šípy (dehet; šípy a šipky zapálí, +50 % za 3 s), jedovaté ostny (jedovaté borůvky;
+  kůly otráví, +75 % za 4 s), ostřejší zbraně (pískovec; boj zblízka +20 %). Ceny a síly jsou odhad.
+- Vzácné suroviny na nových kusech: pískovec 1/2 (nejpozději 3.), dehet 1/3 (4.), borůvky 1/5 (6.).
+- Útok zvířete: krev, smrt, lebka. Sbírání z keřů v kleku, lidé blíž. „i“ vpravo, výběr lidí vlevo.
+- Čeká na výběr: nový vzhled zvířat (A srst a stíny, B výrazné), ukázáno 8 zvířat.

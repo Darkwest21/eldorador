@@ -76,6 +76,26 @@ thing('tent', lambda s: shadow(33, 57, 32, 5)
 for bush, spots in (('berry_half', ((27, 33), (31, 45), (47, 43), (23, 48))), ('berry_empty', ())):
     thing(bush, lambda s: shadow(32, 52, 25, 5) + leaves(s, '#4b8c3c', ((18, 43, 10), (32, 36, 13), (47, 42, 11), (32, 46, 10)))
           + ''.join(ell(x, y, 2.8, 2.8, s.grad('#c8323c')) for x, y in spots), stroke=1.0)
+# Lebky po padlých.
+def socket(x, y, rx=4.2, ry=4.6):
+    return ell(x, y, rx, ry, '#2b1c12', 'stroke="none"')
+
+
+thing('skull_man', lambda s: shadow(32, 55, 20, 4)
+      + rod('M10 52 L30 46', '#e6dcc4', 3.0) + rod('M38 52 L56 45', '#e6dcc4', 3.0)
+      + path('M16 32 Q16 14 32 14 Q48 14 48 32 Q48 40 42 43 L41 51 Q32 55 23 51 L22 43 Q16 40 16 32 Z', s.grad('#ece3cc'))
+      + socket(25, 33) + socket(39, 33) + path('M32 38 L29.5 44 L34.5 44 Z', '#2b1c12', 'stroke="none"')
+      + line('M26 48 v4 M30 49 v4 M34 49 v4 M38 48 v4', 1.0, '#7a6a50'), px=128, stroke=1.6)
+thing('skull_beast', lambda s: shadow(32, 54, 26, 5)
+      + ''.join(path(f'M{x} 52 Q{x+2} {y} {x+9} {y+3}', 'none', 'stroke="#e6dcc4" stroke-width="3"') for x, y in ((6, 38), (13, 36), (20, 37)))
+      + path('M26 34 Q30 22 42 24 Q50 27 58 42 Q61 50 54 51 L42 48 Q28 47 26 34 Z', s.grad('#ece3cc'))
+      + socket(38, 34, 4.4, 4) + ell(55, 46, 1.4, 1.2, '#2b1c12', 'stroke="none"')
+      + line('M44 48 l1 4 M48 49 l1 4 M52 50 l1 3', 1.4, '#ece3cc'), px=192, stroke=1.3)
+thing('skull_horns', lambda s: shadow(32, 55, 24, 5)
+      + path('M22 24 Q6 24 4 8 Q12 18 26 17 Z', s.grad('#cdbb93')) + path('M42 24 Q58 24 60 8 Q52 18 38 17 Z', s.grad('#cdbb93'))
+      + path('M20 24 Q22 15 32 15 Q42 15 44 24 L40 38 L37 52 Q32 55 27 52 L24 38 Z', s.grad('#ece3cc'))
+      + socket(26, 28, 3.6, 4.2) + socket(38, 28, 3.6, 4.2) + socket(30, 49, 1.4, 2.2) + socket(34, 49, 1.4, 2.2)
+      + line('M32 18 L32 34', 0.8, '#a8977a'), px=192, stroke=1.3)
 thing('bio_blob', lambda s: ell(32, 32, 31, 31, '#ffffff', 'stroke="none"'), px=64)
 
 
@@ -119,7 +139,7 @@ def bison(step):
     body += line('M26 27 l3 4 M31 20 l2 5 M38 18 l1 5 M30 36 l3 4 M37 30 l2 5 M44 22 l0 5', 1.3, '#271710')
     body += path('M44 44 L46 57 L50 51 L53 58 L55 50 L59 53 L58 43 Z', s.grad('#2c1b11'))
     body += ell(52, 39, 9, 10, s.grad('#342115')) + ell(56, 45, 5.6, 4.4, s.grad('#8a6a55')) + ell(59, 44, 1.2, 1.4, O, 'stroke="none"')
-    body += ell(55, 35, 2.6, 2.4, '#f4ead8', 'stroke="none"') + ell(55.5, 35.3, 1.4, 1.4, O, 'stroke="none"')
+    body += eye(55.5, 35.5) + line('M52 32.5 q3 -1.5 6 0.5', 1.0)
     body += path('M46 31 Q37 29 39 19 Q42 25 49 26 Z', s.grad('#e3d6b8')) + path('M56 30 Q64 27 61 18 Q59 25 53 26 Z', s.grad('#e3d6b8'))
     save(f'an_bizon_{step}', s, body, px=256, stroke=1.3)
 

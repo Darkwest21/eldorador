@@ -23,6 +23,7 @@ signal build_cancelled
 ## Rozkaz označenému člověku.
 signal person_command(what: String)
 signal lasso_pressed
+signal research_pressed(what: String)
 signal restart_pressed
 ## Hráč si vybral krajinu a obtížnost pro novou hru.
 signal new_game_chosen(biome: String, seed_: int, difficulty: String, village: bool)
@@ -116,7 +117,7 @@ var _pause: Control
 ## Pořadí dlaždic: budova, co dělá (krátce), podrobnosti do "i".
 ## [název, obrázek, budovy]
 const CATEGORIES := [["Lidé", "house", ["house", "townhall"]],
-	["Suroviny", "sawmill", ["farm", "sawmill", "lodge", "quarry"]], ["Nářadí", "carver", ["carver"]]]
+	["Suroviny", "sawmill", ["farm", "sawmill", "lodge", "quarry"]], ["Nářadí", "carver", ["carver", "library"]]]
 var _category_tiles: Array[Button] = []
 var _category_back: Button
 ## Všechna tlačítka dole v osadě jsou stejně velké čtverce bez textu.
@@ -124,12 +125,16 @@ const SIDE := 92
 const ROW_Y := 720 - SIDE - 12
 ## Co stavba dělá: značka a obrázky v rohu dlaždice.
 const EFFECTS := {"sawmill": ["2×", ["ico_axe"]], "farm": ["+", ["ico_food"]], "house": ["+", ["man", "woman"]],
-	"townhall": ["+5", ["man"]], "lodge": ["+", ["tree"]], "quarry": ["+", ["ico_stone"]], "carver": ["", ["ico_axe", "ico_mallet"]]}
+	"townhall": ["+5", ["man"]], "lodge": ["+", ["tree"]], "quarry": ["+", ["ico_stone"]], "carver": ["", ["ico_axe", "ico_mallet"]], "library": ["+", ["ico_fire"]]}
 ## Obrázek povelu: hlavní a případně menší v rohu.
 const COMMANDS := {"flint": ["ico_flint"], "mallet": ["ico_mallet"], "build": ["house", "ico_hammer"], "chop": ["tree", "ico_axe"],
 	"farm": ["berry", "ico_basket"], "explore": ["ico_explore"], "collect": ["ico_collect"], "stop": ["ico_hand"]}
 var _info_button: Button
-## Vpravo dole: obkroužit prstem víc lidí.
+var _lib_row: HBoxContainer
+var _lib_open := false
+## Výzkum -> {"button", "cost", "state"}.
+var _lib_buttons: Dictionary = {}
+## Vlevo dole: obkroužit prstem víc lidí.
 var _lasso_button: Button
 var _eko_prices: Dictionary = {}
 var _recruit_prices: Array[Label] = []
@@ -146,6 +151,7 @@ const BUILDINGS := [
 	["lodge", "+ stromy", "Pošli sem muže, stane se lesníkem: sází a ošetřuje nové stromy."],
 	["quarry", "+ kámen", "Pošli sem muže jako kameníka. Jiné muže pošli na skály, nosí kámen sem."],
 	["carver", "nářadí", "Pošli sem muže jako řezbáře. Vyrábí sekyru, motyku, nůž, kladivo a luk."],
+	["library", "výzkum", "Zkoumá vylepšení do obrany. Výzkum se ukáže, až v nové zemi najdeš dehet, jedovaté borůvky nebo pískovec. Stojí i 10 kamenů."],
 ]
 var _evolve: Button
 var _shown: Node2D
@@ -293,18 +299,22 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_category_back = _icon_square(_eko_row, "back")
 	_category_back.pressed.connect(func() -> void: _open_category(""))
 	_open_category("")
-	# Podrobnosti stojí zvlášť úplně vlevo.
-	_info_button = _square(_stage)
-	_info_button.position = Vector2(12, ROW_Y)
-	_info_button.size = Vector2(SIDE, SIDE)
-	_info_button.text = "i"
-	_info_button.add_theme_font_size_override("font_size", 44)
+	# Podrobnosti: malé „i“ bez rámečku úplně vpravo dole.
+	_info_button = _button(_stage, "i")
+	_info_button.custom_minimum_size = Vector2(56, 56)
+	_info_button.position = Vector2(1280 - 60, 720 - 64)
+	_info_button.size = Vector2(56, 56)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		_info_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_info_button.add_theme_font_size_override("font_size", 40)
+	_info_button.add_theme_constant_override("outline_size", 10)
+	_info_button.add_theme_color_override("font_outline_color", Color(0.08, 0.07, 0.06))
 	_info_button.visible = false
 	_info_button.pressed.connect(func() -> void:
 		_info.visible = true
 		_appear(_info))
 	_lasso_button = _icon_square(_stage, "lasso")
-	_lasso_button.position = Vector2(1280 - SIDE - 12, ROW_Y)
+	_lasso_button.position = Vector2(12, ROW_Y)
 	_lasso_button.size = Vector2(SIDE, SIDE)
 	_lasso_button.visible = false
 	_lasso_button.pressed.connect(func() -> void: lasso_pressed.emit())
@@ -385,6 +395,36 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	shop_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
 	var shop_back := _icon_square(_craft_row, "back")
 	shop_back.pressed.connect(func() -> void: set_recruit(""))
+	_lib_row = _row(Vector2(0, ROW_Y))
+	_lib_row.visible = false
+	_center(_lib_row, ROW_Y, 10)
+	for what: String in EKO.RESEARCH:
+		var button := _square(_lib_row)
+		_put(button, "ico_" + what, Rect2(18, 8, 56, 52))
+		var price: Array = []
+		for kind: String in EKO.RESEARCH[what]["cost"]:
+			price.append([EKO.RESEARCH[what]["cost"][kind], icons[kind]])
+		var cost := _cost(button, price)
+		var state := _label(button)
+		state.position = Vector2(0, 60)
+		state.size = Vector2(SIDE, 28)
+		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		state.add_theme_font_size_override("font_size", 24)
+		state.add_theme_color_override("font_color", Color(0.55, 1.0, 0.4))
+		state.add_theme_color_override("font_outline_color", Color.BLACK)
+		state.add_theme_constant_override("outline_size", 6)
+		button.visible = false
+		button.pressed.connect(func() -> void: research_pressed.emit(what))
+		_lib_buttons[what] = {"button": button, "cost": cost, "state": state}
+	var lib_wreck := _square(_lib_row)
+	var lib_pick := Ikona.new()
+	lib_pick.shape = "wreck"
+	lib_pick.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lib_pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lib_wreck.add_child(lib_pick)
+	lib_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
+	var lib_back := _icon_square(_lib_row, "back")
+	lib_back.pressed.connect(func() -> void: set_recruit(""))
 	_recruit_row = _row(Vector2(0, ROW_Y))
 	_recruit_row.visible = false
 	_center(_recruit_row, ROW_Y, 10)
@@ -693,7 +733,10 @@ func _tile(parent: Node, kind: String) -> Button:
 	var button := _square(parent)
 	_put(button, kind, Rect2(6, 16, 66, 48))
 	_badge(button, EFFECTS[kind][0], EFFECTS[kind][1])
-	_eko_prices[kind] = _cost(button, [[EKO.COSTS[kind], "ico_wood"]]).get_child(0)
+	var price: Array = [[EKO.COSTS[kind], "ico_wood"]]
+	if kind == "library":
+		price.append([EKO.LIBRARY_STONE, "ico_stone"])
+	_eko_prices[kind] = _cost(button, price).get_child(0)
 	return button
 
 
@@ -1068,7 +1111,7 @@ func _notification(what: int) -> void:
 		_open_category("")
 	elif _in_village and _placing:
 		build_cancelled.emit()
-	elif _in_village and (_recruit_open or _shop_open):
+	elif _in_village and (_recruit_open or _shop_open or _lib_open):
 		set_recruit("")
 	elif _in_village and _person != "":
 		person_command.emit("back")
@@ -1171,6 +1214,7 @@ func show_eko(on: bool) -> void:
 	_hides.get_parent().visible = on and _hides.text.to_int() > 0
 	_recruit_open = false
 	_shop_open = false
+	_lib_open = false
 	_info.visible = false
 	_eko_hint.visible = on
 	_bottom()
@@ -1264,10 +1308,10 @@ func _open_category(title: String) -> void:
 func _bottom() -> void:
 	var now: HBoxContainer = null
 	if _in_village:
-		now = _place_row if _placing else _craft_row if _shop_open else _recruit_row if _recruit_open else _person_row if _person != "" else _eko_row
+		now = _place_row if _placing else _craft_row if _shop_open else _lib_row if _lib_open else _recruit_row if _recruit_open else _person_row if _person != "" else _eko_row
 		# Nápověda leží těsně nad lištou.
 		_eko_hint.position.y = ROW_Y - 48
-	for row: HBoxContainer in [_place_row, _craft_row, _recruit_row, _person_row, _eko_row]:
+	for row: HBoxContainer in [_place_row, _craft_row, _lib_row, _recruit_row, _person_row, _eko_row]:
 		if row == now and not row.visible:
 			_appear(row)
 		row.visible = row == now
@@ -1413,10 +1457,21 @@ func set_branches(count: int) -> void:
 	_branches.text = str(count)
 
 
+## Výzkum je vidět, až se najde jeho surovina. ✓ = hotovo, číslo = zbývající sekundy.
+func set_library(found: Dictionary, done: Dictionary, current: Dictionary) -> void:
+	for what: String in _lib_buttons:
+		var entry: Dictionary = _lib_buttons[what]
+		var running: bool = current.get("what", "") == what
+		entry["button"].visible = found.has(EKO.RESEARCH[what]["need"]) or done.has(what)
+		entry["cost"].visible = not running and not done.has(what)
+		entry["state"].text = "✓" if done.has(what) else "%d s" % ceili(current["left"]) if running else ""
+
+
 ## Tlačítka verbování místo stavění, "" = zpět na stavění.
 func set_recruit(kind: String) -> void:
 	_shop_open = kind == "carver" and _in_village
-	_recruit_open = kind != "" and kind != "carver" and _in_village
+	_recruit_open = kind != "" and kind != "carver" and kind != "library" and _in_village
+	_lib_open = kind == "library" and _in_village
 	_mine.visible = kind == "quarry"
 	# Stan se nebourá.
 	_wreck.visible = kind != "tent"

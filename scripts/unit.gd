@@ -3,6 +3,7 @@ extends Node2D
 ## Statická jednotka mimo údolí.
 
 const Zvuk := preload("res://scripts/zvuk.gd")
+const Vylepseni := preload("res://scripts/vylepseni.gd")
 const PROJECTILE := preload("res://scenes/projectile.tscn")
 const Vojak := preload("res://scripts/vojak.gd")
 const Castice := preload("res://scripts/castice.gd")
@@ -36,7 +37,8 @@ var _old: UnitData
 
 
 func damage() -> float:
-	return data.damage * (1.0 + data.damage_per_level * (level - 1))
+	var bonus := 1.2 if data.projectile_speed <= 0.0 and Vylepseni.done.has("sharp") else 1.0
+	return data.damage * (1.0 + data.damage_per_level * (level - 1)) * bonus
 
 
 ## Vylepšení z osady: jméno jednotky -> kolikrát delší dostřel.
@@ -264,6 +266,7 @@ func _shoot(target: Enemy, hit: float, special: bool) -> void:
 		var aim: Enemy = target if i == 0 else near.pick_random()
 		projectile.setup(aim, hit, data.projectile_speed * GameMap.TILE)
 		projectile.kind = data.shot
+		projectile.fire = data.shot in ["arrow", "bolt"] and Vylepseni.done.has("fire")
 		projectile.splash = data.splash
 		projectile.pierce = data.pierce
 		projectile.reach = (attack_range() + 1.0) * GameMap.TILE

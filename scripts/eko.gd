@@ -10,6 +10,8 @@ signal placing_changed(active: bool, fits: bool)
 ## Koho má hráč označeného: "", "man" nebo "woman".
 signal person_changed(kind: String)
 signal lasso_mode_changed(on: bool)
+## Něco se v knihovně změnilo (nález, výzkum, zbývající čas).
+signal library_changed(found: Dictionary, done: Dictionary, current: Dictionary)
 signal hint(text: String)
 ## Jídlo z farmy, jde do zásoby pro boj.
 ## Jídlo osady. Do boje nejde a boj ho nevidí.
@@ -31,6 +33,7 @@ const Priblizeni := preload("res://scripts/priblizeni.gd")
 const Castice := preload("res://scripts/castice.gd")
 const Cesty := preload("res://scripts/cesty.gd")
 const Krajiny := preload("res://scripts/krajiny.gd")
+const Vylepseni := preload("res://scripts/vylepseni.gd")
 const Zvirata := preload("res://scripts/zvirata.gd")
 
 const NONE := Vector2i(-1, -1)
@@ -51,7 +54,7 @@ const CHOP_TIME := 14.0
 const LIFT_TIME := 1.2
 const UNLOAD_TIME := 2.0
 ## Kde stojí nosič u pily a kam kmen položí (od středu budovy).
-const DROP_STAND := Vector2(104, 20)
+const DROP_STAND := Vector2(92, 18)
 const DROP_PILE := Vector2(68, 6)
 ## Kudy kolem stromu: kde stojí dřevorubec při kácení, při prvním řezu a o kolik popojde k dalšímu.
 const CHOP_STAND := Vector2(50, 14)
@@ -73,7 +76,7 @@ const FORESTER_REST := 15.0
 const LODGE_REACH := 5
 const SAPLING_MAX := 4
 ## Kolik sekund trvá stavba jednomu staviteli; víc lidí ji dá rychleji.
-const BUILD_TIMES := {"sawmill": 30.0, "farm": 36.0, "house": 60.0, "lodge": 60.0, "townhall": 120.0, "quarry": 60.0, "carver": 60.0, "mine": 90.0}
+const BUILD_TIMES := {"sawmill": 30.0, "farm": 36.0, "house": 60.0, "lodge": 60.0, "townhall": 120.0, "quarry": 60.0, "carver": 60.0, "mine": 90.0, "library": 120.0}
 ## Ženě trvá stavění o 5 % déle.
 const WOMAN_BUILD := 1.05
 ## Verbování: cena v jídle a za jak dlouho člověk přijde. Radnice je o 70 % rychlejší.
@@ -102,8 +105,8 @@ const HARVEST_SPOTS := {
 	# Vlevo od vemene každé ze čtyř krav (dížka je před ním).
 	"cows": [Vector2(-60, -17), Vector2(20, -17), Vector2(-60, 29), Vector2(20, 29)],
 }
-const NAMES := {"sawmill": "Pila", "farm": "Farma", "house": "Domeček", "townhall": "Radnice", "lodge": "Hájovna", "tent": "Stan", "quarry": "Kamenolom", "carver": "Řezbář", "mine": "Důl"}
-const COSTS := {"sawmill": 2, "farm": 5, "house": 10, "townhall": 15, "lodge": 10, "tent": 0, "quarry": 8, "carver": 10, "mine": 58}
+const NAMES := {"sawmill": "Pila", "farm": "Farma", "house": "Domeček", "townhall": "Radnice", "lodge": "Hájovna", "tent": "Stan", "quarry": "Kamenolom", "carver": "Řezbář", "mine": "Důl", "library": "Knihovna"}
+const COSTS := {"sawmill": 2, "farm": 5, "house": 10, "townhall": 15, "lodge": 10, "tent": 0, "quarry": 8, "carver": 10, "mine": 58, "library": 20}
 ## Vylepšení kamenolomu na důl. (V COSTS je i cena lomu, z ní se počítá vrácení při bourání.)
 const MINE_PRICE := {"wood": 50, "stone": 10}
 const MINERS := 3
@@ -284,7 +287,18 @@ var hides: int = 0
 var ever: Dictionary = {}
 var _told_unlocked: Array = []
 ## budova -> která musí nejdřív stát
-const UNLOCKS := {"house": "", "sawmill": "", "farm": "sawmill", "lodge": "sawmill", "carver": "house", "quarry": "carver", "townhall": "house"}
+const UNLOCKS := {"house": "", "sawmill": "", "farm": "sawmill", "lodge": "sawmill", "carver": "house", "quarry": "carver", "townhall": "house", "library": "house"}
+## Knihovna stojí kromě dřeva i kámen.
+const LIBRARY_STONE := 10
+## Výzkumy: co je potřeba najít v mapě, co to stojí a jak dlouho trvá.
+const RESEARCH := {
+	"fire": {"name": "Ohnivé šípy", "need": "tar", "cost": {"wood": 10, "food": 20}, "time": 60.0},
+	"poison": {"name": "Jedovaté ostny", "need": "poison", "cost": {"branch": 6, "food": 20}, "time": 60.0},
+	"sharp": {"name": "Ostřejší zbraně", "need": "sandstone", "cost": {"stone": 10, "wood": 10}, "time": 60.0},
+}
+## Vzácné suroviny: [šance na nový kus mapy, nejpozději na kolikátém].
+const RARE := {"sandstone": [0.5, 3], "tar": [0.34, 4], "poison": [0.2, 6]}
+const RARE_NAMES := {"sandstone": "Pískovec", "tar": "Dehet", "poison": "Jedovaté borůvky"}
 var _pig_rounds: int = 0
 ## Důl: kolik kamenů se vytěžilo a jestli čeká na dřevo na výztuhy.
 var mine_dug: Dictionary = {}
@@ -349,6 +363,20 @@ var fresh: Dictionary = {}
 var milling: Dictionary = {}
 ## Vyskakující "+N": [pozice, stáří, kolik, surovina].
 var popups: Array = []
+## Padlí: {"art", "at", "t", "look", "beast"}. Chvíli zápas a krev, pak lebka. Jen pro oko, neukládá se.
+var dead: Array = []
+var found: Dictionary = {}
+var researched: Dictionary = {}
+## {"what": výzkum, "left": sekund}, prázdné = knihovna nic nezkoumá.
+var research: Dictionary = {}
+## Kolik nových kusů mapy už surovina chyběla.
+var rare_misses: Dictionary = {}
+## Surovina, která v novém kusu čeká, až tam někdo dojde: {"res", "rect": [x, y, š, v]}.
+var rare_waiting: Array = []
+var _told_library := ""
+const DEAD_TIME := 40.0
+## Jak dlouho trvá zápas, než oběť padne.
+const STRUGGLE := 1.3
 ## Pařezy po odklizeném stromu: [pole, stáří].
 var stumps: Array = []
 ## Prach, třísky, listí a kouř.
@@ -385,6 +413,8 @@ var _glide := Vector2.ZERO
 
 
 func _ready() -> void:
+	# Stejný slovník po celou hru, obrana tak hned vidí nové výzkumy.
+	Vylepseni.done = researched
 	air = Castice.new()
 	# Kresba potřebuje tenhle skript, proto se načítá až tady.
 	_picture = load("res://scripts/osada_kresba.gd").new()
@@ -570,6 +600,12 @@ func new_map(which: String, seed_: int, level: String) -> void:
 	buildings = {camp: "tent"}
 	ever.clear()
 	beasts.clear()
+	dead.clear()
+	found.clear()
+	researched.clear()
+	research.clear()
+	rare_misses.clear()
+	rare_waiting.clear()
 	for item: Array in made["animals"]:
 		_add_beast(item[0], center(item[1] + ORIGIN))
 	bushes.clear()
@@ -745,6 +781,7 @@ func _grow(side: Vector2i) -> void:
 			_add_beast(group[0], center(at))
 			count += 1
 	just_grew = true
+	_roll_rare(strip)
 	land_version += 1
 	things_changed(true)
 	Zvuk.play("newcomer")
@@ -838,6 +875,10 @@ func _wrecked(cell: Vector2i) -> void:
 	carving.erase(cell)
 	mine_dug.erase(cell)
 	shore_due.erase(cell)
+	if buildings[cell] == "library":
+		research.clear()
+		stone += LIBRARY_STONE / 2
+		stone_changed.emit(stone)
 	if buildings[cell] == "mine":
 		stone += MINE_PRICE["stone"] / 2
 		stone_changed.emit(stone)
@@ -978,6 +1019,13 @@ func choose(kind: String) -> void:
 		if buildings.values().has("townhall") or sites.values().any(func(v: Dictionary) -> bool: return v["kind"] == "townhall"):
 			hint.emit("Radnice už je")
 			return
+	if kind == "library":
+		if buildings.values().has("library") or sites.values().any(func(v: Dictionary) -> bool: return v["kind"] == "library"):
+			hint.emit("Knihovna už je")
+			return
+		if stone < LIBRARY_STONE:
+			hint.emit("Potřebuješ %d kamenů" % LIBRARY_STONE)
+			return
 	_pick_building(NONE)
 	if wood < COSTS[kind]:
 		hint.emit("Potřebuješ %d dřeva" % COSTS[kind])
@@ -1049,6 +1097,13 @@ func _place_site(cell: Vector2i) -> void:
 		cancel_build()
 		hint.emit("Potřebuješ %d dřeva" % price)
 		return
+	if placing == "library":
+		if stone < LIBRARY_STONE:
+			cancel_build()
+			hint.emit("Potřebuješ %d kamenů" % LIBRARY_STONE)
+			return
+		stone -= LIBRARY_STONE
+		stone_changed.emit(stone)
 	wood -= COSTS[placing]
 	changed.emit(wood)
 	for x in [-1, 0, 1]:
@@ -1281,6 +1336,11 @@ func _tap(point: Vector2) -> void:
 				hint.emit("Stan: sem žena nosí nasbírané plody")
 			elif buildings[house] == "lodge":
 				hint.emit("Hájovna: ťukni na muže a pak sem, ať je z něj lesník")
+			elif buildings[house] == "library":
+				if found.is_empty():
+					hint.emit("Nejdřív najdi v mapě dehet, jedovaté borůvky nebo pískovec")
+				else:
+					hint.emit("Knihovna: vyber výzkum")
 			elif buildings[house] == "carver":
 				hint.emit("Řezbář: vyber, co má vyrobit" if _worker_at(house) != null else "Ťukni na muže a pak sem, ať je z něj řezbář")
 			elif buildings[house] == "mine":
@@ -1406,7 +1466,7 @@ func _tap_ground(cell: Vector2i) -> void:
 				if _worker_at(_quarry(man)) == null:
 					hint.emit("Do kamenolomu pošli ještě kameníka")
 		_:
-			hint.emit({"mountain": "Hora", "water": "Voda", "cactus": "Kaktus"}.get(things[cell], ""))
+			hint.emit({"mountain": "Hora", "water": "Voda", "cactus": "Kaktus", "tar": "Dehet: na ohnivé šípy", "poison": "Jedovaté borůvky: na ostny", "sandstone": "Pískovec: na ostření zbraní"}.get(things[cell], ""))
 
 
 func _walk_to(cell: Vector2i) -> void:
@@ -1543,7 +1603,7 @@ func _start_pick(person: Person, cell: Vector2i) -> void:
 	if things.get(cell, "") == "berry":
 		person.state = "to_bush"
 		var at := spot(cell)
-		person.target = _free_place(person, [at + Vector2(-40, 6), at + Vector2(40, 6), at + Vector2(0, 32), at + Vector2(-30, 30)])
+		person.target = _free_place(person, [at + Vector2(-27, 8), at + Vector2(27, 8), at + Vector2(-20, 24), at + Vector2(20, 24)])
 	else:
 		person.state = "to_item"
 		person.target = spot(cell) + Vector2(-20 if person.pos.x < spot(cell).x else 20, 4)
@@ -1562,7 +1622,7 @@ func _haul(person: Person) -> void:
 		_deliver(person)
 		return
 	person.state = "haul_item"
-	person.target = _free_place(person, [center(home) + Vector2(6, 58), center(home) + Vector2(44, 56), center(home) + Vector2(-36, 56)])
+	person.target = _free_place(person, [center(home) + Vector2(4, 24), center(home) + Vector2(36, 26), center(home) + Vector2(-32, 26)])
 
 
 func _deposit(person: Person) -> void:
@@ -1761,7 +1821,7 @@ func _dug(person: Person) -> void:
 			hint.emit("Na výztuhy chybí %d dřeva, horníci kopou bez nich" % SHORE_WOOD)
 	person.ore = 1
 	person.state = "haul_ore"
-	person.target = _free_place(person, [center(cell) + Vector2(-86, 40), center(cell) + Vector2(-60, 58), center(cell) + Vector2(-100, 16)])
+	person.target = _free_place(person, [center(cell) + Vector2(-82, 24), center(cell) + Vector2(-60, 34), center(cell) + Vector2(-98, 12)])
 
 
 func _shore(cell: Vector2i) -> void:
@@ -1830,7 +1890,7 @@ func _mined(person: Person) -> void:
 	person.ore = 1
 	person.state = "haul"
 	person.drop = quarry
-	person.target = _free_place(person, [center(quarry) + Vector2(-86, 40), center(quarry) + Vector2(-60, 58), center(quarry) + Vector2(-100, 16)])
+	person.target = _free_place(person, [center(quarry) + Vector2(-82, 24), center(quarry) + Vector2(-60, 34), center(quarry) + Vector2(-98, 12)])
 
 
 # --- Řemeslníci ---
@@ -2017,7 +2077,7 @@ func _go_lodge(person: Person, cell: Vector2i) -> void:
 	_let_go(person)
 	person.home = cell
 	person.state = "to_lodge"
-	person.target = center(cell) + Vector2(6, 58)
+	person.target = center(cell) + Vector2(6, 26)
 	hint.emit("")
 	_given()
 
@@ -2500,6 +2560,7 @@ func _held(beast: Zvirata.Beast, delta: float) -> void:
 	beast.look = signf(fighting[0].pos.x - beast.pos.x)
 	if int(beast.timer * 2.5) != int((beast.timer + delta) * 2.5):
 		air.burst("dust", beast.pos, 0.8)
+		air.burst("blood", beast.pos + Vector2(0, -30), 0.6)
 		sound(beast.pos, "hit", -4.0)
 	beast.timer += delta
 	beast.hp -= power * delta
@@ -2522,6 +2583,8 @@ func _killed(beast: Zvirata.Beast) -> void:
 	for person: Person in people.filter(func(p: Person) -> bool: return p.prey == beast):
 		_let_go(person)
 	beasts.erase(beast)
+	dead.append({"art": beast.kind, "at": beast.pos, "t": 0.0, "look": beast.look, "beast": true})
+	air.burst("blood", beast.pos + Vector2(0, -30), 1.6)
 	var meat: int = species(beast)["meat"]
 	larder += meat
 	larder_changed.emit(larder)
@@ -2530,17 +2593,116 @@ func _killed(beast: Zvirata.Beast) -> void:
 	hint.emit("%s uloven: +%d jídla" % [species(beast)["name"], meat])
 
 
+func start_research(what: String) -> void:
+	if buildings.get(picked, "") != "library" or demolish.has(picked) or researched.has(what) or not found.has(RESEARCH[what]["need"]):
+		return
+	if not research.is_empty():
+		hint.emit("Knihovna už něco zkoumá")
+		return
+	var price: Dictionary = RESEARCH[what]["cost"]
+	var have := {"wood": wood, "stone": stone, "branch": branches, "food": larder}
+	var words := {"wood": "dřeva", "stone": "kamenů", "branch": "větví", "food": "jídla"}
+	var missing: Array = []
+	for kind: String in price:
+		if have[kind] < price[kind]:
+			missing.append("%d %s" % [price[kind], words[kind]])
+	if not missing.is_empty():
+		hint.emit("%s: potřeba %s" % [RESEARCH[what]["name"], " a ".join(missing)])
+		return
+	wood -= price.get("wood", 0)
+	stone -= price.get("stone", 0)
+	branches -= price.get("branch", 0)
+	larder -= price.get("food", 0)
+	changed.emit(wood)
+	stone_changed.emit(stone)
+	branches_changed.emit(branches)
+	larder_changed.emit(larder)
+	research = {"what": what, "left": float(RESEARCH[what]["time"])}
+	sound(center(picked), "build")
+
+
+func _tick_library(delta: float) -> void:
+	if not research.is_empty() and buildings.values().has("library"):
+		research["left"] -= delta
+		if research["left"] <= 0.0:
+			var what: String = research["what"]
+			researched[what] = true
+			research = {}
+			hint.emit("Vyzkoumáno: %s, platí v obraně" % RESEARCH[what]["name"].to_lower())
+			Zvuk.play("made")
+	_place_rare()
+	var told := "%s|%s|%s|%d" % [found.keys(), researched.keys(), research.get("what", ""), ceili(research.get("left", 0.0))]
+	if told != _told_library:
+		_told_library = told
+		library_changed.emit(found, researched, research)
+
+
+## Nový kus mapy: které vzácné suroviny se v něm objeví. Všechny tři naráz jen výjimečně.
+func _roll_rare(strip: Rect2i) -> void:
+	var here := 0
+	for res: String in RARE:
+		if found.has(res) or rare_waiting.any(func(w: Dictionary) -> bool: return w["res"] == res):
+			continue
+		var count: int = rare_misses.get(res, 0) + 1
+		var sure: bool = count >= RARE[res][1] and here < 2
+		if sure or randf() < RARE[res][0] * [1.0, 0.25, 0.05][mini(here, 2)]:
+			rare_waiting.append({"res": res, "rect": [strip.position.x, strip.position.y, strip.size.x, strip.size.y]})
+			rare_misses.erase(res)
+			here += 1
+		else:
+			rare_misses[res] = count
+
+
+## Surovina se položí až do části, kterou už někdo objevil, takže ji nejde minout.
+func _place_rare() -> void:
+	for wait: Dictionary in rare_waiting.duplicate():
+		var r: Array = wait["rect"]
+		var open: Array = []
+		for y in range(int(r[1]) + 1, int(r[1] + r[3]) - 1):
+			for x in range(int(r[0]) + 1, int(r[0] + r[2]) - 1):
+				var c := Vector2i(x, y)
+				if is_seen(c) and not things.has(c) and not things.has(c + Vector2i.LEFT) and not things.has(c + Vector2i.RIGHT) \
+						and not _near_built(c):
+					open.append(c)
+		if open.size() < 12:
+			continue
+		var res: String = wait["res"]
+		things[open.pick_random()] = res
+		rare_waiting.erase(wait)
+		found[res] = true
+		land_version += 1
+		things_changed(true)
+		hint.emit("Nález: %s! Postav knihovnu a vyzkoumej to" % RARE_NAMES[res].to_lower() if not buildings.values().has("library") \
+				else "Nález: %s! Knihovna má nový výzkum" % RARE_NAMES[res].to_lower())
+		Zvuk.play("made")
+
+
+func _tick_dead(delta: float) -> void:
+	for d: Dictionary in dead:
+		var before: float = d["t"]
+		d["t"] = before + delta
+		if before < STRUGGLE and int(before / 0.3) != int((before + delta) / 0.3):
+			air.burst("blood", d["at"] + Vector2(randf_range(-14, 14), -34), 1.0 if d["beast"] else 1.2)
+			sound(d["at"], "hit", -5.0)
+		if before < STRUGGLE and before + delta >= STRUGGLE:
+			air.burst("dust", d["at"], 1.2)
+	dead = dead.filter(func(d: Dictionary) -> bool: return d["t"] < DEAD_TIME)
+
+
 ## Zvíře někoho dostalo: zraní ho, na vyšší obtížnost i zabije. Posledního muže ani ženu nikdy.
 func _maul(person: Person, beast: Zvirata.Beast) -> void:
 	var who: String = species(beast)["name"]
-	air.burst("dust", person.pos, 2.0)
+	air.burst("blood", person.pos + Vector2(0, -36), 1.4)
 	sound(person.pos, "alarm")
+	beast.bite = STRUGGLE
+	beast.bite_at = person.pos
+	beast.look = signf(person.pos.x - beast.pos.x) if absf(person.pos.x - beast.pos.x) > 1.0 else beast.look
 	if randf() < _level()["kill"]:
+		dead.append({"art": "gatherer" if _is_woman(person) else "worker", "at": person.pos, "t": 0.0, "look": person.look, "beast": false})
 		if selected == person:
 			selected = null
 		_let_go(person)
 		people.erase(person)
-		popups.append([person.pos + Vector2(0, -40), 0.0, -1, "food"])
 		hint.emit("%s zabil člověka!" % who)
 		return
 	_let_go(person)
@@ -2585,8 +2747,14 @@ func _spotted(beast: Zvirata.Beast, reach: float) -> Person:
 
 func _beast(beast: Zvirata.Beast, delta: float) -> void:
 	beast.moving = false
+	beast.bite = maxf(beast.bite - delta, 0.0)
 	if beast.state == "held":
 		_held(beast, delta)
+		return
+	if beast.bite > 0.0:
+		# Ještě trhá oběť, nikam nejde.
+		if int(beast.bite / 0.35) != int((beast.bite + delta) / 0.35):
+			air.burst("blood", beast.bite_at + Vector2(0, -30), 0.8)
 		return
 	var info := species(beast)
 	var mode: String = info["mode"]
@@ -2665,7 +2833,7 @@ func _go_bush(person: Person, cell: Vector2i) -> void:
 	person.tree = cell
 	person.state = "to_bush"
 	var at := spot(cell)
-	person.target = _free_place(person, [at + Vector2(-40, 6), at + Vector2(40, 6), at + Vector2(0, 32), at + Vector2(-30, 30)])
+	person.target = _free_place(person, [at + Vector2(-27, 8), at + Vector2(27, 8), at + Vector2(-20, 24), at + Vector2(20, 24)])
 
 
 ## Nejbližší keř s plody kolem místa "around", na kterém nikdo jiný nesbírá.
@@ -2712,6 +2880,8 @@ func _process(delta: float) -> void:
 			sound(_press_local, "tap")
 	for field: Dictionary in fields.values():
 		field["fade"] = maxf(field["fade"] - delta, 0.0)
+	_tick_dead(delta)
+	_tick_library(delta)
 	for person in people.duplicate():
 		if person.born > 0.0:
 			person.born = maxf(person.born - delta, 0.0)
@@ -2968,7 +3138,7 @@ func _done(person: Person) -> void:
 				_next_bush(person, bush)
 			else:
 				person.state = "bring"
-				person.target = _free_place(person, [center(pantry) + Vector2(6, 58), center(pantry) + Vector2(44, 56), center(pantry) + Vector2(-36, 56)])
+				person.target = _free_place(person, [center(pantry) + Vector2(4, 24), center(pantry) + Vector2(36, 26), center(pantry) + Vector2(-32, 26)])
 		"farming":
 			person.timer += FARM_TIME
 			var food := FARM_FOOD + (1 if person.tools.get("hoe", 0) > 0 else 0)
@@ -3202,6 +3372,7 @@ func to_save() -> Dictionary:
 		"fords": fords.map(func(c: Vector2i) -> Array: return _xy(c)),
 		"beasts": beasts.map(func(b: Zvirata.Beast) -> Array: return [b.kind, b.pos.x, b.pos.y, b.home.x, b.home.y]),
 		"bushes": _to_rows(bushes, func(b: Dictionary) -> Array: return [b["done"], b["t"]]),
+		"found": found.keys(), "researched": researched.keys(), "research": research, "rare_misses": rare_misses, "rare_waiting": rare_waiting,
 		"stone": stone, "offcut": offcut, "stock": _stock_to_save(), "hides": hides, "pig_rounds": _pig_rounds, "ever": ever.keys(),
 		"mine_dug": _to_rows(mine_dug, func(n: int) -> Array: return [n]),
 		"shore": _to_rows(shore_due, func(_on: bool) -> Array: return [1]),
@@ -3241,6 +3412,7 @@ func from_save(state: Dictionary) -> void:
 	for store: Dictionary in [buildings, things, _fallen, _saplings, fields, sites, training, demolish, bushes, stock, carving, raw, rocks, parties, mine_dug, shore_due]:
 		store.clear()
 	beasts.clear()
+	dead.clear()
 	var size: Variant = state.get("size")
 	var origin: Variant = state.get("origin")
 	_resize(Vector2i(int(size[0]), int(size[1])) if size is Array and size.size() == 2 else Vector2i(40, 24),
@@ -3253,6 +3425,31 @@ func from_save(state: Dictionary) -> void:
 		difficulty = "stredni"
 	camp = _cell_of(state["camp"]) if state.get("camp") is Array else ORIGIN + SIZE / 2
 	fords = state.get("fords", []).map(func(v: Array) -> Vector2i: return _cell_of(v))
+	found.clear()
+	researched.clear()
+	research.clear()
+	rare_misses.clear()
+	rare_waiting.clear()
+	var listed: Variant = state.get("found")
+	for res: Variant in (listed if listed is Array else []):
+		if RARE.has(res):
+			found[res] = true
+	listed = state.get("researched")
+	for what: Variant in (listed if listed is Array else []):
+		if RESEARCH.has(what):
+			researched[what] = true
+	var saved: Variant = state.get("research")
+	if saved is Dictionary and RESEARCH.has(saved.get("what")) and saved.get("left") is float:
+		research = {"what": saved["what"], "left": saved["left"]}
+	saved = state.get("rare_misses")
+	if saved is Dictionary:
+		for res: Variant in saved:
+			if RARE.has(res):
+				rare_misses[res] = int(saved[res])
+	listed = state.get("rare_waiting")
+	for wait: Variant in (listed if listed is Array else []):
+		if wait is Dictionary and RARE.has(wait.get("res")) and wait.get("rect") is Array and wait["rect"].size() == 4:
+			rare_waiting.append(wait)
 	var bytes := Marshalls.base64_to_raw(str(state.get("seen", "")))
 	if bytes.size() == SIZE.x * SIZE.y:
 		seen = bytes

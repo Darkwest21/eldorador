@@ -126,7 +126,7 @@ ico('bow_plus', lambda s: path('M16 8 Q62 14 56 56', 'none', f'stroke="{O}" stro
 # ---------- stavba domů po krocích ----------
 # Kraje zdí, horní hrana zdí, vrchol střechy a barva zdi (musí sedět na hotovou budovu).
 KINDS = {'sawmill': (9, 44, 35, 12, '#8a5f38'), 'house': (9, 55, 33, 8, '#b98d55'), 'lodge': (9, 49, 34, 9, '#8a5f38'),
-         'townhall': (10, 54, 33, 5, '#b98d55'), 'quarry': (27, 58, 33, 18, '#a7a7a0'), 'carver': (8, 46, 32, 11, '#a8753f')}
+         'townhall': (10, 54, 33, 5, '#b98d55'), 'library': (9, 55, 34, 3, '#a8753f'), 'quarry': (27, 58, 33, 18, '#a7a7a0'), 'carver': (8, 46, 32, 11, '#a8753f')}
 
 
 def ground(s, a, b):
@@ -213,6 +213,90 @@ def step5(s, a, b, top, peak, color):
         out += beam(f'M{mid+k*half} {peak+abs(k)*(top-peak):.1f} V{top}', 1.6)
     return out + beam(f'M{mid-half*.5} {(peak+top)/2} H{mid+half*.5}', 1.8) + planks(a - 9, 60, 2)
 
+
+# ---------- knihovna (srub s velkou knihou ve štítu) ----------
+def open_book(s, cx, cy, w, h, cover='#8f2d22'):
+    a, b = w / 2, h / 2
+    d = path(f'M{cx-a-2} {cy-b*.55} L{cx-a-2} {cy+b+1.5} Q{cx-a*.5} {cy+b*.55} {cx} {cy+b+2.5} Q{cx+a*.5} {cy+b*.55} {cx+a+2} {cy+b+1.5} L{cx+a+2} {cy-b*.55} Z', s.grad(cover))
+    for k in (-1, 1):
+        d += path(f'M{cx} {cy-b*.6} C{cx+k*a*.3} {cy-b*1.15} {cx+k*a*.72} {cy-b*1.15} {cx+k*a} {cy-b*.78} L{cx+k*a} {cy+b*.8} C{cx+k*a*.72} {cy+b*.45} {cx+k*a*.3} {cy+b*.45} {cx} {cy+b} Z', s.grad('#f6efd8'))
+        for i in range(4):
+            y = cy - b * .45 + i * b * .32
+            d += line(f'M{cx+k*a*.18} {y} Q{cx+k*a*.5} {y-b*.22} {cx+k*a*.84} {y-b*.05}', 0.6, '#8a7352')
+    return d + line(f'M{cx} {cy-b*.6} L{cx} {cy+b}', 0.9)
+
+
+def library(s):
+    b = rect(9, 33, 46, 25, s.grad('#a8753f')) + ''.join(line(f'M9 {y} h46', 0.8, '#6e4a2a') for y in (39.5, 46, 52.5))
+    b += path('M1 33 L32 3 L63 33 L56 34 L32 12 L8 34 Z', s.grad('#2f4a3a')) + path('M8 34 L32 12 L56 34 Z', s.grad('#5b8264'))
+    b += path('M26 58 L26 46 Q32 39 38 46 L38 58 Z', '#3a281a') + ell(35.5, 50, 0.9, 0.9, '#e8c25a')
+    for x in (13.5, 43.5):
+        b += rect(x, 41, 7, 8, '#f6d779') + line(f'M{x+3.5} 41 v8 M{x} 45 h7', 0.6)
+    b += open_book(s, 32, 25.5, 24, 12)
+    for i, c in enumerate(('#7a4f8c', '#b5452f', '#3d6f9a')):
+        x, y = 4 + (i % 2) * 1.4 - 0.7, 55 - i * 3.6
+        b += rect(x, y, 10, 3.6, s.grad(c)) + rect(x + 7.4, y + 0.7, 2.2, 2.2, '#f4ecd2', 'stroke="none"')
+    for dx, tilt, high in ((2.2, -14, 8.5), (8.8, 14, 8.5), (5.5, 0, 11)):
+        b += f'<g transform="translate({50+dx} 51) rotate({tilt})">' + rect(-2, -high, 4, high, s.grad('#f4ecd2'), 'stroke-width="0.8"')
+        b += rect(-2, -high * 0.62, 4, 1.7, '#b5452f', 'stroke-width="0.4"') + ell(0, -high, 2, 1.1, '#d9c89a', 'stroke-width="0.8"') + '</g>'
+    return b + path('M50 50 L61 50 L59 59 L52 59 Z', s.grad('#c2a35e'))
+
+
+pic('library', lambda s: shadow() + '<g transform="translate(32 58) scale(0.9) translate(-32 -58)">' + library(s) + '</g>')
+
+# ---------- výzkumy (ikonky) ----------
+def comet(s):
+    tail = 'M0 -7 C9 -7 11 3 8 11 C12 13 10 19 7 21 C9 27 3 31 4 40 C-1 33 0 27 -3 29 C-2 35 -6 38 -8 45 C-11 34 -6 29 -9 23 C-13 21 -12 15 -10 13 C-12 2 -9 -7 0 -7 Z'
+    b = ''
+    for k, fill in ((1.0, '#d52f0d'), (0.72, '#ff7d14'), (0.45, '#ffc21e'), (0.24, '#fff3a0')):
+        extra = 'stroke="#6e1508" stroke-width="0.8"' if k == 1.0 else 'stroke="none"'
+        b += f'<g transform="translate(46 19) rotate(45) scale({k} {0.45 + 0.55 * k})">' + path(tail, fill, extra) + '</g>'
+    b += rod('M12 53 L49 16', '#b98448', 2.4) + path('M12 53 L6 52 L13 44 L18 47 Z', s.grad('#c9432c')) + path('M12 53 L13 59 L21 52 L18 47 Z', s.grad('#e9e2cf'))
+    return b + path('M60 4 L53 5.5 L49 12 L52 15 L58.5 11 Z', s.grad('#c4c9ce'))
+
+
+def spikes(s):
+    b = ell(32, 55, 27, 5, '#6e5236')
+    for x, top in ((17, 20), (32, 9), (47, 18)):
+        b += path(f'M{x-6} 55 L{x-2} {top} L{x+7} 55 Z', s.grad('#a8753f'))
+        b += path(f'M{x-3.6} {top+13} L{x-2} {top} L{x+2.4} {top+14} q-1 3 -2 0 q-1 5 -2.4 0 Z', '#b23ad6') + ell(x - 1, top + 21, 1.6, 2.6, '#b23ad6')
+    return b
+
+
+def sharp(s):
+    b = path('M14 46 L46 10 L56 7 L53 17 L20 52 Z', s.grad('#cfd6de')) + line('M19 47 L51 12', 1, '#f8fbff')
+    b += rod('M10 41 L25 55', '#b07a32', 3.5) + rod('M16 49 L8 57', '#5a3a24', 4)
+    for x, y, r in ((52, 34, 7), (30, 14, 5)):
+        b += path(f'M{x} {y-r} L{x+r*.28} {y-r*.28} L{x+r} {y} L{x+r*.28} {y+r*.28} L{x} {y+r} L{x-r*.28} {y+r*.28} L{x-r} {y} L{x-r*.28} {y-r*.28} Z', '#fff2a8', 'stroke-width="0.8"')
+    return b
+
+
+ico('fire', comet)
+ico('poison', spikes)
+ico('sharp', sharp)
+
+# ---------- vzácné suroviny na mapě ----------
+pic('tar', lambda s: ell(32, 46, 29, 14, s.grad('#6f6253')) + ell(32, 45, 23, 10.5, '#17110d') + ell(25, 42, 7, 2.2, '#8b83a0', 'stroke="none" opacity="0.7"')
+    + ''.join(ell(x, y, r, r * 0.85, '#2a211b') + ell(x - r * 0.3, y - r * 0.35, r * 0.3, r * 0.25, '#b9b0c8', 'stroke="none"') for x, y, r in ((38, 45, 3.4), (26, 49, 2.3), (45, 41, 1.8)))
+    + rod('M50 41 L58 24', '#8a5a2b', 2) + path('M47 44 q3 -5 6 -2 l-2 4 Z', '#17110d'), px=192)
+
+
+def poison(s):
+    import random
+    rnd = random.Random(4)
+    b = shadow(32, 56, 24, 4)
+    for i in range(30):
+        x, y = 32 + rnd.uniform(-20, 20), 38 + rnd.uniform(-13, 14)
+        a, c = rnd.uniform(0, 360), rnd.choice(['#3f4a3a', '#55385a', '#34423a'])
+        b += f'<g transform="rotate({a:.0f} {x:.1f} {y:.1f})">' + path(f'M{x-9:.1f} {y:.1f} Q{x:.1f} {y-5:.1f} {x+9:.1f} {y:.1f} Q{x:.1f} {y+5:.1f} {x-9:.1f} {y:.1f} Z', s.grad(c)) + '</g>'
+    for x, y in ((20, 36), (27, 46), (37, 31), (44, 43), (33, 39), (49, 34), (16, 47), (40, 51)):
+        b += ell(x, y, 3.6, 3.6, s.grad('#b23ad6')) + ell(x - 1.1, y - 1.2, 1, 1, '#f4d6ff', 'stroke="none"')
+    return b
+
+
+pic('poison', poison, px=192, stroke=1.0)
+pic('sandstone', lambda s: shadow(32, 55, 28, 4.5) + path('M6 54 L10 34 L20 26 L40 23 L54 32 L59 54 Z', s.grad('#e0b56a'))
+    + line('M9 41 Q30 36 56 40 M8 48 Q32 44 58 48 M16 31 Q30 28 48 30', 1.2, '#a8763a') + path('M36 53 L40 44 L56 42 L60 47 L45 57 Z', s.grad('#cda15a')), px=192)
 
 for kind, spec in KINDS.items():
     for n, make in enumerate((step1, step2, step3, step4, step5), 1):

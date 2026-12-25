@@ -51,6 +51,9 @@ class Beast:
 	## Kolik sekund ještě vydrží utíkat.
 	var breath: float = 3.0
 	var look: float = 1.0
+	## Kolik sekund ještě trvá kousnutí a kam míří (jen kresba a klid zvířete).
+	var bite := 0.0
+	var bite_at := Vector2.ZERO
 	var moving: bool = false
 	var phase: float = randf() * 10.0
 	## Kolik ještě vydrží v souboji.

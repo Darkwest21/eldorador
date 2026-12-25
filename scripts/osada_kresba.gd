@@ -33,7 +33,7 @@ const WORK := {"dig": ["dig_builder_", 1.25], "saw": ["saw_builder_", 0.8], "ham
 const WORK_WOMAN := {"dig": ["knap_builder_woman_", 1.3], "saw": ["hammer_woman_", 0.95], "hammer": ["hammer_woman_", 0.95],
 	"stones": ["knap_builder_woman_", 1.3], "bind": ["bind_builder_woman_", 1.6], "sow": ["sower_", 1.7]}
 const PERSON := Rect2(-50.0, -80.0, 100.0, 100.0)
-const SIZES := {"rock": 70.0, "redrock": 72.0, "ore": 70.0, "mountain": 190.0, "berry": 58.0, "cactus": 96.0, "pebbles": 42.0, "stick": 56.0}
+const SIZES := {"rock": 70.0, "redrock": 72.0, "ore": 70.0, "mountain": 190.0, "berry": 58.0, "cactus": 96.0, "pebbles": 42.0, "stick": 56.0, "tar": 80.0, "poison": 62.0, "sandstone": 74.0}
 ## Šířka a výška stromů jiných krajin.
 const TREE_SIZES := {"birch": 150.0, "palm": 150.0, "jungle": 170.0, "acacia": 165.0, "baobab": 170.0, "pine_snow": 120.0, "drytree": 110.0}
 ## Snímky ženy při sklizni a za kolik sekund se pohyb zopakuje.
@@ -49,7 +49,7 @@ const HENS := [[68, 45, 0.5, false, "hen_white"], [94, 48, 0.5, true, "hen_black
 ## Jeden dílek obrázku pole (mřížka 128) v pixelech mapy.
 const FIELD_UNIT := Vector2(1.875, 1.64)
 
-enum {FIELD, HERD, FENCE, BUILDING, SITE, FALLEN, SAPLING, STUMP, MAN, BEAST}
+enum {FIELD, HERD, FENCE, BUILDING, SITE, FALLEN, SAPLING, STUMP, MAN, BEAST, DEAD}
 
 var eko: Eko
 
@@ -530,6 +530,9 @@ func _collect_moving() -> void:
 	for beast in eko.beasts:
 		if near.has_point(beast.pos) and eko.is_seen(Vector2i((beast.pos / TILE).floor())):
 			_moving.append([beast.pos.y, BEAST, beast])
+	for d: Dictionary in eko.dead:
+		if near.has_point(d["at"]):
+			_moving.append([d["at"].y - 1.0, DEAD, d])
 	_moving.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
@@ -537,6 +540,8 @@ func _draw_moving(item: Array) -> void:
 	match item[1]:
 		BEAST:
 			_draw_beast(item[2])
+		DEAD:
+			_draw_dead(item[2])
 		MAN:
 			_draw_person(item[2])
 		BUILDING:
@@ -623,12 +628,58 @@ func _draw_beast(beast: Zvirata.Beast) -> void:
 		at.y -= absf(sin(clock * fast * PI)) * 3.0
 	else:
 		squash.y = 1.0 + sin(clock * 2.0) * 0.015
+	if beast.bite > 0.0:
+		# Vrhá se na oběť a cuká s ní.
+		at += (beast.bite_at - beast.pos).limit_length(30.0) * absf(sin(beast.bite * 9.0))
+		at.y -= absf(sin(beast.bite * 9.0)) * 8.0
+		frame = 1 + int(clock * 9.0) % 2
 	Fx.soft(self, at + Vector2(0, 4), size * 0.28, Color(0, 0, 0, 0.25))
 	draw_set_transform(at, 0.0, Vector2(beast.look * squash.x, squash.y))
 	draw_texture_rect(Art.named("an_%s_%d" % [beast.kind, frame]), Rect2(-size / 2.0, -size * 0.8, size, size), false)
 	draw_set_transform(Vector2.ZERO)
 	if beast.state == "attack":
 		_sign(at + Vector2(0, -size * 0.75), "!", Color(1.0, 0.35, 0.25))
+
+
+## Louže krve, padající tělo a po chvíli lebka.
+func _draw_dead(d: Dictionary) -> void:
+	var t: float = d["t"]
+	var at: Vector2 = d["at"]
+	var is_beast: bool = d["beast"]
+	var look: float = d["look"] if d["look"] != 0.0 else 1.0
+	var fade := clampf((Eko.DEAD_TIME - t) / 5.0, 0.0, 1.0)
+	var pool := clampf((t - 0.3) / 2.5, 0.0, 1.0)
+	if pool > 0.0:
+		var wide: float = (Zvirata.SIZE[d["art"]] * 0.34 if is_beast else 28.0) * (0.4 + 0.6 * pool)
+		var red := Color(0.45, 0.02, 0.02, 0.75 * fade)
+		draw_set_transform(at + Vector2(0, 4), 0.0, Vector2(1.0, 0.45))
+		draw_circle(Vector2.ZERO, wide, red)
+		for i in 6:
+			var way := Vector2.from_angle(i * 1.1 + at.x)
+			draw_circle(way * wide * (0.9 + 0.25 * (i % 3)), wide * (0.16 + 0.06 * (i % 2)), red)
+	var bones := clampf((t - 3.0) / 1.0, 0.0, 1.0)
+	if bones < 1.0:
+		var fall := ease(clampf((t - Eko.STRUGGLE) / 0.35, 0.0, 1.0), 2.0)
+		var shake := sin(t * 38.0) * 3.5 if t < Eko.STRUGGLE else 0.0
+		var hurt := 0.4 if t < Eko.STRUGGLE and fmod(t, 0.3) < 0.15 else 0.0
+		var tint := Color(1.0 - 0.15 * fall, 1.0 - hurt - 0.3 * fall, 1.0 - hurt - 0.3 * fall, 1.0 - bones)
+		if is_beast:
+			var size: float = Zvirata.SIZE[d["art"]]
+			draw_set_transform(at + Vector2(shake, fall * 6.0), fall * 0.16 * look, Vector2(look * (1.0 + 0.06 * fall), 1.0 - 0.45 * fall))
+			draw_texture_rect(Art.named("an_%s_0" % d["art"]), Rect2(-size / 2.0, -size * 0.8, size, size), false, tint)
+		else:
+			# Člověk se skácí naznak.
+			draw_set_transform(at + Vector2(shake, -fall * 8.0), -fall * PI * 0.47 * look, Vector2(look, 1.0))
+			draw_texture_rect(Art.named(d["art"]), PERSON, false, tint)
+	if bones > 0.0:
+		var skull := "skull_man"
+		var wide := 36.0
+		if is_beast:
+			skull = "skull_horns" if d["art"] in ["bizon", "jelen", "los", "sob", "pizmon", "antilopa", "gazela"] else "skull_beast"
+			wide = clampf(Zvirata.SIZE[d["art"]] * 0.62, 40.0, 88.0)
+		draw_set_transform(at)
+		draw_texture_rect(Art.named(skull), Rect2(-wide / 2.0, -wide * 0.72, wide, wide), false, Color(1, 1, 1, bones * fade))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _sign(at: Vector2, text: String, color: Color) -> void:
@@ -1143,7 +1194,7 @@ func _figure(person: Eko.Person) -> Texture2D:
 			var t := _done(person, Eko.UNLOAD_TIME)
 			return _shot("lift_", 1.0 - t / 0.72) if t < 0.72 else Art.named("worker")
 		"gather":
-			return _shot("picker_", _phase(person, 2.2))
+			return _shot("bushpick_", _phase(person, 2.4))
 		"fight":
 			return _shot("chop_", _phase(person, 0.8))
 		"hurt":

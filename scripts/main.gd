@@ -134,6 +134,8 @@ func _ready() -> void:
 	hud.build_cancelled.connect(eko.cancel_build)
 	hud.person_command.connect(eko.command)
 	hud.lasso_pressed.connect(eko.toggle_lasso)
+	hud.research_pressed.connect(eko.start_research)
+	eko.library_changed.connect(hud.set_library)
 	eko.lasso_mode_changed.connect(hud.set_lasso)
 	eko.hint.connect(hud.set_eko_hint)
 	hud.set_eko(eko.wood)

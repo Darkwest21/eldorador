@@ -27,7 +27,7 @@ func rebuild(things: Dictionary, buildings: Dictionary, sites: Dictionary) -> vo
 		match things[cell]:
 			"tree":
 				_fill(cell, Rect2i(0, 0, 1, 1))
-			"rock", "berry", "redrock", "ore", "cactus":
+			"rock", "berry", "redrock", "ore", "cactus", "tar", "poison", "sandstone":
 				_fill(cell, Rect2i(-1, 0, 3, 1))
 			"mountain":
 				_fill(cell, Rect2i(-2, -1, 5, 2))

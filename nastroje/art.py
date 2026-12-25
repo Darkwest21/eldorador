@@ -940,6 +940,25 @@ UP, DOWN = {'hip': (31, 33.4), 'lean': -3, 'nod': -16}, {'hip': (30, 35.4), 'lea
 gathering('picker', [(0.0, {**UP, 'hand': (41, 9), 'other': (39, 13)}), (0.22, {**UP, 'hand': (42, 6), 'other': (38, 12)}), (0.36, {**UP, 'hand': (41, 11), 'other': (38, 14)}),
                      (0.62, {**DOWN, 'hand': (47, 42), 'other': (41, 38)}), (0.74, {**DOWN, 'hand': (47, 43), 'other': (41, 38)})],
           carried=apple, held=(0.25, 0.66), under=on_ground)
+# Sbírání z keře: v podřepu trhá bobule z nízkých větví a dává je do košíku na zemi.
+def berry(s, x, y):
+    return dot(x + 0.4, y - 1, 1.5, 1.5, '#8e2b33', 0.35) + dot(x + 2, y + 0.2, 1.3, 1.3, '#8e2b33', 0.35) + dot(x, y - 1.4, 0.45, 0.4, '#e08890')
+
+
+def low_basket(s):
+    return basket(s, 50, 45.5)
+
+
+for i in range(HARVEST):
+    t = i / HARVEST
+    pose = between([(0.0, kneel((28, 45.4), 16, (46, 40), (41, 44))), (0.18, kneel((28.2, 45.4), 22, (48, 38), (42, 43))),
+                    (0.3, kneel((28, 45.4), 14, (43, 39), (43, 42))), (0.46, kneel((28.3, 45.6), 27, (49, 46), (42, 43))),
+                    (0.58, kneel((28.2, 45.5), 20, (44, 42), (46, 40))), (0.76, kneel((28, 45.4), 18, (42, 42), (48, 38))),
+                    (0.9, kneel((28, 45.5), 23, (45, 44), (48, 47)))], t)
+    figure(f'bushpick_{i}', LOOKS['gatherer'], hip=pose['hip'], lean=pose['lean'], feet=(pose['near_foot'], pose['far_foot']),
+           hands=(pose['hand'], pose['other']), tool=berry if 0.18 <= t <= 0.46 else None, under=low_basket)
+
+
 BENT = {'hip': (28.4, 36.4), 'nod': 4}
 gathering('reaper', [(0.0, {**BENT, 'lean': 33, 'hand': (48, 41), 'other': (47, 37), 'angle': 34}), (0.45, {**BENT, 'lean': 40, 'hand': (38, 46), 'other': (46, 39), 'angle': -34}),
                      (0.6, {**BENT, 'lean': 40, 'hand': (37.6, 45.6), 'other': (45, 38), 'angle': -34})], tool=sickle)

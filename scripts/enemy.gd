@@ -14,6 +14,9 @@ const Animal := preload("res://scripts/animal.gd")
 const Fx := preload("res://scripts/fx.gd")
 ## Jak velký odstup drží ostatní od zvířete, které smrdí.
 const STINK_GAP := 34.0
+## Hoření a otrava: Vector2(zbývá sekund, ztráta za sekundu).
+var _burn := Vector2.ZERO
+var _poison := Vector2.ZERO
 
 ## Všechna živá zvířata na bojišti.
 static var all: Array[Enemy] = []
@@ -82,6 +85,9 @@ func _process(delta: float) -> void:
 		if absf(angle_difference(_angle, wanted)) > 0.01:
 			_angle = lerp_angle(_angle, wanted, minf(delta * 10.0, 1.0))
 	_hurt = maxf(_hurt - delta, 0.0)
+	_suffer(delta)
+	if not alive:
+		return
 	if data.summons != null and _calls(delta):
 		queue_redraw()
 		return
@@ -94,6 +100,30 @@ func _process(delta: float) -> void:
 		return
 	# Nohy běží pořád, takže se překresluje každý snímek.
 	queue_redraw()
+
+
+## Zapálí ("fire") nebo otráví ("poison"): během "time" sekund ubere celkem "total".
+func afflict(kind: String, total: float, time: float) -> void:
+	if kind == "fire":
+		_burn = Vector2(time, total / time)
+	else:
+		_poison = Vector2(time, total / time)
+
+
+func _suffer(delta: float) -> void:
+	var loss := 0.0
+	if _burn.x > 0.0:
+		_burn.x -= delta
+		loss += _burn.y * delta
+	if _poison.x > 0.0:
+		_poison.x -= delta
+		loss += _poison.y * delta
+	if loss <= 0.0:
+		return
+	if hp <= loss:
+		take_damage(loss)
+	else:
+		hp -= loss
 
 
 ## Prokletá vrána se zastaví a přivolá malé. Vrací true, dokud visí na místě.
@@ -215,6 +245,17 @@ func _draw() -> void:
 	Animal.draw(self, data, Vector2.ZERO, _angle, travelled + _calling * 90.0, _hurt)
 	if _slow_left > 0.0:
 		_draw_slowed()
+	var r := data.radius
+	if _burn.x > 0.0:
+		for i in 4:
+			var t := fposmod(_burn.x * 2.2 + i * 0.25, 1.0)
+			var at := Vector2((i - 1.5) * r * 0.45, -r * 0.1 - (1.0 - t) * r * 1.1)
+			Fx.soft(self, at, r * 0.55 * t + 2.0, Color(1.0, 0.45, 0.08, 0.85 * t))
+			Fx.dot(self, at, r * 0.16 * t, Color(1.0, 0.9, 0.35, t))
+	if _poison.x > 0.0:
+		for i in 3:
+			var t := fposmod(_poison.x * 1.1 + i / 3.0, 1.0)
+			Fx.dot(self, Vector2((i - 1) * r * 0.55, -(1.0 - t) * r * 1.3), 2.0 + 2.5 * t, Color(0.72, 0.25, 0.85, 0.9 * t))
 	Animal.bar(self, data, Vector2.ZERO, hp / max_hp)
 
 

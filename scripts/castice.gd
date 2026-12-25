@@ -74,6 +74,10 @@ func burst(kind: String, at: Vector2, size: float = 1.0, dir: Vector2 = Vector2.
 			for i in 16:
 				var way := Vector2.from_angle(i * TAU / 16.0) * Vector2(1.0, 0.35)
 				_bit("soft", at + way * 70.0 * size, way * randf_range(24, 60) * size, randf_range(0.6, 1.0), 20.0 * size, 54.0 * size, DUST)
+		"blood":
+			for i in int(9 * size):
+				_bit("dot", at + Vector2(randf_range(-6, 6), randf_range(-6, 6)), Vector2(randf_range(-95, 95), randf_range(-150, -20)), randf_range(0.45, 0.85),
+					randf_range(5, 8) * size, 3.0, Color(0.72, 0.04, 0.03), 440.0)
 		"hit":
 			for i in 3:
 				_bit("stone", at, Vector2(randf_range(-60, 60), randf_range(-90, -30)), 0.45, 5.0 * size, 4.0 * size, Color.WHITE, 320.0, randf_range(-12, 12))
