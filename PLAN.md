@@ -211,3 +211,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Ikonka volných = B5 (lopata), vykřičník A2 o 20 % menší.
 - Stavba: hláška a červené políčko, když něco stojí přede dveřmi.
 - Nápad k návrhu: otáčení budov, vlezení oknem (easter egg).
+
+## Verze 73 (25. 12.)
+- Dvojklik při stavění založí stavbu.
+- Ťuknutí na staveniště → krumpáč: nezačaté hned (100 %), rozdělané lidé rozeberou (50 %).
+- Farma 3×2.
+- Čeká: návrh hromady s lopatou na staveništi.

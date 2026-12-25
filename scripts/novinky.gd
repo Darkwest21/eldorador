@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[73, "Dvojklik stavbu rovnou založí. Rozestavěnou stavbu jde zrušit. Farma zabírá jen 3×2 políčka."],
 	[72, "Ikonka volných: chlapík s lopatou. Nad nečinnými je vykřičník. Když něco stojí přede dveřmi, ukáže se červené políčko."],
 	[71, "U člověka je ikonka stavění hned vedle vyrábění a posílání. Když nic nestojí v základech, nabídne budovy a on ji pak rovnou staví."],
 	[70, "Ruka: 1 klik vybere volného a najede na něj, dvojklik označí všechny volné. Skupina se rozejde po volných farmách."],

@@ -407,6 +407,8 @@ var _idle_shown: Person
 var _idle_tap: int = -DOUBLE_TAP
 ## Kdo dal „stavět“, když ještě žádné základy nebyly: půjde na ty, které hráč teď položí.
 var _builders: Array = []
+var _place_tap: int = -DOUBLE_TAP
+var _place_at := Vector2.ZERO
 const DOUBLE_TAP := 450
 var _picture: Node2D
 var _press := Vector2.ZERO
@@ -827,7 +829,7 @@ func _level() -> Dictionary:
 
 func _pick_building(cell: Vector2i) -> void:
 	picked = cell
-	building_picked.emit(buildings.get(cell, ""))
+	building_picked.emit("site" if sites.has(cell) else buildings.get(cell, ""))
 
 
 func _building_at(point: Vector2) -> Vector2i:
@@ -841,6 +843,9 @@ func _building_at(point: Vector2) -> Vector2i:
 ## Zbourat vybranou budovu (podruhé = zrušit bourání). Jdou na to všichni, kdo nemají práci.
 func toggle_demolish() -> void:
 	var cell := picked
+	if sites.has(cell):
+		_toggle_site(cell)
+		return
 	if not buildings.has(cell) or buildings[cell] == "tent":
 		return
 	if demolish.has(cell):
@@ -868,6 +873,48 @@ func toggle_demolish() -> void:
 		_go_build(person, cell)
 	_pick_building(NONE)
 	hint.emit("Jde se bourat" if not idle.is_empty() else "Zbourá se, až bude mít někdo volno")
+
+
+## Zrušit rozestavěnou stavbu. Nezačatá zmizí hned, rozdělanou musí lidé rozebrat.
+func _toggle_site(cell: Vector2i) -> void:
+	for person in people:
+		if person.site == cell:
+			_let_go(person)
+	if demolish.has(cell):
+		demolish.erase(cell)
+		hint.emit("Rozebírání zrušeno")
+		return
+	if sites[cell]["progress"] <= 0.001:
+		_drop_site(cell, 1.0)
+		return
+	demolish[cell] = 0.0
+	var idle := people.filter(func(p: Person) -> bool: return p.state == "idle" and not p.art in STAY and p.tools.get("hammer", 0) > 0)
+	for person: Person in idle:
+		_go_build(person, cell)
+	_pick_building(NONE)
+	hint.emit("Jde se rozebírat" if not idle.is_empty() else "Rozebere se, až bude mít někdo volno")
+
+
+## Staveniště zmizí a vrátí se `share` z ceny.
+func _drop_site(cell: Vector2i, share: float) -> void:
+	var kind: String = sites[cell]["kind"]
+	for person in people:
+		if person.site == cell:
+			_let_go(person)
+	sites.erase(cell)
+	demolish.erase(cell)
+	var back := int(COSTS[kind] * share)
+	wood += back
+	changed.emit(wood)
+	if kind == "library":
+		stone += int(LIBRARY_STONE * share)
+		stone_changed.emit(stone)
+	air.burst("dust", center(cell), 2.0)
+	sound(center(cell), "fall")
+	things_changed(true)
+	if picked == cell:
+		_pick_building(NONE)
+	hint.emit("Zrušeno, vráceno %d dřeva" % back)
 
 
 func _wrecked(cell: Vector2i) -> void:
@@ -1140,7 +1187,7 @@ func _place_site(cell: Vector2i) -> void:
 ## Pole, která by stavba postavená na `cell` zabrala.
 func footprint(cell: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	for y in ([-2, -1, 0] if placing == "townhall" else [-1, 0, 1] if placing == "farm" else [-1, 0]):
+	for y in ([-2, -1, 0] if placing == "townhall" else [-1, 0]):
 		for x in [-1, 0, 1]:
 			cells.append(cell + Vector2i(x, y))
 	return cells
@@ -1158,7 +1205,7 @@ func cell_trouble(cell: Vector2i) -> String:
 		for other: Vector2i in taken:
 			var kind: String = taken[other] if taken == buildings else taken[other]["kind"]
 			var d := cell - other
-			if absi(d.x) <= 1 and d.y >= (-2 if kind == "townhall" else -1) and d.y <= (1 if kind == "farm" else 0):
+			if absi(d.x) <= 1 and d.y >= (-2 if kind == "townhall" else -1) and d.y <= 0:
 				return "Stojí tam jiná stavba"
 	return ""
 
@@ -1191,8 +1238,8 @@ func _room_for(cell: Vector2i) -> bool:
 	if not is_seen(cell):
 		return false
 	for x in [-1, 0, 1]:
-		# Radnice je vyšší než ostatní stavby, u farmy musí být volno před brankou.
-		for y in ([-2, -1, 0] if hall else [-1, 0, 1] if placing == "farm" else [-1, 0]):
+		# Radnice je vyšší než ostatní stavby.
+		for y in ([-2, -1, 0] if hall else [-1, 0]):
 			if things.has(cell + Vector2i(x, y)) and not things[cell + Vector2i(x, y)] in LOOSE:
 				return false
 	for taken: Dictionary in [buildings, sites]:
@@ -1266,7 +1313,7 @@ func _person_at(point: Vector2) -> Person:
 ## Ťuknutí do mapy (souřadnice na mapě v pixelech).
 func tap_at(point: Vector2) -> void:
 	var who := selected
-	if _person_at(point) != null:
+	if placing == "" and _person_at(point) != null:
 		_builders.clear()
 	if _grouped() and _person_at(point) == null:
 		_all(func() -> void: _tap_one_of_group(point))
@@ -1355,8 +1402,15 @@ func _tap(point: Vector2) -> void:
 		_walk_to(cell)
 		return
 	if placing != "":
-		# Ťuknutí náhled jen přesune, staví se tlačítkem.
-		_move_ghost(cell)
+		# Ťuknutí náhled přesune, druhé rychle na stejné místo stavbu rovnou založí.
+		var now := Time.get_ticks_msec()
+		if now - _place_tap < DOUBLE_TAP and point.distance_to(_place_at) < TILE:
+			_place_tap = -DOUBLE_TAP
+			_place_site(ghost)
+		else:
+			_place_tap = now
+			_place_at = point
+			_move_ghost(cell)
 		return
 	var person := _person_at(point)
 	if person != null:
@@ -1424,7 +1478,8 @@ func _tap(point: Vector2) -> void:
 	var site := _site_at(point)
 	if selected == null:
 		if site.x >= 0:
-			hint.emit("Ťukni na člověka a dej kladivo")
+			_pick_building(site)
+			hint.emit("Krumpáčem stavbu zrušíš. Stavět: ťukni na člověka")
 		elif is_seen(cell) and things.get(cell, "") in ["tree", "fallen", "pebbles", "stick", "rock", "redrock", "ore"]:
 			hint.emit("Nejdřív ťukni na člověka")
 	elif site.x >= 0:
@@ -2199,6 +2254,15 @@ func _go_build(person: Person, cell: Vector2i) -> void:
 
 
 func _build(person: Person, delta: float) -> void:
+	if demolish.has(person.site) and sites.has(person.site):
+		# Rozebírání: stavba se po krocích vrací zpátky.
+		var half: float = BUILD_TIMES[sites[person.site]["kind"]] * 0.5
+		sites[person.site]["progress"] -= delta * _speed(person, "hammer") / half
+		if sites[person.site]["progress"] <= 0.0:
+			_drop_site(person.site, 0.5)
+		else:
+			_site_work(person, delta, WRECK_JOBS)
+		return
 	if demolish.has(person.site):
 		demolish[person.site] += delta * _speed(person, "hammer") / (BUILD_TIMES[buildings[person.site]] * 0.5)
 		if demolish[person.site] >= 1.0:
@@ -2270,6 +2334,8 @@ func _finish_site(cell: Vector2i) -> void:
 		fields[cell] = {"crop": sites[cell]["crop"], "done": 0, "old": "", "fade": 0.0}
 	sites.erase(cell)
 	buildings[cell] = kind
+	if picked == cell:
+		_pick_building(NONE)
 	fresh[cell] = 0.0
 	parties[cell] = {"t": 0.0, "show": randi() % 3}
 	things_changed(true)
@@ -3694,7 +3760,7 @@ func from_save(state: Dictionary) -> void:
 		if COSTS.has(item[2]):
 			sites[_cell_of(item)] = {"kind": item[2], "progress": float(item[3]), "crop": str(item[4]) if item.size() > 4 else ""}
 	for item in state.get("demolish", []):
-		if buildings.has(_cell_of(item)):
+		if buildings.has(_cell_of(item)) or sites.has(_cell_of(item)):
 			demolish[_cell_of(item)] = float(item[2])
 	for item in state.get("training", []):
 		if RECRUIT.has(buildings.get(_cell_of(item), "")):
