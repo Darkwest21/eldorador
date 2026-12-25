@@ -1,10 +1,10 @@
 {
- "build": 71,
- "name": "71",
- "file": "Vezar-71.pck",
- "news": "Ikonka stavění rovnou u člověka.",
- "sha256": "a69fac52d0da548e45e0f1f77b02e8229020f65d4334f044ebe12fb52803605d",
+ "build": 72,
+ "name": "72",
+ "file": "Vezar-72.pck",
+ "news": "Ikonka s lopatou a vykřičník nad volnými.",
+ "sha256": "4c32f50e60ce2808bce4a4f24d7fdaed5ef4d0ea288a631205d1ca7aab17f069",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-71.apk",
- "apk_sha256": "320dede56870e4dd24327fd8d16e379309069714243d150b2f9a978c9cb97ac7"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-72.apk",
+ "apk_sha256": "9e713cadd20f17dc3331187038c9c432569cf7fe7e5e667c814592ede5bb063b"
 }
