@@ -113,6 +113,9 @@ const CATEGORIES := [["Lidé", "house", ["house", "townhall"]], ["Jídlo", "farm
 var _category_tiles: Array[Button] = []
 var _category_back: Button
 var _category := ""
+var _open_kinds: Array = EKO.UNLOCKS.keys()
+var _waiting_cards: Array = []
+var _cards_shown: Array = []
 const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
 	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla (s motykou +4) každých 6 s. Náhodně vznikne sad, pšenice, kukuřice, prasata nebo slepice a to už zůstane."],
@@ -939,7 +942,7 @@ func _refresh_chooser() -> void:
 	var about := "Krajina se vylosuje" if _pick_biome == "" else str(Krajiny.BIOMES[_pick_biome]["info"])
 	var note: String = {"lehka": "Slabší nepřátelé, 30 životů, zvíře zabije zřídka", "stredni": "Nepřátelé normálně, 20 životů, zvíře může zabít",
 		"tezka": "Silnější nepřátelé, 12 životů, zvíře většinou zabije", "smrtelna": "Jediný život základny, zvíře zabije vždy"}[_pick_level]
-	_about.text = "%s   •   %s: %s" % [about, Zvirata.DIFFICULTY[_pick_level]["name"], note]
+	_about.text = "Stan = tvůj tábor   •   %s   •   %s: %s" % [about, Zvirata.DIFFICULTY[_pick_level]["name"], note]
 
 
 func hide_menu() -> void:
@@ -1088,9 +1091,77 @@ func show_eko(on: bool) -> void:
 	_info.visible = false
 	_eko_hint.visible = on
 	_bottom()
+	for card: Variant in _cards_shown:
+		if is_instance_valid(card):
+			card.visible = _in_village
+	if _in_village and not _waiting_cards.is_empty():
+		var waiting := _waiting_cards.duplicate()
+		_waiting_cards.clear()
+		_show_unlocked(waiting)
 
 
 ## Spodní lišta osady: ukazuje vždy jen to, co se právě dá dělat.
+## Nově odemčená budova vyskočí se září a její kategorie zabliká.
+func set_unlocked(kinds: Array, fresh: Array) -> void:
+	_open_kinds = kinds
+	_open_category(_category)
+	# V obraně by karta zakryla bojiště, ukáže se až v osadě.
+	if not _in_village:
+		_waiting_cards.append_array(fresh)
+		return
+	_show_unlocked(fresh)
+
+
+func _show_unlocked(fresh: Array) -> void:
+	if fresh.is_empty():
+		return
+	var card := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.1, 0.12, 0.11, 0.94)
+	style.set_corner_radius_all(16)
+	style.set_border_width_all(4)
+	style.border_color = GOLD
+	style.set_content_margin_all(14)
+	style.shadow_color = Color(1.0, 0.8, 0.2, 0.55)
+	style.shadow_size = 18
+	card.add_theme_stylebox_override("panel", style)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(card)
+	_cards_shown.append(card)
+	var box := VBoxContainer.new()
+	card.add_child(box)
+	var title := _label(box)
+	title.text = "Nová budova!"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", GOLD)
+	var pictures := HBoxContainer.new()
+	pictures.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(pictures)
+	for kind: String in fresh:
+		var one := VBoxContainer.new()
+		pictures.add_child(one)
+		one.add_child(_picture(kind, Vector2(130, 100)))
+		var text := _label(one)
+		text.text = EKO.NAMES[kind]
+		text.add_theme_font_size_override("font_size", 20)
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.reset_size()
+	card.position = Vector2(640, 250) - card.size / 2.0
+	card.pivot_offset = card.size / 2.0
+	card.scale = Vector2(0.2, 0.2)
+	var tween := card.create_tween().set_ignore_time_scale(true)
+	tween.tween_property(card, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(2.2)
+	tween.tween_property(card, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(card.queue_free)
+	for n in _category_tiles.size():
+		if CATEGORIES[n][2].any(func(k: String) -> bool: return k in fresh):
+			var tile := _category_tiles[n]
+			var blink := tile.create_tween().set_loops(5).set_ignore_time_scale(true)
+			blink.tween_property(tile, "modulate", Color(2.0, 1.7, 0.7), 0.3)
+			blink.tween_property(tile, "modulate", Color.WHITE, 0.3)
+
+
 ## "" = výběr kategorie, jinak budovy z ní.
 func _open_category(title: String) -> void:
 	_category = title
@@ -1098,10 +1169,11 @@ func _open_category(title: String) -> void:
 	for item: Array in CATEGORIES:
 		if item[0] == title:
 			inside = item[2]
-	for tile in _category_tiles:
-		tile.visible = title == ""
+	# Kategorie, ve které ještě nic není, se neukazuje.
+	for i in _category_tiles.size():
+		_category_tiles[i].visible = title == "" and CATEGORIES[i][2].any(func(k: String) -> bool: return k in _open_kinds)
 	for kind: String in _eko_buttons:
-		_eko_buttons[kind].visible = kind in inside
+		_eko_buttons[kind].visible = kind in inside and kind in _open_kinds
 	_category_back.visible = title != ""
 	_appear(_eko_row)
 

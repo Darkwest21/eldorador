@@ -45,7 +45,8 @@ const BIOMES := {
 static func generate(biome: String, seed_: int, size: Vector2i) -> Dictionary:
 	var info: Dictionary = BIOMES[biome]
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_
+	# Každá krajina má ze stejného čísla vlastní mapu i místo tábora.
+	rng.seed = hash("%s:%d" % [biome, seed_])
 	var things: Dictionary = {}
 	var fords: Array = []
 	var camp := Vector2i(rng.randi_range(12, size.x - 13), rng.randi_range(10, size.y - 11))
@@ -196,6 +197,17 @@ static func preview(biome: String, seed_: int, size: Vector2i) -> Image:
 			rect = Rect2i(cell * 3 + Vector2i.ONE, Vector2i(2, 2))
 		image.fill_rect(rect, colors[kind])
 	var camp: Vector2i = map["camp"] * 3
-	image.fill_rect(Rect2i(camp - Vector2i(4, 4), Vector2i(10, 10)), Color(0.15, 0.1, 0.05))
-	image.fill_rect(Rect2i(camp - Vector2i(2, 2), Vector2i(6, 6)), Color(1.0, 0.82, 0.35))
+	# Stan: tmavý obrys a světlá plachta s otvorem.
+	for row in 18:
+		var half := int(row * 0.62) + 1
+		_dot_row(image, camp + Vector2i(1 - half - 2, row - 10), half * 2 + 4, Color(0.12, 0.08, 0.04))
+	for row in 14:
+		var half := int(row * 0.62) + 1
+		_dot_row(image, camp + Vector2i(1 - half, row - 7), half * 2, Color(1.0, 0.85, 0.45))
+	for row in 6:
+		_dot_row(image, camp + Vector2i(1 - row / 2 - 1, row + 1), row / 2 * 2 + 2, Color(0.35, 0.2, 0.08))
 	return image
+
+
+static func _dot_row(image: Image, at: Vector2i, width: int, color: Color) -> void:
+	image.fill_rect(Rect2i(at, Vector2i(width, 1)), color)

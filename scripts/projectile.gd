@@ -101,7 +101,7 @@ func _land() -> void:
 			if enemy.alive and position.distance_to(enemy.position) <= splash * GameMap.TILE:
 				enemy.take_damage(_damage)
 		burst(Castice.battle)
-		Zvuk.play("boom" if kind == "ball" or (kind != "rocket" and splash >= 0.7) else "pop" if kind == "rocket" else "hit")
+		Zvuk.play("boom" if kind == "ball" or (kind == "boulder" and splash >= 0.7) else "pop" if kind == "rocket" else "hit")
 	elif _alive():
 		_target.take_damage(_damage)
 		Castice.in_battle("hit", position, 0.7)

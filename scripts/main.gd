@@ -118,6 +118,8 @@ func _ready() -> void:
 	eko.branches_changed.connect(hud.set_branches)
 	eko.stone_changed.connect(hud.set_stone)
 	eko.hides_changed.connect(hud.set_hides)
+	eko.unlocked_changed.connect(hud.set_unlocked)
+	hud.set_unlocked(eko.unlocked(), [])
 	eko.carver_changed.connect(_on_gear)
 	Unit.boosts.clear()
 	hud.mine_pressed.connect(eko.upgrade_mine)

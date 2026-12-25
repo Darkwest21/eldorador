@@ -269,6 +269,9 @@ func _shoot(target: Enemy, hit: float, special: bool) -> void:
 		projectile.reach = (attack_range() + 1.0) * GameMap.TILE
 		if special:
 			projectile.set_slow(data.special_slow, data.special_slow_time)
+		# Kameny ze sítě pokryjí plochu: jeden doprostřed, ostatní dokola.
+		if data.volley_min > 1 and data.splash > 0.0 and data.shot == "stone" and i > 0:
+			projectile.scatter = Vector2.from_angle(i * 2.4 + _angle) * GameMap.TILE * 0.7
 		# Kameny ze salvy neletí přesně přes sebe.
 		projectile.position = position + mouth + (Vector2.ZERO if i == 0 else Vector2(randf_range(-18, 18), randf_range(-18, 18)))
 		if data.shot == "rocket":

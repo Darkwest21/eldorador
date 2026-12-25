@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[52, "Síť zasahuje celou plochu, ne jen jednoho.\nTábor je na náhodném místě, v náhledu ho značí stan.\nBudovy se odemykají postupně."],
 	[51, "Stavitelé po pár pohybech popojdou, nosí si polena a střídají práce.\nMenší lopata v hromadě, nový zvuk hotové výroby.\nPrvní vlnu spouštíš sám tlačítkem."],
 	[50, "Budovy jsou rozdělené do kategorií, šipka vrací zpět.\nZ prasečí kůže lze vyrobit lepší prak a luk s delším dostřelem.\nVýroba v pokleku, hotová věc vyskočí; nové zvuky. Vývoj jednotky má animaci.\nNový nepřítel T-rex. Novinky (i) a chyba (!) jsou v nastavení, keře se neobkružují."],
 	[49, "Podržením prstu obkroužíš víc lidí najednou. Člověk unese 2 jídla, 2 kameny a 2 větve. Důl bez výztuh se může zavalit. Od 21. vlny útočí dinosauři. Stan nejde bourat, pasti jsou v obraně vpravo."],

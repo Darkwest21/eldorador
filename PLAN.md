@@ -93,3 +93,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Lopata v hromadě je malá. Zvuk „hotovo“ je varianta B (nastroje/hotovo.wav).
 - První vlna se nespustí sama, odpočet běží až od druhé.
 - Volné místo na listu kreseb je skoro pryč (4096×4040 z 4096): další kresby chtějí druhý list.
+
+## Verze 52 – síť plošně, náhodný tábor, budovy postupně
+- Síť: kameny dopadnou do plochy (splash 0,8 pole, rozestup 0,7).
+- Mapa i tábor se losují zvlášť pro každou krajinu; v náhledu je stan.
+- Odemykání: od začátku Domeček a Pila; po Pile Farma a Hájovna; po Domečku Řezbář; po Řezbáři Kamenolom; po Kamenolomu Radnice.
+- Návrhy k výběru: menu lidí a základní nástroje. Mlha za krajem mapy: čeká na upřesnění.

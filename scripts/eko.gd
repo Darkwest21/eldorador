@@ -20,6 +20,8 @@ signal queue_changed(arts: Array)
 signal people_changed(total: int, idle: int)
 signal stone_changed(count: int)
 signal hides_changed(count: int)
+## Které budovy jdou stavět; fresh = právě odemčené.
+signal unlocked_changed(kinds: Array, fresh: Array)
 ## Sklad a fronta řezbáře.
 signal carver_changed(stock: Dictionary, queue: Array)
 
@@ -263,6 +265,11 @@ var _see_in: float = 0.0
 var wood: int = 2
 var stone: int = 0
 var hides: int = 0
+## Co už někdy stálo (i zbourané), podle toho se odemykají další budovy.
+var ever: Dictionary = {}
+var _told_unlocked: Array = []
+## budova -> která musí nejdřív stát
+const UNLOCKS := {"house": "", "sawmill": "", "farm": "sawmill", "lodge": "sawmill", "carver": "house", "quarry": "carver", "townhall": "quarry"}
 var _pig_rounds: int = 0
 ## Důl: kolik kamenů se vytěžilo a jestli čeká na dřevo na výztuhy.
 var mine_dug: Dictionary = {}
@@ -535,6 +542,7 @@ func new_map(which: String, seed_: int, level: String) -> void:
 	fords = made["fords"]
 	camp = made["camp"]
 	buildings = {camp: "tent"}
+	ever.clear()
 	beasts.clear()
 	for item: Array in made["animals"]:
 		_add_beast(item[0], center(item[1]))
@@ -562,6 +570,7 @@ func new_map(which: String, seed_: int, level: String) -> void:
 	_see()
 	land_version += 1
 	things_changed(true)
+	_unlock(false)
 	_scroll_to(VIEW / 2.0 - center(camp))
 
 
@@ -799,7 +808,25 @@ func _train(delta: float) -> void:
 
 # --- Umísťování staveb ---
 
+func unlocked() -> Array:
+	return UNLOCKS.keys().filter(func(kind: String) -> bool:
+		return Settings.test_mode or UNLOCKS[kind] == "" or ever.has(UNLOCKS[kind]) or ever.has(kind))
+
+
+func _unlock(announce: bool) -> void:
+	for kind: String in buildings.values():
+		ever["quarry" if kind == "mine" else kind] = true
+	var now := unlocked()
+	if now == _told_unlocked and announce:
+		return
+	var fresh_kinds: Array = now.filter(func(kind: String) -> bool: return not kind in _told_unlocked) if announce else []
+	_told_unlocked = now
+	unlocked_changed.emit(now, fresh_kinds)
+
+
 func choose(kind: String) -> void:
+	if UNLOCKS.has(kind) and not kind in unlocked():
+		return
 	ghost = NONE
 	placing = ""
 	if kind == "townhall":
@@ -1928,6 +1955,7 @@ func _finish_site(cell: Vector2i) -> void:
 	air.burst("land", center(cell) + Vector2(0, 14))
 	sound(center(cell), "done")
 	hint.emit("")
+	_unlock(true)
 	var builders := people.filter(func(p: Person) -> bool: return p.state in ["to_site", "building"] and p.site == cell)
 	for person: Person in builders:
 		_let_go(person)
@@ -3037,7 +3065,7 @@ func to_save() -> Dictionary:
 		"fords": fords.map(func(c: Vector2i) -> Array: return _xy(c)),
 		"beasts": beasts.map(func(b: Zvirata.Beast) -> Array: return [b.kind, b.pos.x, b.pos.y, b.home.x, b.home.y]),
 		"bushes": _to_rows(bushes, func(b: Dictionary) -> Array: return [b["done"], b["t"]]),
-		"stone": stone, "offcut": offcut, "stock": _stock_to_save(), "hides": hides, "pig_rounds": _pig_rounds,
+		"stone": stone, "offcut": offcut, "stock": _stock_to_save(), "hides": hides, "pig_rounds": _pig_rounds, "ever": ever.keys(),
 		"mine_dug": _to_rows(mine_dug, func(n: int) -> Array: return [n]),
 		"shore": _to_rows(shore_due, func(_on: bool) -> Array: return [1]),
 		"carving": _to_rows(carving, func(c: Dictionary) -> Array: return [c["left"]] + c["queue"]),
@@ -3104,6 +3132,9 @@ func from_save(state: Dictionary) -> void:
 	stone = maxi(int(state.get("stone", 0)), 0)
 	hides = maxi(int(state.get("hides", 0)), 0)
 	_pig_rounds = maxi(int(state.get("pig_rounds", 0)), 0)
+	ever.clear()
+	for kind: Variant in state.get("ever", []):
+		ever[str(kind)] = true
 	var saved_offcut: Variant = state.get("offcut")
 	for kind: String in offcut:
 		offcut[kind] = clampi(int(saved_offcut.get(kind, 0)), 0, 1) if saved_offcut is Dictionary else 0
@@ -3171,6 +3202,7 @@ func from_save(state: Dictionary) -> void:
 	branches_changed.emit(branches)
 	larder_changed.emit(larder)
 	hint.emit("")
+	_unlock(false)
 
 
 func _load_person(item: Dictionary) -> void:
