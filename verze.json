@@ -1,10 +1,10 @@
 {
- "build": 70,
- "name": "70",
- "file": "Vezar-70.pck",
- "news": "Dvojklik na ruku označí všechny volné.",
- "sha256": "0169d8efe627620a9dc099dc4a2c5cfb229ba66d866778dc4c4bffe3cc7eb293",
+ "build": 71,
+ "name": "71",
+ "file": "Vezar-71.pck",
+ "news": "Ikonka stavění rovnou u člověka.",
+ "sha256": "a69fac52d0da548e45e0f1f77b02e8229020f65d4334f044ebe12fb52803605d",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-70.apk",
- "apk_sha256": "c711950d75761c16ae73cd7fb57cb1d5946eabd68f8baa96838192ca2fa1c91b"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-71.apk",
+ "apk_sha256": "320dede56870e4dd24327fd8d16e379309069714243d150b2f9a978c9cb97ac7"
 }
