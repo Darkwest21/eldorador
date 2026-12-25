@@ -9,8 +9,9 @@ const SHEET2: Texture2D = preload("res://art/list2.png")
 ## Třetí list: stromy.
 const SHEET3: Texture2D = preload("res://art/list3.png")
 const Listy := preload("res://scripts/listy.gd")
-## Druhy stromů, od každého jsou tři podoby.
-const TREES := ["tree", "tree2", "birch", "palm", "jungle", "acacia", "baobab", "pine_snow", "drytree"]
+## Stromy, keře a kameny, od každého jsou tři podoby.
+const VARIED := ["tree", "tree2", "birch", "palm", "jungle", "acacia", "baobab", "pine_snow", "drytree",
+	"rock", "redrock", "sandstone", "pebbles", "ore", "mountain", "cactus", "berry", "berry_half", "berry_empty"]
 
 # Musí se držet v paměti, jinak se textura po vykreslení uvolní a zůstane bílý čtverec.
 static var _cache: Dictionary = {}
@@ -36,9 +37,9 @@ static func named(file: String) -> Texture2D:
 	return _cache[file]
 
 
-## Jedna ze tří podob stromu podle místa na mapě (pořád stejná). Jiné věci nechá být.
+## Jedna ze tří podob podle místa na mapě (pořád stejná). Jiné věci nechá být.
 static func varied(file: String, cell: Vector2i) -> String:
-	if not file in TREES:
+	if not file in VARIED:
 		return file
 	return file + ["", "_b", "_c"][posmod(hash(Vector2i(cell.y, cell.x * 3 + 1)), 3)]
 

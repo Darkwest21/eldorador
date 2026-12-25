@@ -63,7 +63,6 @@ pic('ico_hide', lambda s: path('M14 14 L24 18 L32 12 L40 18 L50 14 L47 26 L56 32
     + line('M32 20 L32 44 M24 28 Q28 32 24 38 M40 28 Q36 32 40 38', 1.4, '#7a4a28'), px=96, stroke=2.4)
 
 # ---------- kámen a větev na zemi ----------
-pic('pebbles', lambda s: shadow(32, 46, 22, 6) + rock(s, 22, 40, 11) + rock(s, 43, 41, 9, '#95958e') + rock(s, 33, 45, 8, '#b5b5ac'), px=192, stroke=1.6)
 pic('stick', lambda s: shadow(32, 46, 24, 5) + rod('M7 48 Q26 40 56 33', '#8a5a2b', 3.6) + rod('M24 42.5 L22 31', '#8a5a2b', 2.2)
     + rod('M39 37.5 L50 46', '#8a5a2b', 2.2) + ell(21, 28, 4, 2.8, '#5a9a3f', 'stroke-width="1"'), px=192, stroke=1.6)
 pic('stoneraw', lambda s: rock(s, 32, 36, 24), px=128, stroke=2.0)
@@ -281,22 +280,6 @@ pic('tar', lambda s: ell(32, 46, 29, 14, s.grad('#6f6253')) + ell(32, 45, 23, 10
     + rod('M50 41 L58 24', '#8a5a2b', 2) + path('M47 44 q3 -5 6 -2 l-2 4 Z', '#17110d'), px=192)
 
 
-def poison(s):
-    import random
-    rnd = random.Random(4)
-    b = shadow(32, 56, 24, 4)
-    for i in range(30):
-        x, y = 32 + rnd.uniform(-20, 20), 38 + rnd.uniform(-13, 14)
-        a, c = rnd.uniform(0, 360), rnd.choice(['#3f4a3a', '#55385a', '#34423a'])
-        b += f'<g transform="rotate({a:.0f} {x:.1f} {y:.1f})">' + path(f'M{x-9:.1f} {y:.1f} Q{x:.1f} {y-5:.1f} {x+9:.1f} {y:.1f} Q{x:.1f} {y+5:.1f} {x-9:.1f} {y:.1f} Z', s.grad(c)) + '</g>'
-    for x, y in ((20, 36), (27, 46), (37, 31), (44, 43), (33, 39), (49, 34), (16, 47), (40, 51)):
-        b += ell(x, y, 3.6, 3.6, s.grad('#b23ad6')) + ell(x - 1.1, y - 1.2, 1, 1, '#f4d6ff', 'stroke="none"')
-    return b
-
-
-pic('poison', poison, px=192, stroke=1.0)
-pic('sandstone', lambda s: shadow(32, 55, 28, 4.5) + path('M6 54 L10 34 L20 26 L40 23 L54 32 L59 54 Z', s.grad('#e0b56a'))
-    + line('M9 41 Q30 36 56 40 M8 48 Q32 44 58 48 M16 31 Q30 28 48 30', 1.2, '#a8763a') + path('M36 53 L40 44 L56 42 L60 47 L45 57 Z', s.grad('#cda15a')), px=192)
 
 for kind, spec in KINDS.items():
     for n, make in enumerate((step1, step2, step3, step4, step5), 1):

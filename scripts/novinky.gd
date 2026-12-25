@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[62, "Nový terén: ostrůvky trávy, louky, vysoká tráva, staré kmeny, břehy s rákosem.\nKeře, kameny, skály, ruda, hory a kaktusy mají tři podoby.\nJedovatý keř má trny."],
 	[61, "Nové stromy: od každého druhu tři podoby, které se náhodně střídají."],
 	[60, "Tlačítko Menu z horní lišty zmizelo. Do menu se jde přes ozubené kolečko."],
 	[59, "Hromadné „sbírat“ pošle všechny označené.\nNesené věci se hýbou s tělem. Koruny, sekery a parohy už nejsou uříznuté.\nMapu do obrany vybíráš při vstupu do boje. Pravěk se ukáže po dosažení 20. vlny.\nZa odstraněné překážky už osada nic nedostává."],

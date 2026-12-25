@@ -67,6 +67,10 @@ var _birds: Array = []
 var _bird_in: float = 6.0
 var _song_in: float = 2.0
 var _ground: Node2D
+var _floor: Node2D
+var _floor_area := Rect2()
+var _soil_noise: Image
+var _soil_limit := 0.6
 var _land: ArrayMesh
 var _land_version: int = -1
 var _fog: Sprite2D
@@ -83,6 +87,7 @@ var _blend := 1.0
 
 func _ready() -> void:
 	# Zem se nemění: jedna síť pod vším ostatním, nová jen s novou mapou.
+	_make_floor()
 	_ground = Node2D.new()
 	_ground.show_behind_parent = true
 	_ground.draw.connect(func() -> void:
@@ -98,6 +103,41 @@ func _ready() -> void:
 	var clouds := ImageTexture.create_from_image(noise.get_seamless_image(256, 256))
 	_fog = _veil(preload("res://shaders/tma.gdshader"), clouds)
 	_mist = _veil(preload("res://shaders/mlha.gdshader"), clouds)
+
+
+## Podklad (tráva a hlína) kreslí shader, ozdoby na něm jsou v síti _land.
+func _make_floor() -> void:
+	var source := FastNoiseLite.new()
+	source.seed = 11
+	source.frequency = 0.0165
+	source.fractal_octaves = 3
+	_soil_noise = source.get_seamless_image(512, 512)
+	var material_ := ShaderMaterial.new()
+	material_.shader = preload("res://shaders/zem.gdshader")
+	material_.set_shader_parameter("noise", ImageTexture.create_from_image(_soil_noise))
+	_floor = Node2D.new()
+	_floor.show_behind_parent = true
+	_floor.material = material_
+	_floor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_floor.draw.connect(func() -> void: _floor.draw_rect(_floor_area, Color.WHITE))
+	add_child(_floor)
+	# Práh hlíny tak, aby jí byla zhruba čtvrtina.
+	var values: Array = []
+	for i in 2000:
+		values.append(_soil_value(Vector2(i * 97 % 4096, i * 61 % 5000)))
+	values.sort()
+	_soil_limit = values[int(values.size() * 0.76)]
+	material_.set_shader_parameter("limit", _soil_limit)
+
+
+func _noise_at(uv: Vector2) -> float:
+	return _soil_noise.get_pixel(posmod(int(floor(uv.x * 512.0)), 512), posmod(int(floor(uv.y * 512.0)), 512)).r
+
+
+## Nad _soil_limit je v tom místě hlína (stejný výpočet jako v shaderu).
+func _soil_value(at: Vector2) -> float:
+	return _noise_at(at / 2048.0) * 0.74 + _noise_at(Vector2(at.y, at.x) / 3100.0 + Vector2(0.37, 0.11)) * 0.26 \
+		+ (_noise_at(at / 430.0) - 0.5) * 0.07
 
 
 func _veil(shader: Shader, clouds: Texture2D) -> Sprite2D:
@@ -239,70 +279,148 @@ func _build_land() -> ArrayMesh:
 	var colors: Array = info["ground"]
 	var tundra: bool = eko.biome == "tundra"
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
 	var full := Rect2(Vector2(eko.ORIGIN * TILE), Vector2(eko.SIZE * TILE)).grow(EDGE)
-	# Ozdoby se losují po kusech 8×8 polí: když mapa přibude, stará zem zůstane, jak byla.
+	# Zem se plynule mění podle šumu: ostrůvky trávy na hlíně, květnaté louky a místa s vysokou trávou.
+	# Šum záleží jen na místě, takže když mapa přibude, stará zem zůstane, jak byla.
+	var meadow := _noise(37, 0.0013)
+	var wild := _noise(53, 0.0013)
+	var soil: Color = {"polopoust": Color(0.81, 0.63, 0.42), "tundra": Color(0.57, 0.5, 0.39), "savana": Color(0.7, 0.53, 0.31),
+		"prales": Color(0.5, 0.39, 0.24), "tajga": Color(0.55, 0.44, 0.3)}.get(eko.biome, Color(0.71, 0.57, 0.38))
+	var camp_at := eko.center(eko.camp)
+	var bare := func(at: Vector2) -> float:
+		# Nad nulou je hlína, pod nulou tráva.
+		return _soil_value(at) - _soil_limit
+	_floor_area = full
+	var floor_material := _floor.material as ShaderMaterial
+	for i in 3:
+		var grass: Color = colors[i]
+		if tundra and i == 1:
+			grass = grass.lerp(colors[0], 0.35)
+		floor_material.set_shader_parameter(["grass_main", "grass_light", "grass_dark"][i], Vector3(grass.r, grass.g, grass.b))
+	floor_material.set_shader_parameter("soil", Vector3(soil.r, soil.g, soil.b))
+	floor_material.set_shader_parameter("camp", camp_at)
+	_floor.queue_redraw()
+	var water: Array = eko.things.keys().filter(func(c: Vector2i) -> bool: return eko.things[c] == "water")
+	water.sort()
+	var is_water := func(at: Vector2) -> bool: return eko.things.get(Vector2i((at / TILE).floor()), "") == "water"
+	# Ozdoby nezasahují do vody ani na břeh.
+	var dry := func(at: Vector2) -> bool:
+		return not [Vector2.ZERO, Vector2(40, 0), Vector2(-40, 0), Vector2(0, 40), Vector2(0, -40)].any(func(s: Vector2) -> bool: return is_water.call(at + s))
+	# Ozdoby se losují po kusech 8×8 polí.
 	var chunks: Array = []
 	for y in range(floori(full.position.y / CHUNK), ceili(full.end.y / CHUNK)):
 		for x in range(floori(full.position.x / CHUNK), ceili(full.end.x / CHUNK)):
 			chunks.append(Vector2i(x, y))
 	var spot := func(chunk: Vector2i) -> Vector2: return (Vector2(chunk) + Vector2(rng.randf(), rng.randf())) * CHUNK
-	var blots: Array = []
+	var tuft: Color = info["tuft"]
+	var blade: Color = (colors[0] as Color).darkened(0.28)
+	var light: Color = (colors[1] as Color).lightened(0.18)
+	var flowers: int = {"les": 9, "prales": 8, "step": 6, "savana": 4, "tajga": 3, "polopoust": 1, "tundra": 2}[eko.biome]
+	# Drobná stébla, trsy a zrnka na hlíně.
 	for chunk: Vector2i in chunks:
-		rng.seed = hash(Vector3i(chunk.x, chunk.y, 1))
-		for i in 12:
-			var wide := rng.randf_range(90, 260)
-			var light := i % 2 == 0
+		rng.seed = hash(Vector3i(chunk.x, chunk.y, 2))
+		for i in 70:
 			var at: Vector2 = spot.call(chunk)
-			if full.has_point(at):
-				blots.append([at, Vector2(wide, wide * 0.6), Color(colors[1] if light else colors[2], 0.75 if tundra and light else 0.34)])
-	# Udusaná hlína na místě tábora.
-	rng.seed = 3
-	for i in 9:
-		var wide := rng.randf_range(120, 220)
-		blots.append([eko.center(eko.camp) + Vector2(rng.randf_range(-90, 90), rng.randf_range(-40, 60)), Vector2(wide, wide * 0.6), Color(0.62, 0.5, 0.3, 0.42)])
-	zem.cover(full, colors[0], blots)
-	# Voda: nejdřív písečný břeh, potom hladina.
-	var water: Array = eko.things.keys().filter(func(c: Vector2i) -> bool: return eko.things[c] == "water")
-	water.sort()
-	var shore := Color(0.78, 0.82, 0.86) if tundra else Color(0.8, 0.7, 0.45)
-	for cell: Vector2i in water:
-		zem.put("bio_blob", eko.center(cell), Vector2(128, 122), shore)
-	for cell: Vector2i in water:
-		zem.put("bio_blob", eko.center(cell), Vector2(104, 98), Color(0.29, 0.56, 0.75))
-	for cell: Vector2i in water:
-		# Hlubší voda uprostřed a občas vlnka.
-		if [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].all(func(s: Vector2i) -> bool: return eko.things.get(cell + s, "") == "water"):
-			zem.put("bio_blob", eko.center(cell), Vector2(96, 90), Color(0.24, 0.49, 0.7))
-		if absi(hash(cell)) % 4 == 0:
-			zem.box(Rect2(eko.center(cell) + Vector2(absi(hash(cell)) % 30 - 26, absi(hash(cell)) % 22 - 11), Vector2(24, 4)), Color(0.7, 0.87, 0.95))
+			var size := rng.randf()
+			if not full.has_point(at) or not dry.call(at):
+				continue
+			if bare.call(at) > 0.01:
+				zem.put("fx_dot", at, Vector2.ONE * (2.5 + size * 4.0), soil.darkened(0.22) if i % 2 else soil.lightened(0.2))
+			elif i % 3 == 0:
+				zem.put("fx_tuft%d" % (i % 3), at, Vector2(12.0 + size * 8.0, 9.0 + size * 6.0), Color(tuft, 0.9), i % 2 == 0)
+			else:
+				zem.box(Rect2(at, Vector2(1.6, 4.0 + size * 4.0)), Color(light if i % 2 else blade, 0.6))
+	for chunk: Vector2i in chunks:
+		rng.seed = hash(Vector3i(chunk.x, chunk.y, 3))
+		for i in (9 if eko.biome == "polopoust" else 5):
+			var at: Vector2 = spot.call(chunk)
+			var wide := rng.randf_range(8, 14)
+			if full.has_point(at) and dry.call(at):
+				zem.put("fx_pebble%d" % (i % 2), at, Vector2(wide, wide * 0.8), Color(0.9, 0.95, 0.9))
+		# Květy a zvláštnosti krajiny ve shlucích, hlavně na loukách.
+		for i in 14:
+			var at: Vector2 = spot.call(chunk)
+			var chance := rng.randf()
+			var kind := rng.randi() % 3
+			if chance > 0.25 + meadow.get_noise_2dv(at) * 2.5 or not full.has_point(at) or not dry.call(at) or bare.call(at) > -0.04:
+				continue
+			for k in flowers:
+				var near := at + Vector2(rng.randf_range(-34, 34), rng.randf_range(-20, 20))
+				zem.put("fx_flower%d" % kind, near, Vector2(15, 14))
+			match eko.biome:
+				"prales":
+					if i % 2 == 0:
+						zem.put("deco_fern", at, Vector2(58, 58), Color.WHITE, i % 4 == 0)
+				"tajga":
+					for k in 6:
+						zem.put("fx_dot", at + Vector2(rng.randf_range(-26, 26), rng.randf_range(-14, 14)), Vector2(6, 5), Color(0.62, 0.26, 0.18))
+				"tundra":
+					zem.put("fx_soft", at, Vector2(110, 56), Color(0.96, 0.98, 1.0, 0.95))
+		# Vysoká tráva a občas starý kmen s houbami.
+		for i in 16:
+			var at: Vector2 = spot.call(chunk)
+			var chance := rng.randf()
+			var size := rng.randf_range(34, 56)
+			if chance > wild.get_noise_2dv(at) * 2.6 or not full.has_point(at) or not dry.call(at) or at.distance_to(camp_at) < 260.0:
+				continue
+			zem.put("fx_soft", at + Vector2(0, size * 0.3), Vector2(size, size * 0.4), Color(0.05, 0.1, 0.0, 0.3))
+			zem.put("deco_tall", at, Vector2(size, size), tuft * light if i % 3 == 0 else tuft * blade.lightened(0.18), i % 2 == 0)
+		var log_at: Vector2 = spot.call(chunk)
+		if rng.randf() < 0.3 and eko.biome != "polopoust" and full.has_point(log_at) and dry.call(log_at) and log_at.distance_to(camp_at) > 320.0:
+			zem.put("deco_log", log_at, Vector2(72, 72), Color.WHITE, rng.randf() < 0.5)
+	_shores(zem, water, is_water, rng)
 	# Brody: kameny ve směru přechodu.
 	for ford: Vector2i in eko.fords:
+		rng.seed = hash(ford)
 		for i in 14:
 			var at := eko.center(ford) + Vector2(rng.randf_range(-110, 110), rng.randf_range(-90, 90))
 			var wide := rng.randf_range(15, 26)
 			zem.put("fx_pebble%d" % (i % 2), at, Vector2(wide, wide * 0.75), Color(0.85, 0.83, 0.78))
-	var dry := func(at: Vector2) -> bool: return eko.things.get(Vector2i((at / TILE).floor()), "") != "water"
-	var flowers: int = {"les": 8, "prales": 9, "step": 4, "savana": 2, "tajga": 3}.get(eko.biome, 0)
-	for chunk: Vector2i in chunks:
-		rng.seed = hash(Vector3i(chunk.x, chunk.y, 2))
-		for i in 41:
-			var at: Vector2 = spot.call(chunk)
-			var wide := rng.randf_range(12, 20)
-			if full.has_point(at) and dry.call(at):
-				zem.put("fx_tuft%d" % (i % 3), at, Vector2(wide, wide * 0.76), Color(info["tuft"], 0.9), i % 4 < 2)
-	for chunk: Vector2i in chunks:
-		rng.seed = hash(Vector3i(chunk.x, chunk.y, 3))
-		for i in (8 if eko.biome == "polopoust" else 3):
-			var at: Vector2 = spot.call(chunk)
-			var wide := rng.randf_range(8, 13)
-			if full.has_point(at) and dry.call(at):
-				zem.put("fx_pebble%d" % (i % 2), at, Vector2(wide, wide * 0.8), Color(0.9, 0.95, 0.9))
-		for i in flowers:
-			var at: Vector2 = spot.call(chunk)
-			if full.has_point(at) and dry.call(at):
-				zem.put("fx_flower%d" % [0, 1, 0, 2][i % 4], at, Vector2(17, 16))
 	return zem.mesh()
+
+
+func _noise(seed_: int, frequency: float) -> FastNoiseLite:
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_
+	noise.frequency = frequency
+	noise.fractal_octaves = 3
+	return noise
+
+
+## Voda: hliněný okraj, pěna (v tundře led), hladina s hlubinou; na březích kamínky a rákos, na hladině lekníny.
+func _shores(zem: Zem, water: Array, is_water: Callable, rng: RandomNumberGenerator) -> void:
+	var tundra: bool = eko.biome == "tundra"
+	var sides := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+	var sand: bool = eko.biome in ["savana", "polopoust", "step"]
+	for layer: Array in [[Vector2(140, 134), Color(0.8, 0.7, 0.45) if sand else Color(0.52, 0.41, 0.27)],
+			[Vector2(116, 110), Color(0.88, 0.95, 0.98)], [Vector2(106, 100), Color(0.29, 0.56, 0.75)]]:
+		for cell: Vector2i in water:
+			var shift := Vector2(posmod(hash(cell), 13) - 6, posmod(hash(cell) / 13, 11) - 5)
+			zem.put("bio_blob", eko.center(cell) + shift, layer[0], layer[1])
+	for cell: Vector2i in water:
+		var middle := eko.center(cell)
+		rng.seed = hash(Vector3i(cell.x, cell.y, 4))
+		var open: Array = sides.filter(func(s: Vector2i) -> bool: return not is_water.call(middle + Vector2(s * TILE)))
+		if open.is_empty():
+			zem.put("fx_soft", middle, Vector2(150, 140), Color(0.13, 0.32, 0.54, 0.75))
+		if rng.randf() < 0.35:
+			var at := middle + Vector2(rng.randf_range(-22, 0), rng.randf_range(-16, 16))
+			zem.box(Rect2(at, Vector2(24, 3)), Color(0.75, 0.9, 0.96, 0.9))
+			zem.box(Rect2(at + Vector2(8, 6), Vector2(14, 2)), Color(0.75, 0.9, 0.96, 0.6))
+		if rng.randf() < 0.22:
+			var at := middle + Vector2(rng.randf_range(-18, 18), rng.randf_range(-14, 14))
+			if tundra:
+				zem.put("fx_pebble0", at, Vector2(26, 18), Color(2.0, 2.4, 2.8))
+			else:
+				zem.put("deco_lily", at, Vector2(32, 32), Color.WHITE, rng.randf() < 0.5)
+		for side: Vector2i in open:
+			var shore := middle + Vector2(side) * 58.0 + Vector2(side.y, side.x) * rng.randf_range(-24, 24)
+			var pick := rng.randf()
+			if pick < 0.4:
+				var wide := rng.randf_range(13, 22)
+				zem.put("fx_pebble%d" % rng.randi_range(0, 1), shore, Vector2(wide, wide * 0.75), Color(1.0, 1.05, 1.0))
+			elif pick < 0.62 and not tundra and side != Vector2i.DOWN:
+				zem.put("deco_reed", shore + Vector2(0, -16), Vector2(58, 58), Color.WHITE, rng.randf() < 0.5)
 
 
 # --- Co se děje kolem ---
@@ -483,7 +601,7 @@ func _collect_still() -> void:
 			if eko.rocks.has(cell):
 				# Vytěžená skála se zmenšuje.
 				size *= 0.55 + 0.45 * eko.rocks[cell] / float(Eko.ROCK_STONE)
-			_still.append([at.y - (30.0 if kind in Eko.LOOSE else 0.0), kind, at, Art.named(file), size, cell])
+			_still.append([at.y - (30.0 if kind in Eko.LOOSE else 0.0), kind, at, Art.named(Art.varied(file, cell)), size, cell])
 	_still.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 

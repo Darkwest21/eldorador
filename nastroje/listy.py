@@ -44,6 +44,11 @@ def sizes():
     for name in ('tree', 'tree2', 'birch', 'palm', 'jungle', 'acacia', 'baobab', 'pine_snow', 'drytree'):
         for suffix in ('', '_b', '_c'):
             out[name + suffix] = out[name + suffix + '_down'] = 168
+    for name, size in (('rock', 70), ('redrock', 78), ('sandstone', 74), ('pebbles', 40), ('ore', 70), ('mountain', 170), ('cactus', 90),
+                       ('berry', 58), ('berry_half', 58), ('berry_empty', 58)):
+        for suffix in ('_b', '_c'):
+            out[name + suffix] = size
+    out.update({'deco_tall': 56, 'deco_reed': 64, 'deco_lily': 34, 'deco_log': 80, 'deco_fern': 60})
     out.update({'cactus': 90, 'redrock': 78, 'ore': 70, 'mountain': 170, 'tent': 170, 'berry_half': 58, 'berry_empty': 58, 'bio_blob': 64})
     out.update({'library': 190, 'tar': 80, 'poison': 62, 'sandstone': 74, 'skull_man': 36, 'skull_beast': 70, 'skull_horns': 80, 'mine': 190, 'quarry': 190, 'carver': 190, 'pebbles': 40, 'stick': 54, 'stoneraw': 30, 'stoneblock': 34, 'scarecrow': 80})
     for kind in ('sawmill', 'house', 'lodge', 'quarry', 'carver', 'townhall', 'library'):
