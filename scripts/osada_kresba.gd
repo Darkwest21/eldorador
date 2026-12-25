@@ -1530,6 +1530,7 @@ func _draw_ghost() -> void:
 ## Jemné čtverečky kolem stavby: zelené pod ní jsou volné, červené brání.
 func _draw_grid(ok: bool) -> void:
 	var taken: Array[Vector2i] = eko.footprint(eko.ghost)
+	var door: Vector2i = eko.door_cell(eko.ghost)
 	for y in range(-5, 5):
 		for x in range(-6, 7):
 			var cell: Vector2i = eko.ghost + Vector2i(x, y)
@@ -1541,6 +1542,10 @@ func _draw_grid(ok: bool) -> void:
 				var mark := Color(1.0, 0.3, 0.25) if busy else Color(0.35, 1.0, 0.35) if ok else Color(1.0, 0.75, 0.2)
 				Fx.box(self, box, Color(mark, 0.3))
 				Fx.frame(self, box, Color(mark, 0.8), 2.0)
+			elif cell == door and eko.things.has(door) and not eko.things[door] in Eko.LOOSE:
+				# Tady budou dveře a něco v nich stojí.
+				Fx.box(self, box, Color(1.0, 0.3, 0.25, 0.4))
+				Fx.frame(self, box, Color(1.0, 0.3, 0.25, 0.95), 3.0)
 			else:
 				var fade := 1.0 - Vector2(x, y).length() / 7.5
 				if fade <= 0.0:
@@ -1572,9 +1577,28 @@ func _draw_targets() -> void:
 		draw_colored_polygon(PackedVector2Array([foot + Vector2(1, -46), foot + Vector2(26, -38), foot + Vector2(1, -30)]), Color(0.93, 0.3, 0.2))
 
 
+## Vykřičník nad tím, kdo nemá práci; jemně pohupuje.
+func _draw_idle() -> void:
+	var dark := Color(0.17, 0.11, 0.07)
+	var yellow := Color(1.0, 0.82, 0.25)
+	for person: Eko.Person in eko.people:
+		if person.state != "idle" or person.mode != "" or person.born > 0.0 or person.art in Eko.STAY:
+			continue
+		var at := person.pos + Vector2(0, -74.0 + sin(eko._clock * 4.0 + person.pos.x) * 2.0)
+		var drop := PackedVector2Array([at + Vector2(-5.2, -23), at + Vector2(-4, -26.5), at + Vector2(0, -28),
+			at + Vector2(4, -26.5), at + Vector2(5.2, -23), at + Vector2(2.3, -9), at + Vector2(-2.3, -9)])
+		var rim := drop.duplicate()
+		rim.append(drop[0])
+		draw_polyline(rim, dark, 5.6, true)
+		draw_colored_polygon(drop, yellow)
+		draw_circle(at + Vector2(0, -2.4), 5.4, dark)
+		draw_circle(at + Vector2(0, -2.4), 2.8, yellow)
+
+
 func _draw_marks() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_draw_targets()
+	_draw_idle()
 	_draw_made()
 	if eko._lassoing and not eko.lasso.is_empty():
 		var at := eko.lasso[0]

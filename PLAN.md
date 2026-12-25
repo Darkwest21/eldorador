@@ -206,3 +206,8 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 
 ## Verze 71 (25. 12.)
 - Ikonka stavění přímo v nabídce člověka; bez základů otevře budovy a po položení jde stavět.
+
+## Verze 72 (25. 12.)
+- Ikonka volných = B5 (lopata), vykřičník A2 o 20 % menší.
+- Stavba: hláška a červené políčko, když něco stojí přede dveřmi.
+- Nápad k návrhu: otáčení budov, vlezení oknem (easter egg).

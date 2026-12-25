@@ -1163,12 +1163,20 @@ func cell_trouble(cell: Vector2i) -> String:
 	return ""
 
 
+## Pole přede dveřmi (u farmy před brankou) stavby, která by stála na `cell`.
+func door_cell(cell: Vector2i) -> Vector2i:
+	return Vector2i(((center(cell) + Vector2(6, 66 if placing == "farm" else 58)) / TILE).floor())
+
+
 ## Hláška k místu, kam se stavět nedá.
 func why_not(cell: Vector2i) -> String:
 	for part: Vector2i in footprint(cell):
 		var trouble := cell_trouble(part)
 		if trouble != "":
 			return trouble
+	var door := door_cell(cell)
+	if things.has(door) and not things[door] in LOOSE:
+		return "Přede dveřmi něco stojí (červené políčko)"
 	if _would_shut_in(cell):
 		return "Zavřelo by to někomu cestu"
 	return "Moc blízko kraje nebo jiné stavby"

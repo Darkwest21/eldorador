@@ -502,7 +502,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		row.add_theme_constant_override("separation", 2)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(row)
-		row.add_child(_picture("man" if button == all else "ico_hand", Vector2(40, 46)))
+		row.add_child(_picture("man" if button == all else "ico_idle", Vector2(40, 46) if button == all else Vector2(54, 54)))
 		var number := _label(row)
 		number.add_theme_font_size_override("font_size", 24)
 		if button == all:
