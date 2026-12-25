@@ -183,3 +183,6 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 65 (25. 12.)
 - scripts/srdce.gd: srdce B na stanu (mizí, ťuknutí 4 s, výbuch na nule, pak konec hry). Nápis Základna zrušen.
 - Čeká: výběr animace prohry (návrhy A–E).
+
+## Verze 66 (25. 12.)
+- scripts/porazka.gd: animace prohry (návrh B) se zvuky rip, growl, smash; přiblížení k táboru.

@@ -26,6 +26,8 @@ signal erupted(at: Vector2, reach: float)
 var id: String = "udoli"
 var info: Dictionary = Mapy.MAPS["udoli"]
 var camp := Rect2()
+## Při prohře kreslí stan animace porážky.
+var camp_torn := false
 var path_tiles: Dictionary = {}
 var occupied: Dictionary = {}
 ## Pole -> obrázek překážky.
@@ -276,7 +278,8 @@ func _draw() -> void:
 	draw_mesh(_land, Art.SHEET)
 	_draw_water()
 	var shift := Vector2(sin(_shake * 40.0) * 5.0 * _shake, 0)
-	draw_texture_rect(Art.named("camp"), Rect2(camp.position + shift, camp.size), false, Color.WHITE.lerp(Color(1.8, 0.8, 0.7), _shake))
+	if not camp_torn:
+		draw_texture_rect(Art.named("camp"), Rect2(camp.position + shift, camp.size), false, Color.WHITE.lerp(Color(1.8, 0.8, 0.7), _shake))
 	for item: Array in info.get("decor", []):
 		var size: float = item[3]
 		draw_texture_rect(Art.named(item[0]), Rect2(Vector2(item[1], item[2]) * TILE - Vector2(size, size) / 2.0, Vector2(size, size)), false)

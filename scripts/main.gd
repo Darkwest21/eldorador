@@ -2,6 +2,7 @@ extends Node2D
 ## Propojuje mapu, ekonomiku, vlny a rozhraní.
 
 const Srdce := preload("res://scripts/srdce.gd")
+const Porazka := preload("res://scripts/porazka.gd")
 const Zvuk := preload("res://scripts/zvuk.gd")
 const Priblizeni := preload("res://scripts/priblizeni.gd")
 ## Bojiště se vejde celé; přiblížit se dá až na dvojnásobek.
@@ -83,7 +84,6 @@ func _ready() -> void:
 	hud.report.state = _report_state
 	_heart = Srdce.new()
 	_heart.setup(map)
-	_heart.burst_done.connect(func() -> void: hud.show_game_over(waves.wave))
 	_show_lives()
 	economy.food_changed.connect(hud.set_food)
 	economy.setup(config.start_food, config.food_per_second)
@@ -729,15 +729,24 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 	_heart.hit()
 	map.hit_camp()
 	Zvuk.play("alarm")
-	_popup(-enemy.data.base_damage, map.camp.get_center())
+	if lives > 0:
+		_popup(-enemy.data.base_damage, map.camp.get_center())
 	Castice.in_battle("dust", map.camp.get_center() + Vector2(-30, 0), 2.0)
 	if lives == 0:
 		game_over = true
 		_started = false
 		if not _testing:
 			Save.delete()
-		# Nejdřív vybouchne srdce, teprve pak se ukáže konec hry.
+		# Srdce vybouchne, smečka rozcupuje tábor a teprve pak se ukáže konec hry.
+		Engine.time_scale = 1.0
+		map.scale = Vector2.ONE
+		map.position = Vector2.ZERO
 		_heart.explode()
+		var end := Porazka.new()
+		end.finished.connect(func() -> void: hud.show_game_over(waves.wave))
+		map.camp_torn = true
+		map.queue_redraw()
+		end.start(map)
 		Zvuk.play("lose")
 		get_tree().paused = true
 

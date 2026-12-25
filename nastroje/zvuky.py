@@ -265,6 +265,17 @@ def village():
 
 
 def controls():
+    # Trhání stanu, vrčení smečky a závěrečná rána.
+    d = t(0.34)
+    rip = band(noise(0.34), 500, 3200) * np.minimum(1.0, d / 0.02) * np.exp(-d / 0.11) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * (34 + 60 * d) * d)))
+    save("rip", rip, 0.4)
+    d = t(0.9)
+    wob = 1.0 + 0.6 * np.sin(2 * np.pi * 27 * d)
+    growl = (np.sin(2 * np.pi * 82 * d) + 0.6 * np.sin(2 * np.pi * 123 * d + 2.5 * np.sin(2 * np.pi * 31 * d))) * wob + low(noise(0.9), 420) * 1.6
+    save("growl", low(growl, 650) * np.minimum(1.0, d / 0.09) * np.exp(-d / 0.4), 0.45)
+    d = t(0.8)
+    smash = low(noise(0.8), 900) * np.exp(-d / 0.13) + np.sin(2 * np.pi * 58 * d) * np.exp(-d / 0.2) * 1.4
+    save("smash", smash, 0.6)
     save("tap", soft(262, 0.03, 0.12), 0.2)
     save("build", mix((0, soft(147, 0.05, 0.2)), (0.1, soft(196, 0.06, 0.24))), 0.42)
     save("upgrade", mix((0, soft(262, 0.1, 0.28)), (0.1, soft(330, 0.1, 0.28)), (0.2, soft(392, 0.22, 0.6))), 0.36)

@@ -1677,7 +1677,7 @@ func lost_shown() -> bool:
 
 
 func show_game_over(wave: int) -> void:
-	_over_text.text = "Konec hry\nDošel(a) jsi do vlny %d" % wave
+	_over_text.text = "Tábor padl\nDošel(a) jsi do vlny %d" % wave
 	_over.visible = true
 	_appear(_over)
 
