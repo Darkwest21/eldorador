@@ -1,10 +1,10 @@
 {
- "build": 46,
- "name": "46",
- "file": "Vezar-46.pck",
- "news": "Řezbář, kamenolom, první nástroje z kamene, stavění v 6 krocích. Lov: počet lovců se neukazuje a zvířata můžou zabít.",
- "sha256": "148cefcefe33b5c9d7856ecfbb96ba16a443f7f662e7ea8f45f888013f84d7ef",
+ "build": 47,
+ "name": "47",
+ "file": "Vezar-47.pck",
+ "news": "Důl z kamenolomu, farmy těsně u sebe s přelézáním plotu, prasata jen pro muže (kůže), encyklopedie v menu. Osada může zaniknout.",
+ "sha256": "d37991bb273493eb5e2fa07d5644e66b247d12f90c6f5204022f9d3acd01cac5",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-46.apk",
- "apk_sha256": "b8ac28f6ec24329d64ab0308708a2baa7e89280dd0ea2709c1ec674606bff4ce"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-47.apk",
+ "apk_sha256": "b09ffd57d6a9369aa553232133a1ec87586471e3101710fb6e66f13a7c600262"
 }
