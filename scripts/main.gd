@@ -18,6 +18,8 @@ const Zvirata := preload("res://scripts/zvirata.gd")
 ## Jak často se hra sama ukládá, v sekundách.
 const AUTOSAVE := 5.0
 
+var _learn_in: float = 1.0
+
 var lives: int
 var selected: Resource = null
 var traps: Dictionary = {}
@@ -110,6 +112,9 @@ func _ready() -> void:
 	eko.changed.connect(hud.set_eko)
 	eko.branches_changed.connect(hud.set_branches)
 	eko.stone_changed.connect(hud.set_stone)
+	eko.hides_changed.connect(hud.set_hides)
+	hud.mine_pressed.connect(eko.upgrade_mine)
+	hud.new_village_chosen.connect(_new_village)
 	eko.carver_changed.connect(hud.set_carver)
 	hud.tool_pressed.connect(eko.order)
 	eko.larder_changed.connect(hud.set_larder)
@@ -164,6 +169,50 @@ func _apply_difficulty() -> void:
 func _max_lives(level: String) -> int:
 	var info: Dictionary = Zvirata.DIFFICULTY.get(level, Zvirata.DIFFICULTY["stredni"])
 	return maxi(roundi(CONFIG.base_lives * float(info["lives"])), 1)
+
+
+## Osada zanikla a hráč chce novou: boj zůstane, jak je.
+func _new_village(biome: String, seed_: int) -> void:
+	Settings.new_biome = biome
+	Settings.new_seed = seed_
+	Settings.new_difficulty = eko.difficulty
+	Settings.village = true
+	Settings.save_all()
+	if _testing or not _started:
+		_restart()
+		return
+	_save()
+	var state := Save.read()
+	state["eko"] = {}
+	Save.write(state)
+	# Ať ji při odchodu nepřepíše stará, prázdná osada.
+	_started = false
+	Settings.resume = true
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+## Co už hráč potkal, to se objeví v encyklopedii.
+func _learn() -> void:
+	var seen: Array = []
+	for cell in units:
+		seen.append("u:" + units[cell].data.resource_path.get_file().get_basename())
+	for cell in traps:
+		seen.append("t:" + traps[cell].data.resource_path.get_file().get_basename())
+	for enemy: Enemy in Enemy.all:
+		seen.append("e:" + enemy.data.resource_path.get_file().get_basename())
+	for cell in eko.buildings:
+		seen.append("b:" + eko.buildings[cell])
+	for beast in eko.beasts:
+		if eko.is_seen(Vector2i((beast.pos / EKO.TILE).floor())):
+			seen.append("z:" + beast.kind)
+	var new := false
+	for key: String in seen:
+		if not key in Settings.known:
+			Settings.known.append(key)
+			new = true
+	if new:
+		Settings.save_all()
 
 
 ## Hrát znovu: stejná krajina a obtížnost, nová mapa.
@@ -233,6 +282,12 @@ func _show_menu() -> void:
 
 func _process(delta: float) -> void:
 	_unsaved += delta / Engine.time_scale
+	_learn_in -= delta / Engine.time_scale
+	if _learn_in <= 0.0 and _started and not _testing:
+		_learn_in = 1.5
+		_learn()
+	if village and not hud.menu_open() and not hud.lost_shown() and not game_over and eko.lost():
+		hud.show_lost()
 	if _unsaved >= AUTOSAVE:
 		_save(true)
 	hud.set_wave(waves.wave, waves.countdown, waves.is_spawning())
@@ -556,7 +611,7 @@ func _save(aside: bool = false) -> void:
 
 
 func _load(state: Dictionary) -> void:
-	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(str(state["eko"].get("difficulty", "stredni"))))
+	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(str(state["eko"].get("difficulty", Settings.new_difficulty))))
 	hud.set_lives(lives)
 	economy.food = maxi(int(state.get("food", economy.food)), 0)
 	economy.food_changed.emit(economy.food)

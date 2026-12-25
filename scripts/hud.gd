@@ -12,6 +12,9 @@ signal recruit_pressed(art: String)
 signal recruit_cancelled
 ## Objednávka nástroje u řezbáře.
 signal tool_pressed(tool: String)
+signal mine_pressed
+## Po zániku osady: nová jen pro osadu, boj zůstane.
+signal new_village_chosen(biome: String, seed_: int)
 ## Ťuknutí na počet lidí bez práce.
 signal idle_pressed
 signal eko_build(kind: String)
@@ -37,6 +40,7 @@ const MENU_SHOW := preload("res://scripts/menu_show.gd")
 const Krajiny := preload("res://scripts/krajiny.gd")
 const Zvirata := preload("res://scripts/zvirata.gd")
 const Art := preload("res://scripts/art.gd")
+const Encyklopedie := preload("res://scripts/encyklopedie.gd")
 const PANEL := Color(0.11, 0.129, 0.118)
 const CREAM := Color(0.953, 0.933, 0.894)
 const GOLD := Color(0.92, 0.75, 0.39)
@@ -58,6 +62,13 @@ var _wood: Label
 var _larder: Label
 var _branches: Label
 var _stone: Label
+var _hides: Label
+var _mine: Button
+var _lost: ColorRect
+var _book: ColorRect
+var _village_only: bool = false
+var _chooser_title: Label
+var _level_row: HBoxContainer
 var _craft_row: HBoxContainer
 var _tool_buttons: Dictionary = {}
 var _craft_queue: HBoxContainer
@@ -161,7 +172,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_tray.visible = false
 	_stage.add_child(_tray)
 	var top := _row(Vector2(18, 8))
-	top.sort_children.connect(func() -> void: _tray.size = Vector2(_stone.get_parent().get_rect().end.x + 24, 56))
+	top.sort_children.connect(func() -> void: _tray.size = Vector2((_hides if _hides.get_parent().visible else _stone).get_parent().get_rect().end.x + 24, 56))
 	_food = _counter(top, "food")
 	_lives = _label(top)
 	_wave = _label(top)
@@ -180,6 +191,8 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_stone = _counter(top, "stone")
 	_stone.get_parent().visible = false
 	set_stone(0)
+	_hides = _counter(top, "hide")
+	_hides.get_parent().visible = false
 	# Mezi bojem a osadou se přechází jen přes menu.
 	var menu_button := _button(top, "Menu")
 	menu_button.custom_minimum_size = Vector2(130, 56)
@@ -317,6 +330,23 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		_paint(button, false)
 		button.pressed.connect(func() -> void: recruit_pressed.emit(art))
 		_recruit_buttons.append(button)
+	_mine = _button(_recruit_row, "")
+	_mine.custom_minimum_size = Vector2(230, 94)
+	_mine.visible = false
+	_paint(_mine, false)
+	var upgrade := HBoxContainer.new()
+	upgrade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	upgrade.alignment = BoxContainer.ALIGNMENT_CENTER
+	upgrade.add_theme_constant_override("separation", 4)
+	upgrade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mine.add_child(upgrade)
+	upgrade.add_child(_picture("mine", Vector2(70, 70)))
+	for price: Array in [["wood", EKO.MINE_PRICE["wood"]], ["stone", EKO.MINE_PRICE["stone"]]]:
+		var number := _label(upgrade)
+		number.text = str(price[1])
+		number.add_theme_font_size_override("font_size", 22)
+		upgrade.add_child(_picture("ico_" + price[0], Vector2(26, 26)))
+	_mine.pressed.connect(func() -> void: mine_pressed.emit())
 	_queue = _button(_recruit_row, "")
 	_queue.custom_minimum_size = Vector2(84, 94)
 	_queue.visible = false
@@ -403,6 +433,32 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	var leave := _button(box, "Hlavní menu")
 	_paint(leave, false)
 	leave.pressed.connect(func() -> void: menu_pressed.emit())
+
+	_lost = ColorRect.new()
+	_lost.color = Color(0, 0, 0, 0.8)
+	_lost.size = Vector2(1280, 720)
+	_lost.visible = false
+	add_child(_lost)
+	var rows := VBoxContainer.new()
+	rows.position = Vector2(390, 210)
+	rows.custom_minimum_size = Vector2(500, 0)
+	rows.add_theme_constant_override("separation", 20)
+	_lost.add_child(rows)
+	var gone := _label(rows)
+	gone.text = "Osada zanikla"
+	gone.add_theme_font_size_override("font_size", 56)
+	gone.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
+	gone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var why := _label(rows)
+	why.text = "Nikdo nepřežil a na nového člověka nejsou suroviny."
+	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var anew := _button(rows, "Nová osada")
+	anew.custom_minimum_size = Vector2(500, 90)
+	_paint(anew, true)
+	anew.pressed.connect(func() -> void: open_chooser(true, true))
+	var quit_village := _button(rows, "Menu")
+	_paint(quit_village, false)
+	quit_village.pressed.connect(func() -> void: menu_pressed.emit())
 
 	_build_menu()
 	_build_pause()
@@ -656,7 +712,7 @@ func _build_menu() -> void:
 	var box := VBoxContainer.new()
 	box.position = Vector2(40, 290)
 	box.custom_minimum_size = Vector2(360, 0)
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 9)
 	_menu.add_child(box)
 	_defence = _button(box, "Obrana")
 	_defence.pressed.connect(func() -> void: _enter(false))
@@ -664,19 +720,23 @@ func _build_menu() -> void:
 	_village.pressed.connect(func() -> void: _enter(true))
 	_new_game = _button(box, "Nová hra")
 	_new_game.pressed.connect(func() -> void: open_chooser(true))
+	var book := _button(box, "Encyklopedie")
+	book.pressed.connect(func() -> void: _book.open(_paint))
 	_menu_settings = _button(box, "Nastavení")
 	_menu_settings.pressed.connect(_open_settings)
 	var quit := _button(box, "Konec")
 	quit.pressed.connect(func() -> void: get_tree().quit())
 	for button: Button in box.get_children():
-		button.custom_minimum_size = Vector2(360, 62)
+		button.custom_minimum_size = Vector2(360, 54)
 		button.add_theme_font_size_override("font_size", 26)
 		_paint(button, false)
+	_book = Encyklopedie.new()
 	var version := _label(_menu)
 	version.text = "Verze %d" % Version.BUILD
 	version.add_theme_font_size_override("font_size", 18)
 	version.add_theme_color_override("font_color", Color(0.56, 0.62, 0.57))
 	version.position = Vector2(40, 680)
+	_menu.add_child(_book)
 
 
 ## saved = je co ztratit, over = hra skončila porážkou (zbývá jen nová).
@@ -691,6 +751,8 @@ func show_menu(saved: bool, over: bool = false) -> void:
 	_paint(_new_game, over)
 	_over.visible = false
 	_pause.visible = false
+	_lost.visible = false
+	_book.visible = false
 	_stage.visible = false
 	_menu.visible = true
 	_appear(_menu)
@@ -714,6 +776,7 @@ func _build_chooser() -> void:
 	add_child(back)
 	_chooser = back
 	var title := _label(back)
+	_chooser_title = title
 	title.text = "Nová hra – vyber krajinu"
 	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", GOLD)
@@ -760,6 +823,7 @@ func _build_chooser() -> void:
 	var levels := _row(Vector2(0, 0))
 	levels.reparent(back, false)
 	_center(levels, 510, 14)
+	_level_row = levels
 	for level: String in Zvirata.DIFFICULTY:
 		var button := _button(levels, Zvirata.DIFFICULTY[level]["name"])
 		button.custom_minimum_size = Vector2(210, 60)
@@ -790,13 +854,20 @@ func _build_chooser() -> void:
 	_paint(go, true)
 	go.pressed.connect(func() -> void:
 		_chooser.visible = false
-		new_game_chosen.emit(_pick_biome, _pick_seed, _pick_level, _pick_village))
+		if _village_only:
+			_lost.visible = false
+			new_village_chosen.emit(_pick_biome, _pick_seed)
+		else:
+			new_game_chosen.emit(_pick_biome, _pick_seed, _pick_level, _pick_village))
 
 
-func open_chooser(to_village: bool) -> void:
+func open_chooser(to_village: bool, village_only: bool = false) -> void:
+	_village_only = village_only
+	_chooser_title.text = "Nová osada – vyber krajinu" if village_only else "Nová hra – vyber krajinu"
+	_level_row.visible = not village_only
 	_pick_village = to_village
 	_pick_seed = 1 + randi() % 1000000
-	_warning.text = "Začátek nové hry smaže tu uloženou" if _has_save else ""
+	_warning.text = "Boj a jednotky zůstanou, jak jsou" if village_only else "Začátek nové hry smaže tu uloženou" if _has_save else ""
 	_draw_previews()
 	_refresh_chooser()
 	_chooser.visible = true
@@ -850,6 +921,10 @@ func _notification(what: int) -> void:
 		_panel.close()
 	elif _chooser.visible:
 		_chooser.visible = false
+	elif _book.visible:
+		_book.visible = false
+	elif _lost.visible:
+		menu_pressed.emit()
 	elif _menu.visible:
 		get_tree().quit()
 	elif _over.visible or _pause.visible:
@@ -957,6 +1032,7 @@ func show_eko(on: bool) -> void:
 	_larder.get_parent().visible = on
 	_branches.get_parent().visible = on
 	_stone.get_parent().visible = on
+	_hides.get_parent().visible = on and _hides.text.to_int() > 0
 	_recruit_open = false
 	_shop_open = false
 	_info.visible = false
@@ -1022,7 +1098,7 @@ func _price(button: Button, text: String, kind: String, width: int = 30) -> void
 
 ## Malé zelené "+N" pod počítadlem nahoře. Co přijde rychle po sobě, se sečte, ať se čísla nepřekrývají.
 func gain(kind: String, amount: int) -> void:
-	var counter: Label = {"food": _larder if _in_village else _food, "wood": _wood, "branch": _branches, "stone": _stone}[kind]
+	var counter: Label = {"food": _larder if _in_village else _food, "wood": _wood, "branch": _branches, "stone": _stone, "hide": _hides}[kind]
 	if not counter.is_visible_in_tree() or amount <= 0:
 		return
 	var now := Time.get_ticks_msec()
@@ -1064,6 +1140,11 @@ func set_stone(count: int) -> void:
 	_stone.text = str(count)
 
 
+func set_hides(count: int) -> void:
+	_hides.text = str(count)
+	_hides.get_parent().visible = _in_village and count > 0
+
+
 ## Kolik čeho leží na skládku a co se vyrábí.
 func set_carver(stock: Dictionary, queue: Array) -> void:
 	for tool: String in _tool_buttons:
@@ -1083,6 +1164,7 @@ func set_branches(count: int) -> void:
 func set_recruit(kind: String) -> void:
 	_shop_open = kind == "carver" and _in_village
 	_recruit_open = kind != "" and kind != "carver" and _in_village
+	_mine.visible = kind == "quarry"
 	for button in _recruit_buttons:
 		button.visible = EKO.RECRUIT.has(kind)
 	if EKO.RECRUIT.has(kind):
@@ -1167,6 +1249,15 @@ func _refresh_locks(wave: int) -> void:
 			continue
 		button.disabled = shut
 		_price_label(button).text = "vlna %d" % data.unlock_wave if shut else str(data.cost)
+
+
+func show_lost() -> void:
+	_lost.visible = true
+	_appear(_lost)
+
+
+func lost_shown() -> bool:
+	return _lost.visible or _chooser.visible
 
 
 func show_game_over(wave: int) -> void:

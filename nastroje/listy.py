@@ -44,7 +44,7 @@ def sizes():
     for name in ('birch', 'palm', 'jungle', 'acacia', 'baobab', 'pine_snow', 'drytree'):
         out[name] = out[name + '_down'] = 168
     out.update({'cactus': 90, 'redrock': 78, 'ore': 70, 'mountain': 170, 'tent': 170, 'berry_half': 58, 'berry_empty': 58, 'bio_blob': 64})
-    out.update({'quarry': 190, 'carver': 190, 'pebbles': 40, 'stick': 54, 'stoneraw': 30, 'stoneblock': 34, 'scarecrow': 80})
+    out.update({'mine': 190, 'quarry': 190, 'carver': 190, 'pebbles': 40, 'stick': 54, 'stoneraw': 30, 'stoneblock': 34, 'scarecrow': 80})
     for kind in ('sawmill', 'house', 'lodge', 'quarry', 'carver', 'townhall'):
         for n in range(1, 6):
             out[f'st_{kind}_{n}'] = 270 if kind == 'townhall' else 190

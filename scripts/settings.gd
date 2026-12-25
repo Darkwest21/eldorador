@@ -21,6 +21,8 @@ static var show_ranges: bool = false
 static var auto_update: bool = true
 static var last_check: int = 0
 static var sound: bool = true
+## Co už hráč potkal (pro encyklopedii), napříč hrami.
+static var known: Array = []
 
 
 static func load_all() -> void:
@@ -34,6 +36,7 @@ static func load_all() -> void:
 	auto_update = file.get_value("hra", "auto_update", true)
 	last_check = file.get_value("hra", "last_check", 0)
 	sound = file.get_value("hra", "sound", true)
+	known = file.get_value("hra", "known", [])
 
 
 static func save_all() -> void:
@@ -45,4 +48,5 @@ static func save_all() -> void:
 	file.set_value("hra", "auto_update", auto_update)
 	file.set_value("hra", "last_check", last_check)
 	file.set_value("hra", "sound", sound)
+	file.set_value("hra", "known", known)
 	file.save(FILE)

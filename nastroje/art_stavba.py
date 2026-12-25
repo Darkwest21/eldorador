@@ -49,6 +49,19 @@ pic('carver', lambda s: shadow()
     + rod('M48 46.5 L57 43', WOOD, 1.4) + path('M56 40.5 L61 40 L60 45 L56.5 44 Z', '#9b9c94')
     + ell(31, 55, 4.2, 2.6, s.grad('#c99a5c')) + ell(37, 56.5, 4.2, 2.6, s.grad('#c99a5c')))
 
+# ---------- důl a kůže ----------
+pic('mine', lambda s: shadow()
+    + path('M2 56 L6 34 L16 18 L30 9 L47 13 L58 28 L62 56 Z', s.grad('#8b8d88'))
+    + line('M16 18 L24 26 L30 9 M47 13 L44 24 L58 28 M6 34 L14 38', 0.9, '#d4d4cc')
+    + path('M19 56 L19 34 Q32 24 45 34 L45 56 Z', '#1a120c')
+    + beam('M20 57 L21 33', 3.6, '#8a6236') + beam('M44 57 L43 33', 3.6, '#8a6236') + beam('M16 33 L48 33', 4.0, '#a8753f')
+    + rod('M27 45 L22 63', '#6f6f68', 0.9) + rod('M37 45 L42 63', '#6f6f68', 0.9) + line('M25 52 h14 M23.5 58 h17', 1.4, '#6e4a2a')
+    + path('M45 47 L61 47 L58 57 L48 57 Z', s.grad('#8a6236')) + rock(s, 50, 46, 4) + rock(s, 56, 45.5, 4.5, '#95958e')
+    + ell(50, 58.5, 2.4, 2.4, '#2b2b28') + ell(57, 58.5, 2.4, 2.4, '#2b2b28')
+    + block(s, 1, 53) + block(s, 9, 55))
+pic('ico_hide', lambda s: path('M14 14 L24 18 L32 12 L40 18 L50 14 L47 26 L56 32 L46 38 L50 52 L39 47 L32 54 L25 47 L14 52 L18 38 L8 32 L17 26 Z', s.grad('#b9794a'))
+    + line('M32 20 L32 44 M24 28 Q28 32 24 38 M40 28 Q36 32 40 38', 1.4, '#7a4a28'), px=96, stroke=2.4)
+
 # ---------- kámen a větev na zemi ----------
 pic('pebbles', lambda s: shadow(32, 46, 22, 6) + rock(s, 22, 40, 11) + rock(s, 43, 41, 9, '#95958e') + rock(s, 33, 45, 8, '#b5b5ac'), px=192, stroke=1.6)
 pic('stick', lambda s: shadow(32, 46, 24, 5) + rod('M7 48 Q26 40 56 33', '#8a5a2b', 3.6) + rod('M24 42.5 L22 31', '#8a5a2b', 2.2)

@@ -586,10 +586,12 @@ func _draw_building(cell: Vector2i) -> void:
 		scale = Vector2(1.0 - bounce, 1.0 + bounce)
 	draw_set_transform(at + Vector2(0, size * 0.12), 0.0, scale)
 	draw_texture_rect(Art.named(kind), Rect2(-size / 2.0, -size * 0.92, size, size), false)
-	if kind == "quarry":
+	if kind in ["quarry", "mine"]:
 		_draw_quarry(cell)
 	elif kind == "carver":
 		_draw_shop(cell)
+	if eko.shore_due.has(cell) and eko.wood < Eko.SHORE_WOOD:
+		_draw_shore(cell)
 	if eko.parties.has(cell):
 		_draw_party(cell)
 	if eko.milling.has(cell):
@@ -609,13 +611,21 @@ func _draw_quarry(cell: Vector2i) -> void:
 		var spot := at + Vector2(-112 + (i % 3) * 17 + (i / 3) * 8, 34 - (i / 3) * 12)
 		draw_texture_rect(Art.named("stoneraw"), Rect2(spot, Vector2(26, 26)), false)
 	for other: Vector2i in eko.buildings:
-		if eko.buildings[other] == "quarry":
+		if eko._is_quarry(other):
 			if other != cell:
 				return
 			break
 	for i in mini(eko.stone, 12):
 		var spot := at + Vector2(62 + (i % 4) * 17, 34 - (i / 4) * 13)
 		draw_texture_rect(Art.named("stoneblock"), Rect2(spot, Vector2(26, 26)), false)
+
+
+## Nad dolem, který čeká na výztuhy, visí cedulka s dřevem.
+func _draw_shore(cell: Vector2i) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var at := eko.center(cell) + Vector2(0, -128 - absf(sin(eko._clock * 3.0)) * 6.0)
+	Fx.dot(self, at, 26.0, Color(0.55, 0.14, 0.1, 0.95))
+	draw_texture_rect(Art.named("ico_wood"), Rect2(at - Vector2(20, 20), Vector2(40, 40)), false)
 
 
 ## Skládek u řezbáře: co je hotové a kolik.
@@ -693,11 +703,11 @@ func _draw_site(cell: Vector2i) -> void:
 	else:
 		var size := 270.0 if kind == "townhall" else 190.0
 		var whole := Rect2(at - Vector2(size / 2.0, size * 0.8), Vector2(size, size))
-		draw_texture_rect(Art.named("st_%s_%d" % [kind, mini(step + 1, 5)]), whole, false)
+		draw_texture_rect(Art.named("st_%s_%d" % ["quarry" if kind == "mine" else kind, mini(step + 1, 5)]), whole, false)
 		if step == 5:
 			# Poslední krok: na krov přibývá střecha.
 			# U lomu je vlevo celá skála, proto se odkrývá až k zemi.
-			_part(kind, whole, Rect2(0, 0, 0.5, 1.0) if kind == "quarry" else Rect2(0, 0, 0.56, 0.56))
+			_part(kind, whole, Rect2(0, 0, 0.5, 1.0) if kind in ["quarry", "mine"] else Rect2(0, 0, 0.56, 0.56))
 	# Malá cedulka s obrázkem budovy, která tu bude.
 	var foot := at + Vector2(78, 40)
 	_beam(foot, foot + Vector2(0, -12), 7.0)
@@ -851,6 +861,20 @@ func _draw_herd(cell: Vector2i) -> void:
 # --- Lidé ---
 
 func _draw_person(person: Eko.Person) -> void:
+	if person.state == "digging":
+		return
+	if person.climb > 0.0:
+		# Muž plot přeskočí obloukem, žena opatrně přeleze (nízko, pomalu, s kýváním).
+		var woman := eko._is_woman(person)
+		var k := sin((1.0 - person.climb / person.climb_time) * PI)
+		var stand := person.pos
+		person.pos += Vector2(sin(eko._clock * 14.0) * 2.5 if woman else 0.0, -k * (20.0 if woman else 40.0))
+		var left := person.climb
+		person.climb = 0.0
+		_draw_person(person)
+		person.climb = left
+		person.pos = stand
+		return
 	if person == eko.selected:
 		# Kroužek pod vybraným člověkem se jemně nadechuje.
 		draw_set_transform(person.pos + Vector2(0, 8), 0.0, Vector2(1.0, 0.45))
@@ -965,6 +989,8 @@ func _figure(person: Eko.Person) -> Texture2D:
 		"lurk", "hurt":
 			return Art.named("worker" if not eko._is_woman(person) else "gatherer")
 		"farming":
+			if person.pos == person.target and not eko._is_woman(person):
+				return _shot("lift_", absf(_phase(person, 1.5) * 2.0 - 1.0))
 			if person.pos == person.target:
 				var harvest: Array = HARVEST[eko._field(person.farm)["crop"]]
 				return _shot(harvest[0], _phase(person, harvest[1]))
@@ -1016,7 +1042,7 @@ func _draw_targets() -> void:
 	for cell: Vector2i in eko.sites.keys() + eko.demolish.keys():
 		_ring(eko.center(cell) + Vector2(0, 20), 62.0, glow)
 	for cell: Vector2i in eko.buildings:
-		if woman and eko.buildings[cell] == "farm" and eko.is_seen(cell) and (not eko._farm_taken(cell) or who.farm == cell):
+		if eko.buildings[cell] == "farm" and eko.is_seen(cell) and woman != eko._pigs(cell) and (not eko._farm_taken(cell) or who.farm == cell):
 			Fx.frame(self, Rect2(eko.center(cell) - Vector2(112, 102), Vector2(224, 146)), glow, 4.0)
 		elif not woman and Eko.ROLES.has(eko.buildings[cell]) and eko._worker_at(cell) == null:
 			_ring(eko.center(cell) + Vector2(0, 30), 62.0, glow)

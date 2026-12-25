@@ -54,3 +54,12 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Stavění v 6 krocích s vlastní kresbou a animacemi, oslava po dostavění.
 - Navrženo, čeká na odsouhlasení: označení více lidí najednou.
 - Nevyzkoušeno na telefonu; vyvážení lovu a těžby jen simulací.
+
+## Verze 47 – zánik osady, důl, farmy vedle sebe, encyklopedie
+- Zemřít můžou všichni. Když nikdo nežije a na nového člověka nejsou suroviny, „Osada zanikla“ a hráč založí novou. Boj zůstává.
+- Důl: vylepšení kamenolomu za 50 dřeva a 10 kamene, staví se. Kameník a až 3 horníci, každých 25 kamenů 5 dřeva na výztuhy (bez dřeva stojí).
+- Farmy smí stát těsně u sebe; přes plot se leze (muž přeskočí, žena přeleze).
+- Prasečí farma jen pro muže, každý třetí úklid dá kůži (zatím k ničemu).
+- Encyklopedie v menu: jen to, co hráč potkal.
+- Čeká na schválení: ptáci (holub, orel, sup, kondor), boss vrána (A/B), dinosauři; označení více lidí kroužkem.
+- Zbývá: nápis „Věžař“ u ikony (chce nový APK), co osada odemkne do boje (nejdřív návrh).

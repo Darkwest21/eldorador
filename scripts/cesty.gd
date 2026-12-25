@@ -6,6 +6,9 @@ extends RefCounted
 const STEP := 32.0
 
 var _grid := AStarGrid2D.new()
+## Políčka s plotem pole: projdou se (přelezením), ale cesta se jim vyhýbá.
+var _fence := {}
+const CLIMB_COST := 7.0
 
 
 func _init(size: Vector2i) -> void:
@@ -17,6 +20,9 @@ func _init(size: Vector2i) -> void:
 
 func rebuild(things: Dictionary, buildings: Dictionary, sites: Dictionary) -> void:
 	_grid.fill_solid_region(_grid.region, false)
+	_grid.fill_weight_scale_region(_grid.region, 1.0)
+	_fence.clear()
+	var gates: Array[Vector2i] = []
 	for cell: Vector2i in things:
 		match things[cell]:
 			"tree":
@@ -32,13 +38,26 @@ func rebuild(things: Dictionary, buildings: Dictionary, sites: Dictionary) -> vo
 	for cell: Vector2i in buildings:
 		match buildings[cell]:
 			"farm":
-				_fill(cell, Rect2i(-3, -3, 7, 5))
-				_fill(cell, Rect2i(-2, -2, 5, 3), false)
-				_fill(cell, Rect2i(0, 1, 1, 1), false)
+				var middle := cell * 2 + Vector2i.ONE
+				for x in range(-3, 4):
+					for y in range(-3, 2):
+						if absi(x) == 3 or y == -3 or y == 1:
+							_fence[middle + Vector2i(x, y)] = true
+				gates.append(middle + Vector2i(0, 1))
 			"townhall":
 				_fill(cell, Rect2i(-3, -2, 7, 3))
 			_:
 				_fill(cell, Rect2i(-2, -1, 5, 2))
+	for at in gates:
+		_fence.erase(at)
+	for at: Vector2i in _fence:
+		if _grid.region.has_point(at):
+			_grid.set_point_weight_scale(at, CLIMB_COST)
+
+
+## Je na tom místě plot, přes který se leze?
+func fence(at: Vector2) -> bool:
+	return _fence.has(Vector2i((at / STEP).round()))
 
 
 ## Na která z míst se dá dojít od okraje osady.
@@ -73,7 +92,7 @@ func _fill(cell: Vector2i, rect: Rect2i, wall: bool = true) -> void:
 
 ## Stojí na tom místě něco, čím se nedá projít?
 func solid(at: Vector2) -> bool:
-	return _wall(Vector2i((at / STEP).round()))
+	return _wall(Vector2i((at / STEP).round())) or fence(at)
 
 
 func _wall(cell: Vector2i) -> bool:
@@ -94,7 +113,8 @@ func clear(from: Vector2, to: Vector2) -> bool:
 	if step.y != 0:
 		next.y = (cell.y + maxi(step.y, 0) - begin.y) / way.y
 	for i in absi(last.x - cell.x) + absi(last.y - cell.y) + 1:
-		if _wall(cell):
+		# Přes plot se nezkracuje, rozhodne hledání cesty (radši brankou).
+		if _wall(cell) or _fence.has(cell):
 			return false
 		if next.x < next.y:
 			next.x += 1.0 / absf(way.x)
@@ -135,14 +155,14 @@ func open_place(at: Vector2, other: Vector2) -> Vector2:
 ## Nejbližší volné políčko; ze stejně dobrých to blíž k druhému konci cesty.
 func _open(at: Vector2, other: Vector2) -> Vector2i:
 	var cell := Vector2i((at / STEP).round()).clamp(_grid.region.position, _grid.region.end - Vector2i.ONE)
-	if not _grid.is_point_solid(cell):
+	if not _grid.is_point_solid(cell) and not _fence.has(cell):
 		return cell
 	var best := cell
 	var least := INF
 	for y in range(-4, 5):
 		for x in range(-4, 5):
 			var near := cell + Vector2i(x, y)
-			if not _grid.region.has_point(near) or _grid.is_point_solid(near):
+			if not _grid.region.has_point(near) or _grid.is_point_solid(near) or _fence.has(near):
 				continue
 			var far := at.distance_to(Vector2(near) * STEP) + (Vector2(near) * STEP).distance_to(other)
 			if far < least:

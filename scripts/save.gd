@@ -82,7 +82,7 @@ static func _clean(state: Dictionary) -> Dictionary:
 	return state
 
 
-## Bez lidí nebo mapy se začne s novou osadou.
+## Bez mapy se začne s novou osadou. (Lidé mohli všichni zemřít.)
 static func _clean_village(value: Variant) -> Dictionary:
 	if not value is Dictionary:
 		return {}
@@ -91,7 +91,7 @@ static func _clean_village(value: Variant) -> Dictionary:
 		village[key] = _rows(village.get(key), ROWS[key])
 	village["people"] = _dicts(village.get("people"), PERSON).filter(func(p: Dictionary) -> bool:
 		return p["tree"].size() == 2 and p["site"].size() == 2 and p["farm"].size() == 2)
-	if village["people"].is_empty() or village["things"].is_empty() or not village.get("wood") is float:
+	if village["things"].is_empty() or not village.get("wood") is float:
 		return {}
 	if not village.get("zoom") is float:
 		village.erase("zoom")
