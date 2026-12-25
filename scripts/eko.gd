@@ -2223,18 +2223,48 @@ func _finish_site(cell: Vector2i) -> void:
 					hint.emit("Přišla žena. Postav farmu, ať má kde sbírat")
 		"farm":
 			free_women.append_array(people.filter(func(p: Person) -> bool: return _is_woman(p) and p.state == "idle" and not p in free_women))
-			if _pigs(cell):
-				hint.emit("Farma se zvířaty: pošli k ní muže")
-			elif free_women.is_empty():
+			if not _pigs(cell) and free_women.is_empty():
 				hint.emit("Na farmě sbírá jen žena")
-		"lodge", "carver", "quarry":
-			hint.emit("Stojí! Ťukni na muže a pak na dům, ať je z něj %s" % TITLES[ROLES[kind]].to_lower())
-		"mine":
-			hint.emit("Důl stojí! Muže pošli dovnitř jako horníky (až %d)" % MINERS)
 	for woman: Person in free_women:
 		if _free_farm().x >= 0:
 			_go_farm(woman, _free_farm())
+	_work_after_build(cell, builders.filter(func(p: Person) -> bool: return not _is_woman(p) and not p.art in STAY))
 	_make_way(cell)
+
+
+## Po dostavbě jdou stavitelé v budově rovnou pracovat, pokud tam pro ně práce je.
+func _work_after_build(cell: Vector2i, men: Array) -> void:
+	var kind: String = buildings[cell]
+	if ROLES.has(kind):
+		var role: String = ROLES[kind]
+		var free := men.duplicate()
+		# Řemeslník je v domě jen jeden; už tam být může (důl z kamenolomu).
+		if not free.is_empty() and not people.any(func(p: Person) -> bool: return p.home == cell and (p.art == role or p.state == "to_lodge")):
+			_go_lodge(free.pop_front(), cell)
+		if kind == "mine":
+			for man: Person in free.slice(0, maxi(MINERS - miners_at(cell), 0)):
+				_go_miner(man, cell)
+		if not people.any(func(p: Person) -> bool: return p.home == cell):
+			hint.emit("Stojí! Ťukni na muže a pak na dům, ať je z něj %s" % TITLES[role].to_lower())
+	elif kind == "farm" and _pigs(cell):
+		if men.is_empty():
+			hint.emit("Farma se zvířaty: pošli k ní muže")
+		else:
+			_go_farm(men[0], cell)
+	elif kind == "sawmill":
+		# U pily se hned kácí.
+		for man: Person in men:
+			if man.tools.get("axe", 0) == 0 and stock.get("axe", 0) == 0:
+				hint.emit("Nemá čím kácet: vyrob kladivo z kamene a větve")
+				continue
+			var tree := _tree_to_cut(man)
+			if tree.x < 0:
+				continue
+			if not _fetch(man, "axe", func() -> void:
+					_go_chop(man, tree)
+					man.area = tree):
+				_go_chop(man, tree)
+				man.area = tree
 
 
 # --- Pole ---

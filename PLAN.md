@@ -190,3 +190,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 67 (25. 12.)
 - Nastavení: Hlavní menu pod zvuky, výrazné.
 - Čeká: rozhodnutí o době měděné (uživatel si promyslí).
+
+## Verze 68 (25. 12.)
+- eko.gd `_work_after_build`: stavitelé po dostavbě nastoupí do budovy.
+- Ovládání více lidí: zůstává lasso, uživatel zvažuje; nabídnuto dvojité ťuknutí.

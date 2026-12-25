@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[68, "Po dostavbě jdou stavitelé v budově rovnou pracovat (pila, hájovna, řezbář, kamenolom, důl, farma)."],
 	[67, "V nastavení je Hlavní menu hned pod zvuky, velké a oranžové."],
 	[66, "Nová prohra: smečka přiběhne, rozcupuje stan a roztahá ho po okolí."],
 	[65, "Životy tábora jsou kožené srdce přímo na stanu. Ukáže se po zásahu nebo po ťuknutí na stan.\nNa nule vybouchne."],
