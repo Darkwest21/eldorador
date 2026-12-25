@@ -1,10 +1,10 @@
 {
- "build": 43,
- "name": "43",
- "file": "Vezar-43.pck",
- "news": "Po evoluci začíná jednotka na 1. úrovni. Trojitá šipka koupí, na kolik máš. Fronta verbování. Kolečko s počtem lidí a nečinných. Zvýrazněná místa, kam lze člověka poslat.",
- "sha256": "292fc0b6d38fe7457fcb7cb5c0e70c44a2bad1dbabc2b319fdb7d56bb75d831c",
+ "build": 44,
+ "name": "44",
+ "file": "Vezar-44.pck",
+ "news": "Dva nové zvuky stavění. Vyvinuté jednotky jsou silnější.",
+ "sha256": "b16c6592069d52944ca83f12bae0bad4b0d1c52dc96c38605623e1609b9f7bd5",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-43.apk",
- "apk_sha256": "6b78c167600cdf604db32ffe6516cf3c276140deb7f6216cccf688263adf69ac"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-44.apk",
+ "apk_sha256": "58d8aded748bb202faa42feaa86cdb169c53d4ff0a3e469f4f8f0c5edafb8dd5"
 }
