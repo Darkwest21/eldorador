@@ -1,10 +1,10 @@
 {
- "build": 45,
- "name": "45",
- "file": "Vezar-45.pck",
- "news": "Nová hra: 7 krajin a obtížnost, velká mapa s mlhou, stan, zvířata, lov a sběr plodů",
- "sha256": "0264084e3e381a313590556b6ff0adc56e69c6e1aea9ae6e3ea23712ce67c91d",
+ "build": 46,
+ "name": "46",
+ "file": "Vezar-46.pck",
+ "news": "Řezbář, kamenolom, první nástroje z kamene, stavění v 6 krocích. Lov: počet lovců se neukazuje a zvířata můžou zabít.",
+ "sha256": "148cefcefe33b5c9d7856ecfbb96ba16a443f7f662e7ea8f45f888013f84d7ef",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-45.apk",
- "apk_sha256": "c066d3ca69dae08a3fc7fec53d3b8d0c986a45f11b53df2d321499948acf4f58"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-46.apk",
+ "apk_sha256": "b8ac28f6ec24329d64ab0308708a2baa7e89280dd0ea2709c1ec674606bff4ce"
 }
