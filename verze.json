@@ -1,10 +1,10 @@
 {
- "build": 68,
- "name": "68",
- "file": "Vezar-68.pck",
- "news": "Po dostavbě jdou lidé rovnou pracovat.",
- "sha256": "a34d92ee748b0ee0bfd2b5b9157f37fd74386ff186dcf55154947964ea55046b",
+ "build": 69,
+ "name": "69",
+ "file": "Vezar-69.pck",
+ "news": "Praporek jde přetáhnout prstem.",
+ "sha256": "840cf308855b7ccd196f43c213962f47b97bea564cd6125369e2ff370cd69548",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-68.apk",
- "apk_sha256": "bbb8391dfc9f53ab1ec8fd1e87b3a0a554daf3fbe52313a8d1486c9905a85560"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-69.apk",
+ "apk_sha256": "48e7d024fa8bcefe61d1541dcf75d1ad8d4c2f1c1b784eb4d74229e83613f4a7"
 }
