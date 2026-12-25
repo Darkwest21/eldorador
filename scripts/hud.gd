@@ -10,6 +10,7 @@ signal demolish_pressed
 signal evolve_pressed
 signal recruit_pressed(art: String)
 signal recruit_cancelled
+signal out_pressed
 ## Objednávka nástroje u řezbáře.
 signal tool_pressed(tool: String)
 signal mine_pressed
@@ -55,6 +56,8 @@ var _hint: Label
 var _upgrade: Button
 var _upgrade_all: Button
 var _move: Button
+var _out: Button
+var _out_count: HBoxContainer
 var _wreck: Button
 ## Tlačítka jednotek, které se odemknou až od určité vlny.
 var _locked: Dictionary = {}
@@ -460,6 +463,15 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_queue_pictures.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_queue.add_child(_queue_pictures)
 	_queue.pressed.connect(func() -> void: recruit_cancelled.emit())
+	_out = _square(_recruit_row)
+	_out.visible = false
+	_out_count = HBoxContainer.new()
+	_out_count.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_out_count.alignment = BoxContainer.ALIGNMENT_CENTER
+	_out_count.add_theme_constant_override("separation", -26)
+	_out_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_out.add_child(_out_count)
+	_out.pressed.connect(func() -> void: out_pressed.emit())
 	_wreck = _square(_recruit_row)
 	var pick := Ikona.new()
 	pick.shape = "wreck"
@@ -1584,6 +1596,20 @@ func set_recruit(kind: String) -> void:
 		for price in _recruit_prices:
 			price.text = str(cost)
 	_bottom()
+
+
+## Domeček s lidmi uvnitř: tlačítko se šipkou je pustí ven.
+func set_inside(count: int) -> void:
+	for child in _out_count.get_children():
+		_out_count.remove_child(child)
+		child.queue_free()
+	for i in count:
+		_out_count.add_child(_picture("man", Vector2(46, 62)))
+	var arrow := _label(_out_count)
+	arrow.text = "↑"
+	arrow.add_theme_font_size_override("font_size", 36)
+	arrow.add_theme_color_override("font_color", Color(0.55, 1.0, 0.4))
+	_out.visible = count > 0
 
 
 ## Fronta verbování: obrázky čekajících a křížek. Ťuknutím se poslední zruší a jídlo vrátí.

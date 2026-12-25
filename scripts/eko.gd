@@ -20,6 +20,7 @@ signal larder_changed(count: int)
 signal building_picked(kind: String)
 ## Kdo čeká ve frontě vybrané budovy ("worker" / "gatherer").
 signal queue_changed(arts: Array)
+signal inside_changed(count: int)
 signal people_changed(total: int, idle: int, most: int)
 signal stone_changed(count: int)
 signal hides_changed(count: int)
@@ -146,10 +147,15 @@ const DROP_TIME := 1.1
 ## Kde u staveniště leží polena (od středu stavby).
 const PILE := Vector2(-108, 38)
 const WALKING := ["walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend", "to_lodge",
-	"to_bush", "bring", "charge", "fleeing", "to_tool", "to_item", "to_branch", "to_rock", "haul", "to_home", "to_mine", "haul_ore", "haul_item"]
+	"to_bush", "bring", "to_hide", "charge", "fleeing", "to_tool", "to_item", "to_branch", "to_rock", "haul", "to_home", "to_mine", "haul_ore", "haul_item"]
 const HUNTING := ["charge", "fight"]
 ## Kdo je zraněný, neposlouchá.
 const HURT := ["fleeing", "hurt"]
+## Schovaní v domečku: lezou dovnitř, jsou uvnitř, lezou ven.
+const HIDDEN := ["entering", "hidden", "leaving"]
+const HIDE_ROOM := 3
+const HIDE_TIME := 0.9
+const WINDOW := Vector2(-43, -6)
 ## Jak daleko od sebe člověk vidí a kolik kolem sebe budova.
 const SIGHT := 5
 const SIGHT_BUILDING := 7
@@ -407,6 +413,7 @@ var _idle_shown: Person
 var _idle_tap: int = -DOUBLE_TAP
 ## Kdo dal „stavět“, když ještě žádné základy nebyly: půjde na ty, které hráč teď položí.
 var _builders: Array = []
+var _told_inside := 0
 var _place_tap: int = -DOUBLE_TAP
 var _place_at := Vector2.ZERO
 const DOUBLE_TAP := 450
@@ -855,6 +862,7 @@ func toggle_demolish() -> void:
 				_let_go(person)
 		hint.emit("Bourání zrušeno")
 		return
+	_release(cell)
 	demolish[cell] = 0.0
 	if training.has(cell):
 		larder += RECRUIT[buildings[cell]]["cost"] * queue_of(cell).size()
@@ -885,7 +893,7 @@ func _toggle_site(cell: Vector2i) -> void:
 		hint.emit("Rozebírání zrušeno")
 		return
 	if sites[cell]["progress"] <= 0.001:
-		_drop_site(cell, 1.0)
+		_drop_site(cell)
 		return
 	demolish[cell] = 0.0
 	var idle := people.filter(func(p: Person) -> bool: return p.state == "idle" and not p.art in STAY and p.tools.get("hammer", 0) > 0)
@@ -895,19 +903,19 @@ func _toggle_site(cell: Vector2i) -> void:
 	hint.emit("Jde se rozebírat" if not idle.is_empty() else "Rozebere se, až bude mít někdo volno")
 
 
-## Staveniště zmizí a vrátí se `share` z ceny.
-func _drop_site(cell: Vector2i, share: float) -> void:
+## Staveniště zmizí a vrátí se celá cena.
+func _drop_site(cell: Vector2i) -> void:
 	var kind: String = sites[cell]["kind"]
 	for person in people:
 		if person.site == cell:
 			_let_go(person)
 	sites.erase(cell)
 	demolish.erase(cell)
-	var back := int(COSTS[kind] * share)
+	var back: int = COSTS[kind]
 	wood += back
 	changed.emit(wood)
 	if kind == "library":
-		stone += int(LIBRARY_STONE * share)
+		stone += LIBRARY_STONE
 		stone_changed.emit(stone)
 	air.burst("dust", center(cell), 2.0)
 	sound(center(cell), "fall")
@@ -918,7 +926,8 @@ func _drop_site(cell: Vector2i, share: float) -> void:
 
 
 func _wrecked(cell: Vector2i) -> void:
-	var back: int = COSTS[buildings[cell]] / 2
+	_release(cell)
+	var back: int = COSTS[buildings[cell]]
 	air.burst("dust", center(cell), 3.0)
 	sound(center(cell), "fall")
 	for person in people:
@@ -931,10 +940,10 @@ func _wrecked(cell: Vector2i) -> void:
 	shore_due.erase(cell)
 	if buildings[cell] == "library":
 		research.clear()
-		stone += LIBRARY_STONE / 2
+		stone += LIBRARY_STONE
 		stone_changed.emit(stone)
 	if buildings[cell] == "mine":
-		stone += MINE_PRICE["stone"] / 2
+		stone += MINE_PRICE["stone"]
 		stone_changed.emit(stone)
 	parties.erase(cell)
 	buildings.erase(cell)
@@ -1124,7 +1133,10 @@ func _move_ghost(cell: Vector2i) -> void:
 	if cell == ghost or not _inside(cell):
 		return
 	ghost = cell
-	hint.emit("" if _room_for(cell) else why_not(cell))
+	if not _room_for(cell):
+		hint.emit(why_not(cell))
+	else:
+		hint.emit("Dveře budou zastavěné: půjde se oknem" if placing == "house" and door_blocked(cell) else "")
 
 
 ## Je bod na obrázku náhledu?
@@ -1222,7 +1234,7 @@ func why_not(cell: Vector2i) -> String:
 		if trouble != "":
 			return trouble
 	var door := door_cell(cell)
-	if things.has(door) and not things[door] in LOOSE:
+	if placing != "house" and things.has(door) and not things[door] in LOOSE:
 		return "Přede dveřmi něco stojí (červené políčko)"
 	if _would_shut_in(cell):
 		return "Zavřelo by to někomu cestu"
@@ -1273,7 +1285,7 @@ func _would_shut_in(cell: Vector2i) -> bool:
 	var places: Array = []
 	for other: Vector2i in all:
 		# Dveře (u pole branka) a u pole i záhony uvnitř.
-		places.append(center(other) + Vector2(6, 66 if all[other] == "farm" else 58))
+		places.append(entry_point(other, all[other]))
 		if all[other] == "farm":
 			places.append(center(other))
 	var after := Cesty.new(bounds())
@@ -1285,7 +1297,7 @@ func _would_shut_in(cell: Vector2i) -> bool:
 	_shut = false
 	for i in places.size():
 		# Nové místo musí být dostupné a žádné dosud dostupné se nesmí zavřít.
-		var new_place: bool = places[i] == center(cell) + Vector2(6, 66 if placing == "farm" else 58)
+		var new_place: bool = places[i] == entry_point(cell, placing)
 		if not open[i] and (was[i] or new_place):
 			_shut = true
 	_shut_key = key
@@ -1305,7 +1317,7 @@ func _site_at(point: Vector2) -> Vector2i:
 func _person_at(point: Vector2) -> Person:
 	var best: Person = null
 	for person in people:
-		if person.state != "digging" and Rect2(person.pos - Vector2(30, 82), Vector2(60, 100)).has_point(point) and (best == null or person.pos.y > best.pos.y):
+		if person.state != "digging" and not person.state in HIDDEN and Rect2(person.pos - Vector2(30, 82), Vector2(60, 100)).has_point(point) and (best == null or person.pos.y > best.pos.y):
 			best = person
 	return best
 
@@ -1373,7 +1385,7 @@ func toggle_lasso() -> void:
 ## Označí všechny uvnitř obkroužené čáry.
 func _take_lasso() -> void:
 	var inside := people.filter(func(p: Person) -> bool:
-		return not p.art in STAY and not p.state in HURT and p.born <= 0.0 \
+		return not p.art in STAY and not p.state in HURT and not p.state in HIDDEN and p.born <= 0.0 \
 			and Geometry2D.is_point_in_polygon(p.pos + Vector2(0, -40), lasso))
 	lasso = PackedVector2Array()
 	if inside.is_empty():
@@ -1438,6 +1450,9 @@ func _tap(point: Vector2) -> void:
 		_tap_beast(beast)
 		return
 	var house := _building_at(point)
+	if selected != null and buildings.get(house, "") == "house" and not demolish.has(house):
+		_go_hide(selected, house)
+		return
 	if selected != null and house.x >= 0 and not (RECRUIT.has(buildings[house]) or ROLES.has(buildings[house]) or demolish.has(house)):
 		house = NONE
 	if selected != null and demolish.has(house):
@@ -1614,6 +1629,64 @@ func _tap_ground(cell: Vector2i) -> void:
 					hint.emit("Do kamenolomu pošli ještě kameníka")
 		_:
 			hint.emit({"mountain": "Hora", "water": "Voda", "cactus": "Kaktus", "tar": "Dehet: na ohnivé šípy", "poison": "Jedovaté borůvky: na ostny", "sandstone": "Pískovec: na ostření zbraní"}.get(things[cell], ""))
+
+
+# --- Schování v domečku ---
+
+## Dveře jsou zastavěné, když před nimi něco stojí: pak se leze oknem.
+func door_blocked(cell: Vector2i) -> bool:
+	var door := Vector2i(((center(cell) + Vector2(6, 58)) / TILE).floor())
+	return things.has(door) and not things[door] in LOOSE
+
+
+## Kam se ke stavbě dochází: ke dveřím, k brance, nebo pod okno.
+func entry_point(cell: Vector2i, kind: String) -> Vector2:
+	if kind == "house" and door_blocked(cell):
+		return center(cell) + Vector2(-44, 34)
+	return center(cell) + Vector2(6, 66 if kind == "farm" else 58)
+
+
+## Kolik lidí je v domečku (nebo k němu jde).
+func hiding(cell: Vector2i, only_in := false) -> int:
+	return people.filter(func(p: Person) -> bool:
+		return p.home == cell and (p.state in ["entering", "hidden"] or (p.state == "to_hide" and not only_in))).size()
+
+
+func _go_hide(person: Person, cell: Vector2i) -> void:
+	if not (person.state == "to_hide" and person.home == cell):
+		if hiding(cell) >= HIDE_ROOM:
+			hint.emit("V domečku je plno (%d)" % HIDE_ROOM)
+			return
+		_let_go(person)
+		person.home = cell
+		person.state = "to_hide"
+		var at := entry_point(cell, "house")
+		person.target = _free_place(person, [at, at + Vector2(-24, 6), at + Vector2(20, 8)])
+	_given()
+
+
+func _go_in(person: Person) -> void:
+	person.state = "entering"
+	person.timer = HIDE_TIME
+	person.pos = entry_point(person.home, "house")
+	person.target = person.pos
+	sound(person.pos, "rustle", -6.0)
+
+
+## Všichni z domečku ven.
+func let_out() -> void:
+	_release(picked)
+
+
+func _release(cell: Vector2i) -> void:
+	for person in people:
+		if person.home != cell or not (person.state == "to_hide" or person.state in ["entering", "hidden"]):
+			continue
+		if person.state == "to_hide":
+			person.state = "idle"
+		else:
+			person.timer = HIDE_TIME - person.timer if person.state == "entering" else HIDE_TIME
+			person.state = "leaving"
 
 
 func _walk_to(cell: Vector2i) -> void:
@@ -2259,7 +2332,7 @@ func _build(person: Person, delta: float) -> void:
 		var half: float = BUILD_TIMES[sites[person.site]["kind"]] * 0.5
 		sites[person.site]["progress"] -= delta * _speed(person, "hammer") / half
 		if sites[person.site]["progress"] <= 0.0:
-			_drop_site(person.site, 0.5)
+			_drop_site(person.site)
 		else:
 			_site_work(person, delta, WRECK_JOBS)
 		return
@@ -2937,7 +3010,7 @@ func _spotted(beast: Zvirata.Beast, reach: float) -> Person:
 	var best: Person = null
 	var least := reach
 	for person in people:
-		if person.state in HURT or person.state == "digging" or person.born > 0.0:
+		if person.state in HURT or person.state in HIDDEN or person.state == "digging" or person.born > 0.0:
 			continue
 		var far := person.pos.distance_to(beast.pos)
 		if far < least and (species(beast)["mode"] == "flee" or person.pos.distance_to(center(camp)) > SAFE):
@@ -2999,7 +3072,7 @@ func _beast(beast: Zvirata.Beast, delta: float) -> void:
 				beast.target = beast.pos
 		"attack":
 			var victim := beast.victim as Person
-			if victim == null or not victim in people or victim.state in HURT or victim.pos.distance_to(center(camp)) <= SAFE \
+			if victim == null or not victim in people or victim.state in HURT or victim.state in HIDDEN or victim.pos.distance_to(center(camp)) <= SAFE \
 					or victim.pos.distance_to(beast.pos) > _sight_of(beast) * 2.0 + TILE or beast.pos.distance_to(beast.home) > 10.0 * TILE:
 				beast.state = "cool"
 				beast.timer = 6.0
@@ -3138,7 +3211,7 @@ func _tell() -> void:
 		placing_changed.emit(now[0], now[1])
 	if not group.is_empty() and (selected == null or not group.has(selected)):
 		group.clear()
-	var free := func(p: Person) -> bool: return p in people and not p.state in HURT and p.state != "digging" and not p.art in STAY
+	var free := func(p: Person) -> bool: return p in people and not p.state in HURT and not p.state in HIDDEN and p.state != "digging" and not p.art in STAY
 	group = group.filter(free)
 	if selected != null and not free.call(selected):
 		selected = group[0] if not group.is_empty() else null
@@ -3166,6 +3239,10 @@ func _tell() -> void:
 	if who != _told_person:
 		_told_person = who
 		person_changed.emit(who)
+	var inside := hiding(picked, true) if buildings.get(picked, "") == "house" else 0
+	if inside != _told_inside:
+		_told_inside = inside
+		inside_changed.emit(inside)
 	var waiting := queue_of(picked)
 	if waiting != _told_queue:
 		_told_queue = waiting.duplicate()
@@ -3184,6 +3261,18 @@ func _update(person: Person, delta: float) -> void:
 		return
 	if person.state == "to_saw" and _fallen.has(person.tree) and _fallen[person.tree]["t"] < FALL_TIME:
 		# Počká stranou, až strom dopadne.
+		return
+	if person.state in HIDDEN:
+		if person.state != "hidden":
+			person.timer -= delta
+			if person.timer <= 0.0:
+				if person.state == "entering":
+					person.state = "hidden"
+				else:
+					person.state = "idle"
+					person.pos = entry_point(person.home, "house")
+					person.target = person.pos
+					person.home = NONE
 		return
 	if person.state in HUNTING:
 		_hunt(person, delta)
@@ -3362,6 +3451,11 @@ func _done(person: Person) -> void:
 
 func _arrived(person: Person) -> void:
 	match person.state:
+		"to_hide":
+			if buildings.get(person.home, "") == "house" and not demolish.has(person.home):
+				_go_in(person)
+			else:
+				person.state = "idle"
 		"walk":
 			person.state = "idle"
 		"haul_item":
@@ -3839,9 +3933,13 @@ func _load_person(item: Dictionary) -> void:
 		p.drop = _nearest(p, _drop_offs())
 	# Práci, kterou dělat nesmí nebo nemůže, pustí.
 	var known: bool = p.state in WALKING or p.state in ["idle", "chop", "sawing", "lift", "unload", "building", "farming", "planting", "tending", "gather", "hurt",
-		"picking", "breaking", "mining", "carving", "dressing", "digging"]
+		"picking", "breaking", "mining", "carving", "dressing", "digging", "entering", "hidden", "leaving"]
 	if not known or p.state in (MEN_ONLY if _is_woman(p) else WOMEN_ONLY) or (p.state in WITH_LOG and p.drop == NONE):
 		p.state = "idle"
+	if (p.state == "to_hide" or p.state in HIDDEN) and buildings.get(p.home, "") != "house":
+		p.state = "idle"
+	if p.state == "entering":
+		p.state = "hidden"
 	p.basket = int(item.get("basket", 0))
 	if not p.state in ["to_farm", "farming"] or buildings.get(p.farm, "") != "farm" or _pigs(p.farm) == _is_woman(p):
 		p.farm = NONE

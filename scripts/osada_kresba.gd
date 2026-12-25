@@ -51,7 +51,7 @@ const HENS := [[68, 45, 0.5, false, "hen_white"], [94, 48, 0.5, true, "hen_black
 ## Jeden dílek obrázku pole (mřížka 128) v pixelech mapy.
 const FIELD_UNIT := Vector2(1.875, 1.64)
 
-enum {FIELD, HERD, FENCE, BUILDING, SITE, FALLEN, SAPLING, STUMP, MAN, BEAST, DEAD}
+enum {FIELD, HERD, FENCE, BUILDING, SITE, FALLEN, SAPLING, STUMP, MAN, BEAST, DEAD, HEAP}
 
 var eko: Eko
 
@@ -59,6 +59,7 @@ var eko: Eko
 var _still: Array = []
 var _drawn_version: int = -1
 ## Hýbe se nebo mění: [y, co to je, na co ukazuje].
+var _heaps: Dictionary = {}
 var _moving: Array = []
 var _view := Rect2()
 var _smoke_in: float = 0.0
@@ -636,6 +637,9 @@ func _collect_moving() -> void:
 		# Základy leží na zemi, stavitelé stojí před nimi.
 		if near.has_point(eko.center(cell)):
 			_moving.append([eko.center(cell).y - 40.0, SITE, cell])
+			var heap := _heap_spot(cell)
+			if heap != Vector2.ZERO:
+				_moving.append([heap.y, HEAP, heap])
 	for cell: Vector2i in eko._fallen:
 		if near.has_point(eko.center(cell)):
 			_moving.append([eko.spot(cell).y, FALLEN, cell])
@@ -646,7 +650,9 @@ func _collect_moving() -> void:
 		_moving.append([eko.spot(stump[0]).y, STUMP, stump[0]])
 	for person in eko.people:
 		if near.has_point(person.pos) and person.born <= 1.0:
-			_moving.append([person.pos.y + 1.0, MAN, person])
+			# Kdo leze dovnitř, je před domem, i když je nohama výš.
+			var depth: float = eko.center(person.home).y + 17.0 if person.state in ["entering", "leaving"] else person.pos.y + 1.0
+			_moving.append([depth, MAN, person])
 	for beast in eko.beasts:
 		if near.has_point(beast.pos) and eko.is_seen(Vector2i((beast.pos / TILE).floor())):
 			_moving.append([beast.pos.y, BEAST, beast])
@@ -675,6 +681,9 @@ func _draw_moving(item: Array) -> void:
 			draw_texture_rect(Art.named("field_front"), field_rect(eko.center(item[2])), false)
 		SITE:
 			_draw_site(item[2])
+		HEAP:
+			draw_set_transform(Vector2.ZERO)
+			draw_texture_rect(Art.named("heap"), Rect2(item[2] - Vector2(36, 58), Vector2(72, 72)), false)
 		FALLEN:
 			_draw_fallen(item[2])
 		SAPLING:
@@ -880,6 +889,8 @@ func _draw_building(cell: Vector2i) -> void:
 		scale = Vector2(1.0 - bounce, 1.0 + bounce)
 	draw_set_transform(at + Vector2(0, size * 0.12), 0.0, scale)
 	draw_texture_rect(Art.named(kind), Rect2(-size / 2.0, -size * 0.92, size, size), false)
+	if kind == "house" and eko.hiding(cell, true) > 0:
+		_draw_inside(at)
 	if kind in ["quarry", "mine"]:
 		_draw_quarry(cell)
 	elif kind == "carver":
@@ -895,6 +906,19 @@ func _draw_building(cell: Vector2i) -> void:
 		draw_texture_rect(Art.named("fx_blade"), Rect2(-22, -22, 44, 44), false)
 		if int(eko._clock * 9.0) != int((eko._clock - get_process_delta_time()) * 9.0):
 			eko.air.burst("sawdust", blade + Vector2(0, 16), 1.0, Vector2.LEFT)
+
+
+## Nenápadně: v domečku někdo je, když se svítí v oknech a kouří z komína.
+func _draw_inside(at: Vector2) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var glow := 0.55 + 0.12 * sin(eko._clock * 3.0 + at.x)
+	for x: float in [-43.0, 43.0]:
+		var window := at + Vector2(x, -20)
+		Fx.soft(self, window, 17.0, Color(1.0, 0.78, 0.3, glow * 0.55))
+		Fx.box(self, Rect2(window - Vector2(8, 8), Vector2(16, 16)), Color(1.0, 0.82, 0.38, glow))
+	for i in 3:
+		var t := fmod(eko._clock * 0.35 + i / 3.0, 1.0)
+		Fx.soft(self, at + Vector2(40 + sin(t * 5.0) * 5.0, -112 - t * 46.0), 5.0 + t * 9.0, Color(0.85, 0.85, 0.82, (1.0 - t) * 0.5))
 
 
 ## Hromady u kamenolomu: vlevo surový kámen, vpravo opracované kvádry (společná zásoba, u prvního lomu).
@@ -977,6 +1001,41 @@ func _star(at: Vector2, radius: float, alpha: float) -> void:
 		var r := radius if i % 2 == 0 else radius * 0.3
 		points.append(at + Vector2.from_angle(i * PI / 4.0) * r)
 	draw_colored_polygon(points, Color(1.0, 0.9, 0.45, alpha))
+
+
+## Kde u stavby leží hromada hlíny s lopatou: pokaždé trochu jinde, nikdy přes jinou věc.
+func _heap_spot(cell: Vector2i) -> Vector2:
+	if _heaps.has(cell) and _heaps[cell][1] == eko.version:
+		return _heaps[cell][0]
+	var at := eko.center(cell)
+	var wide := 40.0 if eko.sites[cell]["kind"] == "townhall" else 0.0
+	# Vlevo vpředu leží polena, tam hromada nepatří.
+	var spots := [Vector2(126, 30), Vector2(122, -6), Vector2(116, -40), Vector2(-122, -24), Vector2(-112, -52)]
+	var pick: int = _heaps[cell][2] if _heaps.has(cell) else randi()
+	var shift := Vector2(pick % 11 - 5, (pick / 11) % 9 - 4)
+	var found := Vector2.ZERO
+	for i in spots.size():
+		var spot: Vector2 = at + spots[(pick + i) % spots.size()] + shift + Vector2(signf(spots[(pick + i) % spots.size()].x) * wide, 0)
+		if _clear_for_heap(spot, cell):
+			found = spot
+			break
+	_heaps[cell] = [found, eko.version, pick]
+	return found
+
+
+func _clear_for_heap(spot: Vector2, own: Vector2i) -> bool:
+	for offset: Vector2 in [Vector2(-28, -4), Vector2(28, -4), Vector2(14, -44)]:
+		var part := Vector2i(((spot + offset) / Eko.TILE).floor())
+		if not eko._inside(part) or (eko.things.has(part) and not eko.things[part] in Eko.LOOSE):
+			return false
+		# Koruna stromu zasahuje o dvě políčka nahoru.
+		if eko.things.get(part + Vector2i(0, 1), "") == "tree" or eko.things.get(part + Vector2i(0, 2), "") == "tree":
+			return false
+		for taken: Dictionary in [eko.buildings, eko.sites]:
+			for other: Vector2i in taken:
+				if other != own and absi(part.x - other.x) <= 1 and part.y - other.y >= -2 and part.y - other.y <= 0:
+					return false
+	return true
 
 
 ## Stavba po krocích: kolíky a výkop, základy, trámy, zdi, krov, střecha (u farmy dřevo, plot, orba, setí).
@@ -1161,7 +1220,10 @@ func _draw_herd(cell: Vector2i) -> void:
 # --- Lidé ---
 
 func _draw_person(person: Eko.Person) -> void:
-	if person.state == "digging":
+	if person.state == "digging" or person.state == "hidden":
+		return
+	if person.state in ["entering", "leaving"]:
+		_draw_climbing(person)
 		return
 	if person.state in ["crafting", "carving"] and person.change <= 0.0:
 		# Napřed člověk, pak věc na zemi před ním.
@@ -1169,6 +1231,22 @@ func _draw_person(person: Eko.Person) -> void:
 		_draw_making(person)
 		return
 	_draw_figure(person)
+
+
+## Do domečku dveřmi, nebo když jsou zastavěné, obloukem a s vrtěním oknem.
+func _draw_climbing(person: Eko.Person) -> void:
+	var k := clampf(1.0 - person.timer / Eko.HIDE_TIME, 0.0, 1.0)
+	if person.state == "leaving":
+		k = 1.0 - k
+	var from: Vector2 = eko.entry_point(person.home, "house")
+	var through: bool = eko.door_blocked(person.home)
+	var to: Vector2 = eko.center(person.home) + (Eko.WINDOW if through else Vector2(2, 22))
+	var stand := person.pos
+	person.pos = from.lerp(to, k)
+	if through:
+		person.pos += Vector2(sin(k * 22.0) * 3.0, -sin(k * PI) * 26.0)
+	_draw_figure(person)
+	person.pos = stand
 
 
 func _draw_figure(person: Eko.Person) -> void:

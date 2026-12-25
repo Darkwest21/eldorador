@@ -217,3 +217,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Ťuknutí na staveniště → krumpáč: nezačaté hned (100 %), rozdělané lidé rozeberou (50 %).
 - Farma 3×2.
 - Čeká: návrh hromady s lopatou na staveništi.
+
+## Verze 74 (25. 12.)
+- Domeček: schovat až 3 lidi (svítí okna a kouř), tlačítko pustí ven. Zastavěné dveře = vlezou oknem.
+- Demolice i rozebrání vrací 100 %.
+- Hromada s lopatou u staveniště na náhodném volném místě.
+- Čeká: návrhy ikonek demolice, šipky přesunu, interakce s předmětem, meče na zvíře.
