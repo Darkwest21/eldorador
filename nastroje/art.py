@@ -1455,8 +1455,16 @@ body += line('M20 25 L37 25 M14 31 L43 31', 0.9, '#1f3d26')
 body += path('M22 56 L22 43 Q28 38 34 43 L34 56 Z', '#4a3020') + ell(31, 50, 1, 1, '#d6a04c', 'stroke="none"')
 body += line('M28 37 Q22 36 22 30 M22 33 L18 31 M28 37 Q34 36 34 30 M34 33 L38 31', 1.6, '#e8d5a8')
 body += path('M38 42 h7 v7 h-7 Z', '#3a281a') + line('M41.5 42 v7 M38 45.5 h7', 0.8, '#d8b878')
-body += rod('M57 55 L57 38', '#7a5433', 1.6) + leaves(s, '#5a9a3f', ((53, 39, 5), (60, 39, 5), (57, 33, 6)))
-body += path('M50 50 L63 50 L61 58 L52 58 Z', s.grad('#9a6b3c'))
+# Dům je o kus užší, ať vedle něj stojí břízky a nic se nepřekrývá.
+house = body[len(shadow(33, 57, 31, 5)):]
+body = shadow(33, 57, 31, 5) + f'<g transform="translate(0.4 7.9) scale(0.86)">{house}</g>'
+body += rod('M54.5 57 L53.5 31', '#e8e4d6', 2.2) + rod('M60 57 L61 38', '#e8e4d6', 1.8)
+body += line('M53.8 51 h1.8 M53.2 44 h1.8 M53.9 38 h1.4 M59.4 50 h1.5 M59.9 44 h1.5', 1, '#33332e')
+body += leaves(s, '#8cb83e', ((55, 30, 4), (58, 34, 3.6), (54.5, 24, 5.5), (60.5, 37, 4.2), (59.5, 31.5, 3.5)))
+# dva malé hříbky: silná světlá noha a hnědý klobouk
+for x, y, k in ((51.6, 58, 1.0), (57.3, 59.5, 0.8)):
+    body += path(f'M{x - 1.1 * k} {y - 2.6 * k} Q{x - 1.9 * k} {y} {x} {y} Q{x + 1.9 * k} {y} {x + 1.1 * k} {y - 2.6 * k} Z', '#efe3c4', 'stroke-width="0.6"')
+    body += path(f'M{x - 2.7 * k} {y - 2.3 * k} Q{x - 2.4 * k} {y - 5.6 * k} {x} {y - 5.6 * k} Q{x + 2.4 * k} {y - 5.6 * k} {x + 2.7 * k} {y - 2.3 * k} Z', s.grad('#8a5229'), 'stroke-width="0.7"')
 save('lodge', s, body, px=384, stroke=1.2)
 
 
@@ -1482,6 +1490,20 @@ s = Svg()
 s = Svg()
 save('ico_axe', s, f'<g transform="translate(32 32) rotate(38) scale(2.6) translate(-3.2 6)">{axe(s, 0, 0)}</g>', px=96, stroke=0.6)
 s = Svg()
+# klas a prasečí hlava: volba farmy
+s = Svg()
+ear = rod('M32 60 L32 26', '#c99a2e', 3)
+for y in (40, 31, 22):
+    ear += path(f'M31 {y} Q17 {y - 3} 18 {y - 17} Q30 {y - 14} 31 {y} Z', s.grad('#efc23c'))
+    ear += path(f'M33 {y} Q47 {y - 3} 46 {y - 17} Q34 {y - 14} 33 {y} Z', s.grad('#efc23c'))
+ear += path('M32 18 Q24 10 32 2 Q40 10 32 18 Z', s.grad('#efc23c')) + rod('M32 50 Q44 50 48 40', '#c99a2e', 2.4)
+save('ico_wheat', s, ear, px=96, stroke=2.2)
+s = Svg()
+pink = '#e0a193'
+head = path('M14 24 L6 6 Q22 7 27 17 Z', s.grad(pink)) + path('M50 24 L58 6 Q42 7 37 17 Z', s.grad(pink))
+head += ell(32, 35, 24, 22, s.grad(pink)) + ell(32, 43, 13, 10, s.grad('#ec8f8a'))
+head += ''.join(ell(x, 43, 2.6, 4, '#7a3f3a', 'stroke="none"') for x in (27, 37)) + ''.join(ell(x, 28, 3, 3.4, '#2b1c12', 'stroke="none"') + ell(x + 1, 27, 1, 1, '#fff', 'stroke="none"') for x in (22, 42))
+save('ico_pig', s, head, px=96, stroke=2.4)
 s = Svg()
 save('ico_basket', s, f'<g transform="translate(32 32) scale(4.0) translate(0 -5.5)">{basket(s, 0, 0)}</g>', px=96, stroke=0.6)
 s = Svg()

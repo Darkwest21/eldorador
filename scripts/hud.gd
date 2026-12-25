@@ -123,6 +123,11 @@ const CATEGORIES := [["Lidé", "house", ["house", "townhall"]],
 	["Suroviny", "sawmill", ["farm", "sawmill", "lodge", "quarry"]], ["Nářadí", "carver", ["carver", "library"]]]
 var _category_tiles: Array[Button] = []
 var _category_back: Button
+var _farm_choices: Array[Button] = []
+var _farm_prices: Array = []
+## Oranžové plnění v počitadle lidí: jak daleko je nejbližší verbování.
+var _recruit_fill: Control
+var _recruit_part := -1.0
 ## Všechna tlačítka dole v osadě jsou stejně velké čtverce bez textu.
 const SIDE := 92
 const ROW_Y := 720 - SIDE - 12
@@ -161,7 +166,7 @@ var _map_note: Label
 
 const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
-	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla (s motykou +4) každých 6 s. Náhodně vznikne sad, pšenice, kukuřice, prasata nebo slepice a to už zůstane."],
+	["farm", "+ jídlo", "Vyber klas (sad, pšenice, kukuřice, slepice; sklízí žena) nebo prase (prasata, krávy; pracuje muž, dávají i kůži). +1 jídlo za 9 s, s motykou +2."],
 	["house", "+ člověk", "Z prvního přijde žena. Další lidé: 10 jídla, 45 s. Nosí se sem i dřevo."],
 	["townhall", "levnější lidé", "Verbování za 5 jídla a 12 s, osada unese o 5 lidí víc. Chce domeček, je jen jedna."],
 	["lodge", "+ stromy", "Pošli sem muže, stane se lesníkem: sází a ošetřuje nové stromy."],
@@ -307,10 +312,21 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	for item in BUILDINGS:
 		var kind: String = item[0]
 		var button := _tile(_eko_row, kind)
-		button.pressed.connect(func() -> void: eko_build.emit(kind))
+		if kind == "farm":
+			# Farma se nejdřív zeptá: obilí, nebo zvířata.
+			button.pressed.connect(func() -> void: _open_category("Farma"))
+		else:
+			button.pressed.connect(func() -> void: eko_build.emit(kind))
 		_eko_buttons[kind] = button
+	for item: Array in [["farm", "ico_wheat"], ["farm_herd", "ico_pig"]]:
+		var choice := _square(_eko_row)
+		_put(choice, item[1], Rect2(12, 5, 68, 56))
+		_farm_prices.append(_cost(choice, [[EKO.COSTS["farm"], "ico_wood"]]).get_child(0))
+		var sent: String = item[0]
+		choice.pressed.connect(func() -> void: eko_build.emit(sent))
+		_farm_choices.append(choice)
 	_category_back = _icon_square(_eko_row, "back")
-	_category_back.pressed.connect(func() -> void: _open_category(""))
+	_category_back.pressed.connect(func() -> void: _open_category("Suroviny" if _category == "Farma" else ""))
 	_open_category("")
 	# Podrobnosti: malé „i“ bez rámečku úplně vpravo dole.
 	_info_button = _button(_stage, "i")
@@ -522,6 +538,12 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		_paint(button, false)
 		_people_box.add_child(button)
+		if button == all:
+			_recruit_fill = Control.new()
+			_recruit_fill.set_anchors_preset(Control.PRESET_FULL_RECT)
+			_recruit_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_recruit_fill.draw.connect(_draw_recruit)
+			button.add_child(_recruit_fill)
 		var row := HBoxContainer.new()
 		row.set_anchors_preset(Control.PRESET_FULL_RECT)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1484,6 +1506,8 @@ func _open_category(title: String) -> void:
 		_category_tiles[i].visible = title == "" and CATEGORIES[i][2].any(func(k: String) -> bool: return k in _open_kinds)
 	for kind: String in _eko_buttons:
 		_eko_buttons[kind].visible = kind in inside and kind in _open_kinds
+	for choice in _farm_choices:
+		choice.visible = title == "Farma"
 	_category_back.visible = title != ""
 	_appear(_eko_row)
 
@@ -1608,6 +1632,8 @@ func set_eko(wood: int) -> void:
 	for kind: String in _eko_buttons:
 		var price: Label = _eko_prices[kind]
 		price.add_theme_color_override("font_color", Color.WHITE if wood >= EKO.COSTS[kind] else Color(1.0, 0.5, 0.4))
+	for price: Label in _farm_prices:
+		price.add_theme_color_override("font_color", Color.WHITE if wood >= EKO.COSTS["farm"] else Color(1.0, 0.5, 0.4))
 
 
 func set_larder(count: int) -> void:
@@ -1706,6 +1732,45 @@ func set_queue(arts: Array) -> void:
 	cross.size = Vector2(26, 26)
 	_queue.add_child(cross)
 	cross.name = "cross"
+
+
+func set_recruiting(part: float) -> void:
+	_recruit_part = part
+	_recruit_fill.queue_redraw()
+
+
+func _draw_recruit() -> void:
+	if _recruit_part <= 0.0:
+		return
+	var box := _recruit_fill.size - Vector2(4, 4)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1.0, 0.63, 0.2, 0.34)
+	style.set_corner_radius_all(12)
+	var width := box.x * _recruit_part
+	if width < box.x - 12.0:
+		style.corner_radius_top_right = 0
+		style.corner_radius_bottom_right = 0
+	_recruit_fill.draw_style_box(style, Rect2(Vector2(2, 2), Vector2(maxf(width, 12.0), box.y)))
+
+
+## Velký nápis uprostřed nahoře, pomalu se objeví a zase zmizí.
+func announce(text: String) -> void:
+	var label := _label(_stage)
+	label.text = text
+	label.position = Vector2(0, 130)
+	label.size = Vector2(1280, 60)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 40)
+	label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.72))
+	label.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.04))
+	label.add_theme_constant_override("outline_size", 10)
+	label.modulate.a = 0.0
+	var tween := label.create_tween()
+	tween.tween_property(label, "modulate:a", 1.0, 1.2)
+	tween.tween_interval(3.0)
+	tween.tween_property(label, "modulate:a", 0.0, 1.8)
+	tween.tween_callback(label.queue_free)
 
 
 func set_people(total: int, idle: int, most: int) -> void:

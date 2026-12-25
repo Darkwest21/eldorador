@@ -22,6 +22,10 @@ signal building_picked(kind: String)
 signal queue_changed(arts: Array)
 signal inside_changed(count: int)
 signal people_changed(total: int, idle: int, most: int)
+## Kolik je hotovo u verbování, které skončí nejdřív (0 až 1, -1 = nikdo se neverbuje).
+signal recruiting(part: float)
+## Za krajem se otevřel nový kus země.
+signal region_found
 signal stone_changed(count: int)
 signal hides_changed(count: int)
 ## Které budovy jdou stavět; fresh = právě odemčené.
@@ -97,6 +101,8 @@ const FARM_FOOD := 1
 const CROPS := ["apples", "wheat", "corn", "pigs", "chickens", "cows"]
 ## Pole se zvířaty, o která se stará jen muž a občas z nich je kůže.
 const HERDS := ["pigs", "cows"]
+## Farmy bez dobytka (slepice patří sem).
+const GRAINS := ["apples", "wheat", "corn", "chickens"]
 const CROP_FADE := 1.2
 ## Kde při které sklizni stojí (od středu pole).
 const HARVEST_SPOTS := {
@@ -163,6 +169,10 @@ const MILL_TIME := 3.5
 const WINDOW := Vector2(-43, -6)
 ## Jak daleko od sebe člověk vidí a kolik kolem sebe budova.
 const SIGHT := 5
+## Spirála průzkumu (v polích): kde začíná, o kolik se za jedno kolo rozšíří a jak dlouhý je úsek.
+const SPIRAL_START := 7.0
+const SPIRAL_GAP := 8.0
+const SPIRAL_STEP := 5.0
 const SIGHT_BUILDING := 7
 ## U tábora (od ohně) se dravci neodváží.
 const SAFE := 3.5 * TILE
@@ -270,6 +280,8 @@ class Person:
 	var climb: float = 0.0
 	var climb_time: float = 1.0
 	var on_fence: bool = false
+	## Kam až došel průzkum po spirále (úhel).
+	var sweep: float = 0.0
 
 
 var SIZE := NEW_SIZE
@@ -293,6 +305,9 @@ var seen_new: Array[Vector2i] = []
 ## Zvýší se s novou mapou, podle toho se překreslí zem a mlha.
 var land_version: int = 0
 var _see_in: float = 0.0
+var _told_recruit: float = -1.0
+## Farma, která se právě umisťuje: se zvířaty místo obilí.
+var farm_herd := false
 var wood: int = 2
 var stone: int = 0
 var hides: int = 0
@@ -815,6 +830,7 @@ func _grow(side: Vector2i) -> void:
 	_roll_rare(strip)
 	land_version += 1
 	things_changed(true)
+	region_found.emit()
 	Zvuk.play("newcomer")
 
 
@@ -1093,6 +1109,10 @@ func _unlock(announce: bool) -> void:
 
 
 func choose(kind: String) -> void:
+	# "farm_herd" = farma se zvířaty.
+	var herd := kind == "farm_herd"
+	if herd:
+		kind = "farm"
 	if UNLOCKS.has(kind) and not kind in unlocked():
 		return
 	ghost = NONE
@@ -1116,6 +1136,7 @@ func choose(kind: String) -> void:
 		hint.emit("Potřebuješ %d dřeva" % COSTS[kind])
 		return
 	selected = null
+	farm_herd = herd
 	placing = kind
 	ghost = _free_spot()
 	hint.emit("%s: přetáhni prstem nebo ťukni jinam, pak potvrď fajfkou" % NAMES[kind])
@@ -1199,7 +1220,7 @@ func _place_site(cell: Vector2i) -> void:
 		for y in [-2, -1, 0, 1]:
 			if things.get(cell + Vector2i(x, y), "") in LOOSE:
 				things.erase(cell + Vector2i(x, y))
-	sites[cell] = {"kind": placing, "progress": 0.0, "crop": CROPS.pick_random() if placing == "farm" else ""}
+	sites[cell] = {"kind": placing, "progress": 0.0, "crop": (HERDS if farm_herd else GRAINS).pick_random() if placing == "farm" else ""}
 	sound(center(cell), "build")
 	placing = ""
 	ghost = NONE
@@ -1915,8 +1936,12 @@ func _roam(person: Person) -> void:
 		_haul(person)
 		return
 	var found := _search(person, _wanted(person) if collect else [])
+	var around := NONE if found[0] != NONE else _spiral(person)
 	if found[0] != NONE:
 		_start_pick(person, found[0])
+	elif around != NONE:
+		person.state = "walk"
+		person.target = ways().open_place(center(around), person.pos)
 	elif found[1] != NONE:
 		person.state = "walk"
 		person.target = ways().open_place(center(found[1]), person.pos)
@@ -1927,6 +1952,28 @@ func _roam(person: Person) -> void:
 	else:
 		hint.emit("Všechno je prozkoumané" if person.mode == "explore" else "Nic dalšího k sebrání")
 		person.mode = ""
+
+
+## Průzkum jde dokola kolem tábora a kruh se postupně zvětšuje.
+## Vrací další zastávku, poblíž které je ještě něco neznámého (NONE = už žádná).
+func _spiral(person: Person) -> Vector2i:
+	var turn := person.sweep
+	var area := bounds().grow(-2)
+	var most := float(maxi(SIZE.x, SIZE.y))
+	while true:
+		var radius := SPIRAL_START + SPIRAL_GAP * turn / TAU
+		if radius > most:
+			return NONE
+		turn += SPIRAL_STEP / radius
+		var cell := camp + Vector2i((Vector2.from_angle(turn) * radius).round())
+		cell = cell.clamp(area.position, area.end - Vector2i.ONE)
+		for dy in [-3, 0, 3]:
+			for dx in [-3, 0, 3]:
+				var near := cell + Vector2i(dx, dy)
+				if _inside(near) and not is_seen(near) and cell != Vector2i((person.pos / TILE).floor()):
+					person.sweep = turn
+					return cell
+	return NONE
 
 
 ## Prohledá mapu od člověka po volných polích: [první chtěná věc, první neodkryté pole].
@@ -3352,6 +3399,23 @@ func _tell() -> void:
 	if count != _told_people:
 		_told_people = count
 		people_changed.emit(count[0], count[1], count[2])
+	var part := recruit_part()
+	if absf(part - _told_recruit) > 0.004:
+		_told_recruit = part
+		recruiting.emit(part)
+
+
+func recruit_part() -> float:
+	var best := -1.0
+	var soonest := INF
+	for cell: Vector2i in training:
+		if not RECRUIT.has(buildings.get(cell, "")):
+			continue
+		var left: float = training[cell]["left"]
+		if left < soonest:
+			soonest = left
+			best = clampf(1.0 - left / RECRUIT[buildings[cell]]["time"], 0.0, 1.0)
+	return best
 
 
 func _update(person: Person, delta: float) -> void:

@@ -249,3 +249,10 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Odpočet (varianta B) na střeše: verbování, řezbář, knihovna, pila. Kruh kolem vybrané budovy.
 - Dřevorubec po vykácení oblasti stojí. Přeskok/přelez plotu. Farma 9 s, +1 (motyka +2).
 - Čeká: ukazatel populace (A-D), stromek u hájovny (A-E), otáčení budov (A/B).
+
+## Verze 79 (25. 12.)
+- Verbování: počitadlo lidí se plní zleva (A). Hájovna: břízky s hříbky (D), dům o kus užší.
+- Farma: volba klas (sad, pšenice, kukuřice, slepice) / prase (prasata, krávy).
+- Nový kraj: nápis, mlha se prolíná 8 s (chyba: druhé překreslení prolnutí rušilo).
+- Průzkum: rozšiřující se spirála kolem tábora.
+- Čeká: mapa s hlavami lidí (ikona A-C, podoba A-E). Otáčení budov zrušeno.

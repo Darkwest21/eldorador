@@ -18,9 +18,9 @@ const EDGE := 260.0
 ## Kus země, po kterém se losují ozdoby (8 polí).
 const CHUNK := 512.0
 ## Jak dlouho se mlha rozplývá.
-const CLEAR_TIME := 2.2
+const CLEAR_TIME := 4.5
 ## Jak dlouho se rozplývá stará mlha, když přibude kus mapy.
-const MIST_TIME := 4.0
+const MIST_TIME := 8.0
 const FOG_EDGE := 5
 ## Jak hluboko od kraje sahá bílá mlha (v polích).
 const MIST_DEPTH := 4.5
@@ -195,12 +195,17 @@ func _new_land() -> void:
 	_fog.texture = _fog_texture
 	_mist.texture = _mist_texture
 	# Po rozšíření mapy se stará mlha do nové prolne, ne aby zmizela naráz.
-	_blend = 0.0 if eko.just_grew and old[0] != null else 1.0
+	# Druhé překreslení hned po rozšíření (třeba nález suroviny) nesmí prolnutí ukončit.
+	var grew := eko.just_grew and old[0] != null
 	eko.just_grew = false
+	if grew:
+		_blend = 0.0
+	elif _corner != old_corner or old[0] == null or (old[0] as ImageTexture).get_size() != Vector2(area.size):
+		_blend = 1.0
 	for i in 2:
 		var material_ := ([_fog, _mist][i] as Sprite2D).material as ShaderMaterial
 		material_.set_shader_parameter("blend", _blend)
-		if _blend < 1.0:
+		if grew:
 			material_.set_shader_parameter("before", old[i])
 			material_.set_shader_parameter("before_cells", (old[i] as ImageTexture).get_size())
 			material_.set_shader_parameter("shift", Vector2(_corner - old_corner))
@@ -1315,7 +1320,7 @@ func _draw_at_window(person: Eko.Person) -> void:
 	draw_set_transform(Vector2.ZERO)
 	# Druhý lesník vyhlíží ze dveří.
 	var second := eko.people.any(func(p: Eko.Person) -> bool: return p != person and p.home == person.home and p.state == "window" and p.get_instance_id() < person.get_instance_id())
-	var hole := Rect2(eko.center(person.home) + (Vector2(-24, -24) if second else Vector2(17, -29)), Vector2(23, 23))
+	var hole := Rect2(eko.center(person.home) + (Vector2(-33, -22) if second else Vector2(2, -23)), Vector2(20, 20))
 	draw_rect(hole, Color(0.16, 0.1, 0.06))
 	var head := hole.get_center() + Vector2(sin(eko._clock * 0.9) * 3.0, 2.0)
 	draw_rect(Rect2(head.x - 8.0, head.y + 5.0, 16.0, hole.end.y - head.y - 5.0), Color(0.3, 0.42, 0.24))
@@ -1327,7 +1332,7 @@ func _draw_at_window(person: Eko.Person) -> void:
 	draw_rect(hole, DARK, false, 2.0)
 	if second:
 		return
-	for leaf: Rect2 in [Rect2(hole.position.x - 9.0, hole.position.y - 1.0, 9.0, 25.0), Rect2(hole.end.x, hole.position.y - 1.0, 9.0, 25.0)]:
+	for leaf: Rect2 in [Rect2(hole.position.x - 7.0, hole.position.y - 1.0, 7.0, 22.0), Rect2(hole.end.x, hole.position.y - 1.0, 7.0, 22.0)]:
 		draw_rect(leaf, Color(0.62, 0.43, 0.24))
 		draw_rect(leaf, DARK, false, 2.0)
 

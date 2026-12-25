@@ -170,6 +170,8 @@ func _ready() -> void:
 	hud.idle_pressed.connect(eko.pick_idle)
 	eko.queue_changed.connect(hud.set_queue)
 	eko.people_changed.connect(hud.set_people)
+	eko.recruiting.connect(hud.set_recruiting)
+	eko.region_found.connect(hud.announce.bind("Objevil jsi nový kraj"))
 	if Settings.skip_menu:
 		Settings.skip_menu = false
 		_started = true
