@@ -1,10 +1,10 @@
 {
- "build": 80,
- "name": "80",
- "file": "Vezar-80.pck",
- "news": "Mapa osady, nová výroba u řezbáře, sekery a motyky po dvou.",
- "sha256": "767b31cce244ab4c5af4bf47ffcfcbf68ef9fb7c6ccdb1465e78fc9400cc864a",
+ "build": 81,
+ "name": "81",
+ "file": "Vezar-81.pck",
+ "news": "Lesníci chodí z hájovny, okno i se vejde na obrazovku, vykřičník po ztrátě, braní nářadí a nová animace řezbáře.",
+ "sha256": "ec5c4468f544cad28af242327e46fc4a1ccef7d47597dd82c4dec862442fa8a5",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-80.apk",
- "apk_sha256": "c5657516dcb4673e0d3c08e9a1af3514f49308e101fab14c6aa304a4fa458011"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-81.apk",
+ "apk_sha256": "351664ec89b1602c6fc9c38fb743a0dabbba27b9a37aab0b97943aa6add65093"
 }
