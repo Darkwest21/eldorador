@@ -1308,7 +1308,7 @@ func set_wave(number: int, countdown: float, spawning: bool) -> void:
 		_refresh_evolve()
 	_refresh_locks(number)
 	_next.disabled = false
-	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 and Settings.auto_wave else "Další vlna"
+	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 and Settings.auto_wave else "Další vlna" if number > 0 else "Spustit 1. vlnu"
 
 
 func _refresh_locks(wave: int) -> void:

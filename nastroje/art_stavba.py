@@ -152,7 +152,8 @@ def step1(s, a, b, *_):
     # Hromada hlíny leží za provázkem, lopata je v ní zapíchnutá.
     px = b - 9
     out += path(f'M{px-10} 43 Q{px-6} 32 {px} 33 Q{px+8} 34 {px+11} 43 Z', s.grad('#7a5534'), 'stroke-width="0.9"')
-    out += rod(f'M{px+1} 34.5 L{px+7} 19', WOOD, 1.6) + rod(f'M{px+4.6} 18 L{px+10} 20', DARK, 1.6) + path(f'M{px-2.4} 32 L{px+3.6} 34 L{px+2.4} 37 L{px-3.4} 35.4 Z', '#8d9094', 'stroke-width="0.8"')
+    # Lopata je drobná a s tenkým obrysem, ať sedí k lidem.
+    out += line(f'M{px+0.6} 35 L{px+3} 28.6', 1.5, O) + line(f'M{px+0.6} 35 L{px+3} 28.6', 0.7, WOOD) + line(f'M{px+2} 28.2 L{px+4.2} 29.1', 1.3, O) + path(f'M{px-0.9} 34.2 L{px+1.7} 35 L{px+1.2} 36.2 L{px-1.3} 35.5 Z', '#8d9094', 'stroke-width="0.35"')
     # Výkop pro základy.
     out += rect(a + 1, 49, b - a - 2, 8, '#4a3422', 'stroke-width="0.8"') + rect(a + 6, 51.5, b - a - 12, 3, s.grad(DIRT), 'stroke-width="0.6"')
     for x, y in ((a - 2, 47), (b + 2, 47), (a - 2, 60), (b + 2, 60)):

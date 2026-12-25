@@ -19,9 +19,10 @@ const EDGE := 260.0
 const PARTS := 6
 const APPLE_TREES := [Vector2(31, 45), Vector2(31, 78), Vector2(53, 52), Vector2(75, 52), Vector2(97, 45), Vector2(97, 78)]
 ## Čím stavitel mává v každé ze šesti částí stavby (muž a žena).
-const WORK := {"house": [["dig_", 1.25], ["lift_", 1.6], ["saw_", 0.8], ["hammer_", 0.95], ["hammer_", 0.95], ["hammer_", 0.95]],
-	"farm": [["dig_", 1.25], ["lift_", 1.6], ["hammer_", 0.95], ["dig_", 1.25], ["sower_", 1.7], ["sower_", 1.7]]}
-const WORK_WOMAN := {"dig_": ["reaper_", 1.5], "lift_": ["hammer_woman_", 0.95], "saw_": ["hammer_woman_", 0.95], "hammer_": ["hammer_woman_", 0.95], "sower_": ["sower_", 1.7]}
+const WORK := {"dig": ["dig_builder_", 1.25], "saw": ["saw_builder_", 0.8], "hammer": ["hammer_", 0.95],
+	"stones": ["knap_builder_", 1.3], "bind": ["bind_builder_", 1.6], "sow": ["sower_", 1.7]}
+const WORK_WOMAN := {"dig": ["knap_builder_woman_", 1.3], "saw": ["hammer_woman_", 0.95], "hammer": ["hammer_woman_", 0.95],
+	"stones": ["knap_builder_woman_", 1.3], "bind": ["bind_builder_woman_", 1.6], "sow": ["sower_", 1.7]}
 const PERSON := Rect2(-50.0, -80.0, 100.0, 100.0)
 const SIZES := {"rock": 70.0, "redrock": 72.0, "ore": 70.0, "mountain": 190.0, "berry": 58.0, "cactus": 96.0, "pebbles": 42.0, "stick": 56.0}
 ## Šířka a výška stromů jiných krajin.
@@ -238,21 +239,25 @@ func _work_beats(person: Eko.Person, _delta: float) -> void:
 				if randf() < 0.6:
 					eko.air.burst("leaves", eko.spot(person.tree) + Vector2(0, -90), 0.5)
 		"building":
+			if person.pos != person.target or person.job in ["", "fetch", "drop", "carry"]:
+				return
 			var work := _work_of(person)
 			if not _beat(person, work[1], 0.56):
 				return
 			var tip := person.pos + Vector2(40.0 * person.look, -30)
-			match str(work[0]):
-				"dig_", "reaper_":
+			match person.job if not (person.job == "saw" and eko._is_woman(person)) else "hammer":
+				"dig":
 					eko.air.burst("dust", person.pos + Vector2(30.0 * person.look, 0), 0.6)
 					Zvuk.play("rustle", -4.0)
-				"saw_":
+				"saw":
 					eko.air.burst("sawdust", tip, 1.0, side)
 					Zvuk.play("saw")
-				"lift_":
-					eko.air.burst("dust", person.pos + Vector2(20.0 * person.look, 4), 0.4)
-					Zvuk.play("log", -8.0)
-				"sower_":
+				"stones":
+					eko.air.burst("hit", person.pos + Vector2(32.0 * person.look, -6), 0.5, side)
+					Zvuk.play("knap", -4.0)
+				"bind":
+					Zvuk.play("rustle", -10.0)
+				"sow":
 					eko.air.burst("grain", tip, 1.0, side)
 					Zvuk.play("rustle", -8.0)
 				_:
@@ -707,6 +712,10 @@ func _draw_site(cell: Vector2i) -> void:
 			# Poslední krok: na krov přibývá střecha.
 			# U lomu je vlevo celá skála, proto se odkrývá až k zemi.
 			_part(kind, whole, Rect2(0, 0, 0.5, 1.0) if kind in ["quarry", "mine"] else Rect2(0, 0, 0.56, 0.56))
+	# Hromada polen, ze které si stavitelé berou.
+	for spot: Vector2 in [Vector2(-8, 0), Vector2(8, 3), Vector2(0, -9)]:
+		_sprite("log", at + Eko.PILE + spot, 50.0)
+	draw_set_transform(Vector2.ZERO)
 	# Malá cedulka s obrázkem budovy, která tu bude.
 	var foot := at + Vector2(78, 40)
 	_beam(foot, foot + Vector2(0, -12), 7.0)
@@ -718,12 +727,9 @@ func _draw_site(cell: Vector2i) -> void:
 
 ## Čím zrovna pracuje stavitel: [snímky, délka pohybu].
 func _work_of(person: Eko.Person) -> Array:
-	var work: Array = ["hammer_", 0.95]
-	if eko.sites.has(person.site):
-		var site: Dictionary = eko.sites[person.site]
-		var step := clampi(int(site["progress"] * PARTS), 0, PARTS - 1)
-		work = WORK["farm" if site["kind"] == "farm" else "house"][step]
-	return WORK_WOMAN[work[0]] if eko._is_woman(person) else work
+	if eko._is_woman(person):
+		return WORK_WOMAN.get(person.job, ["hammer_woman_", 0.95])
+	return WORK.get(person.job, ["hammer_", 0.95])
 
 
 ## Jen část obrázku (share = výřez 0..1) na stejném místě, kde by ležel celý.
@@ -908,6 +914,10 @@ func _draw_figure(person: Eko.Person) -> void:
 	if person.state == "unload" and _done(person, Eko.UNLOAD_TIME) >= 0.72 and person.drop.x >= 0:
 		# Položený kmen na hromadě u pily.
 		_sprite("log", eko.center(person.drop) + Eko.DROP_PILE + Vector2(0, 14), 72.0)
+	if person.state == "building" and person.job == "carry" and eko._is_woman(person) and person.pos != person.target:
+		for i in 3:
+			draw_set_transform(person.pos + Vector2((17.0 - i) * side, -38.0 - i * 5.0), 0.0, Vector2(side, 1.0))
+			draw_texture_rect(Art.named("stick"), Rect2(-20, -22, 40, 40), false)
 	if person.ore > 0:
 		# Kámen na rameni.
 		draw_set_transform(person.pos + Vector2(2.0 * side, -74.0 + absf(sin(eko._clock * 6.0)) * 2.0))
@@ -974,6 +984,15 @@ func _figure(person: Eko.Person) -> Texture2D:
 		"chop":
 			return _shot("chopflint_" if person.tools.get("axe", 0) == 1 else "chop_", _phase(person, 0.95))
 		"building":
+			var female: bool = eko._is_woman(person)
+			if person.pos != person.target:
+				if person.job == "carry":
+					return _shot("hold_woman_w" if female else "builder_log_w", _phase(person, 1.0))
+				return _shot(_tooled(person, _walking_look(person)) + "_w", _phase(person, 0.8))
+			if person.job in ["fetch", "drop", ""]:
+				# Zvedne ze země (jednou), na místě totéž pozpátku.
+				var part := 0.0 if person.job == "" else _done(person, Eko.FETCH_TIME if person.job == "fetch" else Eko.DROP_TIME)
+				return _shot("stoop_builder_woman_" if female else "lift_builder_", 1.0 - part if person.job == "drop" else part)
 			var work := _work_of(person)
 			var frames: String = work[0]
 			if person.tools.get("hammer", 0) == 1 and frames in ["hammer_", "hammer_woman_"]:

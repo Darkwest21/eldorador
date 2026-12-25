@@ -18,7 +18,8 @@ var _spawn_timer: float = 0.0
 
 func setup(config: GameConfig) -> void:
 	_config = config
-	countdown = config.wave_pause
+	# První vlnu pouští vždy hráč sám, odpočet běží až od druhé.
+	countdown = -1.0
 
 
 func is_spawning() -> bool:
@@ -29,7 +30,7 @@ func start_next_wave() -> void:
 	var busy := is_spawning()
 	# Odpočet běží jen se zapnutými automatickými vlnami. Když ještě ani nezačal
 	# (nepřátelé z minulé vlny žijí), přeskakuje se celá pauza.
-	if Settings.auto_wave and not busy:
+	if Settings.auto_wave and not busy and wave > 0:
 		var saved := countdown if countdown >= 0.0 else _config.wave_pause
 		if saved > 0.0:
 			skipped.emit(saved)
@@ -65,7 +66,7 @@ func _process(delta: float) -> void:
 			# Vlna začíná sama, nic se nepřeskočilo.
 			countdown = 0.0
 			start_next_wave()
-	elif Enemy.all.is_empty():
+	elif wave > 0 and Enemy.all.is_empty():
 		# Vlna je poražená, začíná pauza.
 		countdown = _config.wave_pause
 
@@ -85,6 +86,8 @@ func from_save(state: Dictionary) -> void:
 	wave = maxi(int(_number(state, "wave", wave)), 0)
 	countdown = _number(state, "countdown", countdown)
 	_spawn_timer = _number(state, "timer", 0.0)
+	if wave == 0:
+		countdown = -1.0
 	_queue.clear()
 	var queue: Variant = state.get("queue")
 	for path in queue if queue is Array else []:

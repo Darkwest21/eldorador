@@ -4,6 +4,7 @@
 Spuštění: python3 nastroje/zvuky.py
 """
 import os
+import shutil
 import wave
 
 import numpy as np
@@ -202,7 +203,8 @@ def making():
     stone = sum(a * np.sin(2 * np.pi * f * s) * np.exp(-s / tau) for f, tau, a in ((1180, .012, 1.0), (2040, .008, .6), (3150, .005, .35)))
     grit = decay(band(own.uniform(-1, 1, len(s)), 900, 4200), 0.004, 0.0005)
     save("knap", mix((0, 0.7 * stone), (0, 0.8 * grit), (0.028, 0.18 * grit)), 0.34)
-    save("made", mix((0, marimba(392, 0.35)), (0.11, marimba(523, 0.35)), (0.22, marimba(659, 0.6))), 0.4)
+    # "Hotovo" je bubínek, vybraná varianta B.
+    shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hotovo.wav"), os.path.join(OUT, "made.wav"))
 
 
 def village():

@@ -800,6 +800,7 @@ walking('sawyer', bow_saw, 'hang')
 walking('forester', spade, 'spade')
 walking('gatherer', basket, 'hang')
 walking('worker', load=True)
+walking('builder', load=True, name='builder_log')
 walking('man', how='hold', name='hold_man')
 walking('woman', how='hold', name='hold_woman')
 
@@ -862,6 +863,18 @@ BIND_KEYS = [(0.0, kneel((28, 45.6), 24, (44.5, 47), (40, 50.5))), (0.25, kneel(
 for who in ('man', 'woman', 'worker'):
     acting(f'knap_{who}', who, 8, KNAP_KEYS, tool=pebble)
     acting(f'bind_{who}', who, 8, BIND_KEYS)
+
+# Stavitel má vlastní snímky, ať se mu při práci nemění oblečení.
+acting('saw_builder', 'builder', SAW, [(0.0, pull), (0.5, push)], tool=bow_saw)
+acting('dig_builder', 'builder', DIG, [(0.0, up_spade), (0.3, in_spade), (0.42, in_spade), (0.7, lever)], tool=spade, grip=(0, -12))
+for who in ('builder', 'builder_woman'):
+    acting(f'knap_{who}', who, 8, KNAP_KEYS, tool=pebble)
+    acting(f'bind_{who}', who, 8, BIND_KEYS)
+for i in range(LIFT):
+    pose = between(LIFT_KEYS, i / (LIFT - 1))
+    figure(f'lift_builder_{i}', LOOKS['builder'], hip=pose['hip'], lean=pose['lean'], feet=((26, GROUND), (36.5, GROUND)), hands=(pose['hand'], pose['other']), load=pose['log'])
+    pose = between(STOOP_KEYS, i / (LIFT - 1))
+    figure(f'stoop_builder_woman_{i}', LOOKS['builder_woman'], hip=pose['hip'], lean=pose['lean'], feet=((26, GROUND), (36.5, GROUND)), hands=(pose['hand'], pose['other']))
 
 # S prvními nástroji: kácí pěstním klínem a staví kamenným kladivem.
 for name, kind, tool in (('chopflint', 'worker', flint_hand), ('hammerstone', 'builder', stone_hammer), ('hammerstone_woman', 'builder_woman', stone_hammer)):

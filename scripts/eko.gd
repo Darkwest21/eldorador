@@ -118,6 +118,20 @@ const DROP_OFF := ["sawmill", "house"]
 ## Kam se nosí plody.
 const PANTRY := ["tent", "house"]
 const CHANGE_TIME := 0.7
+## Stavitel udělá pár pohybů, popojde a dělá něco dalšího. Pro každý ze 6 kroků vlastní sled.
+const JOBS := {
+	"house": [["dig", "bind", "dig"], ["fetch", "stones", "fetch", "stones", "hammer"], ["fetch", "saw", "hammer"],
+		["fetch", "hammer", "saw"], ["fetch", "hammer", "bind"], ["fetch", "bind", "hammer"]],
+	"farm": [["dig", "bind", "fetch"], ["fetch", "hammer", "bind"], ["fetch", "hammer"],
+		["dig", "stones", "dig"], ["sow", "dig", "sow"], ["sow", "bind", "sow"]],
+}
+const WRECK_JOBS := ["hammer", "dig", "fetch"]
+## Jak dlouho u každé práce vydrží, než popojde.
+const JOB_TIME := {"dig": 3.75, "saw": 3.2, "hammer": 2.85, "stones": 2.6, "bind": 3.2, "sow": 3.4}
+const FETCH_TIME := 1.6
+const DROP_TIME := 1.1
+## Kde u staveniště leží polena (od středu stavby).
+const PILE := Vector2(-108, 38)
 const WALKING := ["walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend", "to_lodge",
 	"to_bush", "bring", "to_hunt", "charge", "fleeing", "to_tool", "to_item", "to_branch", "to_rock", "haul", "to_home", "to_mine", "haul_ore", "haul_item"]
 const HUNTING := ["to_hunt", "lurk", "charge", "fight"]
@@ -221,6 +235,10 @@ class Person:
 	## Stálý úkol: "", "explore" (průzkum) nebo "collect" (sbírá ze země).
 	var mode: String = ""
 	var search_in: float = 0.0
+	## Stavitel: co zrovna dělá, jak dlouho ještě a kolikátá práce to je.
+	var job: String = ""
+	var job_left: float = 0.0
+	var job_at: int = 0
 	## Přelézá plot: kolik zbývá a jak dlouho to celé trvá.
 	var climb: float = 0.0
 	var climb_time: float = 1.0
@@ -1830,6 +1848,9 @@ func _go_build(person: Person, cell: Vector2i) -> void:
 	_let_go(person)
 	person.site = cell
 	person.state = "to_site"
+	person.job = ""
+	person.job_left = 0.0
+	person.job_at = 0
 	var at := center(cell)
 	person.target = _free_place(person, [at + Vector2(-52, 36), at + Vector2(36, 36), at + Vector2(-18, 40), at + Vector2(66, 40), at + Vector2(-78, 42), at + Vector2(8, 46)])
 
@@ -1839,6 +1860,8 @@ func _build(person: Person, delta: float) -> void:
 		demolish[person.site] += delta * _speed(person, "hammer") / (BUILD_TIMES[buildings[person.site]] * 0.5)
 		if demolish[person.site] >= 1.0:
 			_wrecked(person.site)
+		else:
+			_site_work(person, delta, WRECK_JOBS)
 		return
 	if not sites.has(person.site):
 		person.state = "idle"
@@ -1848,6 +1871,49 @@ func _build(person: Person, delta: float) -> void:
 	site["progress"] += delta * _speed(person, "hammer") / (time * (WOMAN_BUILD if _is_woman(person) else 1.0))
 	if site["progress"] >= 1.0:
 		_finish_site(person.site)
+		return
+	var steps: Array = JOBS["farm" if site["kind"] == "farm" else "house"]
+	_site_work(person, delta, steps[clampi(int(site["progress"] * steps.size()), 0, steps.size() - 1)])
+
+
+## Pár pohybů na místě, pak o kus dál. Pro polena si chodí na hromadu a nosí je.
+func _site_work(person: Person, delta: float, plan: Array) -> void:
+	var at := center(person.site)
+	if person.pos != person.target:
+		if _walk(person, WALK_SPEED * 0.55, delta):
+			# Po příchodu se otočí ke stavbě (na hromadě k polenům).
+			var face := at + PILE if person.job == "fetch" else at
+			person.look = 1.0 if face.x >= person.pos.x else -1.0
+		return
+	person.job_left -= delta
+	if person.job_left > 0.0:
+		return
+	if person.job == "fetch":
+		person.job = "carry"
+		person.target = _work_spot(person)
+		return
+	if person.job == "carry":
+		person.job = "drop"
+		person.job_left = DROP_TIME
+		sound(person.pos, "log", -8.0)
+		return
+	person.job = plan[person.job_at % plan.size()]
+	person.job_at += 1
+	if person.job == "fetch":
+		var pile := at + PILE
+		person.target = _free_place(person, [pile + Vector2(30, 8), pile + Vector2(34, 24), pile + Vector2(8, 30), pile + Vector2(48, 14)])
+		person.job_left = FETCH_TIME
+	else:
+		person.target = _work_spot(person)
+		person.job_left = JOB_TIME[person.job]
+
+
+func _work_spot(person: Person) -> Vector2:
+	var at := center(person.site)
+	var spots: Array = [at + Vector2(-52, 36), at + Vector2(36, 36), at + Vector2(-18, 42), at + Vector2(66, 40), at + Vector2(10, 48), at + Vector2(-64, 50)]
+	spots = spots.filter(func(p: Vector2) -> bool: return p.distance_to(person.pos) > 30.0)
+	spots.shuffle()
+	return _free_place(person, spots)
 
 
 func _finish_site(cell: Vector2i) -> void:

@@ -87,3 +87,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Budovy: 4 kategorie (Lidé, Jídlo, Suroviny, Nářadí) místo lišty, šipkou zpět.
 - Řezbář: lepší prak (3 kůže, 1 větev) a lepší luk (5 kůží, 1 dřevo), jednou; dostřel +25 %.
 - T-rex (varianta B) od 27. vlny po čtyřech. Vyvážení neověřeno.
+
+## Verze 51 – živější stavění, první vlna ručně
+- Stavitel střídá práce na různých místech (JOBS v eko.gd), pro polena chodí na hromadu a nosí je.
+- Lopata v hromadě je malá. Zvuk „hotovo“ je varianta B (nastroje/hotovo.wav).
+- První vlna se nespustí sama, odpočet běží až od druhé.
+- Volné místo na listu kreseb je skoro pryč (4096×4040 z 4096): další kresby chtějí druhý list.
