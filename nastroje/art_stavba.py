@@ -96,6 +96,9 @@ ico('axe', lambda s: rod('M13 59 Q24 46 43 17', '#b07c44', 5.2) + line('M16 56 l
 # Průzkum: lupa.
 ico('explore', lambda s: rod('M40 40 L57 57', '#8a5a2b', 7) + ell(27, 27, 20, 20, '#8a6434') + ell(27, 27, 14.5, 14.5, s.grad('#a9d6e8'))
     + path('M17 24 Q19 16 28 15', 'none', 'stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"'))
+# Poslat: tečkovaná cesta, která končí špendlíkem na mapě.
+ico('send', lambda s: ell(9, 56, 4.6, 3.4, NEW) + ell(19, 47, 4.6, 3.4, NEW) + ell(32, 49, 4.6, 3.4, NEW) + ell(43, 55, 5.5, 3, '#000', 'opacity="0.3" stroke="none"')
+    + path('M43 55 Q26 33 26 22 Q27 5 43 4 Q59 5 60 22 Q60 33 43 55 Z', s.grad('#d8452f')) + ell(43, 22, 7, 7, '#fff3dc'))
 # Sběr ze země: ranec, ze kterého kouká větev a kameny.
 ico('collect', lambda s: rod('M38 30 L58 6', '#8a5a2b', 3.6) + rod('M48 18 L60 18', '#8a5a2b', 2.4) + ell(61, 17, 3.4, 2.4, '#5a9a3f', 'stroke-width="1"')
     + rock(s, 22, 22, 10) + rock(s, 36, 23, 9, '#95958e')

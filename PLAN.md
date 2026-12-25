@@ -107,3 +107,13 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Druhý list kreseb art/list2.png (pole a zvířata).
 - Radnice po Domečku. Farma je v kategorii Suroviny. Zelené kroužky cílů zrušené.
 - Čeká: různé mapy do Obrany (návrhy k výběru).
+
+## Verze 54 (25. 12.)
+- Tlačítka v osadě: čtverce 92×92 bez textu, v rohu značka, co stavba dělá, „i“ vlevo dole.
+- Neprozkoumaná zem černá (shaders/tma.gdshader), bílá mlha jen u krajů, kde mapa může růst.
+- Limit lidí 10, Radnice +5.
+- Schváleno k dalšímu kroku: vzácné suroviny na nových kusech mapy: dehet 1/3 (nejpozději 3. kus),
+  jedovaté borůvky 1/5 (nejpozději 5.), pískovec 1/2 (nejpozději 2.); všechny tři na jednom kusu jen výjimečně.
+  Výzkumy: ohnivé šípy, jedovaté ostny, ostré zbraně. Stavba knihovny 2 min.
+- Čeká na výběr: knihovna (5 návrhů), ohnivý šíp (4 návrhy).
+- Mapy do boje (A–D, návrhy) a ničení překážek krumpáčem (dřevo 10 s, kámen 15 s, železo 25 s).

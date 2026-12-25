@@ -17,7 +17,7 @@ signal larder_changed(count: int)
 signal building_picked(kind: String)
 ## Kdo čeká ve frontě vybrané budovy ("worker" / "gatherer").
 signal queue_changed(arts: Array)
-signal people_changed(total: int, idle: int)
+signal people_changed(total: int, idle: int, most: int)
 signal stone_changed(count: int)
 signal hides_changed(count: int)
 ## Které budovy jdou stavět; fresh = právě odemčené.
@@ -79,6 +79,9 @@ const WOMAN_BUILD := 1.05
 const RECRUIT := {"house": {"cost": 10, "time": 45.0}, "townhall": {"cost": 5, "time": 12.0}}
 ## Kolik lidí může v jedné budově čekat (i s tím, kdo zrovna přichází).
 const QUEUE_MAX := 5
+## Kolik lidí osada unese. Radnice (i víc radnic) přidá jen jednou.
+const PEOPLE_MAX := 10
+const TOWNHALL_PEOPLE := 5
 ## Jak daleko od vybraného stromu dřevorubec sám hledá další.
 const AREA_REACH := 4
 const FARM_TIME := 6.0
@@ -256,7 +259,7 @@ var ORIGIN := Vector2i.ZERO
 ## O kolik se mapa najednou rozroste, kolik místa je kolem nové a jak blízko kraji musí člověk dojít.
 const STRIP := Vector2i(16, 12)
 const ROOM := Vector2i(32, 24)
-const EDGE_NEAR := 4
+const EDGE_NEAR := 2
 var biome: String = "les"
 var difficulty: String = "stredni"
 var camp := Vector2i(40, 24)
@@ -663,6 +666,11 @@ func _room(side: Vector2i) -> bool:
 	return ORIGIN.y >= STRIP.y if side.y < 0 else ORIGIN.y + SIZE.y + STRIP.y <= most.end.y
 
 
+## Může mapa na téhle straně ještě pokračovat? (Tam leží bílá mlha.)
+func can_grow(side: Vector2i) -> bool:
+	return _room(side)
+
+
 ## Na kterou stranu je odsud kraj blízko a mapa tam může pokračovat.
 func _near_edge(cell: Vector2i) -> Vector2i:
 	var area := bounds()
@@ -851,6 +859,12 @@ func recruit(art: String) -> void:
 	if queue_of(picked).size() >= QUEUE_MAX:
 		hint.emit("Fronta je plná")
 		return
+	var waiting := 0
+	for cell: Vector2i in training:
+		waiting += queue_of(cell).size()
+	if people.size() + waiting >= people_max():
+		hint.emit("Osada je plná (%d lidí)" % people_max())
+		return
 	var info: Dictionary = RECRUIT[buildings[picked]]
 	if larder < info["cost"]:
 		hint.emit("Potřebuješ %d jídla z pole" % info["cost"])
@@ -863,6 +877,10 @@ func recruit(art: String) -> void:
 	else:
 		training[picked] = {"art": art, "left": info["time"], "queue": []}
 		hint.emit("Přijde za %d s" % int(info["time"]))
+
+
+func people_max() -> int:
+	return PEOPLE_MAX + (TOWNHALL_PEOPLE if "townhall" in buildings.values() else 0)
 
 
 func queue_of(cell: Vector2i) -> Array:
@@ -2793,10 +2811,10 @@ func _tell() -> void:
 	if waiting != _told_queue:
 		_told_queue = waiting.duplicate()
 		queue_changed.emit(_told_queue)
-	var count := [people.size(), people.filter(func(p: Person) -> bool: return p.state == "idle" and p.mode == "" and not p.art in STAY).size()]
+	var count := [people.size(), people.filter(func(p: Person) -> bool: return p.state == "idle" and p.mode == "" and not p.art in STAY).size(), people_max()]
 	if count != _told_people:
 		_told_people = count
-		people_changed.emit(count[0], count[1])
+		people_changed.emit(count[0], count[1], count[2])
 
 
 func _update(person: Person, delta: float) -> void:

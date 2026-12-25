@@ -118,6 +118,19 @@ const CATEGORIES := [["Lidé", "house", ["house", "townhall"]],
 	["Suroviny", "sawmill", ["farm", "sawmill", "lodge", "quarry"]], ["Nářadí", "carver", ["carver"]]]
 var _category_tiles: Array[Button] = []
 var _category_back: Button
+## Všechna tlačítka dole v osadě jsou stejně velké čtverce bez textu.
+const SIDE := 92
+const ROW_Y := 720 - SIDE - 12
+## Co stavba dělá: značka a obrázky v rohu dlaždice.
+const EFFECTS := {"sawmill": ["2×", ["ico_axe"]], "farm": ["+", ["ico_food"]], "house": ["+", ["man", "woman"]],
+	"townhall": ["+5", ["man"]], "lodge": ["+", ["tree"]], "quarry": ["+", ["ico_stone"]], "carver": ["", ["ico_axe", "ico_mallet"]]}
+## Obrázek povelu: hlavní a případně menší v rohu.
+const COMMANDS := {"flint": ["ico_flint"], "mallet": ["ico_mallet"], "build": ["house", "ico_hammer"], "chop": ["tree", "ico_axe"],
+	"farm": ["berry", "ico_basket"], "explore": ["ico_explore"], "collect": ["ico_collect"], "stop": ["ico_hand"]}
+var _info_button: Button
+var _eko_prices: Dictionary = {}
+var _recruit_prices: Array[Label] = []
+var _cropped: Dictionary = {}
 var _category := ""
 var _open_kinds: Array = EKO.UNLOCKS.keys()
 var _waiting_cards: Array = []
@@ -126,7 +139,7 @@ const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
 	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla (s motykou +4) každých 6 s. Náhodně vznikne sad, pšenice, kukuřice, prasata nebo slepice a to už zůstane."],
 	["house", "+ člověk", "Z prvního přijde žena. Další lidé: 10 jídla, 45 s. Nosí se sem i dřevo."],
-	["townhall", "levnější lidé", "Verbování za 5 jídla a 12 s. Chce domeček, je jen jedna."],
+	["townhall", "levnější lidé", "Verbování za 5 jídla a 12 s, osada unese o 5 lidí víc. Chce domeček, je jen jedna."],
 	["lodge", "+ stromy", "Pošli sem muže, stane se lesníkem: sází a ošetřuje nové stromy."],
 	["quarry", "+ kámen", "Pošli sem muže jako kameníka. Jiné muže pošli na skály, nosí kámen sem."],
 	["carver", "nářadí", "Pošli sem muže jako řezbáře. Vyrábí sekyru, motyku, nůž, kladivo a luk."],
@@ -249,192 +262,141 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_move.pressed.connect(func() -> void: move_pressed.emit())
 	_hint = _hint_label()
 
-	_eko_row = _row(Vector2(16, 656))
+	_eko_row = _row(Vector2(16, ROW_Y))
 	_eko_row.visible = false
-	_center(_eko_row, 620, 8)
-	# Nejdřív čtyři kategorie; ťuknutím je nahradí budovy a šipka vrací zpět.
+	_center(_eko_row, ROW_Y, 10)
+	# Nejdřív kategorie; ťuknutím je nahradí budovy a šipka vrací zpět.
 	for item: Array in CATEGORIES:
-		var tile := _button(_eko_row, "")
-		tile.custom_minimum_size = Vector2(108, 82)
-		_paint(tile, false)
-		var box := VBoxContainer.new()
-		box.set_anchors_preset(Control.PRESET_FULL_RECT)
-		box.offset_top = 3
-		box.offset_bottom = -3
-		box.add_theme_constant_override("separation", -2)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.add_child(box)
-		box.add_child(_picture(item[1], Vector2(0, 50)))
-		var text := _label(box)
-		text.text = item[0]
-		text.add_theme_font_size_override("font_size", 18)
-		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var tile := _square(_eko_row)
+		match item[0]:
+			"Lidé":
+				_put(tile, "man", Rect2(12, 12, 32, 68))
+				_put(tile, "woman", Rect2(48, 12, 32, 68))
+			"Suroviny":
+				_put(tile, "ico_wood", Rect2(9, 10, 40, 36))
+				_put(tile, "ico_food", Rect2(53, 10, 30, 36))
+				_put(tile, "ico_stone", Rect2(24, 48, 44, 34))
+			_:
+				_put(tile, "ico_axe", Rect2(8, 16, 44, 60))
+				_put(tile, "ico_mallet", Rect2(40, 16, 44, 60))
 		var title: String = item[0]
 		tile.pressed.connect(func() -> void: _open_category(title))
 		_category_tiles.append(tile)
 	for item in BUILDINGS:
 		var kind: String = item[0]
-		var button := _tile(_eko_row, kind, item[1])
+		var button := _tile(_eko_row, kind)
 		button.pressed.connect(func() -> void: eko_build.emit(kind))
 		_eko_buttons[kind] = button
-	_category_back = _icon_button(_eko_row, "back", Vector2(64, 82))
-	_paint(_category_back, false)
+	_category_back = _icon_square(_eko_row, "back")
 	_category_back.pressed.connect(func() -> void: _open_category(""))
 	_open_category("")
-	var about := _button(_eko_row, "i")
-	about.custom_minimum_size = Vector2(50, 82)
-	about.add_theme_font_size_override("font_size", 30)
-	_paint(about, false)
-	about.pressed.connect(func() -> void:
+	# Podrobnosti stojí zvlášť úplně vlevo.
+	_info_button = _square(_stage)
+	_info_button.position = Vector2(12, ROW_Y)
+	_info_button.size = Vector2(SIDE, SIDE)
+	_info_button.text = "i"
+	_info_button.add_theme_font_size_override("font_size", 44)
+	_info_button.visible = false
+	_info_button.pressed.connect(func() -> void:
 		_info.visible = true
 		_appear(_info))
-	_place_row = _row(Vector2(16, 652))
+	_place_row = _row(Vector2(16, ROW_Y))
 	_place_row.visible = false
-	_center(_place_row, 628, 24)
-	_place_ok = _icon_button(_place_row, "ok", Vector2(132, 80))
+	_center(_place_row, ROW_Y, 24)
+	_place_ok = _icon_square(_place_row, "ok")
 	_paint(_place_ok, true)
 	_place_ok.pressed.connect(func() -> void: build_confirmed.emit())
-	var cancel := _icon_button(_place_row, "cancel", Vector2(96, 80))
-	_paint(cancel, false)
+	var cancel := _icon_square(_place_row, "cancel")
 	cancel.pressed.connect(func() -> void: build_cancelled.emit())
-	_person_row = _row(Vector2(0, 610))
+	_person_row = _row(Vector2(0, ROW_Y))
 	_person_row.visible = false
-	_center(_person_row, 610, 14)
+	_center(_person_row, ROW_Y, 10)
 	# Nejdřív jen dvě volby; po ťuknutí se ukáže, co jde vyrobit, nebo kam poslat.
-	for group: Array in [["craft", "Vyrobit", "mallet", Color(0.29, 0.2, 0.13), Color(0.85, 0.64, 0.35)],
-			["send", "Poslat", "explore", Color(0.12, 0.21, 0.31), Color(0.44, 0.69, 0.91)]]:
-		var tile := _button(_person_row, "")
-		tile.custom_minimum_size = Vector2(230, 84)
-		_tint(tile, group[3], group[4])
-		var inside := HBoxContainer.new()
-		inside.set_anchors_preset(Control.PRESET_FULL_RECT)
-		inside.alignment = BoxContainer.ALIGNMENT_CENTER
-		inside.add_theme_constant_override("separation", 14)
-		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.add_child(inside)
-		inside.add_child(_picture("ico_" + group[2], Vector2(58, 70)))
-		var text := _label(inside)
-		text.text = group[1]
+	for group: Array in [["craft", "ico_mallet", Color(0.29, 0.2, 0.13), Color(0.85, 0.64, 0.35)],
+			["send", "ico_send", Color(0.12, 0.21, 0.31), Color(0.44, 0.69, 0.91)]]:
+		var tile := _square(_person_row)
+		_tint(tile, group[2], group[3])
+		_put(tile, group[1], Rect2(14, 14, 64, 64))
 		var key: String = group[0]
 		tile.pressed.connect(func() -> void: _open_person(key))
 		_person_groups[key] = tile
-	for item in [["flint", "Pazourek", "flint"], ["mallet", "Kladivo", "mallet"], ["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["explore", "Průzkum", "explore"], ["collect", "Ze země", "collect"], ["stop", "Stát", "hand"]]:
-		var craft: bool = item[0] in CRAFT_BUTTONS
-		var button := _button(_person_row, "")
-		button.custom_minimum_size = Vector2(108, 100)
+	for what: String in COMMANDS:
+		var craft: bool = what in CRAFT_BUTTONS
+		var button := _square(_person_row)
 		_tint(button, Color(0.29, 0.2, 0.13) if craft else Color(0.12, 0.21, 0.31), Color(0.85, 0.64, 0.35) if craft else Color(0.44, 0.69, 0.91))
-		var box := VBoxContainer.new()
-		box.set_anchors_preset(Control.PRESET_FULL_RECT)
-		box.offset_top = 4
-		box.offset_bottom = -4
-		box.add_theme_constant_override("separation", 0)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button.add_child(box)
-		box.add_child(_picture("ico_" + item[2], Vector2(0, 46 if craft else 62)))
-		var text := _label(box)
-		text.text = item[1]
-		text.add_theme_font_size_override("font_size", 19)
-		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var art: Array = COMMANDS[what]
 		if craft:
-			var price := HBoxContainer.new()
-			price.alignment = BoxContainer.ALIGNMENT_CENTER
-			price.add_theme_constant_override("separation", 2)
-			price.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			box.add_child(price)
-			for kind: String in ["ico_stone", "ico_branch"]:
-				var number := _label(price)
-				number.text = "1"
-				number.add_theme_font_size_override("font_size", 18)
-				price.add_child(_picture(kind, Vector2(22, 20)))
-		var what: String = item[0]
+			_put(button, art[0], Rect2(18, 6, 56, 56))
+			_cost(button, [[1, "ico_stone"], [1, "ico_branch"]])
+		elif art.size() > 1:
+			_put(button, art[0], Rect2(8, 8, 58, 66))
+			_put(button, art[1], Rect2(48, 48, 38, 38))
+		else:
+			_put(button, art[0], Rect2(14, 14, 64, 64))
 		button.pressed.connect(func() -> void: person_command.emit(what))
 		_person_buttons[what] = button
-	_person_back = _icon_button(_person_row, "back", Vector2(80, 84))
-	_paint(_person_back, false)
+	_person_back = _icon_square(_person_row, "back")
 	_person_back.pressed.connect(func() -> void: _open_person(""))
-	_person_cancel = _icon_button(_person_row, "cancel", Vector2(80, 84))
-	_paint(_person_cancel, false)
+	_person_cancel = _icon_square(_person_row, "cancel")
 	_person_cancel.pressed.connect(func() -> void: person_command.emit("back"))
 
 	# Řezbář: co vyrobit, cena a kolik leží na skládku.
-	_craft_row = _row(Vector2(0, 610))
+	_craft_row = _row(Vector2(0, ROW_Y))
 	_craft_row.visible = false
-	_center(_craft_row, 610, 10)
+	_center(_craft_row, ROW_Y, 8)
 	var icons := {"wood": "ico_wood", "stone": "ico_stone", "branch": "ico_branch", "food": "ico_food", "hide": "ico_hide"}
 	for tool: String in EKO.CARVE:
-		var button := _button(_craft_row, "")
-		button.custom_minimum_size = Vector2(118, 100)
-		_paint(button, false)
-		var box := VBoxContainer.new()
-		box.set_anchors_preset(Control.PRESET_FULL_RECT)
-		box.offset_top = 4
-		box.offset_bottom = -4
-		box.add_theme_constant_override("separation", 0)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button.add_child(box)
-		box.add_child(_picture("ico_" + tool, Vector2(0, 44)))
-		var price := HBoxContainer.new()
-		price.alignment = BoxContainer.ALIGNMENT_CENTER
-		price.add_theme_constant_override("separation", 2)
-		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(price)
+		var button := _square(_craft_row)
+		_put(button, "ico_" + tool, Rect2(18, 8, 56, 52))
+		var price: Array = []
 		for kind: String in EKO.CARVE[tool]["cost"]:
 			var halves: int = EKO.CARVE[tool]["cost"][kind]
-			var number := _label(price)
-			number.text = "½" if halves == 1 else str(halves / 2)
-			number.add_theme_font_size_override("font_size", 20)
-			price.add_child(_picture(icons[kind], Vector2(22, 22)))
-		var have := _label(box)
-		have.add_theme_font_size_override("font_size", 17)
+			price.append(["½" if halves == 1 else str(halves / 2), icons[kind]])
+		_cost(button, price)
+		var have := _label(button)
+		have.position = Vector2(50, 0)
+		have.size = Vector2(38, 26)
+		have.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		have.add_theme_font_size_override("font_size", 22)
 		have.add_theme_color_override("font_color", Color(0.55, 1.0, 0.4))
-		have.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		have.add_theme_color_override("font_outline_color", Color.BLACK)
+		have.add_theme_constant_override("outline_size", 6)
 		button.pressed.connect(func() -> void: tool_pressed.emit(tool))
 		_tool_buttons[tool] = have
 	_craft_queue = HBoxContainer.new()
 	_craft_queue.add_theme_constant_override("separation", 0)
 	_craft_queue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_craft_row.add_child(_craft_queue)
-	var shop_wreck := _button(_craft_row, "")
-	shop_wreck.custom_minimum_size = Vector2(72, 100)
-	_paint(shop_wreck, false)
+	var shop_wreck := _square(_craft_row)
 	var shop_pick := Ikona.new()
 	shop_pick.shape = "wreck"
 	shop_pick.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shop_pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shop_wreck.add_child(shop_pick)
 	shop_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
-	var shop_back := _icon_button(_craft_row, "back", Vector2(72, 100))
-	_paint(shop_back, false)
+	var shop_back := _icon_square(_craft_row, "back")
 	shop_back.pressed.connect(func() -> void: set_recruit(""))
-	_recruit_row = _row(Vector2(0, 618))
+	_recruit_row = _row(Vector2(0, ROW_Y))
 	_recruit_row.visible = false
-	_center(_recruit_row, 618, 14)
+	_center(_recruit_row, ROW_Y, 10)
 	for art in ["worker", "gatherer"]:
-		var button := _picture_button(_recruit_row, "man" if art == "worker" else "woman", "food", Vector2(120, 94))
-		_paint(button, false)
+		var button := _square(_recruit_row)
+		_put(button, "man" if art == "worker" else "woman", Rect2(16, 7, 40, 57))
+		var plus := _label(button)
+		plus.text = "+"
+		plus.position = Vector2(58, -2)
+		plus.add_theme_font_size_override("font_size", 34)
+		plus.add_theme_color_override("font_color", GOLD)
+		_recruit_prices.append(_cost(button, [[0, "ico_food"]]).get_child(0))
 		button.pressed.connect(func() -> void: recruit_pressed.emit(art))
 		_recruit_buttons.append(button)
-	_mine = _button(_recruit_row, "")
-	_mine.custom_minimum_size = Vector2(230, 94)
+	_mine = _square(_recruit_row)
 	_mine.visible = false
-	_paint(_mine, false)
-	var upgrade := HBoxContainer.new()
-	upgrade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	upgrade.alignment = BoxContainer.ALIGNMENT_CENTER
-	upgrade.add_theme_constant_override("separation", 4)
-	upgrade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_mine.add_child(upgrade)
-	upgrade.add_child(_picture("mine", Vector2(70, 70)))
-	for price: Array in [["wood", EKO.MINE_PRICE["wood"]], ["stone", EKO.MINE_PRICE["stone"]]]:
-		var number := _label(upgrade)
-		number.text = str(price[1])
-		number.add_theme_font_size_override("font_size", 22)
-		upgrade.add_child(_picture("ico_" + price[0], Vector2(26, 26)))
+	_put(_mine, "mine", Rect2(12, 7, 68, 56))
+	_cost(_mine, [[EKO.MINE_PRICE["wood"], "ico_wood"], [EKO.MINE_PRICE["stone"], "ico_stone"]])
 	_mine.pressed.connect(func() -> void: mine_pressed.emit())
-	_queue = _button(_recruit_row, "")
-	_queue.custom_minimum_size = Vector2(84, 94)
+	_queue = _square(_recruit_row)
 	_queue.visible = false
-	_paint(_queue, false)
 	_queue_pictures = HBoxContainer.new()
 	_queue_pictures.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_queue_pictures.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -442,17 +404,14 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_queue_pictures.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_queue.add_child(_queue_pictures)
 	_queue.pressed.connect(func() -> void: recruit_cancelled.emit())
-	_wreck = _button(_recruit_row, "")
-	_wreck.custom_minimum_size = Vector2(84, 94)
-	_paint(_wreck, false)
+	_wreck = _square(_recruit_row)
 	var pick := Ikona.new()
 	pick.shape = "wreck"
 	pick.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wreck.add_child(pick)
 	_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
-	var back := _icon_button(_recruit_row, "back", Vector2(84, 94))
-	_paint(back, false)
+	var back := _icon_square(_recruit_row, "back")
 	back.pressed.connect(func() -> void: set_recruit(""))
 	_eko_hint = _hint_label()
 	_eko_hint.position.x = 0
@@ -630,27 +589,98 @@ func _price_label(button: Button) -> Label:
 	return button.get_child(0).get_child(1)
 
 
-## Dlaždice stavby: obrázek, co dělá, a cena.
-func _tile(parent: Node, kind: String, short: String) -> Button:
+## Čtvercové tlačítko, všechna dole jsou stejná.
+func _square(parent: Node) -> Button:
 	var button := _button(parent, "")
-	button.custom_minimum_size = Vector2(144, 96)
+	button.custom_minimum_size = Vector2(SIDE, SIDE)
 	_paint(button, false)
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.offset_top = 4
-	box.offset_bottom = -6
-	box.add_theme_constant_override("separation", 0)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(box)
-	box.add_child(_picture(kind, Vector2(0, 46)))
-	var text := _label(box)
-	text.text = short
-	text.add_theme_font_size_override("font_size", 17)
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var price := _wood_price(box, kind)
-	(price.get_child(0) as Label).add_theme_font_size_override("font_size", 18)
-	(price.get_child(1) as TextureRect).custom_minimum_size = Vector2(20, 20)
-	price.alignment = BoxContainer.ALIGNMENT_CENTER
+	return button
+
+
+func _icon_square(parent: Node, icon: String) -> Button:
+	var button := _square(parent)
+	button.icon = Art.named("ico_" + icon)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.add_theme_constant_override("icon_max_width", 56)
+	return button
+
+
+## Obrázek bez prázdných okrajů, ať jsou všechny na dlaždicích stejně velké.
+func _trimmed(kind: String) -> Texture2D:
+	if not _cropped.has(kind):
+		var whole := Art.named(kind).get_image()
+		_cropped[kind] = ImageTexture.create_from_image(whole.get_region(whole.get_used_rect()))
+	return _cropped[kind]
+
+
+func _put(button: Control, kind: String, rect: Rect2) -> TextureRect:
+	var picture := _picture(kind, Vector2.ZERO)
+	picture.texture = _trimmed(kind)
+	picture.position = rect.position
+	picture.size = rect.size
+	button.add_child(picture)
+	return picture
+
+
+## Řádek s cenou u spodního okraje dlaždice: číslo a ikonka suroviny.
+func _cost(button: Control, parts: Array) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.position = Vector2(0, SIDE - 28)
+	row.size = Vector2(SIDE, 26)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 1)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(row)
+	for part: Array in parts:
+		var number := _label(row)
+		number.text = str(part[0])
+		number.add_theme_font_size_override("font_size", 20)
+		number.add_theme_color_override("font_outline_color", Color.BLACK)
+		number.add_theme_constant_override("outline_size", 5)
+		row.add_child(_picture(part[1], Vector2(21, 21)))
+	return row
+
+
+## Štítek v rohu dlaždice: co stavba dělá.
+func _badge(button: Control, mark: String, icons: Array) -> void:
+	var plate := Panel.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.09, 0.08, 0.96)
+	style.set_corner_radius_all(17)
+	style.set_border_width_all(2)
+	style.border_color = GOLD
+	plate.add_theme_stylebox_override("panel", style)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(plate)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 0)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(row)
+	var wide := 10
+	if mark != "":
+		var text := _label(row)
+		text.text = mark
+		text.add_theme_font_size_override("font_size", 22)
+		text.add_theme_color_override("font_color", GOLD)
+		wide += 13 * mark.length()
+	for icon: String in icons:
+		var tall := icon in ["man", "woman"]
+		var picture := _picture(icon, Vector2(15 if tall else 27, 28))
+		picture.texture = _trimmed(icon)
+		row.add_child(picture)
+		wide += 15 if tall else 27
+	plate.size = Vector2(maxi(wide, 36), 34)
+	plate.position = Vector2(SIDE - plate.size.x + 3, -3)
+	row.size = plate.size
+
+
+## Dlaždice stavby: budova, v rohu co dělá, dole cena.
+func _tile(parent: Node, kind: String) -> Button:
+	var button := _square(parent)
+	_put(button, kind, Rect2(6, 16, 66, 48))
+	_badge(button, EFFECTS[kind][0], EFFECTS[kind][1])
+	_eko_prices[kind] = _cost(button, [[EKO.COSTS[kind], "ico_wood"]]).get_child(0)
 	return button
 
 
@@ -1223,11 +1253,12 @@ func _bottom() -> void:
 	if _in_village:
 		now = _place_row if _placing else _craft_row if _shop_open else _recruit_row if _recruit_open else _person_row if _person != "" else _eko_row
 		# Nápověda leží těsně nad lištou.
-		_eko_hint.position.y = {_eko_row: 572, _craft_row: 564, _recruit_row: 570, _person_row: 564, _place_row: 582}[now]
+		_eko_hint.position.y = ROW_Y - 48
 	for row: HBoxContainer in [_place_row, _craft_row, _recruit_row, _person_row, _eko_row]:
 		if row == now and not row.visible:
 			_appear(row)
 		row.visible = row == now
+	_info_button.visible = now != null and now == _eko_row
 
 
 ## Při rozmisťování stavby jsou dole jen Postavit a Zrušit.
@@ -1333,7 +1364,7 @@ func set_eko(wood: int) -> void:
 	_wood.text = str(wood)
 	# Na co není dřevo, má červenou cenu (ťuknout jde, napíše, kolik chybí).
 	for kind: String in _eko_buttons:
-		var price: Label = _eko_buttons[kind].get_child(0).get_child(2).get_child(0)
+		var price: Label = _eko_prices[kind]
 		price.add_theme_color_override("font_color", Color.WHITE if wood >= EKO.COSTS[kind] else Color(1.0, 0.5, 0.4))
 
 
@@ -1354,9 +1385,9 @@ func set_hides(count: int) -> void:
 func set_carver(stock: Dictionary, queue: Array) -> void:
 	for tool: String in _tool_buttons:
 		if EKO.CARVE[tool].has("once"):
-			_tool_buttons[tool].text = "hotovo ✓" if stock.get(tool, 0) > 0 else "+ dostřel"
+			_tool_buttons[tool].text = "✓" if stock.get(tool, 0) > 0 else "↑"
 		else:
-			_tool_buttons[tool].text = "skladem %d" % stock.get(tool, 0)
+			_tool_buttons[tool].text = str(stock[tool]) if stock.get(tool, 0) > 0 else ""
 	for child in _craft_queue.get_children():
 		_craft_queue.remove_child(child)
 		child.queue_free()
@@ -1379,8 +1410,8 @@ func set_recruit(kind: String) -> void:
 		button.visible = EKO.RECRUIT.has(kind)
 	if EKO.RECRUIT.has(kind):
 		var cost: int = EKO.RECRUIT[kind]["cost"]
-		for button in _recruit_buttons:
-			_price_label(button).text = str(cost)
+		for price in _recruit_prices:
+			price.text = str(cost)
 	_bottom()
 
 
@@ -1389,17 +1420,29 @@ func set_queue(arts: Array) -> void:
 	for child in _queue_pictures.get_children():
 		_queue_pictures.remove_child(child)
 		child.queue_free()
+	if _queue.has_node("cross"):
+		var old := _queue.get_node("cross")
+		_queue.remove_child(old)
+		old.queue_free()
 	_queue.visible = not arts.is_empty()
 	if arts.is_empty():
 		return
-	for art: String in arts:
-		_queue_pictures.add_child(_picture("man" if art == "worker" else "woman", Vector2(34, 60)))
-	_queue_pictures.add_child(_picture("ico_cancel", Vector2(30, 30)))
-	_queue.custom_minimum_size = Vector2(52 + 34 * arts.size(), 94)
+	# Kdo je na řadě, kolik jich čeká a křížek na zrušení posledního.
+	var who := _picture("man" if arts[0] == "worker" else "woman", Vector2(36, 66))
+	who.texture = _trimmed("man" if arts[0] == "worker" else "woman")
+	_queue_pictures.add_child(who)
+	var count := _label(_queue_pictures)
+	count.text = " %d" % arts.size()
+	count.add_theme_font_size_override("font_size", 30)
+	var cross := _picture("ico_cancel", Vector2.ZERO)
+	cross.position = Vector2(SIDE - 30, 4)
+	cross.size = Vector2(26, 26)
+	_queue.add_child(cross)
+	cross.name = "cross"
 
 
-func set_people(total: int, idle: int) -> void:
-	_people_count.text = str(total)
+func set_people(total: int, idle: int, most: int) -> void:
+	_people_count.text = "%d/%d" % [total, most]
 	_idle_count.text = str(idle)
 	_idle.modulate.a = 1.0 if idle > 0 else 0.45
 

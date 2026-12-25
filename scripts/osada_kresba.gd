@@ -20,6 +20,8 @@ const CHUNK := 512.0
 ## Jak dlouho se mlha rozplývá.
 const CLEAR_TIME := 1.6
 const FOG_EDGE := 5
+## Jak hluboko od kraje sahá bílá mlha (v polích).
+const MIST_DEPTH := 4.5
 ## Stavba roste po šesti částech.
 const PARTS := 6
 const APPLE_TREES := [Vector2(31, 45), Vector2(31, 78), Vector2(53, 52), Vector2(75, 52), Vector2(97, 45), Vector2(97, 78)]
@@ -66,6 +68,9 @@ var _land_version: int = -1
 var _fog: Sprite2D
 var _fog_image: Image
 var _fog_texture: ImageTexture
+var _mist: Sprite2D
+var _mist_image: Image
+var _mist_texture: ImageTexture
 ## Pole, nad kterými se mlha právě rozplývá: kolik jí ještě zbývá.
 var _clearing: Dictionary = {}
 
@@ -78,19 +83,27 @@ func _ready() -> void:
 		if _land != null:
 			_ground.draw_mesh(_land, Art.SHEET))
 	add_child(_ground)
-	# Mlha leží nad vším: obrázek 1 bod na pole, vyhlazením dostane měkké okraje.
-	_fog = Sprite2D.new()
-	_fog.centered = false
-	_fog.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# Nad vším leží tma neprozkoumané země a nad ní bílá mlha na konci mapy.
+	# Obě jsou obrázek 1 bod na pole, vyhlazením dostanou měkké okraje.
 	var noise := FastNoiseLite.new()
 	noise.seed = 7
 	noise.frequency = 0.018
 	noise.fractal_octaves = 4
-	var misty := ShaderMaterial.new()
-	misty.shader = preload("res://shaders/mlha.gdshader")
-	misty.set_shader_parameter("clouds", ImageTexture.create_from_image(noise.get_seamless_image(256, 256)))
-	_fog.material = misty
-	add_child(_fog)
+	var clouds := ImageTexture.create_from_image(noise.get_seamless_image(256, 256))
+	_fog = _veil(preload("res://shaders/tma.gdshader"), clouds)
+	_mist = _veil(preload("res://shaders/mlha.gdshader"), clouds)
+
+
+func _veil(shader: Shader, clouds: Texture2D) -> Sprite2D:
+	var veil := Sprite2D.new()
+	veil.centered = false
+	veil.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var material_ := ShaderMaterial.new()
+	material_.shader = shader
+	material_.set_shader_parameter("clouds", clouds)
+	veil.material = material_
+	add_child(veil)
+	return veil
 
 
 func _process(delta: float) -> void:
@@ -115,24 +128,67 @@ func _new_land() -> void:
 	_drawn_version = -1
 	_land = _build_land()
 	_ground.queue_redraw()
-	# Pět polí navíc dokola, ať mlha sahá i za okraj mapy.
+	# Pět polí navíc dokola, ať tma sahá i za okraj mapy.
 	var area := eko.bounds().grow(FOG_EDGE)
 	_fog_image = Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
 	_fog_image.fill(Color(1, 1, 1, 1))
-	for y in range(area.position.y, area.end.y):
-		for x in range(area.position.x, area.end.x):
-			if eko.is_seen(Vector2i(x, y)):
-				_fog_image.set_pixel(x - area.position.x, y - area.position.y, Color(1, 1, 1, 0))
+	_mist_image = Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
+	_mist_image.fill(Color(1, 1, 1, 0))
+	var inside := eko.bounds()
+	for y in range(inside.position.y, inside.end.y):
+		for x in range(inside.position.x, inside.end.x):
+			_paint_veil(Vector2i(x, y), 0.0 if eko.is_seen(Vector2i(x, y)) else 1.0)
 	eko.seen_new.clear()
 	_clearing.clear()
 	_fog_texture = ImageTexture.create_from_image(_fog_image)
+	_mist_texture = ImageTexture.create_from_image(_mist_image)
 	_fog.texture = _fog_texture
-	_fog.scale = Vector2(TILE, TILE)
-	_fog.position = Vector2(area.position * TILE)
-	(_fog.material as ShaderMaterial).set_shader_parameter("cells", Vector2(area.size))
+	_mist.texture = _mist_texture
+	for veil: Sprite2D in [_fog, _mist]:
+		veil.scale = Vector2(TILE, TILE)
+		veil.position = Vector2(area.position * TILE)
+		(veil.material as ShaderMaterial).set_shader_parameter("cells", Vector2(area.size))
 
 
-## Nově objevená pole: mlha se nad nimi pomalu rozplyne.
+## Jak hustá je na poli mlha: nejvíc u kraje, za kterým mapa může pokračovat.
+func _mist_at(cell: Vector2i) -> float:
+	var area := eko.bounds()
+	var gap := 1000
+	if eko.can_grow(Vector2i.LEFT):
+		gap = mini(gap, cell.x - area.position.x)
+	if eko.can_grow(Vector2i.RIGHT):
+		gap = mini(gap, area.end.x - 1 - cell.x)
+	if eko.can_grow(Vector2i.UP):
+		gap = mini(gap, cell.y - area.position.y)
+	if eko.can_grow(Vector2i.DOWN):
+		gap = mini(gap, area.end.y - 1 - cell.y)
+	return clampf((MIST_DEPTH - gap) / (MIST_DEPTH - 1.0), 0.0, 1.0)
+
+
+## Zapíše pole do obou obrázků (dark: 1 = neprozkoumané). Krajní pole se zopakuje i za okraj,
+## ať na kraji obrazovky nevznikne šedý lem.
+func _paint_veil(cell: Vector2i, dark: float) -> void:
+	var area := eko.bounds()
+	var corner := eko.ORIGIN - Vector2i(FOG_EDGE, FOG_EDGE)
+	var mist := _mist_at(cell) * (1.0 - dark)
+	var across := [0]
+	var down := [0]
+	if cell.x == area.position.x:
+		across.append(-1)
+	if cell.x == area.end.x - 1:
+		across.append(1)
+	if cell.y == area.position.y:
+		down.append(-1)
+	if cell.y == area.end.y - 1:
+		down.append(1)
+	for dx: int in across:
+		for dy: int in down:
+			var at := cell + Vector2i(dx, dy) - corner
+			_fog_image.set_pixel(at.x, at.y, Color(1, 1, 1, dark))
+			_mist_image.set_pixel(at.x, at.y, Color(1, 1, 1, mist))
+
+
+## Nově objevená pole: tma se nad nimi pomalu rozplyne.
 func _update_fog(delta: float) -> void:
 	if _fog_image == null:
 		return
@@ -141,15 +197,15 @@ func _update_fog(delta: float) -> void:
 	eko.seen_new.clear()
 	if _clearing.is_empty():
 		return
-	var corner := eko.ORIGIN - Vector2i(FOG_EDGE, FOG_EDGE)
 	for cell: Vector2i in _clearing.keys():
 		var left: float = _clearing[cell] - delta / CLEAR_TIME
-		_fog_image.set_pixel(cell.x - corner.x, cell.y - corner.y, Color(1, 1, 1, maxf(left, 0.0)))
+		_paint_veil(cell, maxf(left, 0.0))
 		if left <= 0.0:
 			_clearing.erase(cell)
 		else:
 			_clearing[cell] = left
 	_fog_texture.update(_fog_image)
+	_mist_texture.update(_mist_image)
 
 
 # --- Zem ---
