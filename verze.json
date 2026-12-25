@@ -1,10 +1,10 @@
 {
- "build": 63,
- "name": "63",
- "file": "Vezar-63.pck",
- "news": "Jemnější zvuky, nové ikony, jedno kladivo na stavbu i dřevo, čtverečky při stavění.",
- "sha256": "216a73a4b97308067c8c25dc3d717300c1b890878cedc004f47ae97b586df5aa",
+ "build": 64,
+ "name": "64",
+ "file": "Vezar-64.pck",
+ "news": "Nová pila.",
+ "sha256": "077a3aca910926a4346d024777f10767516d1b8eb4bca36d6db389f9b0029bd1",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-63.apk",
- "apk_sha256": "550f6318b6bd150e7d4902bdec75463787fb78c141db49511be41920b36d42a3"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-64.apk",
+ "apk_sha256": "8ef5dbf9f88c542ea81a34f717f6e61ad959d368bbcc82c8dc4ce30d1bc2fefd"
 }
