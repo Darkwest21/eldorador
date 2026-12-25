@@ -132,4 +132,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
   kůly otráví, +75 % za 4 s), ostřejší zbraně (pískovec; boj zblízka +20 %). Ceny a síly jsou odhad.
 - Vzácné suroviny na nových kusech: pískovec 1/2 (nejpozději 3.), dehet 1/3 (4.), borůvky 1/5 (6.).
 - Útok zvířete: krev, smrt, lebka. Sbírání z keřů v kleku, lidé blíž. „i“ vpravo, výběr lidí vlevo.
-- Čeká na výběr: nový vzhled zvířat (A srst a stíny, B výrazné), ukázáno 8 zvířat.
+
+## Verze 57 (25. 12.)
+- Zvířata v osadě nově (nastroje/art_zver.py): vlk ve stylu A (srst a stíny), ostatní ve stylu B (výrazné).
+  Vybral uživatel. Stoj a dva kroky chůze.

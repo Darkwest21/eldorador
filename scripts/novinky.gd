@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[57, "Všech 20 zvířat v osadě má nový vzhled a lepší chůzi."],
 	[56, "V osadě je Knihovna (po Domečku) se třemi výzkumy do obrany.\nV nové zemi hledej dehet, jedovaté borůvky a pískovec.\nÚtok zvířete je vidět: krev a potom lebka.\nLepší sbírání z keřů, lidé stojí blíž. Menší „i“ vpravo, výběr lidí vlevo. Bizonovi opraveno oko."],
 	[55, "Pryč jsou kroužky kolem zvířat. Muž útočí hned, šelmy jsou útočnější. Nový bizon.\nTlačítko vpravo dole: obkruž prstem víc lidí.\nČlověk zůstane po povelu označený, odznačíš ho křížkem.\nStará mlha mizí pomalu."],
 	[54, "Tlačítka v osadě jsou stejně velké, bez textu a nic se neořezává. „i“ je vlevo.\nNeprozkoumaná mapa je černá, bílá mlha jen na konci. Projdeš jí a vznikne další kus.\nOsada unese 10 lidí, s Radnicí 15."],
