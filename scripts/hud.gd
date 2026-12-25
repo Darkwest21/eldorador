@@ -49,7 +49,6 @@ const CREAM := Color(0.953, 0.933, 0.894)
 const GOLD := Color(0.92, 0.75, 0.39)
 
 var _food: Label
-var _lives: Label
 var _wave: Label
 var _next: Button
 var _hint: Label
@@ -168,7 +167,6 @@ const BUILDINGS := [
 var _evolve: Button
 var _shown: Node2D
 var _wave_number: int = 0
-var _lives_shown: int = 0
 var _gear: GearButton
 var _panel: SettingsPanel
 var _over: Control
@@ -227,7 +225,6 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	var top := _row(Vector2(18, 8))
 	top.sort_children.connect(func() -> void: _tray.size = Vector2((_hides if _hides.get_parent().visible else _stone).get_parent().get_rect().end.x + 24, 56))
 	_food = _counter(top, "food")
-	_lives = _label(top)
 	_wave = _label(top)
 	_next = _button(top, "Další vlna")
 	_paint(_next, false)
@@ -1305,7 +1302,7 @@ func show_eko(on: bool) -> void:
 		if is_instance_valid(gain_row[0]):
 			gain_row[0].queue_free()
 	_gains.clear()
-	for node in [_food.get_parent(), _lives, _wave, _next, _pick_button, _battle_row, _hint] + _bars:
+	for node in [_food.get_parent(), _wave, _next, _pick_button, _battle_row, _hint] + _bars:
 		node.visible = not on
 	_tray.visible = on
 	_people_box.visible = on
@@ -1633,13 +1630,6 @@ func set_food(value: int) -> void:
 	if _shown != null and is_instance_valid(_shown) and _shown is Unit:
 		_refresh_evolve()
 	_food.text = "∞" if Settings.test_mode else str(value)
-
-
-func set_lives(value: int) -> void:
-	_lives.text = "Základna: %d" % value
-	if value < _lives_shown:
-		_flash(_lives, Color(1.0, 0.35, 0.28))
-	_lives_shown = value
 
 
 ## Údaj nahoře na chvilku poskočí a zabarví se.

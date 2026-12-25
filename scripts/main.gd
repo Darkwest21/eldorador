@@ -1,6 +1,7 @@
 extends Node2D
 ## Propojuje mapu, ekonomiku, vlny a rozhraní.
 
+const Srdce := preload("res://scripts/srdce.gd")
 const Zvuk := preload("res://scripts/zvuk.gd")
 const Priblizeni := preload("res://scripts/priblizeni.gd")
 ## Bojiště se vejde celé; přiblížit se dá až na dvojnásobek.
@@ -22,6 +23,7 @@ const AUTOSAVE := 5.0
 var _learn_in: float = 1.0
 
 var lives: int
+var _heart: Node2D
 var selected: Resource = null
 var traps: Dictionary = {}
 var units: Dictionary = {}
@@ -79,7 +81,10 @@ func _ready() -> void:
 	add_child(pinch)
 	hud.setup(config, updater)
 	hud.report.state = _report_state
-	hud.set_lives(lives)
+	_heart = Srdce.new()
+	_heart.setup(map)
+	_heart.burst_done.connect(func() -> void: hud.show_game_over(waves.wave))
+	_show_lives()
 	economy.food_changed.connect(hud.set_food)
 	economy.setup(config.start_food, config.food_per_second)
 	waves.setup(config)
@@ -272,9 +277,14 @@ func _change_map(id: String) -> void:
 ## Životy základny a jídlo na začátku podle obtížnosti (jen u nové hry).
 func _apply_difficulty() -> void:
 	lives = _max_lives(eko.difficulty)
-	hud.set_lives(lives)
+	_show_lives()
 	economy.food = roundi(CONFIG.start_food * float(Zvirata.DIFFICULTY[eko.difficulty]["food"]))
 	economy.food_changed.emit(economy.food)
+
+
+func _show_lives() -> void:
+	var level: String = eko.difficulty if eko != null and eko.difficulty != "" else Settings.new_difficulty
+	_heart.set_lives(lives, _max_lives(level))
 
 
 func _max_lives(level: String) -> int:
@@ -480,6 +490,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	_down = false
 	if not tapped:
 		return
+	if map.camp.grow(12.0).has_point((map.make_input_local(mouse) as InputEventMouse).position):
+		_heart.peek()
 	if map.marking:
 		_tap_obstacle(cell)
 		return
@@ -713,7 +725,8 @@ func _on_enemy_entered_cell(enemy: Enemy, cell: Vector2i) -> void:
 
 func _on_enemy_reached_base(enemy: Enemy) -> void:
 	lives = maxi(lives - enemy.data.base_damage, 0)
-	hud.set_lives(lives)
+	_show_lives()
+	_heart.hit()
 	map.hit_camp()
 	Zvuk.play("alarm")
 	_popup(-enemy.data.base_damage, map.camp.get_center())
@@ -723,7 +736,8 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 		_started = false
 		if not _testing:
 			Save.delete()
-		hud.show_game_over(waves.wave)
+		# Nejdřív vybouchne srdce, teprve pak se ukáže konec hry.
+		_heart.explode()
 		Zvuk.play("lose")
 		get_tree().paused = true
 
@@ -791,7 +805,7 @@ func _load(state: Dictionary) -> void:
 	map.load_map(str(battle.get("map", "udoli")))
 	map.restore(battle.get("cleared", []) if battle.get("cleared") is Array else [], battle.get("digging", []) if battle.get("digging") is Array else [])
 	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(str(state["eko"].get("difficulty", Settings.new_difficulty))))
-	hud.set_lives(lives)
+	_show_lives()
 	economy.food = maxi(int(state.get("food", economy.food)), 0)
 	economy.food_changed.emit(economy.food)
 	waves.from_save(state["waves"])

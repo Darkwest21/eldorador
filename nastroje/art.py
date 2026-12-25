@@ -1045,6 +1045,44 @@ def logs(s, spots):
     return ''.join(ell(x, y, 4, 4, s.grad('#c99a5c')) + ell(x, y, 1.8, 1.8, 'none', f'stroke="{DARK}" stroke-width="0.8"') for x, y in spots)
 
 
+# ---------- srdce s životy tábora (kožené, se švy a záplatami) ----------
+def _hearts():
+    CX, CY = 132, 132
+    def hp(r, x=CX, y=CY):
+        return f'M{x} {y+r*.92} C{x-r*1.55} {y-r*.02} {x-r} {y-r*1.18} {x} {y-r*.42} C{x+r} {y-r*1.18} {x+r*1.55} {y-r*.02} {x} {y+r*.92} Z'
+    def p(d, fill='none', st=O, w=5, extra=''):
+        return f'<path d="{d}" fill="{fill}" stroke="{st}" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
+    def clip(r, frac, color, x=CX, y=CY):
+        top = y + r*.92 - frac * (r*1.75)
+        wave = f'M{x-r*1.6} {top} q{r*.4} {-r*.14} {r*.8} 0 t{r*.8} 0 t{r*.8} 0 t{r*.8} 0 V{y+r*1.2} H{x-r*1.6} Z'
+        return f'<clipPath id="h"><path d="{hp(r, x, y)}"/></clipPath><g clip-path="url(#h)">' + (p(wave, color, 'none', 0) if frac < 1 else p(hp(r, x, y), color, 'none', 0)) + '</g>'
+    def shine(r): return f'<ellipse cx="{CX-r*.5}" cy="{CY-r*.4}" rx="{r*.22}" ry="{r*.14}" fill="#fff" opacity="0.6"/>'
+    def num(n, y=CY+12, size=36):
+        at = f'<text x="{CX}" y="{y}" font-family="DejaVu Sans" font-weight="bold" text-anchor="middle" font-size="{size}"'
+        return f'{at} fill="{O}" stroke="{O}" stroke-width="8" stroke-linejoin="round">{n}</text>{at} fill="#fff">{n}</text>'
+    def crack(d): return p(d, st=O, w=5) 
+    def bandage(x, y, a):
+        return f'<g transform="translate({x} {y}) rotate({a})"><rect x="-30" y="-10" width="60" height="20" rx="8" fill="#e8d6b0" stroke="{O}" stroke-width="4"/><rect x="-9" y="-10" width="18" height="20" fill="#cbb283"/>' + ''.join(f'<circle cx="{i}" cy="{j}" r="1.6" fill="{O}"/>' for i in (-4,4) for j in (-4,4)) + '</g>'
+    def drop(x, y, k=1): return p(f'M{x} {y-13*k} Q{x+10*k} {y} {x+7*k} {y+5*k} A{8*k} {8*k} 0 0 1 {x-7*k} {y+5*k} Q{x-10*k} {y} {x} {y-13*k} Z', '#b51f1a', w=3)
+    R = 62
+    C1 = f'M{CX-6} {CY-28} l12 18 l-14 14 l10 16'
+    C2 = f'M{CX+56} {CY-16} l-18 8 l4 14 l-16 8 M{CX-58} {CY-6} l20 4 l2 14'
+    
+    def B(n, lv):   # kožené srdce se švy, trhá se a záplatuje
+        col = ('#c8432f', '#b4402f', '#98392c', '#7a3028')[lv]
+        b = p(hp(R), col, w=6) + p(hp(R*.82, y=CY), st='#f0d9a8', w=3, extra='stroke-dasharray="8 8"')
+        if lv >= 1: b += p(f'M{CX+22} {CY-36} h30 l-4 28 h-28 Z', '#b98448', w=4) + p(f'M{CX+22} {CY-28} l-7 3 M{CX+52} {CY-26} l7 -2 M{CX+30} {CY-8} l-3 8', st='#f0d9a8', w=3)
+        if lv >= 2: b += p(f'M{CX-48} {CY-8} l16 10 l-6 8 l18 14', '#2a120d', w=4) + p(f'M{CX-46} {CY+4} l14 -8 M{CX-38} {CY+18} l14 -8', st='#f0d9a8', w=3)
+        if lv >= 3: b += p(f'M{CX-12} {CY+30} l14 12 l-4 22 l-12 -16 Z', '#2a120d', w=4) + bandage(CX-20, CY-30, -35) + drop(CX+30, CY+52)
+        return b
+    for lv in range(4):
+        s = Svg()
+        save(f'srdce_{lv}', s, f'<g transform="translate(32 32) scale(0.36) translate(-132 -132)">{B(0, lv)}</g>', px=168, stroke=0)
+
+
+_hearts()
+
+
 # Pila: otevřená dílna pod sedlovou střechou, uvnitř kláda na kozách a rámová pila (návrh A).
 def thin_rod(d, color, w):
     return (f'<path d="{d}" fill="none" stroke="{O}" stroke-width="{w + 1.7}"/>'

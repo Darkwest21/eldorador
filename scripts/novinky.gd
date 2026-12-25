@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[65, "Životy tábora jsou kožené srdce přímo na stanu. Ukáže se po zásahu nebo po ťuknutí na stan.\nNa nule vybouchne."],
 	[64, "Nová pila: otevřená dílna s rámovou pilou."],
 	[63, "Tlačítka a hlášení mají hlubší a jemnější zvuk.\nNové ikony: poslat na farmu, sbírat suroviny, stavby pro lidi a pro suroviny.\nPazourek je pryč, jedno kladivo staví i kácí.\nPři stavění jsou vidět čtverečky: červené brání, a napíše se proč."],
 	[62, "Nový terén: ostrůvky trávy, louky, vysoká tráva, staré kmeny, břehy s rákosem.\nKeře, kameny, skály, ruda, hory a kaktusy mají tři podoby.\nJedovatý keř má trny."],
