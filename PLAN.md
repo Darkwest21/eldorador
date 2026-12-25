@@ -153,3 +153,8 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Překážky v obraně osadě nic nepřidávají (přání uživatele).
 - Návrhy stromů (7 biomů × A/B/C) a temnější grafiky (A realismus, B olejomalba, C noc u ohně, D rytina)
   poslány, čekají na výběr. Nic z nich ve hře není.
+
+## Verze 60 (25. 12.)
+- Tlačítko Menu z bojové lišty pryč, menu je jen v ozubeném kolečku (přání: co nejméně přeplácané).
+- Redesign grafiky (styly A–D) odložen na přání uživatele, připomenout, až bude chtít redesign.
+- Poslány návrhy vylepšených stromů v dnešním stylu (9 druhů × A/B/C), čekají na výběr.

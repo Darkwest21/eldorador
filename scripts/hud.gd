@@ -103,7 +103,6 @@ var _recruit_row: HBoxContainer
 var _recruit_buttons: Array[Button] = []
 var _queue: Button
 var _queue_pictures: HBoxContainer
-var _menu_button: Button
 ## Poznámky k verzím a hlášení chyby.
 var report := Hlaseni.new()
 var _people_box: HBoxContainer
@@ -252,12 +251,6 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_pick_button.custom_minimum_size = Vector2(62, 56)
 	_pick_button.add_theme_constant_override("icon_max_width", 44)
 	_pick_button.pressed.connect(func() -> void: pick_toggled.emit(not _marking))
-	# Mezi bojem a osadou se přechází jen přes menu.
-	var menu_button := _button(top, "Menu")
-	menu_button.custom_minimum_size = Vector2(130, 56)
-	_paint(menu_button, false)
-	menu_button.pressed.connect(func() -> void: menu_pressed.emit())
-	_menu_button = menu_button
 
 	var bottom := _row(Vector2(16, 656))
 	_battle_row = bottom
@@ -1318,8 +1311,6 @@ func show_eko(on: bool) -> void:
 	for node in [_food.get_parent(), _lives, _wave, _next, _pick_button, _battle_row, _hint] + _bars:
 		node.visible = not on
 	_tray.visible = on
-	# V osadě se do menu jde přes ozubené kolečko.
-	_menu_button.visible = not on
 	_people_box.visible = on
 	_wood.get_parent().visible = on
 	_larder.get_parent().visible = on
