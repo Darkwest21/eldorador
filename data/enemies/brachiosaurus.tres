@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Brachiosaurus"
+max_hp = 2500.0
+speed = 0.45
+reward = 150
+base_damage = 15
+radius = 95.0
+first_wave = 25
+base_count = 1
+count_per_wave = 0.0
+spawn_interval = 5.0
+every = 5

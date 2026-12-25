@@ -130,6 +130,7 @@ var _village: Button
 var _new_game: Button
 var _menu_settings: Button
 var _build_buttons: Array[Button] = []
+var _spacer: Control
 ## Kdy naposledy přišlo tlačítko Zpět (ms).
 var _back_at: int = -1000
 ## Je co ztratit novou hrou.
@@ -206,8 +207,15 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	var bottom := _row(Vector2(16, 656))
 	_battle_row = bottom
 	bottom.position.y = 652
+	bottom.custom_minimum_size.x = 1248
 	bottom.add_theme_constant_override("separation", 12)
 	for data in config.units + config.traps:
+		if data is TrapData and _spacer == null:
+			# Pasti stojí úplně vpravo.
+			_spacer = Control.new()
+			_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bottom.add_child(_spacer)
 		var button := _picture_button(bottom, data.resource_path.get_file().get_basename(), "food", Vector2(104, 64))
 		_price_label(button).text = str(data.cost)
 		_paint(button, false)
@@ -974,7 +982,8 @@ func show_upgrade(unit: Node2D) -> void:
 	_move.visible = soldier
 	_refresh_evolve()
 	for button in _build_buttons:
-		button.visible = unit == null
+		button.visible = unit == null and not (_locked.has(button) and button.disabled)
+	_spacer.visible = unit == null
 	if unit == null:
 		return
 	if not soldier:
@@ -1081,8 +1090,8 @@ func show_placing(active: bool, fits: bool) -> void:
 func show_person(kind: String) -> void:
 	var parts := kind.split(":")
 	_person = parts[0]
-	_person_buttons["chop"].visible = _person == "man"
-	_person_buttons["farm"].visible = _person == "woman"
+	_person_buttons["chop"].visible = _person == "man" or "man" in parts
+	_person_buttons["farm"].visible = _person == "woman" or "woman" in parts
 	_person_buttons["flint"].visible = "flint" in parts
 	_person_buttons["mallet"].visible = "mallet" in parts
 	_bottom()
@@ -1182,6 +1191,8 @@ func set_recruit(kind: String) -> void:
 	_shop_open = kind == "carver" and _in_village
 	_recruit_open = kind != "" and kind != "carver" and _in_village
 	_mine.visible = kind == "quarry"
+	# Stan se nebourá.
+	_wreck.visible = kind != "tent"
 	for button in _recruit_buttons:
 		button.visible = EKO.RECRUIT.has(kind)
 	if EKO.RECRUIT.has(kind):
@@ -1265,6 +1276,8 @@ func _refresh_locks(wave: int) -> void:
 		if button.disabled == shut:
 			continue
 		button.disabled = shut
+		# Co ještě není odemčené, vůbec není vidět.
+		button.visible = not shut and _shown == null
 		_price_label(button).text = "vlna %d" % data.unlock_wave if shut else str(data.cost)
 
 

@@ -875,7 +875,7 @@ func _draw_person(person: Eko.Person) -> void:
 		person.climb = left
 		person.pos = stand
 		return
-	if person == eko.selected:
+	if person == eko.selected or person in eko.group:
 		# Kroužek pod vybraným člověkem se jemně nadechuje.
 		draw_set_transform(person.pos + Vector2(0, 8), 0.0, Vector2(1.0, 0.45))
 		Fx.ring(self, Vector2.ZERO, 30.0 + sin(eko._clock * 4.0) * 1.5, Color(1, 0.9, 0.2))
@@ -914,11 +914,15 @@ func _draw_person(person: Eko.Person) -> void:
 			Fx.dot(self, Vector2(x + 14, person.pos.y - 104), 14.0, Color(0.11, 0.13, 0.12, 0.85))
 			draw_texture_rect(Art.named("ico_" + file), Rect2(x + 2, person.pos.y - 116, 24, 24), false)
 			x += 28.0
-	if person.load != "":
-		# Sebraná věc v rukou.
-		draw_set_transform(person.pos + Vector2(15.0 * side, -38.0 + absf(sin(eko._clock * 7.0)) * 1.5), 0.0, Vector2(side, 1.0))
-		var thing := "stick" if person.load == "branch" else "pebbles"
-		draw_texture_rect(Art.named(thing), Rect2(-19, -22, 38, 38) if person.load == "branch" else Rect2(-15, -19, 30, 30), false)
+	if not person.load.is_empty():
+		# Sebrané věci v rukou, nejvýš po dvou od každé.
+		var bob := absf(sin(eko._clock * 7.0)) * 1.5
+		for i in int(person.load.get("branch", 0)):
+			draw_set_transform(person.pos + Vector2((15.0 - i * 3.0) * side, -38.0 - i * 7.0 + bob), 0.0, Vector2(side, 1.0))
+			draw_texture_rect(Art.named("stick"), Rect2(-19, -22, 38, 38), false)
+		for i in int(person.load.get("stone", 0)):
+			draw_set_transform(person.pos + Vector2((12.0 + i * 9.0) * side, -36.0 + bob), 0.0, Vector2(side, 1.0))
+			draw_texture_rect(Art.named("pebbles"), Rect2(-13, -17, 26, 26), false)
 	if person.basket > 0:
 		# Košík s plody v ruce.
 		draw_set_transform(person.pos + Vector2(19.0 * side, -18.0 + sin(eko._clock * 9.0) * 1.5))
@@ -1005,7 +1009,7 @@ func _figure(person: Eko.Person) -> Texture2D:
 
 ## V čem a s čím jde: na cestě s novým nástrojem, bez práce v tom, co má na sobě.
 func _walking_look(person: Eko.Person) -> String:
-	if person.load != "":
+	if not person.load.is_empty():
 		return "hold_woman" if eko._is_woman(person) else "hold_man"
 	return person.outfit if person.state == "walk" and person.outfit != "" else eko._clothes(person)
 
@@ -1078,6 +1082,14 @@ func _ring(at: Vector2, radius: float, color: Color) -> void:
 func _draw_marks() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_draw_targets()
+	if eko._lassoing and not eko.lasso.is_empty():
+		var at := eko.lasso[0]
+		draw_arc(at, 22.0, 0.0, TAU, 24, Color(1, 0.9, 0.2), 4.0)
+		if eko.lasso.size() > 1:
+			var line := eko.lasso.duplicate()
+			line.append(at)
+			draw_polyline(line, Color(0.1, 0.07, 0.05, 0.8), 9.0)
+			draw_polyline(line, Color(1, 0.9, 0.2), 4.0)
 	if eko.mark_left > 0.0:
 		var a := clampf(eko.mark_left, 0.0, 1.0)
 		var r := 9.0 + 9.0 * clampf(eko.mark_left - 1.2, 0.0, 0.4) * 2.5

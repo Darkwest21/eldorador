@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Triceratops"
+max_hp = 750.0
+speed = 0.75
+reward = 45
+base_damage = 8
+radius = 52.0
+first_wave = 24
+base_count = 1
+count_per_wave = 0.2
+spawn_interval = 3.5

@@ -13,6 +13,11 @@ const GAIT := {
 	"bear": {"stride": 74.0, "sway": 0.06, "stretch": 0.03},
 	"hippo": {"stride": 62.0, "sway": 0.035, "stretch": 0.0},
 	"mammoth": {"stride": 104.0, "sway": 0.028, "stretch": 0.0},
+	"compsognathus": {"stride": 34.0, "sway": 0.06, "stretch": 0.05, "shadow": 0.8},
+	"velociraptor": {"stride": 70.0, "sway": 0.03, "stretch": 0.07, "shadow": 0.7},
+	"stegosaurus": {"stride": 80.0, "sway": 0.025, "stretch": 0.0, "shadow": 0.9},
+	"triceratops": {"stride": 86.0, "sway": 0.025, "stretch": 0.0, "shadow": 0.9},
+	"brachiosaurus": {"stride": 150.0, "sway": 0.015, "stretch": 0.0, "shadow": 0.6},
 }
 
 
@@ -34,7 +39,7 @@ static func draw(on: CanvasItem, data: EnemyData, at: Vector2, angle: float, tra
 			Color(0.62, 0.52, 0.36, 0.7 * (1.0 - age)))
 	# Stín protažený po délce těla.
 	on.draw_set_transform(at + Vector2(3, 6), angle, Vector2(1.45, 0.95))
-	Fx.soft(on, Vector2.ZERO, radius * 1.15, Color(0, 0, 0, 0.42))
+	Fx.soft(on, Vector2.ZERO, radius * 1.15 * float(gait.get("shadow", 1.0)), Color(0, 0, 0, 0.42))
 	var wave := sin(cycle * TAU)
 	var stretch: float = wave * float(gait["stretch"])
 	var half := radius * SIZE / 2.0
@@ -64,6 +69,8 @@ static func _fly(on: CanvasItem, data: EnemyData, file: String, at: Vector2, ang
 static func bar(on: CanvasItem, data: EnemyData, at: Vector2, left: float) -> void:
 	if left >= 1.0:
 		return
-	var top := at + Vector2(-data.radius, -data.radius * 1.45 - 6.0)
-	Fx.box(on, Rect2(top, Vector2(data.radius * 2.0, 4)), Color(0.2, 0, 0))
-	Fx.box(on, Rect2(top, Vector2(data.radius * 2.0 * maxf(left, 0.0), 4)), Color(0.2, 0.9, 0.2))
+	# U obrů by pruh nad celým tělem byl moc vysoko a dlouhý.
+	var half := minf(data.radius, 46.0)
+	var top := at + Vector2(-half, -half * 1.45 - 6.0)
+	Fx.box(on, Rect2(top, Vector2(half * 2.0, 4)), Color(0.2, 0, 0))
+	Fx.box(on, Rect2(top, Vector2(half * 2.0 * maxf(left, 0.0), 4)), Color(0.2, 0.9, 0.2))

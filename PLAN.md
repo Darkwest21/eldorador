@@ -70,3 +70,11 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Povely průzkum (lupa) a sběr ze země (ranec); sebrané se nosí do stanu.
 - Poznámky k verzím (scripts/novinky.gd – při každém vydání přidat řádek) a hlášení chyby do schránky.
 - Nové ikonky pazourku, kladiva a sekyrky.
+
+## Verze 49 – víc lidí najednou, dinosauři
+- Podržet prst (0,45 s) a obkroužit lidi; povel dostanou všichni.
+- Člověk nese nejvýš 2 kameny, 2 větve a 2 jídla; pro další si jde nejvýš 7 polí.
+- Důl bez dřeva na výztuhy kope dál, s 25% skrytou šancí závalu (zahynou horníci uvnitř).
+- Stan nemá krumpáč. V obraně nejsou vidět zamčené jednotky, pasti jsou vpravo.
+- Dinosauři od 21. vlny (compsognathus, velociraptor 22, stegosaurus 23, triceratops 24, brachiosaurus 25 a po pěti). Vyvážení neověřeno.
+- Čeká na schválení: T-rex (nový návrh), nabídka staveb rozdělená do okének. Mapy pro dinosaury později.

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Stegosaurus"
+max_hp = 600.0
+speed = 0.7
+reward = 35
+base_damage = 6
+radius = 52.0
+first_wave = 23
+base_count = 1
+count_per_wave = 0.25
+spawn_interval = 3.5

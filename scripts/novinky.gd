@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[49, "Podržením prstu obkroužíš víc lidí najednou. Člověk unese 2 jídla, 2 kameny a 2 větve. Důl bez výztuh se může zavalit. Od 21. vlny útočí dinosauři. Stan nejde bourat, pasti jsou v obraně vpravo."],
 	[48, "Ptáci: holub, orel, sup, kondor a dvě obří vrány. Zasáhnou je jen střelci.\nNové povely: průzkum (lupa) a sběr ze země (ranec).\nSebrané kameny a větve se nosí do stanu.\nHezčí pazourek, kladivo a sekyrka.\nPoznámky k verzím a hlášení chyby."],
 	[47, "Důl z kamenolomu, farmy těsně u sebe a přelézání plotu.\nPrasata jen pro muže, občas dají kůži.\nEncyklopedie v menu. Osada může zaniknout."],
 	[46, "Řezbář, kamenolom, první nástroje, stavění v 6 krocích."],
