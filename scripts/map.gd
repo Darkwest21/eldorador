@@ -1,58 +1,164 @@
 class_name GameMap
 extends Node2D
-## Mřížka, údolí (cesta) a obsazenost dlaždic.
+## Mřížka, cesta a obsazenost dlaždic. Kterou mapu kreslí, říká id (scripts/mapy.gd).
 
 const Art := preload("res://scripts/art.gd")
 const Zem := preload("res://scripts/zem.gd")
+const Mapy := preload("res://scripts/mapy.gd")
+const Fx := preload("res://scripts/fx.gd")
+const Castice := preload("res://scripts/castice.gd")
+const Zvuk := preload("res://scripts/zvuk.gd")
 
 const TILE := 64
 const COLS := 20
 const ROWS := 9
-## Střed údolí v souřadnicích mřížky (na hranici dvou dlaždic, proto šířka 2).
-const WAYPOINTS: Array[Vector2] = [
-	Vector2(0, 3), Vector2(6, 3), Vector2(6, 6),
-	Vector2(13, 6), Vector2(13, 3), Vector2(20, 3),
-]
-const CAMP := Rect2(18.6 * TILE, 2.2 * TILE, 1.5 * TILE, 1.5 * TILE)
+## Jak dlouho trvá jeden rozmach sekerou nebo krumpáčem.
+const SWING := 0.75
+const GEYSER_EVERY := 9.0
+const GEYSER_WARN := 1.6
+const GEYSER_REACH := 1.3
 
+## Překážka je pryč; kind = "wood", "stone" nebo "ore".
+signal cleared_obstacle(kind: String, at: Vector2)
+## Gejzír vystříkl.
+signal erupted(at: Vector2, reach: float)
+
+var id: String = "udoli"
+var info: Dictionary = Mapy.MAPS["udoli"]
+var camp := Rect2()
 var path_tiles: Dictionary = {}
 var occupied: Dictionary = {}
+## Pole -> obrázek překážky.
+var obstacles: Dictionary = {}
+## Odstraňované překážky: pole -> kolik sekund ještě zbývá.
+var digging: Dictionary = {}
+var removed: Array[Vector2i] = []
+## Zapnutý krumpáč: u překážek je vidět, co stojí.
+var marking := false:
+	set(value):
+		marking = value
+		queue_redraw()
+var flooded := false
 
+var _water: Dictionary = {}
+var _ford: Dictionary = {}
+var _bridge: Dictionary = {}
+var _tunnel: Dictionary = {}
+var _tar: Dictionary = {}
+var _blocked: Dictionary = {}
 var _land: ArrayMesh
+var _roof: Node2D
 ## 1..0 po zásahu základny, tábor se třese.
 var _shake: float = 0.0
+var _clock: float = 0.0
+var _redraw_in: float = 0.0
+var _geyser_in: float = GEYSER_EVERY
 
 
 func _init() -> void:
-	for i in range(WAYPOINTS.size() - 1):
-		var a := WAYPOINTS[i]
-		var b := WAYPOINTS[i + 1]
-		var from := Vector2i(int(minf(a.x, b.x)) - 1, int(minf(a.y, b.y)) - 1)
-		var to := Vector2i(int(maxf(a.x, b.x)) + 1, int(maxf(a.y, b.y)) + 1)
-		for x in range(maxi(from.x, 0), mini(to.x, COLS)):
-			for y in range(maxi(from.y, 0), mini(to.y, ROWS)):
-				path_tiles[Vector2i(x, y)] = true
+	load_map("udoli")
+
+
+func load_map(map_id: String) -> void:
+	id = map_id if Mapy.MAPS.has(map_id) else "udoli"
+	info = Mapy.get_map(id)
+	camp = Rect2(info["camp"][0] * TILE, info["camp"][1] * TILE, 1.5 * TILE, 1.5 * TILE)
+	path_tiles.clear()
+	for route: Array in info["routes"].values():
+		for i in range(route.size() - 1):
+			var a := Vector2(route[i][0], route[i][1])
+			var b := Vector2(route[i + 1][0], route[i + 1][1])
+			var from := Vector2i(int(minf(a.x, b.x)) - 1, int(minf(a.y, b.y)) - 1)
+			var to := Vector2i(int(maxf(a.x, b.x)) + 1, int(maxf(a.y, b.y)) + 1)
+			for x in range(maxi(from.x, 0), mini(to.x, COLS)):
+				for y in range(maxi(from.y, 0), mini(to.y, ROWS)):
+					path_tiles[Vector2i(x, y)] = true
+	_water = Mapy.cells(info, "water")
+	_ford = Mapy.cells(info, "ford")
+	_bridge = Mapy.cells(info, "bridge")
+	_tunnel = Mapy.cells(info, "tunnel")
+	_tar = Mapy.cells(info, "tar")
+	_blocked = Mapy.cells(info, "blocked")
+	obstacles.clear()
+	for item: Array in info.get("obstacles", []):
+		obstacles[Vector2i(item[1], item[2])] = item[0]
+	digging.clear()
+	removed.clear()
+	flooded = false
+	if is_inside_tree():
+		_build()
 
 
 func _ready() -> void:
+	_build()
+
+
+func _build() -> void:
 	_land = _build_land()
+	if _roof != null:
+		_roof.queue_free()
+		_roof = null
+	if not _tunnel.is_empty():
+		# Střecha tunelu se kreslí nad zvířaty, která jím jdou.
+		_roof = Node2D.new()
+		_roof.draw.connect(_draw_roof)
+		add_child(_roof)
+	queue_redraw()
 
 
-## Trasa jednoho ze dvou pruhů údolí (lane 0 nebo 1) v lokálních pixelech.
-func lane_points(lane: int) -> PackedVector2Array:
+func _draw_roof() -> void:
+	var low := Vector2i(COLS, ROWS)
+	var high := Vector2i.ZERO
+	for cell: Vector2i in _tunnel:
+		low = low.min(cell)
+		high = high.max(cell + Vector2i.ONE)
+	var middle := Vector2(low + high) * TILE / 2.0
+	var size := Vector2(high - low) * TILE + Vector2(30, 20)
+	_roof.draw_texture_rect(Art.named("tunnel"), Rect2(middle - size / 2.0, size), false)
+
+
+## Trasa jednoho ze dvou pruhů cesty (lane 0 nebo 1) v lokálních pixelech.
+func lane_points(lane: int, route: String = "main") -> PackedVector2Array:
+	var list: Array = info["routes"].get(route, info["routes"]["main"])
+	var way: Array[Vector2] = []
+	for point: Array in list:
+		way.append(Vector2(point[0], point[1]))
 	var offset := -0.5 if lane == 0 else 0.5
 	var points := PackedVector2Array()
-	for i in WAYPOINTS.size():
+	for i in way.size():
 		var shift := Vector2.ZERO
 		if i > 0:
-			shift += (WAYPOINTS[i] - WAYPOINTS[i - 1]).normalized().orthogonal()
-		if i < WAYPOINTS.size() - 1:
-			var normal := (WAYPOINTS[i + 1] - WAYPOINTS[i]).normalized().orthogonal()
+			shift += (way[i] - way[i - 1]).normalized().orthogonal()
+		if i < way.size() - 1:
+			var normal := (way[i + 1] - way[i]).normalized().orthogonal()
 			# Na rovných koncích se normála nepřičítá dvakrát.
 			if not shift.is_equal_approx(normal):
 				shift += normal
-		points.append((WAYPOINTS[i] + shift * offset) * TILE)
+		points.append((way[i] + shift * offset) * TILE)
 	return points
+
+
+## Kudy půjde další zvíře.
+func pick_route(wave: int, flying: bool) -> String:
+	var routes: Dictionary = info["routes"]
+	if routes.has("cave") and wave >= 10 and not flying and randf() < 0.2:
+		return "cave"
+	if routes.has("bridge") and (flooded or randf() < 0.3):
+		return "bridge"
+	return "main"
+
+
+## Zvíře vstoupilo na pole: brod a dehet brzdí, v tunelu na něj nikdo nedosáhne.
+func apply_terrain(enemy: Enemy, cell: Vector2i) -> void:
+	if enemy.data.flying:
+		return
+	enemy.pace = 0.6 if _ford.has(cell) else 0.5 if _tar.has(cell) else 1.0
+	enemy.covered = _tunnel.has(cell)
+
+
+func flood(wave: int) -> void:
+	flooded = info["routes"].has("bridge") and wave % 4 == 0
+	queue_redraw()
 
 
 func cell_at(local_pos: Vector2) -> Vector2i:
@@ -68,11 +174,71 @@ func is_inside(cell: Vector2i) -> bool:
 
 
 func can_place_unit(cell: Vector2i) -> bool:
-	return is_inside(cell) and not path_tiles.has(cell) and not occupied.has(cell)
+	return is_inside(cell) and not path_tiles.has(cell) and not occupied.has(cell) \
+		and not _water.has(cell) and not _blocked.has(cell) and not obstacles.has(cell)
 
 
 func can_place_trap(cell: Vector2i) -> bool:
-	return is_inside(cell) and path_tiles.has(cell) and not occupied.has(cell)
+	return is_inside(cell) and path_tiles.has(cell) and not occupied.has(cell) \
+		and not _tunnel.has(cell) and not _blocked.has(cell) and not _tar.has(cell)
+
+
+# --- Odstraňování překážek ---
+
+func clearing_of(cell: Vector2i) -> Dictionary:
+	return Mapy.CLEARING[Mapy.KIND[obstacles[cell]]] if obstacles.has(cell) else {}
+
+
+func start_clearing(cell: Vector2i) -> void:
+	digging[cell] = float(clearing_of(cell)["time"])
+	queue_redraw()
+
+
+## Už odstraněné překážky z uložené hry.
+func restore(cleared: Array, running: Array) -> void:
+	for item: Variant in cleared:
+		if item is Array and item.size() == 2:
+			var cell := Vector2i(int(item[0]), int(item[1]))
+			if obstacles.erase(cell):
+				removed.append(cell)
+	for item: Variant in running:
+		if item is Array and item.size() == 3:
+			var cell := Vector2i(int(item[0]), int(item[1]))
+			if obstacles.has(cell):
+				digging[cell] = float(item[2])
+	queue_redraw()
+
+
+func to_save() -> Dictionary:
+	var running: Array = []
+	for cell: Vector2i in digging:
+		running.append([cell.x, cell.y, digging[cell]])
+	return {"map": id, "cleared": removed.map(func(c: Vector2i) -> Array: return [c.x, c.y]), "digging": running}
+
+
+func _tick_clearing(delta: float) -> void:
+	for cell: Vector2i in digging.keys():
+		var work: Dictionary = clearing_of(cell)
+		var before: float = digging[cell]
+		var left := before - delta
+		var at := cell_center(cell)
+		# Rána jednou za rozmach: třísky, prach nebo jiskry.
+		if int(before / SWING) != int(left / SWING) and left > 0.0:
+			var kind: String = Mapy.KIND[obstacles[cell]]
+			Castice.in_battle({"wood": "chips", "stone": "dust", "ore": "spark"}[kind], at + Vector2(-8, 6), 0.8)
+			if kind == "stone":
+				Castice.in_battle("hit", at, 0.6)
+			Zvuk.play("chop" if kind == "wood" else "knap" if kind == "stone" else "stake", -4.0)
+		if left > 0.0:
+			digging[cell] = left
+			continue
+		var done: String = Mapy.KIND[obstacles[cell]]
+		digging.erase(cell)
+		obstacles.erase(cell)
+		removed.append(cell)
+		Castice.in_battle("dust", at, 1.6)
+		Zvuk.play("fall" if work["tool"] == "axe" else "boom", -6.0)
+		cleared_obstacle.emit(done, at)
 
 
 ## Zvíře došlo do tábora.
@@ -81,59 +247,198 @@ func hit_camp() -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += delta
 	if _shake > 0.0:
 		_shake = maxf(_shake - delta * 2.0, 0.0)
+		queue_redraw()
+	if not digging.is_empty():
+		_tick_clearing(delta)
+	if info.has("geyser"):
+		var before := _geyser_in
+		_geyser_in -= delta
+		var at := Vector2(info["geyser"][0], info["geyser"][1]) * TILE
+		if before > GEYSER_WARN and _geyser_in <= GEYSER_WARN:
+			Castice.in_battle("splash", at, 0.8)
+		if _geyser_in <= 0.0:
+			_geyser_in = GEYSER_EVERY
+			for k in 3:
+				Castice.in_battle("splash", at + Vector2(0, -18.0 * k), 2.0 - k * 0.4)
+			Castice.in_battle("smoke", at, 1.6)
+			erupted.emit(at, GEYSER_REACH * TILE)
+	# Voda, dým a dělníci se hýbou; stačí 15× za sekundu.
+	_redraw_in -= delta
+	if _redraw_in <= 0.0 and (id != "udoli" or not digging.is_empty()):
+		_redraw_in = 0.066
 		queue_redraw()
 
 
 func _draw() -> void:
 	draw_mesh(_land, Art.SHEET)
+	_draw_water()
 	var shift := Vector2(sin(_shake * 40.0) * 5.0 * _shake, 0)
-	draw_texture_rect(Art.named("camp"), Rect2(CAMP.position + shift, CAMP.size), false, Color.WHITE.lerp(Color(1.8, 0.8, 0.7), _shake))
+	draw_texture_rect(Art.named("camp"), Rect2(camp.position + shift, camp.size), false, Color.WHITE.lerp(Color(1.8, 0.8, 0.7), _shake))
+	for item: Array in info.get("decor", []):
+		var size: float = item[3]
+		draw_texture_rect(Art.named(item[0]), Rect2(Vector2(item[1], item[2]) * TILE - Vector2(size, size) / 2.0, Vector2(size, size)), false)
+		if item[0] == "volcano":
+			# Ze sopky stoupá dým.
+			for i in 4:
+				var t := fposmod(_clock * 0.22 + i * 0.25, 1.0)
+				Fx.soft(self, Vector2(item[1], item[2]) * TILE + Vector2(sin(t * 5.0 + i) * 12.0 + t * 30.0, -size * 0.24 - t * 80.0), 12.0 + t * 26.0, Color(0.25, 0.22, 0.2, 0.7 * (1.0 - t)))
+	if info.has("geyser") and _geyser_in < GEYSER_WARN:
+		var at := Vector2(info["geyser"][0], info["geyser"][1]) * TILE
+		var k := 1.0 - _geyser_in / GEYSER_WARN
+		Fx.ring(self, at, GEYSER_REACH * TILE * k, Color(0.75, 0.93, 1.0, 0.7 * (1.0 - k * 0.5)))
+		for i in 5:
+			var t := fposmod(_clock * 2.0 + i * 0.2, 1.0)
+			Fx.dot(self, at + Vector2((i - 2) * 6.0, -t * 24.0 * k), 3.0, Color(0.85, 0.96, 1.0, 1.0 - t))
+	_draw_obstacles()
 
 
-## Tráva, údolí a drobnosti; nemění se, proto jedna síť.
+func _draw_water() -> void:
+	var square := Vector2(TILE, TILE)
+	for cell: Vector2i in _water:
+		var at := Vector2(cell) * TILE
+		var wave := sin(_clock * 1.6 + cell.x * 1.3 + cell.y * 0.9)
+		draw_line(at + Vector2(14 + wave * 6.0, 22), at + Vector2(30 + wave * 6.0, 22), Color(0.82, 0.94, 1.0, 0.55), 2.5)
+		draw_line(at + Vector2(36 - wave * 6.0, 46), at + Vector2(50 - wave * 6.0, 46), Color(0.82, 0.94, 1.0, 0.4), 2.0)
+	for cell: Vector2i in _ford:
+		var at := Vector2(cell) * TILE
+		if flooded:
+			draw_rect(Rect2(at, square), Color(0.2, 0.43, 0.62, 0.88))
+		for i in 3:
+			var t := fposmod(_clock * (1.4 if flooded else 0.5) + i * 0.33 + cell.x * 0.2, 1.0)
+			var y := 10.0 + i * 20.0
+			draw_line(at + Vector2(6 + sin(t * TAU) * 5.0, y + t * 8.0), at + Vector2(30 + sin(t * TAU) * 5.0, y + t * 8.0), Color(0.9, 0.97, 1.0, 0.7 * sin(PI * t)), 2.0)
+	for cell: Vector2i in _tar:
+		var t := fposmod(_clock * 0.45 + cell.x * 0.37 + cell.y * 0.61, 1.0)
+		var at := Vector2(cell) * TILE + Vector2(16 + (cell.x * 23 + cell.y * 11) % 32, 16 + (cell.x * 7 + cell.y * 29) % 32)
+		Fx.dot(self, at, 2.0 + 6.0 * t, Color(0.28, 0.23, 0.2, 1.0 - t * t))
+		Fx.dot(self, at + Vector2(-2, -2) * t, 1.0 + 1.5 * t, Color(0.75, 0.7, 0.8, 0.8 * (1.0 - t)))
+
+
+func _draw_obstacles() -> void:
+	var order: Array = obstacles.keys()
+	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y)
+	var font := ThemeDB.fallback_font
+	for cell: Vector2i in order:
+		var art: String = obstacles[cell]
+		var size: float = Mapy.SIZE[art]
+		var at := cell_center(cell)
+		var busy := digging.has(cell)
+		var shake := 0.0
+		if busy:
+			var phase := fposmod(float(digging[cell]) / SWING, 1.0)
+			shake = sin(phase * 40.0) * 3.0 * maxf(0.0, 1.0 - (1.0 - phase) * 5.0)
+		Fx.soft(self, at + Vector2(0, 22), size * 0.3, Color(0, 0, 0, 0.3))
+		# Spodek kresby sedí u spodku pole, koruny stromů přesahují nahoru.
+		draw_texture_rect(Art.named(art), Rect2(at + Vector2(-size / 2.0 + shake, 30.0 - size * 0.88), Vector2(size, size)), false)
+		if busy:
+			var work: Dictionary = clearing_of(cell)
+			var step := fposmod(1.0 - float(digging[cell]) / SWING, 1.0)
+			var frame := 0 if step < 0.45 else 1 if step < 0.65 else 2
+			# U levého kraje stojí dělník vpravo od překážky (záporná šířka kresbu otočí).
+			var spot := Rect2(at + Vector2(-72, -30), Vector2(76, 76)) if cell.x > 0 else Rect2(at + Vector2(-4, -30), Vector2(-76, 76))
+			draw_texture_rect(Art.named("dig_%s_%d" % [work["tool"], frame]), spot, false)
+		elif marking:
+			var work: Dictionary = clearing_of(cell)
+			draw_circle(at + Vector2(17, -17), 13.0, Color(0.08, 0.09, 0.08, 0.9))
+			draw_texture_rect(Art.named("ico_axe" if work["tool"] == "axe" else "ico_pickaxe"), Rect2(at + Vector2(7, -27), Vector2(20, 20)), false)
+			var price := str(work["cost"])
+			draw_string_outline(font, at + Vector2(-27, 27), price, HORIZONTAL_ALIGNMENT_RIGHT, 30, 19, 8, Color(0.06, 0.06, 0.05))
+			draw_string(font, at + Vector2(-27, 27), price, HORIZONTAL_ALIGNMENT_RIGHT, 30, 19, Color(1.0, 0.9, 0.55))
+			draw_texture_rect(Art.named("ico_food"), Rect2(at + Vector2(5, 11), Vector2(18, 18)), false)
+
+
+## Země, cesta a drobnosti; nemění se, proto jedna síť.
 func _build_land() -> ArrayMesh:
 	var zem := Zem.new()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
+	rng.seed = info["seed"]
 	var full := Rect2(0, 0, COLS * TILE, ROWS * TILE)
 	var blots: Array = []
 	for i in 46:
 		var at := Vector2(rng.randf() * full.size.x, rng.randf() * full.size.y)
 		var size := rng.randf_range(120, 300)
-		blots.append([at, Vector2(size, size * 0.7), Color(0.42, 0.62, 0.3, 0.3) if i % 2 == 0 else Color(0.18, 0.36, 0.16, 0.3)])
-	zem.cover(full, Color(0.3, 0.5, 0.25), blots)
-	# Vyšlapaný, světlejší střed údolí.
+		blots.append([at, Vector2(size, size * 0.7), Color(Color(info["blot"][i % 2]), 0.3)])
+	zem.cover(full, Color(info["ground"]), blots)
+	# Vyšlapaný, světlejší střed cesty.
 	var worn: Array = []
-	for i in WAYPOINTS.size() - 1:
-		var length := WAYPOINTS[i].distance_to(WAYPOINTS[i + 1])
-		for k in int(length * 1.5):
-			worn.append([WAYPOINTS[i].lerp(WAYPOINTS[i + 1], k / (length * 1.5)) * TILE, Vector2(150, 150), Color(0.82, 0.71, 0.5, 0.16)])
-	var edge := Color(0.5, 0.39, 0.24)
+	for route: Array in info["routes"].values():
+		for i in route.size() - 1:
+			var a := Vector2(route[i][0], route[i][1])
+			var b := Vector2(route[i + 1][0], route[i + 1][1])
+			var length := a.distance_to(b)
+			for k in int(length * 1.5):
+				worn.append([a.lerp(b, k / (length * 1.5)) * TILE, Vector2(150, 150), Color(Color(info["worn"]), 0.16)])
+	var edge := Color(info["edge"])
 	for cell: Vector2i in path_tiles:
 		var rect := Rect2(Vector2(cell) * TILE, Vector2(TILE, TILE))
-		zem.cover(rect, Color(0.72, 0.6, 0.4), worn)
-		# Okraj údolí tam, kde sousedí tráva.
+		zem.cover(rect, Color(info["path"]), worn)
+		# Okraj cesty tam, kde sousedí zem.
 		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			if is_inside(cell + side) and not path_tiles.has(cell + side):
 				var along := Vector2(6, TILE) if side.x != 0 else Vector2(TILE, 6)
 				zem.box(Rect2(rect.get_center() + Vector2(side) * (TILE / 2.0 - 3.0) - along / 2.0, along), edge)
+	# Voda s pískovým břehem.
+	var square := Vector2(TILE, TILE)
+	for cell: Vector2i in _water:
+		var rect := Rect2(Vector2(cell) * TILE, square)
+		zem.box(rect, Color(0.27, 0.56, 0.75))
+		zem.put("fx_soft", rect.get_center(), Vector2(96, 96), Color(0.14, 0.36, 0.6, 0.5))
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := cell + side
+			if is_inside(next) and not (_water.has(next) or _ford.has(next) or _bridge.has(next)):
+				var along := Vector2(9, TILE) if side.x != 0 else Vector2(TILE, 9)
+				zem.box(Rect2(rect.get_center() + Vector2(side) * (TILE / 2.0 - 4.5) - along / 2.0, along), Color(0.82, 0.72, 0.46))
+	# Brod: mělká voda s oblázky.
+	for cell: Vector2i in _ford:
+		var rect := Rect2(Vector2(cell) * TILE, square)
+		zem.box(rect, Color(0.36, 0.6, 0.72, 0.72))
+		for i in 7:
+			var at := rect.position + Vector2(rng.randf_range(8, 56), rng.randf_range(8, 56))
+			var size := rng.randf_range(12, 20)
+			zem.put("fx_pebble%d" % (i % 2), at, Vector2(size, size * 0.75))
+	# Most z prken.
+	for cell: Vector2i in _bridge:
+		var rect := Rect2(Vector2(cell) * TILE, square)
+		zem.box(rect, Color(0.4, 0.26, 0.14))
+		for i in 5:
+			zem.box(Rect2(rect.position + Vector2(i * 13 + 1, 0), Vector2(10, TILE)), Color(0.63, 0.44, 0.24) if i % 2 else Color(0.57, 0.39, 0.21))
+		for side in [-1, 1]:
+			if not _bridge.has(cell + Vector2i(0, side)):
+				zem.box(Rect2(Vector2(rect.position.x, rect.get_center().y + side * (TILE / 2.0 - 3.0) - 3.0), Vector2(TILE, 6)), Color(0.32, 0.2, 0.1))
+	if not _tar.is_empty():
+		var pit := Vector2.ZERO
+		for cell: Vector2i in _tar:
+			pit += cell_center(cell) / _tar.size()
+		zem.put("fx_soft", pit, Vector2(210, 196), Color(0.08, 0.06, 0.05, 0.85))
+		for blob: Array in [[Vector2(0, 0), Vector2(128, 116)], [Vector2(-30, -26), Vector2(70, 62)], [Vector2(32, -18), Vector2(66, 70)],
+				[Vector2(24, 34), Vector2(74, 56)], [Vector2(-34, 28), Vector2(62, 58)]]:
+			zem.put("fx_dot", pit + blob[0], blob[1], Color(0.1, 0.075, 0.06))
+		zem.put("fx_soft", pit + Vector2(-18, -22), Vector2(70, 40), Color(0.55, 0.5, 0.62, 0.55))
+	if not _tunnel.is_empty():
+		for cell: Vector2i in _tunnel:
+			zem.box(Rect2(Vector2(cell) * TILE, square), Color(0.08, 0.06, 0.05, 0.55))
 	# Slabá mřížka, ať je vidět, kam se staví.
 	for x in range(1, COLS):
 		zem.box(Rect2(x * TILE - 0.5, 0, 1, full.size.y), Color(0, 0, 0, 0.07))
 	for y in range(1, ROWS):
 		zem.box(Rect2(0, y * TILE - 0.5, full.size.x, 1), Color(0, 0, 0, 0.07))
+	var wet := func(at: Vector2) -> bool:
+		var cell := cell_at(at)
+		return path_tiles.has(cell) or _water.has(cell) or _blocked.has(cell) or _bridge.has(cell)
 	for i in 150:
 		var at := Vector2(rng.randf() * full.size.x, rng.randf() * full.size.y)
 		if path_tiles.has(cell_at(at)):
-			var size := rng.randf_range(7, 12)
-			zem.put("fx_pebble%d" % (i % 2), at, Vector2(size, size * 0.8))
-		elif not path_tiles.has(cell_at(at + Vector2(0, 14))):
+			if not (_ford.has(cell_at(at)) or _bridge.has(cell_at(at)) or _tar.has(cell_at(at))):
+				var size := rng.randf_range(7, 12)
+				zem.put("fx_pebble%d" % (i % 2), at, Vector2(size, size * 0.8))
+		elif info["tufts"] and not wet.call(at) and not wet.call(at + Vector2(0, 14)):
 			var size := rng.randf_range(15, 23)
 			zem.put("fx_tuft%d" % (i % 3), at, Vector2(size, size * 0.76), Color.WHITE, i % 4 < 2)
-			if i % 6 == 0 and not path_tiles.has(cell_at(at + Vector2(28, 14))):
+			if i % 6 == 0 and not wet.call(at + Vector2(28, 14)):
 				zem.put("fx_flower%d" % (i % 3), at + Vector2(16, 4), Vector2(15, 14))
-	# Odkud zvířata přicházejí: tma mezi stromy.
-	zem.put("fx_soft", Vector2(-6, 3 * TILE), Vector2(90, 210), Color(0.05, 0.05, 0.04, 0.95))
+	# Odkud zvířata přicházejí: tma na kraji.
+	zem.put("fx_soft", Vector2(-6, info["routes"]["main"][0][1] * TILE), Vector2(90, 210), Color(0.05, 0.05, 0.04, 0.95))
 	return zem.mesh()

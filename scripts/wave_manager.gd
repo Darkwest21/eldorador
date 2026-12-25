@@ -14,6 +14,8 @@ var countdown: float = -1.0
 var _config: GameConfig
 var _queue: Array[EnemyData] = []
 var _spawn_timer: float = 0.0
+## Mapa může posunout, od které vlny kdo chodí (0 = vůbec).
+var shift: Dictionary = {}
 
 
 func setup(config: GameConfig) -> void:
@@ -38,13 +40,14 @@ func start_next_wave() -> void:
 	countdown = -1.0
 	for resource in _config.enemies:
 		var data := resource as EnemyData
-		if wave < data.first_wave or (wave - data.first_wave) % maxi(data.every, 1) != 0:
+		var first: int = shift.get(data.resource_path.get_file().get_basename(), data.first_wave)
+		if first == 0 or wave < first or (wave - first) % maxi(data.every, 1) != 0:
 			continue
-		var count := data.base_count + int(data.count_per_wave * (wave - data.first_wave))
+		var count := data.base_count + int(data.count_per_wave * (wave - first))
 		var rare := data.rare as EnemyData
 		for i in count:
 			# Napoprvé přijde vždycky ta obyčejná.
-			_queue.append(rare if rare != null and wave > data.first_wave and randf() < data.rare_chance else data)
+			_queue.append(rare if rare != null and wave > first and randf() < data.rare_chance else data)
 	if not busy:
 		_spawn_timer = 0.0
 	wave_started.emit(wave)

@@ -15,6 +15,7 @@ const POPUP := preload("res://scripts/popup.gd")
 const Castice := preload("res://scripts/castice.gd")
 const Save := preload("res://scripts/save.gd")
 const Zvirata := preload("res://scripts/zvirata.gd")
+const Mapy := preload("res://scripts/mapy.gd")
 ## Jak často se hra sama ukládá, v sekundách.
 const AUTOSAVE := 5.0
 
@@ -67,6 +68,9 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.11, 0.129, 0.118))
 	Castice.battle = Castice.new()
 	map.add_child(Castice.battle)
+	map.load_map(Settings.battle_map)
+	map.cleared_obstacle.connect(_on_cleared)
+	map.erupted.connect(_on_erupted)
 	_testing = Settings.test_mode
 	lives = config.base_lives
 	add_child(Zvuk.new())
@@ -83,10 +87,17 @@ func _ready() -> void:
 	waves.skipped.connect(_on_wait_skipped)
 	waves.wave_started.connect(func(number: int) -> void:
 		Zvuk.play("horn")
-		if number == 4:
+		map.flood(number)
+		if map.flooded:
+			hud.set_hint("Povodeň! Brod je zavřený, všichni jdou přes most")
+		elif number == 4:
 			hud.set_hint("Letí ptáci! Zasáhnou je jen ti, kdo střílejí nebo házejí"))
 	hud.build_selected.connect(_on_build_selected)
 	hud.next_wave_pressed.connect(waves.start_next_wave)
+	hud.pick_toggled.connect(_set_marking)
+	hud.map_chosen.connect(_change_map)
+	hud.maps_opened.connect(func() -> void: get_tree().paused = true)
+	hud.maps_closed.connect(func() -> void: get_tree().paused = game_over)
 	hud.restart_pressed.connect(_again)
 	hud.new_game_chosen.connect(func(biome: String, seed_: int, difficulty: String, to_village: bool) -> void:
 		Settings.new_biome = biome
@@ -160,6 +171,9 @@ func _ready() -> void:
 			_started = true
 		else:
 			_apply_difficulty()
+		if Settings.switch_map != "":
+			Settings.switch_map = ""
+			_save()
 		if Settings.resume:
 			_started = true
 			get_tree().paused = false
@@ -167,8 +181,80 @@ func _ready() -> void:
 		else:
 			_show_menu()
 	Settings.resume = false
+	_use_map()
 	if _testing:
 		_boost()
+
+
+## Podle mapy chodí zvířata v jiných vlnách a mění se volná místa.
+func _use_map() -> void:
+	waves.shift = map.info.get("waves", {})
+	map.flood(waves.wave)
+
+
+func _set_marking(on: bool) -> void:
+	map.marking = on
+	hud.set_marking(on)
+	if on:
+		_pick(null)
+		selected = null
+		hud.clear_build()
+		preview.clear()
+		hud.set_hint("Ťukni na překážku, kterou chceš odstranit" if not map.obstacles.is_empty() else "Na téhle mapě není co odstranit")
+	else:
+		hud.set_hint("")
+
+
+func _tap_obstacle(cell: Vector2i) -> void:
+	if not map.obstacles.has(cell):
+		_set_marking(false)
+		return
+	if map.digging.has(cell):
+		hud.set_hint("Na tom už se pracuje")
+		return
+	var work := map.clearing_of(cell)
+	if not economy.spend(work["cost"]):
+		hud.set_hint("Málo jídla")
+		return
+	map.start_clearing(cell)
+	Zvuk.play("tap")
+	hud.set_hint("%s zmizí za %d s" % [work["name"], int(work["time"])])
+
+
+func _on_cleared(kind: String, at: Vector2) -> void:
+	if kind == "ore":
+		# Ruda se hodí osadě jako kámen.
+		eko.stone += Mapy.ORE_STONE
+		eko.stone_changed.emit(eko.stone)
+		hud.set_hint("Železná ruda: +%d kamene do osady" % Mapy.ORE_STONE)
+		_popup(Mapy.ORE_STONE, at)
+	else:
+		hud.set_hint("Místo je volné")
+
+
+## Gejzír popálí zvířata, která jsou u něj.
+func _on_erupted(at: Vector2, reach: float) -> void:
+	Zvuk.play("boom", -8.0)
+	for enemy in Enemy.all.duplicate():
+		if enemy.alive and not enemy.data.flying and enemy.position.distance_to(at) <= reach:
+			enemy.take_damage(30.0 + waves.wave * 6.0)
+
+
+## Jiná mapa znamená nový boj; osada se nemění.
+func _change_map(id: String) -> void:
+	Settings.battle_map = id
+	Settings.save_all()
+	if _testing:
+		# Zkušební hra se neukládá, stačí začít znovu.
+		Settings.switch_map = id
+	else:
+		_save()
+		Settings.switch_map = id
+	Settings.resume = true
+	Settings.village = false
+	_started = false
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 ## Životy základny a jídlo na začátku podle obtížnosti (jen u nové hry).
@@ -298,6 +384,8 @@ func _show_side(to_village: bool) -> void:
 	if to_village != village:
 		eko.placing = ""
 	village = to_village
+	if village and map.marking:
+		_set_marking(false)
 	eko.visible = village
 	map.visible = not village
 	for node in [map, waves, economy]:
@@ -380,6 +468,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	_down = false
 	if not tapped:
 		return
+	if map.marking:
+		_tap_obstacle(cell)
+		return
 	if moving and picked is Unit:
 		_move_to(cell)
 		return
@@ -391,6 +482,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pick(null)
 		preview.clear()
 		hud.set_hint("")
+		return
+	if map.obstacles.has(cell):
+		var work := map.clearing_of(cell)
+		preview.clear()
+		hud.set_hint("%s: odstraníš krumpáčem nahoře (%d jídla, %d s)" % [work["name"], work["cost"], int(work["time"])])
 		return
 	if selected == null:
 		preview.clear()
@@ -539,7 +635,8 @@ func _on_wait_skipped(seconds: float) -> void:
 
 func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var enemy: Enemy = ENEMY.instantiate()
-	enemy.setup(data, map.lane_points(randi() % 2), hp_multiplier * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
+	var route := map.pick_route(waves.wave, data.flying)
+	enemy.setup(data, map.lane_points(randi() % 2, route), hp_multiplier * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
 	_add_enemy(enemy)
 
 
@@ -597,6 +694,7 @@ func _on_summon(leader: Enemy) -> void:
 
 
 func _on_enemy_entered_cell(enemy: Enemy, cell: Vector2i) -> void:
+	map.apply_terrain(enemy, cell)
 	if traps.has(cell) and not enemy.data.flying:
 		traps[cell].affect(enemy)
 
@@ -606,8 +704,8 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 	hud.set_lives(lives)
 	map.hit_camp()
 	Zvuk.play("alarm")
-	_popup(-enemy.data.base_damage, map.CAMP.get_center())
-	Castice.in_battle("dust", map.CAMP.get_center() + Vector2(-30, 0), 2.0)
+	_popup(-enemy.data.base_damage, map.camp.get_center())
+	Castice.in_battle("dust", map.camp.get_center() + Vector2(-30, 0), 2.0)
 	if lives == 0:
 		game_over = true
 		_started = false
@@ -656,7 +754,7 @@ func _save(aside: bool = false) -> void:
 	var state := {
 		"food": economy.food, "lives": lives, "placed": placed,
 		"enemies": Enemy.all.map(func(enemy: Enemy) -> Dictionary: return enemy.to_save()),
-		"waves": waves.to_save(), "eko": eko.to_save(),
+		"waves": waves.to_save(), "eko": eko.to_save(), "battle": map.to_save(),
 	}
 	if aside:
 		Save.write_aside(state)
@@ -665,6 +763,17 @@ func _save(aside: bool = false) -> void:
 
 
 func _load(state: Dictionary) -> void:
+	if Settings.switch_map != "":
+		# Nová mapa: boj od začátku, osada tak, jak byla.
+		map.load_map(Settings.switch_map)
+		eko.from_save(state["eko"])
+		_on_gear(eko.stock, [])
+		_apply_difficulty()
+		return
+	var battle: Dictionary = state["battle"] if state.get("battle") is Dictionary else {}
+	# Starší uložená hra mapu nezná: hrálo se v Údolí.
+	map.load_map(str(battle.get("map", "udoli")))
+	map.restore(battle.get("cleared", []) if battle.get("cleared") is Array else [], battle.get("digging", []) if battle.get("digging") is Array else [])
 	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(str(state["eko"].get("difficulty", Settings.new_difficulty))))
 	hud.set_lives(lives)
 	economy.food = maxi(int(state.get("food", economy.food)), 0)
@@ -682,5 +791,6 @@ func _load(state: Dictionary) -> void:
 			var enemy: Enemy = ENEMY.instantiate()
 			enemy.from_save(item)
 			_add_enemy(enemy)
+			map.apply_terrain(enemy, map.cell_at(enemy.position))
 	eko.from_save(state["eko"])
 	_on_gear(eko.stock, [])

@@ -82,6 +82,10 @@ func burst(kind: String, at: Vector2, size: float = 1.0, dir: Vector2 = Vector2.
 			for i in 3:
 				_bit("stone", at, Vector2(randf_range(-60, 60), randf_range(-90, -30)), 0.45, 5.0 * size, 4.0 * size, Color.WHITE, 320.0, randf_range(-12, 12))
 			_bit("soft", at, Vector2.ZERO, 0.35, 8.0 * size, 26.0 * size, DUST)
+		"spark":
+			# Jiskry od krumpáče.
+			for k in 9:
+				_bit("dot", at, Vector2(randf_range(-110, 110), randf_range(-150, -30)), randf_range(0.2, 0.45), 3.6 * size, 1.0, Color(1.0, randf_range(0.7, 0.95), 0.3), 420.0)
 		"chips":
 			for i in 5:
 				_bit("chip", at, Vector2(-dir.x * randf_range(20, 90) + randf_range(-20, 20), randf_range(-130, -50)), randf_range(0.45, 0.7),

@@ -23,6 +23,10 @@ static var last_check: int = 0
 static var sound: bool = true
 ## Co už hráč potkal (pro encyklopedii), napříč hrami.
 static var known: Array = []
+## Na které mapě se brání.
+static var battle_map: String = "udoli"
+## Jen v paměti: hráč právě přepnul mapu, boj začne znovu (osada zůstane).
+static var switch_map: String = ""
 
 
 static func load_all() -> void:
@@ -37,6 +41,7 @@ static func load_all() -> void:
 	last_check = file.get_value("hra", "last_check", 0)
 	sound = file.get_value("hra", "sound", true)
 	known = file.get_value("hra", "known", [])
+	battle_map = str(file.get_value("hra", "battle_map", "udoli"))
 
 
 static func save_all() -> void:
@@ -49,4 +54,5 @@ static func save_all() -> void:
 	file.set_value("hra", "last_check", last_check)
 	file.set_value("hra", "sound", sound)
 	file.set_value("hra", "known", known)
+	file.set_value("hra", "battle_map", battle_map)
 	file.save(FILE)

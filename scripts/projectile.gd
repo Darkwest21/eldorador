@@ -152,7 +152,7 @@ func _fly_through(delta: float) -> void:
 	position += _dir * _speed * delta
 	_flown += _speed * delta
 	for enemy: Enemy in Enemy.all.duplicate():
-		if not enemy.alive or _hit.has(enemy.get_instance_id()):
+		if not enemy.alive or enemy.covered or _hit.has(enemy.get_instance_id()):
 			continue
 		var nearest := Geometry2D.get_closest_point_to_segment(enemy.position, from, position)
 		if nearest.distance_to(enemy.position) > enemy.data.radius + 8.0:

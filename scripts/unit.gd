@@ -210,7 +210,7 @@ func _fight(delta: float) -> void:
 
 
 func _in_reach(enemy: Enemy) -> bool:
-	return enemy.alive and _can_hit(enemy) and position.distance_to(enemy.position) <= attack_range() * GameMap.TILE
+	return enemy.alive and not enemy.covered and _can_hit(enemy) and position.distance_to(enemy.position) <= attack_range() * GameMap.TILE
 
 
 func _attack(target: Enemy) -> void:
@@ -300,7 +300,7 @@ func _volley_size() -> int:
 
 func _enemies_around(center: Vector2, tiles: float) -> Array:
 	return Enemy.all.filter(func(enemy: Enemy) -> bool:
-		return enemy.alive and center.distance_to(enemy.position) <= tiles * GameMap.TILE)
+		return enemy.alive and not enemy.covered and center.distance_to(enemy.position) <= tiles * GameMap.TILE)
 
 
 func _hit_around(center: Vector2, amount: float) -> void:

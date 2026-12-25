@@ -48,6 +48,10 @@ def sizes():
     for kind in ('sawmill', 'house', 'lodge', 'quarry', 'carver', 'townhall', 'library'):
         for n in range(1, 6):
             out[f'st_{kind}_{n}'] = 270 if kind == 'townhall' else 190
+    out.update({'cave': 210, 'volcano': 270, 'tunnel': 200, 'bones': 92, 'cycad': 100, 'fern': 80, 'geyser': 80})
+    for tool in ('axe', 'pick'):
+        for f in range(3):
+            out[f'dig_{tool}_{f}'] = 76
     for kind, size in ANIMALS.items():
         for f in range(3):
             out[f'an_{kind}_{f}'] = size

@@ -136,3 +136,12 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 57 (25. 12.)
 - Zvířata v osadě nově (nastroje/art_zver.py): vlk ve stylu A (srst a stíny), ostatní ve stylu B (výrazné).
   Vybral uživatel. Stoj a dva kroky chůze.
+
+## Verze 58 (25. 12.)
+- Mapy do obrany (scripts/mapy.gd): Údolí (původní), Brod, Soutěska, Pravěk. Výběr tlačítkem nahoře,
+  jiná mapa začne boj znovu, osada zůstane. Starší uložená hra zůstane v Údolí.
+- Překážky odstraňované krumpáčem za jídlo: dřevo 30 (10 s), kámen 50 (15 s), ruda 80 (25 s, +10 kamene
+  do osady). Ceny jsou odhad.
+- Brod: brod zpomaluje, každá 4. vlna povodeň (vše přes most), od 10. vlny část zvířat z jeskyně.
+  Soutěska: v tunelu nelze zasáhnout. Pravěk: dinosauři od 3. vlny, dehet zpomaluje, gejzír zraňuje.
+  Rozmístění a vyvážení jsou první návrh, uživatel ho zatím neschválil.

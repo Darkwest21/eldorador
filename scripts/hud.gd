@@ -143,6 +143,20 @@ var _category := ""
 var _open_kinds: Array = EKO.UNLOCKS.keys()
 var _waiting_cards: Array = []
 var _cards_shown: Array = []
+const Mapy := preload("res://scripts/mapy.gd")
+const Mapka := preload("res://scripts/mapka.gd")
+
+signal pick_toggled(on: bool)
+signal map_chosen(id: String)
+signal maps_opened
+signal maps_closed
+
+var _pick_button: Button
+var _map_button: Button
+var _maps: Control
+var _map_cards: Dictionary = {}
+var _map_note: Label
+
 const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
 	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla (s motykou +4) každých 6 s. Náhodně vznikne sad, pšenice, kukuřice, prasata nebo slepice a to už zůstane."],
@@ -234,6 +248,15 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	set_stone(0)
 	_hides = _counter(top, "hide")
 	_hides.get_parent().visible = false
+	# Krumpáč odstraňuje překážky, vedle je výběr mapy.
+	_pick_button = _icon_square(top, "pickaxe")
+	_pick_button.custom_minimum_size = Vector2(62, 56)
+	_pick_button.add_theme_constant_override("icon_max_width", 44)
+	_pick_button.pressed.connect(func() -> void: pick_toggled.emit(not _marking))
+	_map_button = _icon_square(top, "maps")
+	_map_button.custom_minimum_size = Vector2(62, 56)
+	_map_button.add_theme_constant_override("icon_max_width", 44)
+	_map_button.pressed.connect(open_maps)
 	# Mezi bojem a osadou se přechází jen přes menu.
 	var menu_button := _button(top, "Menu")
 	menu_button.custom_minimum_size = Vector2(130, 56)
@@ -848,7 +871,93 @@ func show_pause() -> void:
 
 
 func pause_open() -> bool:
-	return _pause.visible
+	return _pause.visible or (_maps != null and _maps.visible)
+
+
+var _marking := false
+
+
+func set_marking(on: bool) -> void:
+	_marking = on
+	_pick_button.modulate = Color(1.5, 1.35, 0.6) if on else Color.WHITE
+
+
+## Výběr mapy: čtyři karty s nákresem.
+func open_maps() -> void:
+	if _marking:
+		pick_toggled.emit(false)
+	if _maps == null:
+		_build_maps()
+	for id: String in _map_cards:
+		_paint(_map_cards[id], id == Settings.battle_map)
+	_maps.visible = true
+	_maps.move_to_front()
+	_appear(_maps)
+	maps_opened.emit()
+
+
+func close_maps() -> void:
+	_maps.visible = false
+	maps_closed.emit()
+
+
+func _build_maps() -> void:
+	_maps = ColorRect.new()
+	(_maps as ColorRect).color = Color(0.05, 0.07, 0.05, 0.97)
+	_maps.size = Vector2(1280, 720)
+	_stage.add_child(_maps)
+	var title := _label(_maps)
+	title.text = "Kde budeš bránit"
+	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_color_override("font_color", GOLD)
+	title.position = Vector2(0, 14)
+	title.size = Vector2(1280, 56)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for i in Mapy.ORDER.size():
+		var id: String = Mapy.ORDER[i]
+		var info: Dictionary = Mapy.MAPS[id]
+		var card := _button(_maps, "")
+		card.position = Vector2(170 + (i % 2) * 480, 80 + (i / 2) * 274)
+		card.size = Vector2(460, 262)
+		var picture := Mapka.new()
+		picture.info = info
+		picture.position = Vector2(70, 10)
+		picture.size = Vector2(320, 144)
+		card.add_child(picture)
+		var name_label := _label(card)
+		name_label.text = info["name"]
+		name_label.position = Vector2(0, 156)
+		name_label.size = Vector2(460, 34)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var about := _label(card)
+		# Šířka musí být dřív než zalamování, jinak popisek naroste dolů.
+		about.custom_minimum_size = Vector2(432, 0)
+		about.size = Vector2(432, 62)
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		about.add_theme_font_size_override("font_size", 19)
+		about.add_theme_constant_override("line_spacing", -2)
+		about.text = info["info"]
+		about.position = Vector2(14, 192)
+		about.size = Vector2(432, 62)
+		about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		for part: Control in [picture, name_label, about]:
+			part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.pressed.connect(func() -> void:
+			if id == Settings.battle_map:
+				close_maps()
+			else:
+				map_chosen.emit(id))
+		_map_cards[id] = card
+	var note := _label(_maps)
+	note.text = "Jiná mapa začne boj od 1. vlny. Osada zůstane."
+	note.add_theme_font_size_override("font_size", 22)
+	note.position = Vector2(170, 644)
+	note.size = Vector2(700, 56)
+	var back := _button(_maps, "Zpět")
+	back.position = Vector2(910, 640)
+	back.size = Vector2(200, 60)
+	_paint(back, false)
+	back.pressed.connect(close_maps)
 
 
 ## Úvodní menu. Leží pod nastavením, takže nastavení se otevírá nad ním.
@@ -1099,6 +1208,8 @@ func _notification(what: int) -> void:
 		_chooser.visible = false
 	elif _book.visible:
 		_book.visible = false
+	elif _maps != null and _maps.visible:
+		close_maps()
 	elif _lost.visible:
 		menu_pressed.emit()
 	elif _menu.visible:
@@ -1201,7 +1312,7 @@ func show_eko(on: bool) -> void:
 		if is_instance_valid(gain_row[0]):
 			gain_row[0].queue_free()
 	_gains.clear()
-	for node in [_food.get_parent(), _lives, _wave, _next, _battle_row, _hint] + _bars:
+	for node in [_food.get_parent(), _lives, _wave, _next, _pick_button, _map_button, _battle_row, _hint] + _bars:
 		node.visible = not on
 	_tray.visible = on
 	# V osadě se do menu jde přes ozubené kolečko.

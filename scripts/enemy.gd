@@ -31,6 +31,10 @@ var travelled: float = 0.0
 var alive: bool = true
 
 var _angle: float = 0.0
+## Terén: kolikrát rychleji jde (brod a dehet brzdí).
+var pace: float = 1.0
+## V tunelu: nikdo na něj nedosáhne.
+var covered: bool = false
 var _hurt: float = 0.0
 var _slow: float = 0.0
 var _slow_left: float = 0.0
@@ -144,7 +148,7 @@ func _calls(delta: float) -> bool:
 
 ## O kolik se teď posune.
 func _step(delta: float) -> float:
-	var step := data.speed * GameMap.TILE * delta
+	var step := data.speed * GameMap.TILE * delta * pace
 	if _slow_left > 0.0:
 		step *= 1.0 - _slow
 		_slow_left -= delta
@@ -214,7 +218,7 @@ func is_slowed() -> bool:
 
 
 func take_damage(amount: float) -> void:
-	if not alive:
+	if not alive or covered:
 		return
 	hp -= amount
 	_hurt = 0.15
