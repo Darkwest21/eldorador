@@ -1,10 +1,10 @@
 {
- "build": 54,
- "name": "54",
- "file": "Vezar-54.pck",
- "news": "Tlačítka bez textu a stejně velká. Černá neprozkoumaná mapa, mlha jen na konci. Limit 10 lidí.",
- "sha256": "c3b9f7b92af53ea16c23060d83564c25c7f2a49e8edfe040537e12e6cd911ee8",
+ "build": 55,
+ "name": "55",
+ "file": "Vezar-55.pck",
+ "news": "Bez kroužků u zvířat, útok hned, výběr více lidí, pomalá mlha",
+ "sha256": "6e127bfb1b7a10c0db674f48ef6c857b7eb9c861306f2d5a5691cc7987023b0a",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-54.apk",
- "apk_sha256": "8763b4e355f5a936190f60f68068c292028362ed37e09955e1c12a725cc91f82"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-55.apk",
+ "apk_sha256": "914041cd4d955c7b97bd189baf7e48cd418a5ad66b1b39765e33b21b6743007a"
 }
