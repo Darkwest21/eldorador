@@ -107,6 +107,12 @@ var _eko_buttons: Dictionary = {}
 var _info: Control
 var _pause: Control
 ## Pořadí dlaždic: budova, co dělá (krátce), podrobnosti do "i".
+## [název, obrázek, budovy]
+const CATEGORIES := [["Lidé", "house", ["house", "townhall"]], ["Jídlo", "farm", ["farm"]],
+	["Suroviny", "sawmill", ["sawmill", "lodge", "quarry"]], ["Nářadí", "carver", ["carver"]]]
+var _category_tiles: Array[Button] = []
+var _category_back: Button
+var _category := ""
 const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
 	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla (s motykou +4) každých 6 s. Náhodně vznikne sad, pšenice, kukuřice, prasata nebo slepice a to už zůstane."],
@@ -237,11 +243,35 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_eko_row = _row(Vector2(16, 656))
 	_eko_row.visible = false
 	_center(_eko_row, 610, 8)
+	# Nejdřív čtyři kategorie; ťuknutím je nahradí budovy a šipka vrací zpět.
+	for item: Array in CATEGORIES:
+		var tile := _button(_eko_row, "")
+		tile.custom_minimum_size = Vector2(168, 100)
+		_paint(tile, false)
+		var box := VBoxContainer.new()
+		box.set_anchors_preset(Control.PRESET_FULL_RECT)
+		box.offset_top = 6
+		box.offset_bottom = -6
+		box.add_theme_constant_override("separation", 0)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(box)
+		box.add_child(_picture(item[1], Vector2(0, 58)))
+		var text := _label(box)
+		text.text = item[0]
+		text.add_theme_font_size_override("font_size", 20)
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var title: String = item[0]
+		tile.pressed.connect(func() -> void: _open_category(title))
+		_category_tiles.append(tile)
 	for item in BUILDINGS:
 		var kind: String = item[0]
 		var button := _tile(_eko_row, kind, item[1])
 		button.pressed.connect(func() -> void: eko_build.emit(kind))
 		_eko_buttons[kind] = button
+	_category_back = _icon_button(_eko_row, "back", Vector2(72, 100))
+	_paint(_category_back, false)
+	_category_back.pressed.connect(func() -> void: _open_category(""))
+	_open_category("")
 	var about := _button(_eko_row, "i")
 	about.custom_minimum_size = Vector2(58, 100)
 	about.add_theme_font_size_override("font_size", 30)
@@ -287,10 +317,10 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_craft_row = _row(Vector2(0, 610))
 	_craft_row.visible = false
 	_center(_craft_row, 610, 10)
-	var icons := {"wood": "ico_wood", "stone": "ico_stone", "branch": "ico_branch", "food": "ico_food"}
+	var icons := {"wood": "ico_wood", "stone": "ico_stone", "branch": "ico_branch", "food": "ico_food", "hide": "ico_hide"}
 	for tool: String in EKO.CARVE:
 		var button := _button(_craft_row, "")
-		button.custom_minimum_size = Vector2(132, 100)
+		button.custom_minimum_size = Vector2(118, 100)
 		_paint(button, false)
 		var box := VBoxContainer.new()
 		box.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -478,6 +508,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_panel = SettingsPanel.new()
 	add_child(_panel)
 	_panel.setup(updater)
+	# Poznámky k verzím a hlášení chyby leží nad nastavením.
+	add_child(report)
+	_panel.report_pressed.connect(func(bug: bool) -> void: report.open(bug, _paint))
 	_panel.closed.connect(func() -> void: settings_closed.emit())
 	_panel.restart_pressed.connect(func() -> void: restart_pressed.emit())
 	_panel.menu_pressed.connect(func() -> void: menu_pressed.emit())
@@ -733,16 +766,6 @@ func _build_menu() -> void:
 	_new_game.pressed.connect(func() -> void: open_chooser(true))
 	var book := _button(box, "Encyklopedie")
 	book.pressed.connect(func() -> void: _book.open(_paint))
-	var info_row := HBoxContainer.new()
-	info_row.add_theme_constant_override("separation", 8)
-	box.add_child(info_row)
-	for item: Array in [["Novinky", false], ["Nahlásit chybu", true]]:
-		var extra := _button(info_row, item[0])
-		extra.custom_minimum_size = Vector2(176, 50)
-		extra.add_theme_font_size_override("font_size", 22)
-		_paint(extra, false)
-		var bug: bool = item[1]
-		extra.pressed.connect(func() -> void: report.open(bug, _paint))
 	_menu_settings = _button(box, "Nastavení")
 	_menu_settings.pressed.connect(_open_settings)
 	var quit := _button(box, "Konec")
@@ -758,7 +781,6 @@ func _build_menu() -> void:
 	version.add_theme_color_override("font_color", Color(0.56, 0.62, 0.57))
 	version.position = Vector2(40, 684)
 	_menu.add_child(_book)
-	_menu.add_child(report)
 
 
 ## saved = je co ztratit, over = hra skončila porážkou (zbývá jen nová).
@@ -940,14 +962,14 @@ func _notification(what: int) -> void:
 	_back_at = now
 	if again:
 		return
-	if _panel.visible:
+	if report.visible:
+		report.visible = false
+	elif _panel.visible:
 		_panel.close()
 	elif _chooser.visible:
 		_chooser.visible = false
 	elif _book.visible:
 		_book.visible = false
-	elif report.visible:
-		report.visible = false
 	elif _lost.visible:
 		menu_pressed.emit()
 	elif _menu.visible:
@@ -956,6 +978,8 @@ func _notification(what: int) -> void:
 		menu_pressed.emit()
 	elif _info.visible:
 		_info.visible = false
+	elif _in_village and _category != "" and _eko_row.visible:
+		_open_category("")
 	elif _in_village and _placing:
 		build_cancelled.emit()
 	elif _in_village and (_recruit_open or _shop_open):
@@ -1067,6 +1091,21 @@ func show_eko(on: bool) -> void:
 
 
 ## Spodní lišta osady: ukazuje vždy jen to, co se právě dá dělat.
+## "" = výběr kategorie, jinak budovy z ní.
+func _open_category(title: String) -> void:
+	_category = title
+	var inside: Array = []
+	for item: Array in CATEGORIES:
+		if item[0] == title:
+			inside = item[2]
+	for tile in _category_tiles:
+		tile.visible = title == ""
+	for kind: String in _eko_buttons:
+		_eko_buttons[kind].visible = kind in inside
+	_category_back.visible = title != ""
+	_appear(_eko_row)
+
+
 func _bottom() -> void:
 	var now: HBoxContainer = null
 	if _in_village:
@@ -1174,7 +1213,10 @@ func set_hides(count: int) -> void:
 ## Kolik čeho leží na skládku a co se vyrábí.
 func set_carver(stock: Dictionary, queue: Array) -> void:
 	for tool: String in _tool_buttons:
-		_tool_buttons[tool].text = "skladem %d" % stock.get(tool, 0)
+		if EKO.CARVE[tool].has("once"):
+			_tool_buttons[tool].text = "hotovo ✓" if stock.get(tool, 0) > 0 else "+ dostřel"
+		else:
+			_tool_buttons[tool].text = "skladem %d" % stock.get(tool, 0)
 	for child in _craft_queue.get_children():
 		_craft_queue.remove_child(child)
 		child.queue_free()

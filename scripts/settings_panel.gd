@@ -5,6 +5,8 @@ extends ColorRect
 signal closed
 signal restart_pressed
 signal menu_pressed
+## false = poznámky k verzím, true = nahlásit chybu.
+signal report_pressed(bug: bool)
 
 const Zvuk := preload("res://scripts/zvuk.gd")
 
@@ -39,6 +41,21 @@ func setup(updater: Updater) -> void:
 
 	var head := _row(box)
 	_label(head, "Nastavení", 34).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Kulaté "i" jsou novinky, "!" nahlášení chyby.
+	for item: Array in [["i", false, Color(0.25, 0.42, 0.62)], ["!", true, Color(0.66, 0.3, 0.2)]]:
+		var round_button := _button(head, item[0])
+		round_button.custom_minimum_size = Vector2(56, 56)
+		round_button.add_theme_font_size_override("font_size", 32)
+		for state: String in ["normal", "hover", "pressed"]:
+			var style := _flat(item[2] if state == "normal" else (item[2] as Color).lightened(0.2))
+			style.set_corner_radius_all(28)
+			style.set_border_width_all(3)
+			style.border_color = Color(0.95, 0.9, 0.75)
+			style.content_margin_left = 0
+			style.content_margin_right = 0
+			round_button.add_theme_stylebox_override(state, style)
+		var bug: bool = item[1]
+		round_button.pressed.connect(func() -> void: report_pressed.emit(bug))
 	_back = _button(head, "Zpět do hry")
 	_back.pressed.connect(close)
 

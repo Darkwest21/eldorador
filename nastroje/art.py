@@ -764,6 +764,24 @@ def acting(name, kind, count, keys, **fixed):
         figure(f'{name}_{i}', LOOKS[kind], feet=feet, hands=hands, **pose, **fixed)
 
 
+def flint_hand(s, x, y):
+    """Pěstní klín přímo v ruce, bez násady."""
+    return (form(s, f'M{x - 2.2} {y + 2} Q{x - 3.4} {y - 3} {x + 2.6} {y - 8.4} Q{x + 5.4} {y - 3} {x + 3} {y + 1.6} Q{x + 0.6} {y + 3.8} {x - 2.2} {y + 2} Z', '#6d665e', 0.45)
+            + thin(f'M{x + 2.4} {y - 7.4} L{x + 0.6} {y - 2.6} L{x + 2.8} {y + 0.6} M{x + 0.6} {y - 2.6} L{x - 1.8} {y - 0.8}', '#c9c4ba', 0.5))
+
+
+def stone_hammer(s, x, y):
+    """Jednoduché kladivo: kámen přivázaný napříč na klacku."""
+    head = (form(s, 'M-4.8 -2.2 Q-4 -3.9 0 -3.6 Q4.6 -3.8 5 -1.4 Q5.4 2.6 1 3.2 Q-4.6 3.6 -4.8 1 Z', '#98978f', 0.45)
+            + thin('M-1.6 -3.6 L1.8 3.2 M1.6 -3.6 L-1.4 3.2', '#c99a5c', 0.9))
+    return haft(f'M{x - 0.8} {y + 5} L{x + 1.4} {y - 9}') + f'<g transform="translate({x + 1.5} {y - 10}) rotate(9)">{head}</g>'
+
+
+def pebble(s, x, y):
+    """Otloukač v dlani."""
+    return form(s, f'M{x - 2.4} {y - 0.4} Q{x - 1} {y - 3.4} {x + 2} {y - 2.2} Q{x + 3.8} {y + 0.6} {x + 1} {y + 2} Q{x - 2} {y + 2.2} {x - 2.4} {y - 0.4} Z', '#a2a199', 0.45)
+
+
 # ---------- stojí a převléká se (zepředu) ----------
 IN_HAND = {'worker': axe, 'builder': mallet, 'builder_woman': mallet, 'sawyer': bow_saw, 'forester': spade, 'gatherer': basket}
 for kind, look in LOOKS.items():
@@ -827,6 +845,36 @@ for who in ('man', 'woman'):
         for i in range(LIFT):
             pose = between(keys, i / (LIFT - 1) if label == 'stoop' else i / LIFT)
             figure(f'{label}_{who}_{i}', LOOKS[who], hip=pose['hip'], lean=pose['lean'], feet=((26, GROUND), (36.5, GROUND)), hands=(pose['hand'], pose['other']))
+
+
+# Výroba vkleče: otloukání kamenem (knap) a vázání řemínkem (bind).
+KNEEL = {'near_foot': (19.5, GROUND - 1.5), 'far_foot': (40, GROUND)}
+
+
+def kneel(hip, lean, hand, other):
+    return {'hip': hip, 'lean': lean, 'hand': hand, 'other': other, **KNEEL}
+
+
+KNAP_KEYS = [(0.0, kneel((28, 45.5), 20, (41, 44), (43, 50.5))), (0.35, kneel((28, 45.3), 14, (40, 37), (43, 50.5))),
+             (0.55, kneel((28.4, 45.8), 26, (43.5, 49), (43, 50.8))), (0.7, kneel((28.2, 45.7), 23, (42.5, 47), (43, 50.5)))]
+BIND_KEYS = [(0.0, kneel((28, 45.6), 24, (44.5, 47), (40, 50.5))), (0.25, kneel((28, 45.6), 23, (43, 51.5), (41.5, 46.5))),
+             (0.5, kneel((28, 45.6), 22, (39.5, 49), (45, 50))), (0.75, kneel((28, 45.6), 23, (41.5, 45), (43.5, 51.5)))]
+for who in ('man', 'woman', 'worker'):
+    acting(f'knap_{who}', who, 8, KNAP_KEYS, tool=pebble)
+    acting(f'bind_{who}', who, 8, BIND_KEYS)
+
+# S prvními nástroji: kácí pěstním klínem a staví kamenným kladivem.
+for name, kind, tool in (('chopflint', 'worker', flint_hand), ('hammerstone', 'builder', stone_hammer), ('hammerstone_woman', 'builder_woman', stone_hammer)):
+    ready = {'hip': (30, 34.6), 'lean': 6, 'hand': (41, 28), 'angle': 20, **STANCE}
+    back = {'hip': (29, 34.4), 'lean': -4, 'hand': (37, 18), 'angle': -40, **STANCE}
+    hit = {'hip': (31.8, 35.6), 'lean': 17, 'hand': (46.5, 30), 'angle': 76, **STANCE}
+    after = {'hip': (31.6, 35.5), 'lean': 14, 'hand': (45.6, 29.4), 'angle': 68, **STANCE}
+    acting(name, kind, CHOP, [(0.0, ready), (0.38, back), (0.46, back), (0.56, hit), (0.68, after)], tool=tool)
+
+# Stojí a chodí s prvními nástroji.
+for kind, tool, how in (('worker', flint_hand, 'hang'), ('builder', stone_hammer, 'shoulder'), ('builder_woman', stone_hammer, 'shoulder')):
+    settler(kind + '_p', tool=tool, **LOOKS[kind])
+    walking(kind, tool, how, name=kind + '_p')
 
 
 # ---------- sklizeň podle druhu pole ----------

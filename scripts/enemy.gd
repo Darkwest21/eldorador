@@ -194,7 +194,7 @@ func take_damage(amount: float) -> void:
 		# wolf, boar, bear, hippo, mammoth: zvuk se jmenuje stejně jako zvíře.
 		var kind := data.resource_path.get_file().get_basename()
 		# Dinosauři vlastní zvuk nemají, půjčují si zvířecí.
-		kind = {"compsognathus": "boar", "velociraptor": "wolf", "stegosaurus": "hippo", "triceratops": "bear", "brachiosaurus": "mammoth"}.get(kind, kind)
+		kind = {"compsognathus": "boar", "velociraptor": "wolf", "stegosaurus": "hippo", "triceratops": "bear", "brachiosaurus": "mammoth", "tyrannosaurus": "mammoth"}.get(kind, kind)
 		Zvuk.play("bird1" if data.flying else kind)
 		died.emit(self)
 		queue_free()

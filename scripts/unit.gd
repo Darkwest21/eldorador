@@ -30,14 +30,25 @@ var _smash_at := Vector2.ZERO
 ## 1..0 po postavení, vylepšení nebo vývoji.
 var _fresh: float = 0.0
 var _moved: bool = true
+## Vývoj: 1..0, v první půlce se stará jednotka stáhne, v druhé vyskočí nová.
+var _change: float = 0.0
+var _old: UnitData
 
 
 func damage() -> float:
 	return data.damage * (1.0 + data.damage_per_level * (level - 1))
 
 
+## Vylepšení z osady: jméno jednotky -> kolikrát delší dostřel.
+static var boosts: Dictionary = {}
+
+
+static func boost_of(unit_data: UnitData) -> float:
+	return boosts.get(unit_data.resource_path.get_file().get_basename(), 1.0)
+
+
 func attack_range() -> float:
-	return data.attack_range + data.range_per_level * (level - 1)
+	return (data.attack_range + data.range_per_level * (level - 1)) * boost_of(data)
 
 
 func can_upgrade() -> bool:
@@ -97,6 +108,8 @@ func can_evolve(wave: int) -> bool:
 
 
 func evolve() -> void:
+	_old = data
+	_change = 1.0
 	data = data.evolves_to
 	# Nový druh začíná nevylepšený.
 	level = 1
@@ -141,11 +154,31 @@ func _process(delta: float) -> void:
 			_angle = lerp_angle(_angle, wanted, minf(delta * 12.0, 1.0))
 			turned = true
 	_fight(delta)
-	var moves := turned or _loading > 0.0 or _fresh > 0.0 or _smash > 0.0 or Vojak.moves(data, _since, _cooldown, _seen != null)
+	if _change > 0.0:
+		_animate_change(delta)
+	var moves := turned or _change > 0.0 or _loading > 0.0 or _fresh > 0.0 or _smash > 0.0 or Vojak.moves(data, _since, _cooldown, _seen != null)
 	# O snímek déle, ať se po akci nakreslí i klidová poloha.
 	if moves or _moved:
 		queue_redraw()
 	_moved = moves
+
+
+func _animate_change(delta: float) -> void:
+	_change = maxf(_change - delta / 1.1, 0.0)
+	var size := 1.0
+	if _change > 0.5:
+		size = 1.0 - (1.0 - _change) * 1.1
+	else:
+		if _old != null:
+			_old = null
+			Castice.in_battle("gold", position, 1.6)
+			Castice.in_battle("dust", position + Vector2(0, 14), 1.4)
+		var k := 1.0 - _change * 2.0
+		size = 0.45 + 0.55 * k + 0.3 * sin(k * PI)
+	scale = Vector2(size, size)
+	# Uprostřed proměny se jednotka rozzáří.
+	var glow := maxf(1.0 - absf(_change - 0.5) * 2.2, 0.0)
+	modulate = Color(1.0 + glow * 1.6, 1.0 + glow * 1.3, 1.0 + glow * 0.4)
 
 
 func _fight(delta: float) -> void:
@@ -304,7 +337,15 @@ func _find_target() -> Enemy:
 
 
 func _draw() -> void:
-	Vojak.draw(self, data, Vector2.ZERO, _angle, _since, _cooldown, _seen != null, _loading > 0.0, _fresh)
+	if _change > 0.0:
+		# Točící se paprsky a kruh pod proměňovanou jednotkou.
+		var shine := sin(_change * PI)
+		Fx.soft(self, Vector2.ZERO, 30.0 + 34.0 * shine, Color(1.0, 0.85, 0.3, 0.7 * shine))
+		for i in 8:
+			var way := Vector2.from_angle(i * TAU / 8.0 + _change * 5.0)
+			Fx.line(self, way * 30.0, way * (36.0 + 30.0 * shine), Color(1.0, 0.92, 0.45, shine), 4.0)
+		Fx.ring(self, Vector2.ZERO, 26.0 + (1.0 - _change) * 46.0, Color(1.0, 0.9, 0.4, _change))
+	Vojak.draw(self, _old if _old != null else data, Vector2.ZERO, _angle, _since, _cooldown, _seen != null, _loading > 0.0, _fresh)
 	# Zlaté „šipky" nahoru jako na uniformě = úroveň.
 	for i in level - 1:
 		var tip := Vector2(0, 24 + i * 8)

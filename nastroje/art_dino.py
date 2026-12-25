@@ -305,6 +305,67 @@ def compy(ph=0.0):
     a.eye(480, 184, 4.6, '#ffd21f'); a.eye(480, 206, 4.6, '#ffd21f')
     return a
 
+# ---------------- T-REX (varianta B) ----------------
+def trex(ph=0.0, c='#4d4a45', dark='#1f1b18', head_c='#5a524a', crest='#b3341f', mouth=15, stripes='back', seed=9):
+    a = Art(seed); Y = 260
+    # ocas: silný u kořene, do špičky
+    tail = [(10, Y+44, 2), (62, Y+30, 12), (118, Y+10, 24), (178, Y, 40), (236, Y, 62)]
+    # nohy: obří stehna a chodidla se třemi prsty dopředu
+    for s in (-1, 1):
+        lead = (30 if s < 0 else -26) + s*28*math.sin(ph)
+        a.limb([(266, Y+s*52, 54), (300+lead, Y+s*116, 34), (262+lead, Y+s*148, 20), (304+lead, Y+s*152, 19)], c, 170, toes=3, tang=s*6, L=40, W=10)
+    body = tail + [(292, Y, 82), (350, Y, 76), (398, Y, 56), (436, Y, 52)]
+    st = ''
+    if stripes == 'bars':
+        st += ''.join(a.stripe(body, i, dark, w, -16) for i, w in ((1, 8), (2, 14), (3, 20), (4, 28), (5, 32), (6, 28), (7, 20)))
+        st += ''.join(a.stripe([(q[0]+30, q[1], q[2]) for q in body], i, dark, 11, -16) for i in (1, 2, 3, 4, 5, 6))
+    else:
+        st += stroke(smooth([(q[0], q[1]) for q in body], False), dark, 46, .85)
+        st += ''.join(ell(a.rng.uniform(80, 420), a.rng.uniform(Y-70, Y+70), a.rng.uniform(5, 13), a.rng.uniform(4, 9), dark, .7) for _ in range(90))
+    a.volume(outline(body), c, (10, Y-90, 460, Y+90), 800, 5.6, st, edge=42, sw=4.2)
+    # malinké ručky se dvěma drápy
+    for s in (-1, 1):
+        a.limb([(392, Y+s*56, 12), (414, Y+s*80, 8.5), (436, Y+s*76, 6)], c, 14)
+        for d in (-8, 26):
+            a.claw(438, Y+s*76, s*d, 18, 4.6)
+    # hřbet: kostěné hrboly
+    for i in range(20):
+        x = 90 + i*16.5
+        r = 3.5 + 7.5*math.sin(math.pi*min(i/20*.85+.1, 1))
+        yy = Y + max(0, (178-x))*.25
+        a.add(path(f'M{x-r:.1f} {yy:.1f} L{x+r*.2:.1f} {yy-r*.66:.1f} L{x+r*1.2:.1f} {yy:.1f} L{x+r*.2:.1f} {yy+r*.66:.1f} Z', crest or lt(c, .2), O, 1.8))
+    # spodní čelist vykukuje (u otevřené tlamy víc)
+    m = mouth
+    for s in (-1, 1):
+        jaw = [(486, Y+s*56), (560, Y+s*(46+m)), (636, Y+s*(32+m*1.2)), (656, Y+s*(12+m*.6)), (600, Y+s*8), (500, Y+s*20)]
+        a.add(path(smooth(jaw), '#8a2019', O, 3.6))
+    # zuby po obou stranách čumáku
+    for s in (-1, 1):
+        for i in range(10):
+            x = 528 + i*13.4
+            y = Y + s*(48 - max(i-1, 0)*2.1)
+            L = 27 - (i % 3)*6 - max(i-6, 0)*3
+            a.add(path(f'M{x-6.5:.1f} {y-s*8:.1f} L{x+4:.1f} {y+s*L*.7:.1f} L{x+8:.1f} {y-s*8:.1f} Z', '#f8eed4', O, 1.6))
+    # mohutná hlava: široké spánky, tupý čumák
+    head = [(424, Y-38), (446, Y-66), (488, Y-72), (516, Y-52), (548, Y-44), (600, Y-40), (646, Y-32), (668, Y-14),
+            (668, Y+14), (646, Y+32), (600, Y+40), (548, Y+44), (516, Y+52), (488, Y+72), (446, Y+66), (424, Y+38), (416, Y)]
+    mid = stroke(f'M440 {Y} L655 {Y}', dk(head_c, .45), 20, .55)
+    mid += ''.join(stroke(f'M{520+i*22} {Y-11} q11 11 0 22', dk(head_c, .45), 4, .75) for i in range(6))
+    for s in (-1, 1):
+        mid += ell(462, Y+s*36, 30, 22, dk(head_c, .3), .8, rot=s*20) + ell(468, Y+s*36, 17, 12, dk(head_c, .42), .8, rot=s*20)
+    a.volume(smooth(head), head_c, (416, Y-76, 670, Y+76), 320, 4.4, mid, edge=30, sw=4.2)
+    for s in (-1, 1):
+        # nadočnicové rohy a oči
+        a.eye(512, Y+s*33, 8.5, brow=crest or dk(head_c, .35), side=-s)
+        a.add(ell(646, Y+s*15, 8.5, 5, '#1a0c07', 1, 1.6, rot=s*25))
+        a.add(stroke(f'M532 {Y+s*33} Q580 {Y+s*27} 632 {Y+s*25}', dk(head_c, .5), 5, .85))
+        a.add(stroke(f'M430 {Y+s*28} q22 {s*10} 40 {s*34}', dk(head_c, .45), 4, .75))
+        for k in range(5):
+            x = 535 + k*22
+            y = Y + s*(30 - k*2.2)
+            a.add(path(f'M{x-6} {y} L{x} {y-s*7} L{x+7} {y} L{x} {y+s*4} Z', lt(head_c, .18), O, 1.3))
+    return a
+
 # ---------- zápis ----------
 def wrap(x0, y0, side, defs, body):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{side:.0f}" height="{side:.0f}" viewBox="{x0:.1f} {y0:.1f} {side:.1f} {side:.1f}">'
@@ -350,6 +411,7 @@ PHASES = [i * math.pi / 2 for i in range(4)]
 pathlib.Path('kresby').mkdir(exist_ok=True)
 write('compsognathus', [parts(compy(p)) for p in PHASES], (13, -70, 540), [(480, 184, 7), (480, 206, 7)], 59)
 write('velociraptor', [parts(raptor(p)) for p in PHASES], (10, -80, 560), [(446, 180, 8), (446, 204, 8)], 118)
+write('tyrannosaurus', [parts(trex(p)) for p in PHASES], (0, -70, 670), [(512, 227, 9), (512, 293, 9)], 270)
 write('brachiosaurus', [parts(brachio(p)) for p in PHASES], (-4, -150, 700), [(650, 186, 6), (648, 208, 6)], 352)
 four = four_legged()
 for name, fn, eyes, horns in (('triceratops', four['triceratops'], [(50.6, 27.4, 1.6), (50.6, 36.6, 1.6)], True),

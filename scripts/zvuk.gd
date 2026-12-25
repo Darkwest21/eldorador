@@ -9,7 +9,7 @@ const GAP := {"hit": 70, "throw": 90, "bow": 80, "thud": 90, "blade": 90, "wolf"
 const NAMES := ["throw", "bow", "thud", "blade", "catapult", "boom", "net", "musket", "cannon",
 	"rocket", "pop", "hit", "splat", "wolf", "boar", "bear", "hippo", "mammoth", "alarm", "horn",
 	"lose", "mud", "stake", "chop", "saw", "hammer", "hammer2", "fall", "log", "rustle", "apple", "pig",
-	"chicken", "food", "wood", "done", "newcomer", "bird1", "bird2", "tap", "build", "upgrade"]
+	"chicken", "food", "wood", "done", "newcomer", "bird1", "bird2", "tap", "build", "upgrade", "knap", "made"]
 const VOICES := 12
 
 static var node: Node

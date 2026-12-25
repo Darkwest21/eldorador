@@ -46,7 +46,7 @@ func _draw() -> void:
 	var color := OK_COLOR if valid else BAD_COLOR
 	var center := (Vector2(cell) + Vector2(0.5, 0.5)) * GameMap.TILE
 	if data is UnitData:
-		_range(center, data.attack_range, color, 0.2)
+		_range(center, data.attack_range * Unit.boost_of(data), color, 0.2)
 	# Průhledný obrázek toho, co tu bude stát.
 	var size: float = data.draw_size if data is UnitData else 64.0
 	draw_texture_rect(Art.of(data), Rect2(center - Vector2.ONE * size / 2.0, Vector2.ONE * size), false, Color(color, 0.7))

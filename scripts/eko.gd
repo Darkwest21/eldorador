@@ -149,8 +149,13 @@ const CARVE := {"axe": {"name": "Sekyra", "cost": {"wood": 1, "stone": 1}, "info
 	"hoe": {"name": "Motyka", "cost": {"wood": 1, "stone": 1}, "info": "+1 jídlo z farmy"},
 	"knife": {"name": "Nůž", "cost": {"wood": 1, "stone": 1}, "info": "silnější lovec"},
 	"hammer": {"name": "Kladivo", "cost": {"wood": 2}, "info": "rychlé stavění"},
-	"bow": {"name": "Luk", "cost": {"branch": 2, "food": 4}, "info": "lovec z dálky"}}
+	"bow": {"name": "Luk", "cost": {"branch": 2, "food": 4}, "info": "lovec z dálky"},
+	# Z prasečí kůže: jen jednou, a v obraně pak prak nebo luk dostřelí dál.
+	"sling_plus": {"name": "Lepší prak", "cost": {"hide": 6, "branch": 2}, "info": "prak v obraně dostřelí o 25 % dál", "once": "sling"},
+	"bow_plus": {"name": "Lepší luk", "cost": {"hide": 10, "wood": 2}, "info": "luk v obraně dostřelí o 25 % dál", "once": "bow"}}
 const CARVE_TIME := 20.0
+## Jak dlouho svítí právě vyrobená věc.
+const MADE_TIME := 1.8
 const CARVE_MAX := 5
 const ROCKS := ["rock", "redrock", "ore"]
 ## Kolik kamene je v jedné skále a jak dlouho trvá jeden vytěžit a opracovat.
@@ -243,9 +248,11 @@ var hides: int = 0
 var _pig_rounds: int = 0
 ## Důl: kolik kamenů se vytěžilo a jestli čeká na dřevo na výztuhy.
 var mine_dug: Dictionary = {}
+## Právě vyrobené věci k ukázání: [místo, co, stáří].
+var made: Array = []
 var shore_due: Dictionary = {}
 ## Půlky surovin, které zbyly řezbáři na ponku.
-var offcut := {"wood": 0, "stone": 0, "branch": 0, "food": 0}
+var offcut := {"wood": 0, "stone": 0, "branch": 0, "food": 0, "hide": 0}
 ## Hotové nástroje na skládku u řezbáře: nástroj -> počet.
 var stock: Dictionary = {}
 ## Fronta řezbáře: pole dílny -> {"queue": [nástroje], "left": sekundy}.
@@ -520,7 +527,7 @@ func new_map(which: String, seed_: int, level: String) -> void:
 	raw.clear()
 	rocks.clear()
 	parties.clear()
-	offcut = {"wood": 0, "stone": 0, "branch": 0, "food": 0}
+	offcut = {"wood": 0, "stone": 0, "branch": 0, "food": 0, "hide": 0}
 	stone = 0
 	for i in 7:
 		_drop_loose("pebbles", camp, 2, 7)
@@ -1665,8 +1672,9 @@ func _crafts(delta: float) -> void:
 		if shop["left"] > 0.0:
 			continue
 		var tool: String = shop["queue"].pop_front()
+		made.append([man.pos, tool, 0.0])
+		sound(man.pos, "made")
 		stock[tool] = stock.get(tool, 0) + 1
-		sound(center(cell), "done")
 		air.burst("chips", center(cell) + Vector2(80, 20), 1.0)
 		hint.emit("Řezbář vyrobil: %s" % CARVE[tool]["name"])
 		if shop["queue"].is_empty():
@@ -1677,7 +1685,7 @@ func _crafts(delta: float) -> void:
 
 ## Kolik celých kusů surovin je potřeba (půlky se schovávají na ponku). Vrací prázdné, když není dost.
 func _price_of(tool: String) -> Dictionary:
-	var have := {"wood": wood, "stone": stone, "branch": branches, "food": larder}
+	var have := {"wood": wood, "stone": stone, "branch": branches, "food": larder, "hide": hides}
 	var whole: Dictionary = {}
 	for kind: String in CARVE[tool]["cost"]:
 		var halves: int = CARVE[tool]["cost"][kind] - offcut[kind]
@@ -1697,9 +1705,12 @@ func order(tool: String) -> void:
 	if carving.get(picked, {}).get("queue", []).size() >= CARVE_MAX:
 		hint.emit("Fronta je plná")
 		return
+	if CARVE[tool].has("once") and (stock.get(tool, 0) > 0 or carving.values().any(func(c: Dictionary) -> bool: return tool in c["queue"])):
+		hint.emit("%s: stačí jednou" % CARVE[tool]["name"])
+		return
 	var price := _price_of(tool)
 	if price.is_empty():
-		var words := {"wood": "dřevo", "stone": "kámen", "branch": "větev", "food": "jídlo"}
+		var words := {"wood": "dřevo", "stone": "kámen", "branch": "větev", "food": "jídlo", "hide": "kůže"}
 		var parts: Array = []
 		for kind: String in CARVE[tool]["cost"]:
 			parts.append("%s %s" % ["½" if CARVE[tool]["cost"][kind] == 1 else str(CARVE[tool]["cost"][kind] / 2), words[kind]])
@@ -1711,6 +1722,8 @@ func order(tool: String) -> void:
 	stone -= price.get("stone", 0)
 	branches -= price.get("branch", 0)
 	larder -= price.get("food", 0)
+	hides -= price.get("hide", 0)
+	hides_changed.emit(hides)
 	changed.emit(wood)
 	stone_changed.emit(stone)
 	branches_changed.emit(branches)
@@ -2468,6 +2481,9 @@ func _deliver(person: Person) -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	mark_left = maxf(mark_left - delta * 2.5, 0.0)
+	for item: Array in made:
+		item[2] += delta
+	made = made.filter(func(item: Array) -> bool: return item[2] < MADE_TIME)
 	# Podržený prst bez posunu začne obkružovat.
 	if _pressed and not _dragged and not _lassoing and placing == "" and not _drag_ghost:
 		_press_clock += delta
@@ -2660,8 +2676,9 @@ func _done(person: Person) -> void:
 				stone_changed.emit(stone)
 				branches_changed.emit(branches)
 				person.tools[CRAFT[person.want]["tool"]] = maxi(person.tools.get(CRAFT[person.want]["tool"], 0), 1)
-				sound(person.pos, "done")
 				hint.emit("Vyrobeno: %s" % CRAFT[person.want]["name"])
+				made.append([person.pos, "flint" if person.want == "flint" else "mallet", 0.0])
+				sound(person.pos, "made")
 		"picking":
 			person.state = "idle"
 			var found: String = things.get(person.tree, "")

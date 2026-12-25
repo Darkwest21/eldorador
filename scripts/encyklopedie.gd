@@ -18,7 +18,7 @@ const BUILDING_INFO := {
 	"lodge": "Lesník sází a ošetřuje stromy.",
 	"quarry": "Kameník opracovává kámen, který muži nosí ze skal. Jde vylepšit na důl.",
 	"mine": "Až 3 horníci kopou kámen. Každých 25 kamenů chce 5 dřeva na výztuhy.",
-	"carver": "Řezbář vyrábí sekyru, motyku, nůž, kladivo a luk.",
+	"carver": "Řezbář vyrábí sekyru, motyku, nůž, kladivo a luk. Z prasečí kůže udělá lepší prak a luk: v obraně dostřelí o 25 % dál.",
 }
 const TRAP_INFO := {"stake": "Jde vylepšit na víc kůlů.", "stakes": "Silnější kůly.", "mud": "Zpomaluje."}
 

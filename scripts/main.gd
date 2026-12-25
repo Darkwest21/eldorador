@@ -118,6 +118,8 @@ func _ready() -> void:
 	eko.branches_changed.connect(hud.set_branches)
 	eko.stone_changed.connect(hud.set_stone)
 	eko.hides_changed.connect(hud.set_hides)
+	eko.carver_changed.connect(_on_gear)
+	Unit.boosts.clear()
 	hud.mine_pressed.connect(eko.upgrade_mine)
 	hud.new_village_chosen.connect(_new_village)
 	eko.carver_changed.connect(hud.set_carver)
@@ -543,6 +545,14 @@ func _add_enemy(enemy: Enemy) -> void:
 	entities.add_child(enemy)
 
 
+## Co řezbář vyrobil pro obranu, hned platí.
+func _on_gear(stock: Dictionary, _queue: Array) -> void:
+	Unit.boosts.clear()
+	for tool: String in EKO.CARVE:
+		if EKO.CARVE[tool].has("once") and stock.get(tool, 0) > 0:
+			Unit.boosts[EKO.CARVE[tool]["once"]] = 1.25
+
+
 func _on_build_selected(data: Resource) -> void:
 	selected = data
 	_pick(null)
@@ -667,3 +677,4 @@ func _load(state: Dictionary) -> void:
 			enemy.from_save(item)
 			_add_enemy(enemy)
 	eko.from_save(state["eko"])
+	_on_gear(eko.stock, [])

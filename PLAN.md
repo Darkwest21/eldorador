@@ -78,3 +78,12 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Stan nemá krumpáč. V obraně nejsou vidět zamčené jednotky, pasti jsou vpravo.
 - Dinosauři od 21. vlny (compsognathus, velociraptor 22, stegosaurus 23, triceratops 24, brachiosaurus 25 a po pěti). Vyvážení neověřeno.
 - Čeká na schválení: T-rex (nový návrh), nabídka staveb rozdělená do okének. Mapy pro dinosaury později.
+
+## Verze 50 – kategorie budov, kůže, animace výroby, T-rex
+- Poznámky k verzím (i) a nahlášení chyby (!) jsou v Nastavení, z hlavního menu zmizely.
+- Keře se při označení ženy neobkružují.
+- Výroba: člověk klečí a tvaruje věc rukama, hotová vyskočí; nové zvuky knap a made.
+- Pravidlo od hráče: každá nová věc (i nástroj a zbraň) musí mít animaci. Vývoj jednotky ji má.
+- Budovy: 4 kategorie (Lidé, Jídlo, Suroviny, Nářadí) místo lišty, šipkou zpět.
+- Řezbář: lepší prak (3 kůže, 1 větev) a lepší luk (5 kůží, 1 dřevo), jednou; dostřel +25 %.
+- T-rex (varianta B) od 27. vlny po čtyřech. Vyvážení neověřeno.

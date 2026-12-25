@@ -77,19 +77,19 @@ pic('scarecrow', lambda s: ell(32, 60, 12, 3, '#000', 'opacity="0.25" stroke="no
 # ---------- ikonky ----------
 ico = lambda name, make: pic('ico_' + name, make, px=96, stroke=2.4)
 ico('stone', lambda s: rock(s, 20, 42, 17) + rock(s, 45, 43, 15, '#95958e') + rock(s, 32, 24, 15, '#b5b5ac'))
-# Pazourek: štípaný kámen s ostrými fasetami zaklíněný v rozštěpeném klacku a ovázaný řemenem.
-ico('flint', lambda s: rod('M14 59 Q22 47 34 30', '#8a5a2b', 5.2) + line('M19 52 l3 1.5 M25 44 l3 1', 1.2, '#5a3a1a')
-    + path('M25 26 L29 12 L41 4 L55 7 L62 17 L52 24 L47 33 L37 35 Z', s.grad('#5d646c'))
-    + path('M41 4 L44 17 L29 12 Z', '#8d969f', 'stroke="none"') + path('M55 7 L44 17 L62 17 Z', '#717983', 'stroke="none"')
-    + path('M44 17 L52 24 L47 33 Z', '#454b53', 'stroke="none"')
-    + line('M41 4 L44 17 L62 17 M44 17 L47 33 M44 17 L29 12', 1.1, '#c9d0d6') + line('M52 6 l-3 4 M58 12 l-4 2', 1.0, '#eef2f4')
-    + line('M27 29 L41 36 M29 24 L43 31 M27 36 L38 25', 2.6, '#c99a5c') + line('M28 29.6 L40 35.4', 0.8, '#f0d9ac'))
-# Kladivo: ohlazený kulatý kámen ve vidlici, křížem svázaný.
-ico('mallet', lambda s: rod('M14 59 L33 33', '#8a5a2b', 5.4) + rod('M31 36 L27 18', '#8a5a2b', 3.4) + rod('M31 36 L52 30', '#8a5a2b', 3.4)
-    + line('M19 52 l3 1.5 M24 45 l3 1', 1.2, '#5a3a1a')
-    + path('M27 14 Q33 3 46 5 Q60 9 60 22 Q58 33 46 33 Q31 34 27 26 Q24 20 27 14 Z', s.grad('#9b9c94'))
-    + path('M32 11 Q39 6 48 9', 'none', 'stroke="#d4d4cc" stroke-width="2"') + ell(49, 25, 2, 1.5, '#73746d', 'stroke="none"') + ell(38, 27, 1.4, 1.1, '#73746d', 'stroke="none"')
-    + line('M27 26 L48 8 M31 31 L54 12 M31 9 L51 32', 2.4, '#c99a5c') + line('M28 34 L36 40 M25 38 L33 43', 2.4, '#c99a5c'))
+# Pazourek: pěstní klín bez násady, kapka s odštípanými ploškami.
+ico('flint', lambda s: path('M50 7 Q60 24 52 42 Q43 58 26 58 Q12 56 12 42 Q13 30 26 21 Q37 12 50 7 Z', s.grad('#6b6259'))
+    + path('M50 7 L38 27 L26 21 Q37 12 50 7 Z', '#958b7f', 'stroke="none"') + path('M38 27 L52 42 Q60 24 50 7 Z', '#4d453e', 'stroke="none"')
+    + path('M38 27 L32 43 L12 42 Q13 30 26 21 Z', '#7d7368', 'stroke="none"') + path('M32 43 L26 58 Q43 58 52 42 Z', '#5a524a', 'stroke="none"')
+    + line('M50 7 L38 27 L32 43 L26 58 M26 21 L38 27 L52 42 M12 42 L32 43 L52 42', 1.1, '#c6bcae')
+    + line('M44 11 Q52 24 48 38', 1.6, '#e8e0d2') + line('M15 47 l4 -1 M18 52 l4 -2 M23 55 l3 -3', 1.0, '#c6bcae'))
+# Kladivo: podlouhlý kámen přivázaný napříč na klacku, tvar T.
+ico('mallet', lambda s: rod('M15 60 L39 27', '#8a5a2b', 6.0) + line('M20 53 l4 2 M27 44 l4 2', 1.2, '#5a3a1a')
+    + '<g transform="translate(40 22) rotate(36)">'
+    + path('M-20 -8 Q-17 -13 -6 -12 Q8 -13 18 -9 Q23 -5 21 4 Q19 11 8 11 Q-6 13 -17 10 Q-23 5 -20 -8 Z', s.grad('#9b9c94'))
+    + path('M-15 -8 Q-4 -11 10 -8', 'none', 'stroke="#d4d4cc" stroke-width="2"') + ell(12, 3, 2.4, 1.6, '#73746d', 'stroke="none"') + ell(-13, 4, 1.8, 1.3, '#73746d', 'stroke="none"')
+    + line('M-6 -13 L6 12 M6 -13 L-6 12 M-7 -2 L7 -3', 2.8, '#c99a5c') + '</g>'
+    + line('M32 34 L40 41 M29 39 L37 45', 2.6, '#c99a5c'))
 # Sekyrka od řezbáře: broušený klín, hladká násada a kožená rukojeť.
 ico('axe', lambda s: rod('M13 59 Q24 46 43 17', '#b07c44', 5.2) + line('M16 56 l5 3 M19 52 l5 3 M22 48 l5 3', 2.4, '#6b4128')
     + path('M31 13 Q40 7 50 13 L63 25 Q61 39 48 46 Q45 36 38 29 L30 22 Q28 16 31 13 Z', s.grad('#9aa3a6'))
@@ -108,6 +108,15 @@ ico('knife', lambda s: rod('M10 55 L25 40', '#6b4a2f', 7) + path('M21 37 L48 8 Q
 ico('bow', lambda s: path('M16 8 Q62 14 56 56', 'none', f'stroke="{O}" stroke-width="10"') + path('M16 8 Q62 14 56 56', 'none', 'stroke="#a8753f" stroke-width="5.5"')
     + line('M16 8 L56 56', 1.8, '#f2ead6') + rod('M14 50 L48 16', '#d9ae6e', 2.4) + path('M44 12 L55 9 L52 20 Z', '#9b9c94') + path('M10 46 L18 46 L18 54 L8 56 Z', '#f2ead6'))
 
+
+# Vylepšení z prasečí kůže: prak s koženou miskou a luk omotaný kůží.
+ico('sling_plus', lambda s: path('M10 8 Q14 34 28 42 M54 8 Q52 34 38 44', 'none', f'stroke="{O}" stroke-width="7"')
+    + path('M10 8 Q14 34 28 42 M54 8 Q52 34 38 44', 'none', 'stroke="#b9794a" stroke-width="3.4"')
+    + path('M20 40 Q32 32 46 42 Q44 58 32 59 Q20 57 20 40 Z', s.grad('#a0633a')) + line('M25 45 Q32 41 41 46 M26 52 l3 2 M37 53 l3 -2', 1.6, '#f0cfa0')
+    + path('M27 45 Q33 40 39 45 Q40 52 33 53 Q26 52 27 45 Z', s.grad('#9b9c94')))
+ico('bow_plus', lambda s: path('M16 8 Q62 14 56 56', 'none', f'stroke="{O}" stroke-width="11"') + path('M16 8 Q62 14 56 56', 'none', 'stroke="#6e4326" stroke-width="6.5"')
+    + line('M16 8 L56 56', 1.8, '#f2ead6') + line('M36 14 l-5 9 M43 18 l-6 8 M49 25 l-9 7 M52 33 l-9 4', 4.2, '#c9885a')
+    + path('M8 40 L18 38 L20 48 L24 56 L12 54 Z', s.grad('#b9794a')))
 
 # ---------- stavba domů po krocích ----------
 # Kraje zdí, horní hrana zdí, vrchol střechy a barva zdi (musí sedět na hotovou budovu).

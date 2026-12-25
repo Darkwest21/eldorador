@@ -264,9 +264,13 @@ func _work_beats(person: Eko.Person, _delta: float) -> void:
 					eko.air.burst("dust", person.pos + Vector2(40.0 * person.look, -22), 0.7)
 					Zvuk.play("hammer2", -3.0)
 		"carving", "crafting":
-			if _beat(person, 1.3, 0.56):
-				eko.air.burst("chips", person.pos + Vector2(34.0 * person.look, -30), 0.5, side)
-				Zvuk.play("hammer", -8.0)
+			if _binding(person):
+				if _beat(person, 1.6, 0.5):
+					Zvuk.play("rustle", -8.0)
+			elif _beat(person, 1.3, 0.56):
+				var spot := person.pos + Vector2(36.0 * person.look, -8)
+				eko.air.burst("hit" if _making(person)[0] != "bow" else "chips", spot, 0.55, side)
+				Zvuk.play("knap", -3.0)
 		"sawing":
 			if _beat(person, 0.25, 0.5) and person.pos == person.target:
 				eko.air.burst("sawdust", person.pos + Vector2(34.0 * person.look, -26), 1.0, side)
@@ -643,11 +647,6 @@ func _draw_shop(cell: Vector2i) -> void:
 		draw_texture_rect(Art.named("ico_" + tool), Rect2(spot + Vector2(1, 0), Vector2(25, 25)), false)
 		draw_string(ThemeDB.fallback_font, spot + Vector2(28, 19), str(count), HORIZONTAL_ALIGNMENT_LEFT, 24, 18)
 		row += 1
-	var queue: Array = eko.carving.get(cell, {}).get("queue", [])
-	if not queue.is_empty():
-		var bar := eko.center(cell) + Vector2(-50, 44)
-		Fx.box(self, Rect2(bar, Vector2(100, 12)), Color(0.1, 0.07, 0.05, 0.8))
-		Fx.box(self, Rect2(bar + Vector2(2, 2), Vector2(96.0 * (1.0 - eko.carving[cell]["left"] / Eko.CARVE_TIME), 8)), Color(1, 0.8, 0.2))
 
 
 ## Dostavěno: u domu prach, jiskry a rozsvícená okna s kouřem, u farmy vlna růstu, strašák a ptáci.
@@ -863,6 +862,15 @@ func _draw_herd(cell: Vector2i) -> void:
 func _draw_person(person: Eko.Person) -> void:
 	if person.state == "digging":
 		return
+	if person.state in ["crafting", "carving"] and person.change <= 0.0:
+		# Napřed člověk, pak věc na zemi před ním.
+		_draw_figure(person)
+		_draw_making(person)
+		return
+	_draw_figure(person)
+
+
+func _draw_figure(person: Eko.Person) -> void:
 	if person.climb > 0.0:
 		# Muž plot přeskočí obloukem, žena opatrně přeleze (nízko, pomalu, s kýváním).
 		var woman := eko._is_woman(person)
@@ -871,7 +879,7 @@ func _draw_person(person: Eko.Person) -> void:
 		person.pos += Vector2(sin(eko._clock * 14.0) * 2.5 if woman else 0.0, -k * (20.0 if woman else 40.0))
 		var left := person.climb
 		person.climb = 0.0
-		_draw_person(person)
+		_draw_figure(person)
 		person.climb = left
 		person.pos = stand
 		return
@@ -962,16 +970,22 @@ func _shot(prefix: String, part: float) -> Texture2D:
 func _figure(person: Eko.Person) -> Texture2D:
 	match person.state:
 		"idle":
-			return Art.named(person.outfit if person.outfit != "" else "man")
+			return Art.named(_tooled(person, person.outfit if person.outfit != "" else "man"))
 		"chop":
-			return _shot("chop_", _phase(person, 0.95))
+			return _shot("chopflint_" if person.tools.get("axe", 0) == 1 else "chop_", _phase(person, 0.95))
 		"building":
 			var work := _work_of(person)
-			return _shot(work[0], _phase(person, work[1]))
+			var frames: String = work[0]
+			if person.tools.get("hammer", 0) == 1 and frames in ["hammer_", "hammer_woman_"]:
+				frames = frames.replace("hammer_", "hammerstone_")
+			return _shot(frames, _phase(person, work[1]))
 		"mining", "dressing":
 			return _shot("hammer_", _phase(person, 0.95))
 		"carving", "crafting":
-			return _shot("hammer_woman_" if eko._is_woman(person) else "hammer_", _phase(person, 1.3))
+			# Vkleče a rukama: otlouká kamenem, nebo váže řemínkem.
+			var who := "woman" if eko._is_woman(person) else "worker" if person.art == "carver" else "man"
+			var move := "bind_" if _binding(person) else "knap_"
+			return _shot(move + who + "_", _phase(person, 1.3 if move == "knap_" else 1.6))
 		"picking":
 			return _shot("stoop_woman_" if eko._is_woman(person) else "stoop_man_", _done(person, Eko.PICK_TIME))
 		"breaking":
@@ -1004,7 +1018,147 @@ func _figure(person: Eko.Person) -> Texture2D:
 				var harvest: Array = HARVEST[eko._field(person.farm)["crop"]]
 				return _shot(harvest[0], _phase(person, harvest[1]))
 	var period := 1.15 if person.state == "carry" else 0.5 if person.state in ["charge", "fleeing"] else 0.68
-	return _shot(_walking_look(person) + "_w", _phase(person, period))
+	return _shot(_tooled(person, _walking_look(person)) + "_w", _phase(person, period))
+
+
+## S prvními nástroji nedrží velkou sekeru ani palici, ale pazourek a kamenné kladivo.
+func _tooled(person: Eko.Person, look: String) -> String:
+	if person.art == "worker" and look == "worker" and person.tools.get("axe", 0) < 2:
+		return "worker_p"
+	if look in ["builder", "builder_woman"] and person.tools.get("hammer", 0) == 1:
+		return look + "_p"
+	return look
+
+
+# --- Výroba ---
+
+## Co vyrábí a jak daleko je (0..1). Prázdné jméno = nic.
+func _making(person: Eko.Person) -> Array:
+	if person.state == "crafting":
+		return [Eko.CRAFT[person.want]["tool"] if person.want != "flint" else "flint", _done(person, Eko.CRAFT_TIME)]
+	if person.state == "carving" and eko.carving.has(person.home) and not eko.carving[person.home]["queue"].is_empty():
+		var shop: Dictionary = eko.carving[person.home]
+		return [shop["queue"][0], clampf(1.0 - shop["left"] / Eko.CARVE_TIME, 0.0, 1.0)]
+	return ["", 0.0]
+
+
+## Kdy už jen váže (jinak otlouká).
+func _binding(person: Eko.Person) -> bool:
+	var made := _making(person)
+	return made[0] != "flint" and made[1] > (0.3 if made[0] in ["bow", "bow_plus", "sling_plus"] else 0.55)
+
+
+## Rozdělaná věc na zemi před člověkem: kámen dostává tvar, nasadí se na násadu a omotá řemínkem.
+func _draw_making(person: Eko.Person) -> void:
+	var made := _making(person)
+	var tool: String = made[0]
+	if tool == "":
+		return
+	var t: float = made[1]
+	draw_set_transform(person.pos + Vector2(27.0 * person.look, -7), 0.0, Vector2(person.look * 1.15, 1.15))
+	Fx.soft(self, Vector2(0, 3), 22.0, Color(0, 0, 0, 0.22))
+	var shape := clampf(t / 0.55, 0.0, 1.0)
+	var mount := clampf((t - 0.55) / 0.17, 0.0, 1.0)
+	var wrap := clampf((t - 0.72) / 0.28, 0.0, 1.0)
+	var stone := Color(0.72, 0.71, 0.66)
+	var wood := Color(0.6, 0.41, 0.2)
+	match tool:
+		"flint":
+			_morph(_blob(Vector2(0, -6), 9.0), [Vector2(18, -9), Vector2(8, 1), Vector2(-4, 4), Vector2(-12, -1), Vector2(-11, -9), Vector2(-2, -14), Vector2(8, -13), Vector2(14, -12)], Vector2(0, -5), clampf(t / 0.9, 0.0, 1.0), Color(0.56, 0.53, 0.49))
+			# Odštípané plošky: s každým úderem přibude jedna.
+			var edges := [Vector2(14, -10), Vector2(6, -1), Vector2(-4, 0), Vector2(-8, -8), Vector2(6, -11)]
+			for i in int(clampf(t / 0.9, 0.0, 1.0) * edges.size()):
+				draw_colored_polygon(PackedVector2Array([Vector2(1, -6), edges[i], edges[(i + 1) % edges.size()]]), Color(0.8, 0.77, 0.7, 0.28 + 0.14 * (i % 2)))
+				draw_line(Vector2(1, -6), edges[i], Color(0.93, 0.9, 0.82), 1.0)
+		"bow", "bow_plus":
+			var bend := clampf(t / 0.6, 0.0, 1.0)
+			var bow := PackedVector2Array()
+			for i in 11:
+				var u := i / 10.0
+				bow.append(Vector2(lerpf(-22.0, 22.0, u), -5.0 - sin(u * PI) * 13.0 * bend))
+			draw_polyline(bow, DARK, 6.0)
+			draw_polyline(bow, wood if tool == "bow" else Color(0.45, 0.26, 0.14), 3.5)
+			if t > 0.6:
+				var pull := clampf((t - 0.6) / 0.3, 0.0, 1.0)
+				draw_line(bow[0], bow[0].lerp(bow[10], pull), Color(0.95, 0.92, 0.82), 1.8)
+			if tool == "bow_plus" and t > 0.8:
+				for x: float in [-4.0, 0.0, 4.0]:
+					_beam_thin(Vector2(x - 2, -21), Vector2(x + 2, -14), Color(0.55, 0.33, 0.18))
+		"sling_plus":
+			# Kožená miska, pak dva řemeny.
+			_morph(_blob(Vector2(0, -5), 11.0), [Vector2(11, -5), Vector2(8, 0), Vector2(0, 1), Vector2(-8, 0), Vector2(-11, -5), Vector2(-7, -9), Vector2(0, -10), Vector2(7, -9)], Vector2(0, -5), shape, Color(0.6, 0.37, 0.2))
+			if t > 0.55:
+				var out := clampf((t - 0.55) / 0.35, 0.0, 1.0)
+				for side: float in [-1.0, 1.0]:
+					_beam_thin(Vector2(11.0 * side, -5), Vector2((11.0 + 16.0 * out) * side, -5 - 10.0 * out), Color(0.45, 0.27, 0.14))
+		_:
+			var tip := Vector2(14, -8)
+			if tool != "flint":
+				_beam(Vector2(-20, 0), tip + Vector2(3, -2), 6.0 if tool != "knife" else 5.0)
+			var at := Vector2(-8, -16).lerp(tip, mount)
+			var head: Array = {
+				"hammer": [Vector2(-4, -11), Vector2(4, -10), Vector2(6, 0), Vector2(4, 9), Vector2(-4, 10), Vector2(-7, 0), Vector2(-6, -6), Vector2(-5, -9)],
+				"axe": [Vector2(-3, -5), Vector2(4, -13), Vector2(12, -8), Vector2(13, 3), Vector2(5, 4), Vector2(0, 5), Vector2(-4, 2), Vector2(-5, -2)],
+				"hoe": [Vector2(-3, -5), Vector2(3, -6), Vector2(4, 2), Vector2(6, 13), Vector2(1, 16), Vector2(-4, 12), Vector2(-3, 4), Vector2(-4, -1)],
+				"knife": [Vector2(-3, -3), Vector2(6, -7), Vector2(19, -8), Vector2(12, -1), Vector2(4, 3), Vector2(-1, 4), Vector2(-4, 2), Vector2(-4, -1)],
+			}.get(tool, [Vector2(-9, -6), Vector2(-2, -8), Vector2(8, -6), Vector2(10, 0), Vector2(7, 6), Vector2(-1, 8), Vector2(-8, 5), Vector2(-10, 0)])
+			var points := []
+			for p: Vector2 in head:
+				points.append(at + p)
+			var ring := _blob(at, 8.0)
+			_morph(ring, points, at, shape, Color(0.66, 0.5, 0.28) if tool == "hammer" else stone)
+			for i in int(ceil(wrap * 3.0)):
+				var x := tip.x - 6.0 + i * 5.0
+				_beam_thin(Vector2(x - 3, tip.y - 8), Vector2(x + 3, tip.y + 6), Color(0.86, 0.66, 0.4))
+	# Úlomky odletují, dokud se věc teprve tvaruje.
+	if t < 0.55:
+		var beat := fposmod(eko._clock * 2.2, 1.0)
+		for i in 3:
+			var fly := Vector2(-6.0 + i * 7.0 + (i - 1) * beat * 14.0, -10.0 - sin(beat * PI) * (9.0 + i * 3.0))
+			draw_colored_polygon(PackedVector2Array([fly, fly + Vector2(3, 1), fly + Vector2(1, 3)]), Color(0.85, 0.83, 0.76, 1.0 - beat))
+	if t > 0.82:
+		_star(Vector2(sin(eko._clock * 6.0) * 14.0, -24), 4.0, clampf((t - 0.82) / 0.1, 0.0, 1.0))
+
+
+func _blob(at: Vector2, radius: float) -> Array:
+	var out := []
+	for i in 8:
+		out.append(at + Vector2.from_angle(i * TAU / 8.0) * radius * (1.0 if i % 2 else 0.86))
+	return out
+
+
+## Beztvarý kus (from) se postupně mění v hotový tvar (to).
+func _morph(from: Array, to: Array, centre: Vector2, k: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	# Body se párují podle úhlu od středu, ať se tvar cestou nezauzlí.
+	var sorted := to.duplicate()
+	sorted.sort_custom(func(a: Vector2, b: Vector2) -> bool: return fposmod((a - centre).angle(), TAU) < fposmod((b - centre).angle(), TAU))
+	for i in 8:
+		points.append((from[i] as Vector2).lerp(sorted[i], k))
+	draw_colored_polygon(points, color)
+	points.append(points[0])
+	draw_polyline(points, DARK, 2.4)
+
+
+func _beam_thin(from: Vector2, to: Vector2, color: Color) -> void:
+	draw_line(from, to, DARK, 4.0)
+	draw_line(from, to, color, 2.0)
+
+
+## Hotová věc vyskočí nad hlavu a zazáří.
+func _draw_made() -> void:
+	draw_set_transform(Vector2.ZERO)
+	for item: Array in eko.made:
+		var t: float = item[2] / Eko.MADE_TIME
+		var up := 1.0 - (1.0 - minf(t * 2.2, 1.0)) * (1.0 - minf(t * 2.2, 1.0))
+		var at: Vector2 = item[0] + Vector2(0, -20 - 90.0 * up)
+		var size := 30.0 + 22.0 * sin(minf(t * 2.2, 1.0) * PI * 0.75)
+		var fade := clampf((1.0 - t) * 3.0, 0.0, 1.0)
+		for i in 8:
+			var way := Vector2.from_angle(i * TAU / 8.0 + t * 2.0)
+			draw_line(at + way * size * 0.62, at + way * size * (0.8 + 0.25 * sin(t * 20.0 + i)), Color(1, 0.9, 0.35, fade), 3.0)
+		Fx.soft(self, at, size * 0.8, Color(1, 0.92, 0.5, 0.45 * fade))
+		draw_texture_rect(Art.named("ico_" + item[1]), Rect2(at - Vector2(size, size) / 2.0, Vector2(size, size)), false, Color(1, 1, 1, fade))
 
 
 ## V čem a s čím jde: na cestě s novým nástrojem, bez práce v tom, co má na sobě.
@@ -1061,11 +1215,7 @@ func _draw_targets() -> void:
 		var kind: String = eko.things[cell]
 		if eko.is_seen(cell) and _view.has_point(eko.center(cell)) and (not woman and kind in Eko.ROCKS and eko._quarry(who).x >= 0):
 			_ring(eko.spot(cell) + Vector2(0, 6), 20.0, glow)
-	if woman:
-		for cell: Vector2i in eko.things:
-			if eko.things[cell] == "berry" and eko.is_seen(cell) and eko.bush_left(cell) > 0 and _view.has_point(eko.center(cell)):
-				_ring(eko.spot(cell) + Vector2(0, 6), 24.0, glow)
-	elif not eko._drop_offs().is_empty():
+	if not woman and not eko._drop_offs().is_empty():
 		for cell: Vector2i in eko.things:
 			if eko.things[cell] in ["tree", "fallen"] and eko.is_seen(cell) and _view.has_point(eko.center(cell)):
 				_ring(eko.spot(cell) + Vector2(0, 10), 20.0, glow)
@@ -1082,6 +1232,7 @@ func _ring(at: Vector2, radius: float, color: Color) -> void:
 func _draw_marks() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_draw_targets()
+	_draw_made()
 	if eko._lassoing and not eko.lasso.is_empty():
 		var at := eko.lasso[0]
 		draw_arc(at, 22.0, 0.0, TAU, 24, Color(1, 0.9, 0.2), 4.0)

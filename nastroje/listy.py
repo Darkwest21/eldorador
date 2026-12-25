@@ -75,7 +75,9 @@ def draw(job):
     path, size = job
     svg = path.read_text()
     x, y, w, h = (float(v) for v in re.search(r'viewBox="([^"]+)"', svg).group(1).split())
-    scale = size * K / w
+    # Obři se kreslí v menším rozlišení, ať se vejdou do listu (jsou velcí i tak).
+    big = path.stem.split('_')[0] in ('stegosaurus', 'triceratops', 'brachiosaurus', 'tyrannosaurus')
+    scale = size * (1.1 if big else K) / w
     # Kreslí se s okrajem, ať se nic neuřízne (sekera nad hlavou, kly).
     pad = 0.0 if path.stem.startswith('fx_') else w * 0.3
     head = re.sub(r'width="[^"]+" height="[^"]+" viewBox="[^"]+"', f'viewBox="{x - pad} {y - pad} {w + 2 * pad} {h + 2 * pad}"', svg, count=1)

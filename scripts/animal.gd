@@ -17,6 +17,7 @@ const GAIT := {
 	"velociraptor": {"stride": 70.0, "sway": 0.03, "stretch": 0.07, "shadow": 0.7},
 	"stegosaurus": {"stride": 80.0, "sway": 0.025, "stretch": 0.0, "shadow": 0.9},
 	"triceratops": {"stride": 86.0, "sway": 0.025, "stretch": 0.0, "shadow": 0.9},
+	"tyrannosaurus": {"stride": 110.0, "sway": 0.03, "stretch": 0.02, "shadow": 0.7},
 	"brachiosaurus": {"stride": 150.0, "sway": 0.015, "stretch": 0.0, "shadow": 0.6},
 }
 

@@ -188,7 +188,25 @@ def hammers():
                         (0, 0.6 * ring((190, 410), (.028, .016), (1, .6))), (0, 0.5 * thud(130, 70, 0.025))), 0.5)
 
 
+def marimba(freq, seconds=0.45):
+    """Měkký dřevěný tón."""
+    s = t(seconds)
+    x = np.sin(2 * np.pi * freq * s) * np.exp(-s / (seconds * 0.35)) + 0.35 * np.sin(2 * np.pi * freq * 3.93 * s) * np.exp(-s / 0.035)
+    return x * np.minimum(1.0, s / 0.004)
+
+
+def making():
+    """Výroba nástrojů: ťuknutí kamene o kámen a teplé dřevěné "hotovo"."""
+    own = np.random.default_rng(11)
+    s = t(0.09)
+    stone = sum(a * np.sin(2 * np.pi * f * s) * np.exp(-s / tau) for f, tau, a in ((1180, .012, 1.0), (2040, .008, .6), (3150, .005, .35)))
+    grit = decay(band(own.uniform(-1, 1, len(s)), 900, 4200), 0.004, 0.0005)
+    save("knap", mix((0, 0.7 * stone), (0, 0.8 * grit), (0.028, 0.18 * grit)), 0.34)
+    save("made", mix((0, marimba(392, 0.35)), (0.11, marimba(523, 0.35)), (0.22, marimba(659, 0.6))), 0.4)
+
+
 def village():
+    making()
     save("chop", mix((0, knock(190, 0.04, 0.2, 1.4)), (0, 0.8 * decay(sweep(140, 70, 0.12), 0.035))), 0.7)
     rasp = band(noise(0.22), 1400, 5200) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 62 * t(0.22))))
     save("saw", bell(rasp, 0.5, 0.24), 0.32)
