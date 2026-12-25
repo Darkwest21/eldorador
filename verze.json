@@ -1,10 +1,10 @@
 {
- "build": 52,
- "name": "52",
- "file": "Vezar-52.pck",
- "news": "Síť zasahuje plošně, tábor je na náhodném místě, budovy se odemykají postupně.",
- "sha256": "c852437849ec11a0d66473ce849e3c6ce966e8675b8862295660db59d099fb7d",
+ "build": 53,
+ "name": "53",
+ "file": "Vezar-53.pck",
+ "news": "Menu Vyrobit/Poslat, nové nástroje, bílá mlha a větší krajina, krávy, luk z kůže, opravy.",
+ "sha256": "e381884f349c809f0d1f90bb2e53df6a6b28b261f8338e215ad509f7a71883a7",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-52.apk",
- "apk_sha256": "e99f24b3d5613232a223c85e98b278f995b422efdd71733b1bf224f2f60efc5c"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-53.apk",
+ "apk_sha256": "0e3f98255f959e96c904759125d895dce60d15683807b194432e9665e59be13b"
 }
