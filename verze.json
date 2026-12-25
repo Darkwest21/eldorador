@@ -1,10 +1,10 @@
 {
- "build": 50,
- "name": "50",
- "file": "Vezar-50.pck",
- "news": "Kategorie budov, lepší prak a luk z kůže, animace výroby a vývoje, T-rex, novinky a hlášení chyby v nastavení.",
- "sha256": "0149dcdd476b06540c37562789490de6f31ef411705aa03c097eaa4fa8b55135",
+ "build": 51,
+ "name": "51",
+ "file": "Vezar-51.pck",
+ "news": "Živější stavění, menší lopata, nový zvuk výroby, první vlnu spouštíš sám.",
+ "sha256": "2cd56505857831e167d791bba26cc3eb0c3b8d5ea6f8678ce33124413bbf40f4",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-50.apk",
- "apk_sha256": "d587a29da94de1807a1f8f062deb9e9961da15cc300e2ed4ab0e343e665eed4e"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-51.apk",
+ "apk_sha256": "54f2938673b53785c7bf7f53e75fcbd40022931c302c557cf6fc8595ac094ca8"
 }
