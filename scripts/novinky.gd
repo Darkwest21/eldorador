@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[75, "Nesený materiál se přičte, až ho lidé odnesou. Šipka přesunu, kroužek u věci, kopí u zvířete. Z keřů sbírají bez převlékání."],
 	[74, "Do domečku se schovají až 3 lidé (svítí okna), zastavěné dveře obejdou oknem. Rozebrání vrací vše. Hromada s lopatou u staveniště."],
 	[73, "Dvojklik stavbu rovnou založí. Rozestavěnou stavbu jde zrušit. Farma zabírá jen 3×2 políčka."],
 	[72, "Ikonka volných: chlapík s lopatou. Nad nečinnými je vykřičník. Když něco stojí přede dveřmi, ukáže se červené políčko."],

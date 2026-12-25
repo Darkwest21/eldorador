@@ -223,3 +223,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Demolice i rozebrání vrací 100 %.
 - Hromada s lopatou u staveniště na náhodném volném místě.
 - Čeká: návrhy ikonek demolice, šipky přesunu, interakce s předmětem, meče na zvíře.
+
+## Verze 75 (25. 12.)
+- Náruč se nepřičítá při novém povelu; upustí ji při práci a při boji; ťuknutí na stan/domek ji odnese.
+- Značky: šipka (A, -20 %), kroužek za věcí, zkřížená kopí (D, -20 %).
+- Keře: bez převlékání, košík se vytahuje za chůze.
+- Čeká: ikonka demolice (zeď 1–5).

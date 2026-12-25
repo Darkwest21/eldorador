@@ -51,7 +51,7 @@ const HENS := [[68, 45, 0.5, false, "hen_white"], [94, 48, 0.5, true, "hen_black
 ## Jeden dílek obrázku pole (mřížka 128) v pixelech mapy.
 const FIELD_UNIT := Vector2(1.875, 1.64)
 
-enum {FIELD, HERD, FENCE, BUILDING, SITE, FALLEN, SAPLING, STUMP, MAN, BEAST, DEAD, HEAP}
+enum {FIELD, HERD, FENCE, BUILDING, SITE, FALLEN, SAPLING, STUMP, MAN, BEAST, DEAD, HEAP, RING}
 
 var eko: Eko
 
@@ -646,6 +646,10 @@ func _collect_moving() -> void:
 	for cell: Vector2i in eko._saplings:
 		if near.has_point(eko.center(cell)):
 			_moving.append([eko.spot(cell).y, SAPLING, cell])
+	if eko.mark_left > 0.0 and eko.mark_kind == "ring" and eko.things.has(eko.mark_cell):
+		# Zadní půlka kroužku jde před věc, ta ji pak překryje.
+		var kind: String = eko.things[eko.mark_cell]
+		_moving.append([eko.spot(eko.mark_cell).y - (30.0 if kind in Eko.LOOSE else 0.0) - 0.5, RING, null])
 	for stump in eko.stumps:
 		_moving.append([eko.spot(stump[0]).y, STUMP, stump[0]])
 	for person in eko.people:
@@ -681,6 +685,8 @@ func _draw_moving(item: Array) -> void:
 			draw_texture_rect(Art.named("field_front"), field_rect(eko.center(item[2])), false)
 		SITE:
 			_draw_site(item[2])
+		RING:
+			_draw_ring(true)
 		HEAP:
 			draw_set_transform(Vector2.ZERO)
 			draw_texture_rect(Art.named("heap"), Rect2(item[2] - Vector2(36, 58), Vector2(72, 72)), false)
@@ -1316,10 +1322,13 @@ func _draw_figure(person: Eko.Person) -> void:
 		for i in int(person.load.get("stone", 0)):
 			draw_set_transform(person.pos + Vector2((12.0 + i * 9.0) * side, -36.0 + bob), 0.0, Vector2(side, 1.0))
 			draw_texture_rect(Art.named("pebbles"), Rect2(-13, -17, 26, 26), false)
-	if person.basket > 0 and not (_walking_look(person) == "gatherer" or (person.state == "idle" and person.outfit == "gatherer")):
-		# Košík s plody v ruce (sběračka ho už má nakreslený).
+	if person.bag > 0.02 and not (_walking_look(person) == "gatherer" or (person.state == "idle" and person.outfit == "gatherer")):
+		# Košík v ruce; vytahuje ho zpoza zad a zase schovává (sběračka ho už má nakreslený).
 		var swing := _sway(person)
-		draw_set_transform(person.pos + Vector2((19.0 - swing.x * 4.0) * side, -18.0 + swing.y))
+		var out := person.bag
+		var hand := Vector2((19.0 - swing.x * 4.0) * side, -18.0 + swing.y)
+		var back := Vector2(-7.0 * side, -42.0)
+		draw_set_transform(person.pos + back.lerp(hand, out) + Vector2(0, -sin(out * PI) * 12.0), 0.0, Vector2.ONE * (0.45 + 0.55 * out))
 		draw_texture_rect(Art.named("ico_basket"), Rect2(-15, -15, 30, 30), false)
 	if person.state in Eko.HURT:
 		draw_set_transform(Vector2.ZERO)
@@ -1673,6 +1682,60 @@ func _draw_idle() -> void:
 		draw_circle(at + Vector2(0, -2.4), 2.8, yellow)
 
 
+## Kroužek kolem věci: střed a poloměry. Zadní půlku zakryje věc sama.
+func _ring_shape() -> Array:
+	var cell: Vector2i = eko.mark_cell
+	var kind: String = eko.things.get(cell, "")
+	var size := 120.0 if kind == "tree" else float(SIZES.get(kind, 60.0))
+	var wide := clampf(size * (0.3 if kind == "tree" else 0.58), 22.0, 46.0)
+	return [eko.spot(cell) + Vector2(0, 2.0 if kind == "tree" else size * 0.04), wide]
+
+
+func _draw_ring(back: bool) -> void:
+	var shape := _ring_shape()
+	var k := clampf(eko.mark_left / Eko.MARK_TIME, 0.0, 1.0)
+	var a := clampf(k * 2.0, 0.0, 1.0)
+	draw_set_transform(shape[0], 0.0, Vector2(1.0, 0.45))
+	var r: float = shape[1] * (0.85 + 0.25 * k)
+	var from := PI if back else 0.0
+	draw_arc(Vector2.ZERO, r, from, from + PI, 20, Color(0.1, 0.07, 0.05, a), 8.0, true)
+	draw_arc(Vector2.ZERO, r, from, from + PI, 20, Color(1, 0.85, 0.3, a), 4.0, true)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Značka po povelu: šipka dolů (přesun), kroužek (věc), zkřížená kopí (zvíře). Zmenší se a zmizí.
+func _draw_order() -> void:
+	if eko.mark_left <= 0.0:
+		return
+	var k := clampf(eko.mark_left / Eko.MARK_TIME, 0.0, 1.0)
+	var dark := Color(0.17, 0.11, 0.07)
+	match eko.mark_kind:
+		"ring":
+			if eko.things.has(eko.mark_cell):
+				_draw_ring(false)
+		"spear":
+			var beast: Zvirata.Beast = eko.mark_beast
+			if beast == null or not beast in eko.beasts:
+				return
+			var s := lerpf(0.4, 0.8, k)
+			var at := beast.pos + Vector2(0, -float(Zvirata.SIZE[beast.kind]) * 0.55 - 14.0)
+			for lean: float in [PI / 4.0, -PI / 4.0]:
+				draw_set_transform(at, lean, Vector2.ONE * s)
+				draw_line(Vector2(0, 28), Vector2(0, -18), dark, 8.0, true)
+				draw_line(Vector2(0, 27), Vector2(0, -18), Color(0.66, 0.45, 0.25), 4.0, true)
+				var tip := PackedVector2Array([Vector2(0, -34), Vector2(8, -20), Vector2(0, -12), Vector2(-8, -20)])
+				draw_colored_polygon(tip, Color(0.55, 0.57, 0.6))
+				tip.append(tip[0])
+				draw_polyline(tip, dark, 3.0, true)
+		_:
+			draw_set_transform(eko.mark, 0.0, Vector2.ONE * lerpf(0.3, 0.92, k))
+			var arrow := PackedVector2Array([Vector2(-8, -38), Vector2(8, -38), Vector2(8, -20), Vector2(18, -20), Vector2(0, 0), Vector2(-18, -20), Vector2(-8, -20)])
+			draw_colored_polygon(arrow, Color(1.0, 0.82, 0.25))
+			arrow.append(arrow[0])
+			draw_polyline(arrow, dark, 4.0, true)
+	draw_set_transform(Vector2.ZERO)
+
+
 func _draw_marks() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_draw_targets()
@@ -1686,12 +1749,7 @@ func _draw_marks() -> void:
 			line.append(at)
 			draw_polyline(line, Color(0.1, 0.07, 0.05, 0.8), 9.0)
 			draw_polyline(line, Color(1, 0.9, 0.2), 4.0)
-	if eko.mark_left > 0.0:
-		var a := clampf(eko.mark_left, 0.0, 1.0)
-		var r := 9.0 + 9.0 * clampf(eko.mark_left - 1.2, 0.0, 0.4) * 2.5
-		draw_arc(eko.mark, r, 0.0, TAU, 24, Color(0.1, 0.07, 0.05, a), 5.0)
-		draw_arc(eko.mark, r, 0.0, TAU, 24, Color(1, 0.9, 0.4, a), 2.5)
-		Fx.dot(self, eko.mark, 3.0, Color(1, 0.9, 0.4, a))
+	_draw_order()
 	var lodge := Eko.NONE
 	if eko.placing == "lodge":
 		lodge = eko.ghost

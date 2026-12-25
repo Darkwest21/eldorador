@@ -241,6 +241,8 @@ class Person:
 	var prey: Zvirata.Beast
 	## Kolik jídla nese.
 	var basket: int = 0
+	## Jak moc má vytažený košík (0 = schovaný za zády).
+	var bag := 0.0
 	## Právě vylézá ze stanu (1 -> 0).
 	var born: float = 0.0
 	## Nástroje: "axe" -> 1 (vlastní, horší) nebo 2 (od řezbáře).
@@ -364,6 +366,11 @@ var picked := NONE
 ## Značka cíle posledního rozkazu.
 var mark := Vector2.ZERO
 var mark_left := 0.0
+## Jaká značka: "arrow" (přesun), "ring" (věc), "spear" (zvíře).
+var mark_kind := "arrow"
+var mark_cell := NONE
+var mark_beast: Zvirata.Beast
+const MARK_TIME := 1.6
 ## Budovy určené ke zbourání: pole -> 0..1.
 var demolish: Dictionary = {}
 ## Zvýší se, když se změní, co na mapě leží; podle toho se překreslí.
@@ -548,6 +555,9 @@ func _clothes(person: Person) -> String:
 
 ## Oblečení bez ohledu na nástroj: pila i nošení jsou v pracovním.
 func _outfit(person: Person) -> String:
+	# Z keřů sbírá v tom, co má na sobě, jen vytáhne košík.
+	if person.state in ["to_bush", "gather", "bring"] and person.outfit != "":
+		return person.outfit
 	# Bez práce se nepřevléká zpátky, zůstane v tom, co má.
 	if person.outfit != "" and (person.state == "idle" or person.state == "walk"):
 		return person.outfit
@@ -1402,7 +1412,11 @@ func _take_lasso() -> void:
 func _show_mark(who: Person) -> void:
 	if who != null and who in people and who.state in WALKING and who.target != mark:
 		mark = who.target
-		mark_left = 1.6
+		mark_left = MARK_TIME
+		mark_kind = "arrow"
+		if who.state in ["to_item", "to_bush", "to_tree", "to_rock", "to_branch", "to_saw"] and things.has(who.tree):
+			mark_kind = "ring"
+			mark_cell = who.tree
 
 
 func _tap(point: Vector2) -> void:
@@ -1450,6 +1464,11 @@ func _tap(point: Vector2) -> void:
 		_tap_beast(beast)
 		return
 	var house := _building_at(point)
+	if selected != null and buildings.get(house, "") in PANTRY and not demolish.has(house) and (not selected.load.is_empty() or selected.basket > 0):
+		_let_go(selected)
+		_haul(selected)
+		_given()
+		return
 	if selected != null and buildings.get(house, "") == "house" and not demolish.has(house):
 		_go_hide(selected, house)
 		return
@@ -1511,6 +1530,10 @@ func _tap_beast(beast: Zvirata.Beast) -> void:
 	if _is_woman(selected):
 		hint.emit("Loví jen muži")
 		return
+	mark_kind = "spear"
+	mark_beast = beast
+	mark = beast.pos
+	mark_left = MARK_TIME
 	var man := selected
 	var tool := "bow" if man.tools.get("bow", 0) < 2 and stock.get("bow", 0) > 0 else "knife"
 	if not _fetch(man, tool, func() -> void: _go_hunt(man, beast)):
@@ -2231,25 +2254,56 @@ func _let_go(person: Person, keep_load: bool = false) -> void:
 		# Nástroj si nevzal, vrátí se na skládek.
 		stock[person.want] = stock.get(person.want, 0) + 1
 	person.ore = 0
-	if not keep_load:
-		_deposit(person)
 	person.mode = ""
-	if person.state == "unload" or (person.state in WITH_LOG and not _lay_log(person)):
-		_store_log(person)
+	# Nesené věci mu zůstávají (přičtou se, až je odnese). Kmen položí na zem.
+	if person.state in WITH_LOG:
+		_lay_log(person)
 	person.state = "idle"
 	person.prey = null
-	if not keep_load:
-		_deliver(person)
 	person.farm = NONE
 	person.tree = NONE
 	person.site = NONE
 	person.area = NONE
 
 
+## Při téhle práci má nasbírané kameny a větve pořád u sebe.
+const KEEPS_LOAD := ["idle", "walk", "to_item", "picking", "to_bush", "gather", "haul_item", "bring", "breaking", "to_branch", "to_hide", "entering", "hidden", "leaving", "fleeing", "hurt"]
+
+
+## Kameny a větve z náruče spadnou na zem kolem; na skládek se tím nic nepřičte.
+func _drop_load(person: Person) -> void:
+	var here := Vector2i((person.pos / TILE).floor())
+	for kind: String in person.load.keys():
+		for i in int(person.load[kind]):
+			var free := NONE
+			for ring in 6:
+				for y in range(-ring, ring + 1):
+					for x in range(-ring, ring + 1):
+						var cell := here + Vector2i(x, y)
+						if free == NONE and maxi(absi(x), absi(y)) == ring and not things.has(cell) and cell_trouble(cell) == "":
+							free = cell
+				if free != NONE:
+					break
+			if free == NONE:
+				return
+			things[free] = "pebbles" if kind == "stone" else "stick"
+			person.load[kind] = int(person.load[kind]) - 1
+			air.burst("dust", spot(free), 0.6)
+	person.load = {}
+	things_changed()
+
+
+## Začíná boj: všichni, co něco nesou v náruči, to upustí.
+func drop_loads() -> void:
+	for person in people:
+		if not person.load.is_empty():
+			_drop_load(person)
+
+
 ## Odloží kmen na nejbližší volné pole. Vrací false, když žádné není.
 func _lay_log(person: Person) -> bool:
 	var here := Vector2i((person.pos / TILE).floor())
-	for ring in 4:
+	for ring in 8:
 		for y in range(-ring, ring + 1):
 			for x in range(-ring, ring + 1):
 				var cell := here + Vector2i(x, y)
@@ -2519,6 +2573,12 @@ func _free_farm() -> Vector2i:
 func _go_farm(person: Person, cell: Vector2i) -> void:
 	_let_go(person)
 	person.farm = cell
+	var home := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] in PANTRY))
+	if person.basket > 0 and home.x >= 0:
+		# Nejdřív odnese, co má v košíku, pak jde na farmu.
+		person.state = "bring"
+		person.target = _free_place(person, [center(home) + Vector2(4, 24), center(home) + Vector2(36, 26), center(home) + Vector2(-32, 26)])
+		return
 	person.state = "to_farm"
 	person.target = _harvest_spot(cell)
 
@@ -3254,6 +3314,12 @@ func _tell() -> void:
 
 
 func _update(person: Person, delta: float) -> void:
+	# Práce, na kterou potřebuje ruce: nasbírané nejdřív upustí.
+	if not person.load.is_empty() and not person.state in KEEPS_LOAD:
+		_drop_load(person)
+	# Košík se vyndá a zandá za pohybu.
+	var basket_out := person.basket > 0 or person.state in ["to_bush", "gather", "bring"]
+	person.bag = move_toward(person.bag, 1.0 if basket_out else 0.0, delta * 2.2)
 	person.climb = maxf(person.climb - delta, 0.0)
 	if person.facing != person.look:
 		person.facing = move_toward(person.facing, person.look, delta * 12.0)
@@ -3482,7 +3548,11 @@ func _arrived(person: Person) -> void:
 			else:
 				_next_tree(person)
 		"to_bush":
-			if things.get(person.tree, "") == "berry" and bush_left(person.tree) > 0:
+			var full := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] in PANTRY))
+			if person.basket > 0 and full.x >= 0:
+				person.state = "bring"
+				person.target = _free_place(person, [center(full) + Vector2(4, 24), center(full) + Vector2(36, 26), center(full) + Vector2(-32, 26)])
+			elif things.get(person.tree, "") == "berry" and bush_left(person.tree) > 0:
 				person.state = "gather"
 				person.timer = BUSH_TIME
 				person.look = signf(spot(person.tree).x - person.pos.x)
@@ -3491,7 +3561,10 @@ func _arrived(person: Person) -> void:
 		"bring":
 			var bush := person.tree
 			_deliver(person)
-			_next_bush(person, bush)
+			if person.farm != NONE:
+				_go_farm(person, person.farm)
+			else:
+				_next_bush(person, bush)
 		"fleeing":
 			person.state = "hurt"
 		"to_lodge":

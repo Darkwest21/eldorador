@@ -408,6 +408,8 @@ func _show_side(to_village: bool) -> void:
 	if to_village != village:
 		eko.placing = ""
 	village = to_village
+	if not village:
+		eko.drop_loads()
 	if village and map.marking:
 		_set_marking(false)
 	eko.visible = village
