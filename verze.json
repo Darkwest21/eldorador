@@ -1,10 +1,10 @@
 {
- "build": 77,
- "name": "77",
- "file": "Vezar-77.pck",
- "news": "Pila zpracovává kmeny, nové lezení oknem, opravy košíku a stromů.",
- "sha256": "e42106b639c3a257f7bbc62b837ae735991e39a8a68838c86a554a03d95218f1",
+ "build": 78,
+ "name": "78",
+ "file": "Vezar-78.pck",
+ "news": "Dva lesníci se zálivkou, odpočet na střechách, přeskok plotu.",
+ "sha256": "136d11c69765a1d6bc0d1ca4324c6d8e98c84336905301c2253820b52894625d",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-77.apk",
- "apk_sha256": "c78ccccd272d713a993cb8fce1231085de88f6d427a013915022a765a6582aa6"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-78.apk",
+ "apk_sha256": "e544cdba4d31c598a101104a3db8183365c1fa6f6480e2b4ffa8a0f00086511a"
 }
