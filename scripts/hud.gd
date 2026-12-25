@@ -27,6 +27,7 @@ signal lasso_pressed
 signal research_pressed(what: String)
 signal restart_pressed
 ## Hráč si vybral krajinu a obtížnost pro novou hru.
+signal new_defence_chosen
 signal new_game_chosen(biome: String, seed_: int, difficulty: String, village: bool)
 ## Hráč po návratu do hry ťukl na Pokračovat.
 signal resume_pressed
@@ -178,6 +179,9 @@ var _menu: Control
 var _defence: Button
 var _village: Button
 var _new_game: Button
+var _menu_box: VBoxContainer
+var _fresh_box: VBoxContainer
+var _fresh_defence: Button
 var _menu_settings: Button
 var _build_buttons: Array[Button] = []
 var _spacer: Control
@@ -1005,7 +1009,11 @@ func _build_menu() -> void:
 	_village = _button(box, "Osada")
 	_village.pressed.connect(func() -> void: _enter(true))
 	_new_game = _button(box, "Nová hra")
-	_new_game.pressed.connect(func() -> void: open_chooser(true))
+	_new_game.pressed.connect(func() -> void:
+		if _has_save:
+			_show_fresh(true)
+		else:
+			open_chooser(true))
 	var book := _button(box, "Encyklopedie")
 	book.pressed.connect(func() -> void: _book.open(_paint))
 	_menu_settings = _button(box, "Nastavení")
@@ -1016,6 +1024,8 @@ func _build_menu() -> void:
 		button.custom_minimum_size = Vector2(360, 50)
 		button.add_theme_font_size_override("font_size", 26)
 		_paint(button, false)
+	_menu_box = box
+	_build_fresh()
 	_book = Encyklopedie.new()
 	var version := _label(_menu)
 	version.text = "Verze %d" % Version.BUILD
@@ -1025,9 +1035,56 @@ func _build_menu() -> void:
 	_menu.add_child(_book)
 
 
+## Po "Nová hra": co se má začít od začátku.
+func _build_fresh() -> void:
+	_fresh_box = VBoxContainer.new()
+	_fresh_box.position = Vector2(40, 278)
+	_fresh_box.custom_minimum_size = Vector2(360, 0)
+	_fresh_box.add_theme_constant_override("separation", 6)
+	_fresh_box.visible = false
+	_menu.add_child(_fresh_box)
+	var all := _fresh_button("Celá hra od začátku", "Nová osada i nová obrana")
+	all.pressed.connect(func() -> void: open_chooser(true))
+	_fresh_defence = _fresh_button("Obrana od začátku", "Od první vlny. Osada zůstane")
+	_fresh_defence.pressed.connect(func() -> void:
+		# Nejde vrátit, proto na dvě ťuknutí.
+		if _fresh_defence.text == "Obrana od začátku":
+			_fresh_defence.text = "Opravdu smazat obranu?"
+		else:
+			_show_fresh(false)
+			new_defence_chosen.emit())
+	var village := _fresh_button("Osada od začátku", "Nová krajina. Obrana zůstane")
+	village.pressed.connect(func() -> void: open_chooser(true, true))
+	var back := _button(_fresh_box, "Zpět")
+	back.custom_minimum_size = Vector2(360, 50)
+	back.add_theme_font_size_override("font_size", 26)
+	_paint(back, false)
+	back.pressed.connect(func() -> void: _show_fresh(false))
+
+
+func _fresh_button(text: String, about: String) -> Button:
+	var button := _button(_fresh_box, text)
+	button.custom_minimum_size = Vector2(360, 58)
+	button.add_theme_font_size_override("font_size", 26)
+	_paint(button, false)
+	var note := _label(_fresh_box)
+	note.text = about
+	note.add_theme_font_size_override("font_size", 18)
+	note.add_theme_color_override("font_color", Color(0.66, 0.72, 0.66))
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return button
+
+
+func _show_fresh(on: bool) -> void:
+	_fresh_box.visible = on
+	_menu_box.visible = not on
+	_fresh_defence.text = "Obrana od začátku"
+
+
 ## saved = je co ztratit, over = hra skončila porážkou (zbývá jen nová).
 func show_menu(saved: bool, over: bool = false) -> void:
 	_has_save = saved
+	_show_fresh(false)
 	_chooser.visible = false
 	_defence.visible = not over
 	_village.visible = not over
@@ -1216,6 +1273,8 @@ func _notification(what: int) -> void:
 		close_maps()
 	elif _lost.visible:
 		menu_pressed.emit()
+	elif _menu.visible and _fresh_box.visible:
+		_show_fresh(false)
 	elif _menu.visible:
 		get_tree().quit()
 	elif _over.visible or _pause.visible:

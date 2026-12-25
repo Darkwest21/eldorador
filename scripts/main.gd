@@ -105,6 +105,7 @@ func _ready() -> void:
 	hud.maps_opened.connect(func() -> void: get_tree().paused = true)
 	hud.maps_closed.connect(func() -> void: get_tree().paused = game_over)
 	hud.restart_pressed.connect(_again)
+	hud.new_defence_chosen.connect(_new_defence)
 	hud.new_game_chosen.connect(func(biome: String, seed_: int, difficulty: String, to_village: bool) -> void:
 		Settings.new_biome = biome
 		Settings.new_seed = seed_
@@ -193,6 +194,9 @@ func _ready() -> void:
 		else:
 			_show_menu()
 	Settings.resume = false
+	if Settings.offer_maps:
+		Settings.offer_maps = false
+		_offer_maps.call_deferred()
 	_use_map()
 	_note_wave(waves.wave)
 	Settings.battle_map = map.id
@@ -311,6 +315,23 @@ func _new_village(biome: String, seed_: int) -> void:
 	# Ať ji při odchodu nepřepíše stará, prázdná osada.
 	_started = false
 	Settings.resume = true
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+## Obrana od začátku, osada zůstane, jak je.
+func _new_defence() -> void:
+	Settings.village = false
+	Settings.save_all()
+	if _testing or not _started:
+		_restart()
+		return
+	_save()
+	var state := Save.read()
+	Save.write({"eko": state["eko"], "placed": [], "enemies": [], "waves": {}})
+	_started = false
+	Settings.resume = true
+	Settings.offer_maps = true
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
@@ -837,3 +858,6 @@ func _load(state: Dictionary) -> void:
 			map.apply_terrain(enemy, map.cell_at(enemy.position))
 	eko.from_save(state["eko"])
 	_on_gear(eko.stock, [])
+	# Obrana začatá od nuly: životy a jídlo podle obtížnosti osady.
+	if not state.has("lives"):
+		_apply_difficulty()

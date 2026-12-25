@@ -3736,6 +3736,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- Praporek kácení ---
 
+## Je tenhle člověk právě označený (sám, nebo ve skupině)?
+func is_marked(person: Person) -> bool:
+	return person == selected or (selected != null and group.has(selected) and group.has(person))
+
+
 const FLAG := Vector2(-30, 14)
 ## V jakých stavech je praporek vidět.
 const FLAGGED := ["to_tree", "chop", "to_saw", "sawing", "lift", "carry", "unload"]
@@ -3748,7 +3753,7 @@ func flag_foot(cell: Vector2i) -> Vector2:
 ## Pole, na kterém má praporek, po kterém hráč sáhl (nebo NONE).
 func _flag_under(point: Vector2) -> Vector2i:
 	for person in people:
-		if person.area.x >= 0 and person.state in FLAGGED and Rect2(flag_foot(person.area) + Vector2(-30, -68), Vector2(78, 84)).has_point(point):
+		if person.area.x >= 0 and person.state in FLAGGED and is_marked(person) and Rect2(flag_foot(person.area) + Vector2(-30, -68), Vector2(78, 84)).has_point(point):
 			return person.area
 	return NONE
 

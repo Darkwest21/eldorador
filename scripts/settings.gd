@@ -9,6 +9,8 @@ static var skip_menu: bool = false
 static var resume: bool = false
 ## Jen v paměti: kam se po přepnutí testovacího režimu vrátit (osada, nebo boj).
 static var village: bool = false
+## Jen v paměti: po "Obrana od začátku" nabídnout výběr mapy.
+static var offer_maps: bool = false
 ## Vše odemčené a jídla dost. Taková hra se neukládá, opravdová zůstane.
 static var test_mode: bool = false
 ## Jen v paměti: co si hráč vybral pro novou hru ("" / 0 = náhodně).

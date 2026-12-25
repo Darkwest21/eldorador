@@ -229,3 +229,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Značky: šipka (A, -20 %), kroužek za věcí, zkřížená kopí (D, -20 %).
 - Keře: bez převlékání, košík se vytahuje za chůze.
 - Čeká: ikonka demolice (zeď 1–5).
+
+## Verze 76 (25. 12.)
+- Demolice: rozebraná zeď s palicí (návrh 3).
+- Praporek jen u označeného.
+- Nová hra jen z hlavního menu: celá / obrana / osada; z nastavení odstraněno.
+- Čeká: otočné budovy (model domu a pily, A rovně / B šikmo).

@@ -125,7 +125,8 @@ func setup(updater: Updater) -> void:
 func open(from_menu: bool = false) -> void:
 	_again.text = "Začít hru znovu"
 	_back.text = "Zpět" if from_menu else "Zpět do hry"
-	_game_row.visible = not from_menu
+	# Nová hra se zakládá jen z hlavního menu.
+	_game_row.visible = false
 	_menu_button.visible = not from_menu
 	visible = true
 

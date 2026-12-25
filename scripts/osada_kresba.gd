@@ -1647,7 +1647,8 @@ func _draw_grid(ok: bool) -> void:
 func _draw_targets() -> void:
 	var areas: Dictionary = {}
 	for person in eko.people:
-		if person.area.x >= 0 and person.state in Eko.FLAGGED:
+		# Praporek je vidět jen u označeného.
+		if person.area.x >= 0 and person.state in Eko.FLAGGED and eko.is_marked(person):
 			areas[person.area] = true
 	for cell: Vector2i in areas:
 		var foot: Vector2 = eko.flag_foot(cell)
