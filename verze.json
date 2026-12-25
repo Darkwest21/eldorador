@@ -1,10 +1,10 @@
 {
- "build": 58,
- "name": "58",
- "file": "Vezar-58.pck",
- "news": "Nové mapy do obrany: Brod, Soutěska a Pravěk. Překážky odstraníš krumpáčem.",
- "sha256": "8817386d0fdd6e5b2427d0c15fc00549417ff627a8d6d8ea7d3a9d155f90f5ec",
+ "build": 59,
+ "name": "59",
+ "file": "Vezar-59.pck",
+ "news": "Opravy: hromadné sbírání, náklad při chůzi, uříznuté koruny. Mapu vybíráš při vstupu do boje.",
+ "sha256": "eb59e3a50a5f9ede508b5a038ec9bd2cce9534857a06c2ec7cdf630f75279086",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-58.apk",
- "apk_sha256": "64f908644d354b6d9342ac8d7c338899bf052045ae0886514d508d831e34e9be"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-59.apk",
+ "apk_sha256": "1b546201547f30a8cbda53217a0969fdd2d5f75b0923f3543d7cdfaf4c34348f"
 }
