@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[59, "Hromadné „sbírat“ pošle všechny označené.\nNesené věci se hýbou s tělem. Koruny, sekery a parohy už nejsou uříznuté.\nMapu do obrany vybíráš při vstupu do boje. Pravěk se ukáže po dosažení 20. vlny.\nZa odstraněné překážky už osada nic nedostává."],
 	[58, "Nové mapy do obrany (tlačítko s mapou nahoře): Brod, Soutěska a Pravěk.\nStromy, kameny a ruda brání ve stavění. Krumpáčem je za jídlo odstraníš: dřevo 10 s, kámen 15 s, ruda 25 s.\nBrod má povodně a jeskyni, Soutěska tunel, Pravěk dinosaury, dehet a gejzír."],
 	[57, "Všech 20 zvířat v osadě má nový vzhled a lepší chůzi."],
 	[56, "V osadě je Knihovna (po Domečku) se třemi výzkumy do obrany.\nV nové zemi hledej dehet, jedovaté borůvky a pískovec.\nÚtok zvířete je vidět: krev a potom lebka.\nLepší sbírání z keřů, lidé stojí blíž. Menší „i“ vpravo, výběr lidí vlevo. Bizonovi opraveno oko."],

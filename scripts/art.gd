@@ -2,6 +2,7 @@ extends RefCounted
 ## Obrázky podle jména. Všechny leží v jednom listu, takže se kreslí v jedné dávce
 ## a nic se nenačítá až uprostřed hry. List skládá nastroje/listy.py.
 
+const Presah := preload("res://scripts/presah.gd")
 const SHEET: Texture2D = preload("res://art/list.png")
 ## Druhý list: pole a jejich zvířata (na první by se nevešly).
 const SHEET2: Texture2D = preload("res://art/list2.png")
@@ -51,6 +52,13 @@ static func _cut(file: String) -> Texture2D:
 	if not Listy.MAP.has(file):
 		return null
 	var spot: Array = Listy.MAP[file]
+	if spot[4] < -1 or spot[5] < -1 or spot[4] + spot[2] > spot[6] + 1 or spot[5] + spot[3] > spot[7] + 1:
+		var wide := Presah.new()
+		wide.sheet = SHEET2 if spot.size() > 8 else SHEET
+		wide.region = Rect2(spot[0], spot[1], spot[2], spot[3])
+		wide.offset = Vector2(spot[4], spot[5])
+		wide.frame = Vector2(spot[6], spot[7])
+		return wide
 	var part := AtlasTexture.new()
 	part.atlas = SHEET2 if spot.size() > 8 else SHEET
 	part.region = Rect2(spot[0], spot[1], spot[2], spot[3])

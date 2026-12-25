@@ -152,7 +152,6 @@ signal maps_opened
 signal maps_closed
 
 var _pick_button: Button
-var _map_button: Button
 var _maps: Control
 var _map_cards: Dictionary = {}
 var _map_note: Label
@@ -248,15 +247,11 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	set_stone(0)
 	_hides = _counter(top, "hide")
 	_hides.get_parent().visible = false
-	# Krumpáč odstraňuje překážky, vedle je výběr mapy.
+	# Krumpáč odstraňuje překážky.
 	_pick_button = _icon_square(top, "pickaxe")
 	_pick_button.custom_minimum_size = Vector2(62, 56)
 	_pick_button.add_theme_constant_override("icon_max_width", 44)
 	_pick_button.pressed.connect(func() -> void: pick_toggled.emit(not _marking))
-	_map_button = _icon_square(top, "maps")
-	_map_button.custom_minimum_size = Vector2(62, 56)
-	_map_button.add_theme_constant_override("icon_max_width", 44)
-	_map_button.pressed.connect(open_maps)
 	# Mezi bojem a osadou se přechází jen přes menu.
 	var menu_button := _button(top, "Menu")
 	menu_button.custom_minimum_size = Vector2(130, 56)
@@ -883,13 +878,21 @@ func set_marking(on: bool) -> void:
 
 
 ## Výběr mapy: čtyři karty s nákresem.
-func open_maps() -> void:
+func open_maps(running: bool = false) -> void:
 	if _marking:
 		pick_toggled.emit(false)
 	if _maps == null:
 		_build_maps()
+	var shown: Array = Mapy.ORDER.filter(func(id: String) -> bool: return Mapy.unlocked(id) or id == Settings.battle_map)
 	for id: String in _map_cards:
-		_paint(_map_cards[id], id == Settings.battle_map)
+		var card: Button = _map_cards[id]
+		card.visible = shown.has(id)
+		_paint(card, id == Settings.battle_map)
+		var i := shown.find(id)
+		# Lichá poslední karta stojí uprostřed.
+		var x := 410.0 if i == shown.size() - 1 and shown.size() % 2 == 1 else 170.0 + (i % 2) * 480.0
+		card.position = Vector2(x, 80 + (i / 2) * 274)
+	_map_note.text = "Žlutá mapa pokračuje. Jiná začne boj od 1. vlny, osada zůstane." if running else "Vyber, kde budeš bránit. Osada zůstane."
 	_maps.visible = true
 	_maps.move_to_front()
 	_appear(_maps)
@@ -948,8 +951,8 @@ func _build_maps() -> void:
 			else:
 				map_chosen.emit(id))
 		_map_cards[id] = card
-	var note := _label(_maps)
-	note.text = "Jiná mapa začne boj od 1. vlny. Osada zůstane."
+	_map_note = _label(_maps)
+	var note := _map_note
 	note.add_theme_font_size_override("font_size", 22)
 	note.position = Vector2(170, 644)
 	note.size = Vector2(700, 56)
@@ -1312,7 +1315,7 @@ func show_eko(on: bool) -> void:
 		if is_instance_valid(gain_row[0]):
 			gain_row[0].queue_free()
 	_gains.clear()
-	for node in [_food.get_parent(), _lives, _wave, _next, _pick_button, _map_button, _battle_row, _hint] + _bars:
+	for node in [_food.get_parent(), _lives, _wave, _next, _pick_button, _battle_row, _hint] + _bars:
 		node.visible = not on
 	_tray.visible = on
 	# V osadě se do menu jde přes ozubené kolečko.

@@ -33,6 +33,8 @@ const WORK := {"dig": ["dig_builder_", 1.25], "saw": ["saw_builder_", 0.8], "ham
 const WORK_WOMAN := {"dig": ["knap_builder_woman_", 1.3], "saw": ["hammer_woman_", 0.95], "hammer": ["hammer_woman_", 0.95],
 	"stones": ["knap_builder_woman_", 1.3], "bind": ["bind_builder_woman_", 1.6], "sow": ["sower_", 1.7]}
 const PERSON := Rect2(-50.0, -80.0, 100.0, 100.0)
+## Výška boků v osmi snímcích chůze (z nastroje/art.py, gait); 64 bodů kresby = 100 bodů hry.
+const HIP := [34.57, 34.45, 33.71, 33.98, 34.95, 34.8, 33.83, 33.81]
 const SIZES := {"rock": 70.0, "redrock": 72.0, "ore": 70.0, "mountain": 190.0, "berry": 58.0, "cactus": 96.0, "pebbles": 42.0, "stick": 56.0, "tar": 80.0, "poison": 62.0, "sandstone": 74.0}
 ## Šířka a výška stromů jiných krajin.
 const TREE_SIZES := {"birch": 150.0, "palm": 150.0, "jungle": 170.0, "acacia": 165.0, "baobab": 170.0, "pine_snow": 120.0, "drytree": 110.0}
@@ -1084,12 +1086,13 @@ func _draw_figure(person: Eko.Person) -> void:
 		# Položený kmen na hromadě u pily.
 		_sprite("log", eko.center(person.drop) + Eko.DROP_PILE + Vector2(0, 14), 72.0)
 	if person.state == "building" and person.job == "carry" and eko._is_woman(person) and person.pos != person.target:
+		var carried := _sway(person)
 		for i in 3:
-			draw_set_transform(person.pos + Vector2((17.0 - i) * side, -38.0 - i * 5.0), 0.0, Vector2(side, 1.0))
+			draw_set_transform(person.pos + Vector2((17.0 - i) * side, -38.0 - i * 5.0 + carried.y), 0.0, Vector2(side, 1.0))
 			draw_texture_rect(Art.named("stick"), Rect2(-20, -22, 40, 40), false)
 	if person.ore > 0:
 		# Kámen na rameni.
-		draw_set_transform(person.pos + Vector2(2.0 * side, -74.0 + absf(sin(eko._clock * 6.0)) * 2.0))
+		draw_set_transform(person.pos + Vector2(2.0 * side, -74.0 + _sway(person).y))
 		draw_texture_rect(Art.named("stoneraw"), Rect2(-18, -18, 36, 36), false)
 	if person == eko.selected and not person.tools.is_empty():
 		# Co má u sebe: první nástroje jsou šedé.
@@ -1101,9 +1104,9 @@ func _draw_figure(person: Eko.Person) -> void:
 			Fx.dot(self, Vector2(x + 14, person.pos.y - 104), 14.0, Color(0.11, 0.13, 0.12, 0.85))
 			draw_texture_rect(Art.named("ico_" + file), Rect2(x + 2, person.pos.y - 116, 24, 24), false)
 			x += 28.0
-	if not person.load.is_empty():
-		# Sebrané věci v rukou, nejvýš po dvou od každé.
-		var bob := absf(sin(eko._clock * 7.0)) * 1.5
+	if not person.load.is_empty() and person.state not in ["picking", "gather"]:
+		# Sebrané věci v rukou, nejvýš po dvou od každé. Při ohýbání je nedrží.
+		var bob := _sway(person).y
 		for i in int(person.load.get("branch", 0)):
 			draw_set_transform(person.pos + Vector2((15.0 - i * 3.0) * side, -38.0 - i * 7.0 + bob), 0.0, Vector2(side, 1.0))
 			draw_texture_rect(Art.named("stick"), Rect2(-19, -22, 38, 38), false)
@@ -1112,7 +1115,8 @@ func _draw_figure(person: Eko.Person) -> void:
 			draw_texture_rect(Art.named("pebbles"), Rect2(-13, -17, 26, 26), false)
 	if person.basket > 0 and not (_walking_look(person) == "gatherer" or (person.state == "idle" and person.outfit == "gatherer")):
 		# Košík s plody v ruce (sběračka ho už má nakreslený).
-		draw_set_transform(person.pos + Vector2(19.0 * side, -18.0 + sin(eko._clock * 9.0) * 1.5))
+		var swing := _sway(person)
+		draw_set_transform(person.pos + Vector2((19.0 - swing.x * 4.0) * side, -18.0 + swing.y))
 		draw_texture_rect(Art.named("ico_basket"), Rect2(-15, -15, 30, 30), false)
 	if person.state in Eko.HURT:
 		draw_set_transform(Vector2.ZERO)
@@ -1205,8 +1209,21 @@ func _figure(person: Eko.Person) -> Texture2D:
 			if person.pos == person.target:
 				var harvest: Array = HARVEST[eko._field(person.farm)["crop"]]
 				return _shot(harvest[0], _phase(person, harvest[1]))
-	var period := 1.15 if person.state == "carry" else 0.5 if person.state in ["charge", "fleeing"] else 0.68
-	return _shot(_tooled(person, _walking_look(person)) + "_w", _phase(person, period))
+	return _shot(_tooled(person, _walking_look(person)) + "_w", _phase(person, _step_time(person)))
+
+
+func _step_time(person: Eko.Person) -> float:
+	return 1.15 if person.state == "carry" else 0.5 if person.state in ["charge", "fleeing"] else 0.68
+
+
+## O kolik je tělo v tomhle snímku chůze výš nebo níž; stejný snímek jako postava.
+func _sway(person: Eko.Person) -> Vector2:
+	if person.pos == person.target:
+		return Vector2.ZERO
+	var period := 1.0 if person.state == "building" else _step_time(person)
+	var t := _phase(person, period)
+	var frame := clampi(int(t * HIP.size()), 0, HIP.size() - 1)
+	return Vector2(cos(TAU * frame / HIP.size()), (HIP[frame] - 34.26) * 1.5625)
 
 
 ## S prvními nástroji nedrží velkou sekeru ani palici, ale pazourek a kamenné kladivo.

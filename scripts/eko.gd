@@ -2998,7 +2998,7 @@ func _update(person: Person, delta: float) -> void:
 			if person.mode != "":
 				# Průzkum a sběr pokračují samy, dokud nedostane jiný povel.
 				person.search_in -= delta
-				if person != selected and person.search_in <= 0.0:
+				if person.search_in <= 0.0:
 					person.search_in = 0.4
 					_roam(person)
 				return

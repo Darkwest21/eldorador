@@ -145,3 +145,11 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Brod: brod zpomaluje, každá 4. vlna povodeň (vše přes most), od 10. vlny část zvířat z jeskyně.
   Soutěska: v tunelu nelze zasáhnout. Pravěk: dinosauři od 3. vlny, dehet zpomaluje, gejzír zraňuje.
   Rozmístění a vyvážení jsou první návrh, uživatel ho zatím neschválil.
+
+## Verze 59 (25. 12.)
+- Oprava: označený člověk po povelu sbírat/průzkum stál (hromadný povel tak poslal o jednoho míň).
+- Oprava: náklad v rukou se hýbe podle snímku chůze. Kresby přesahující rámeček se neuřezávají (scripts/presah.gd).
+- Výběr mapy při vstupu do obrany z menu (tlačítko v boji zrušeno). Pravěk skrytý do dosažené 20. vlny.
+- Překážky v obraně osadě nic nepřidávají (přání uživatele).
+- Návrhy stromů (7 biomů × A/B/C) a temnější grafiky (A realismus, B olejomalba, C noc u ohně, D rytina)
+  poslány, čekají na výběr. Nic z nich ve hře není.

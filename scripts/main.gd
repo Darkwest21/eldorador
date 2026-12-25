@@ -68,7 +68,7 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.11, 0.129, 0.118))
 	Castice.battle = Castice.new()
 	map.add_child(Castice.battle)
-	map.load_map(Settings.battle_map)
+	map.load_map(Settings.battle_map if Mapy.unlocked(Settings.battle_map) else "udoli")
 	map.cleared_obstacle.connect(_on_cleared)
 	map.erupted.connect(_on_erupted)
 	_testing = Settings.test_mode
@@ -87,6 +87,7 @@ func _ready() -> void:
 	waves.skipped.connect(_on_wait_skipped)
 	waves.wave_started.connect(func(number: int) -> void:
 		Zvuk.play("horn")
+		_note_wave(number)
 		map.flood(number)
 		if map.flooded:
 			hud.set_hint("Povodeň! Brod je zavřený, všichni jdou přes most")
@@ -120,7 +121,9 @@ func _ready() -> void:
 	hud.game_requested.connect(func(to_village: bool) -> void:
 		_started = true
 		_show_side(to_village)
-		get_tree().paused = game_over)
+		get_tree().paused = game_over
+		if not to_village:
+			_offer_maps())
 	eko = EKO.new()
 	eko.visible = false
 	add_child(eko)
@@ -164,6 +167,8 @@ func _ready() -> void:
 		_apply_difficulty()
 		get_tree().paused = false
 		_show_side(Settings.village)
+		if not Settings.village:
+			_offer_maps.call_deferred()
 	else:
 		var state := Save.read()
 		if not state.is_empty():
@@ -182,8 +187,22 @@ func _ready() -> void:
 			_show_menu()
 	Settings.resume = false
 	_use_map()
+	_note_wave(waves.wave)
+	Settings.battle_map = map.id
 	if _testing:
 		_boost()
+
+
+## Mapa se vybírá jen při spuštění boje.
+func _offer_maps() -> void:
+	if not game_over:
+		hud.open_maps(waves.wave > 0 or not units.is_empty())
+
+
+func _note_wave(number: int) -> void:
+	if number > Settings.best_wave and not _testing:
+		Settings.best_wave = number
+		Settings.save_all()
 
 
 ## Podle mapy chodí zvířata v jiných vlnách a mění se volná místa.
@@ -221,15 +240,8 @@ func _tap_obstacle(cell: Vector2i) -> void:
 	hud.set_hint("%s zmizí za %d s" % [work["name"], int(work["time"])])
 
 
-func _on_cleared(kind: String, at: Vector2) -> void:
-	if kind == "ore":
-		# Ruda se hodí osadě jako kámen.
-		eko.stone += Mapy.ORE_STONE
-		eko.stone_changed.emit(eko.stone)
-		hud.set_hint("Železná ruda: +%d kamene do osady" % Mapy.ORE_STONE)
-		_popup(Mapy.ORE_STONE, at)
-	else:
-		hud.set_hint("Místo je volné")
+func _on_cleared(_kind: String, _at: Vector2) -> void:
+	hud.set_hint("Místo je volné")
 
 
 ## Gejzír popálí zvířata, která jsou u něj.
@@ -769,6 +781,10 @@ func _load(state: Dictionary) -> void:
 		eko.from_save(state["eko"])
 		_on_gear(eko.stock, [])
 		_apply_difficulty()
+		# Jídlo, které už osada do boje poslala, nepropadne.
+		if int(state.get("food", 0)) > economy.food and int(state["waves"].get("wave", 0)) == 0:
+			economy.food = int(state["food"])
+			economy.food_changed.emit(economy.food)
 		return
 	var battle: Dictionary = state["battle"] if state.get("battle") is Dictionary else {}
 	# Starší uložená hra mapu nezná: hrálo se v Údolí.

@@ -2,6 +2,12 @@ extends RefCounted
 ## Mapy do obrany. Souřadnice jsou v polích mřížky 20×9; trasa vede středem cesty široké 2 pole.
 
 const ORDER := ["udoli", "brod", "soutez", "pravek"]
+## Skryté mapy: od které dosažené vlny se ukážou.
+const UNLOCK := {"pravek": 20}
+
+
+static func unlocked(id: String) -> bool:
+	return Settings.test_mode or Settings.best_wave >= int(UNLOCK.get(id, 0))
 
 ## Překážky: druh podle obrázku. time = kolik sekund se odstraňuje, cost = kolik jídla stojí.
 const CLEARING := {
@@ -11,8 +17,6 @@ const CLEARING := {
 }
 const KIND := {"tree": "wood", "tree2": "wood", "drytree": "wood", "acacia": "wood", "baobab": "wood", "cactus": "wood",
 	"log": "wood", "stump": "wood", "cycad": "wood", "fern": "wood", "rock": "stone", "redrock": "stone", "bones": "stone", "ore": "ore"}
-## Kolik kamene dostane osada za vytěženou rudu.
-const ORE_STONE := 10
 ## Jak široká je překážka na bojišti (body).
 const SIZE := {"tree": 104.0, "tree2": 104.0, "drytree": 100.0, "acacia": 112.0, "baobab": 112.0, "cactus": 70.0, "log": 70.0,
 	"stump": 52.0, "cycad": 92.0, "fern": 74.0, "rock": 70.0, "redrock": 72.0, "bones": 84.0, "ore": 66.0}
