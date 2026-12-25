@@ -1555,12 +1555,18 @@ func _draw_grid(ok: bool) -> void:
 func _draw_targets() -> void:
 	var areas: Dictionary = {}
 	for person in eko.people:
-		if person.area.x >= 0 and person.state in ["to_tree", "chop", "to_saw", "sawing", "lift", "carry", "unload"]:
+		if person.area.x >= 0 and person.state in Eko.FLAGGED:
 			areas[person.area] = true
 	for cell: Vector2i in areas:
-		var half := Vector2.ONE * (Eko.AREA_REACH + 0.5) * Eko.TILE
-		Fx.frame(self, Rect2(eko.center(cell) - half, half * 2.0), Color(1, 0.85, 0.4, 0.3), 2.0)
-		var foot: Vector2 = eko.spot(cell) + Vector2(-30, 14)
+		var foot: Vector2 = eko.flag_foot(cell)
+		if cell == eko.flag_from:
+			foot = eko.flag_at
+			# Jen při tažení je vidět, kde všude se bude kácet.
+			var middle := Vector2i(((foot - Eko.FLAG) / Eko.TILE).floor())
+			var half := Vector2.ONE * (Eko.AREA_REACH + 0.5) * Eko.TILE
+			var zone := Rect2(eko.center(middle) - half, half * 2.0)
+			Fx.box(self, zone, Color(1, 0.85, 0.4, 0.12))
+			Fx.frame(self, zone, Color(1, 0.85, 0.4, 0.7), 2.0)
 		draw_line(foot, foot + Vector2(0, -46), Color(0.1, 0.07, 0.05), 6.0)
 		draw_line(foot, foot + Vector2(0, -46), Color(0.75, 0.55, 0.32), 3.0)
 		draw_colored_polygon(PackedVector2Array([foot + Vector2(1, -46), foot + Vector2(26, -38), foot + Vector2(1, -30)]), Color(0.93, 0.3, 0.2))

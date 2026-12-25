@@ -339,6 +339,10 @@ var selected: Person
 var group: Array = []
 ## Čára, kterou hráč právě obkružuje lidi.
 var lasso := PackedVector2Array()
+## Praporek kácení, který hráč právě táhne: jeho pole a kde je teď pata.
+var flag_from := NONE
+var flag_at := Vector2.ZERO
+var _flag_grab := Vector2.ZERO
 var _lassoing := false
 ## Zapnuto tlačítkem: příští tah prstem obkružuje lidi a mapa se neposouvá.
 var lasso_ready := false
@@ -3379,6 +3383,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		lasso = PackedVector2Array()
 		_pressed = false
 		_drag_ghost = false
+		flag_from = NONE
 		_glide = Vector2.ZERO
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -3392,6 +3397,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_press_clock = 0.0
 			_press_local = local
 			_drag_ghost = _on_ghost(local)
+			flag_from = NONE if placing != "" or lasso_ready else _flag_under(local)
+			if flag_from != NONE:
+				flag_at = flag_foot(flag_from)
+				_flag_grab = flag_at - local
 			if _drag_ghost:
 				_grab = center(ghost) - local
 			if lasso_ready:
@@ -3405,6 +3414,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_take_lasso()
 			elif was and not _dragged:
 				tap_at(local)
+			elif flag_from != NONE:
+				_drop_flag()
+			flag_from = NONE
 			_drag_ghost = false
 	elif event is InputEventMouseMotion and _pressed:
 		if _lassoing:
@@ -3415,12 +3427,53 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _dragged or event.position.distance_to(_press) > 24.0:
 			_dragged = true
 			# Tažení za náhled ho posouvá, jinde se posouvá mapa.
-			if _drag_ghost:
+			if flag_from != NONE:
+				flag_at = (make_input_local(event) as InputEventMouseMotion).position + _flag_grab
+			elif _drag_ghost:
 				var at := (make_input_local(event) as InputEventMouseMotion).position + _grab
 				_move_ghost(Vector2i((at / TILE).floor()))
 			else:
 				_scroll_to(position + event.relative)
 				_glide = _glide.lerp(event.velocity.limit_length(2600.0), 0.5)
+
+
+# --- Praporek kácení ---
+
+const FLAG := Vector2(-30, 14)
+## V jakých stavech je praporek vidět.
+const FLAGGED := ["to_tree", "chop", "to_saw", "sawing", "lift", "carry", "unload"]
+
+
+func flag_foot(cell: Vector2i) -> Vector2:
+	return spot(cell) + FLAG
+
+
+## Pole, na kterém má praporek, po kterém hráč sáhl (nebo NONE).
+func _flag_under(point: Vector2) -> Vector2i:
+	for person in people:
+		if person.area.x >= 0 and person.state in FLAGGED and Rect2(flag_foot(person.area) + Vector2(-30, -68), Vector2(78, 84)).has_point(point):
+			return person.area
+	return NONE
+
+
+## Puštěný praporek: dřevorubci od něj se přesunou kácet tam.
+func _drop_flag() -> void:
+	var cell := Vector2i(((flag_at - FLAG) / TILE).floor())
+	var near := func(c: Vector2i) -> bool: return absi(c.x - cell.x) <= AREA_REACH and absi(c.y - cell.y) <= AREA_REACH
+	var trees := things.keys().filter(func(c: Vector2i) -> bool: return things[c] == "tree" and is_seen(c) and near.call(c))
+	if not is_seen(cell) or trees.is_empty():
+		hint.emit("Tam žádný strom není")
+		return
+	for person in people:
+		if person.area != flag_from or not person.state in FLAGGED:
+			continue
+		person.area = cell
+		# Kdo nese dřevo nebo řeže kmen, nejdřív dodělá; ostatní jdou hned.
+		if person.state in ["to_tree", "chop"]:
+			var tree := _tree_to_cut(person)
+			if tree.x >= 0:
+				_go_chop(person, tree)
+	hint.emit("")
 
 
 # --- Uložení a načtení ---

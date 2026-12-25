@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[69, "Praporek kácení jde přetáhnout prstem. Obdélník je vidět jen při tažení."],
 	[68, "Po dostavbě jdou stavitelé v budově rovnou pracovat (pila, hájovna, řezbář, kamenolom, důl, farma)."],
 	[67, "V nastavení je Hlavní menu hned pod zvuky, velké a oranžové."],
 	[66, "Nová prohra: smečka přiběhne, rozcupuje stan a roztahá ho po okolí."],

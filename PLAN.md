@@ -194,3 +194,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 68 (25. 12.)
 - eko.gd `_work_after_build`: stavitelé po dostavbě nastoupí do budovy.
 - Ovládání více lidí: zůstává lasso, uživatel zvažuje; nabídnuto dvojité ťuknutí.
+
+## Verze 69 (25. 12.)
+- Praporek kácení drag and drop; obdélník revíru jen při tažení.
+- Čeká: ikonka nad nečinnými (návrhy A–F).
