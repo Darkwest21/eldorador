@@ -1,10 +1,10 @@
 {
- "build": 48,
- "name": "48",
- "file": "Vezar-48.pck",
- "news": "Ptáci a obří vrány, průzkum a sběr do stanu, poznámky k verzím, hlášení chyby, hezčí nástroje.",
- "sha256": "05ecc6f13e5f2e030065603f7bccffbc5aa5baa2040ea7d2d57ca49b1d19a538",
+ "build": 49,
+ "name": "49",
+ "file": "Vezar-49.pck",
+ "news": "Obkroužení víc lidí, dinosauři od 21. vlny, zával v dole, nošení po dvou",
+ "sha256": "3aa9a805ebc447c9bf331e6c605e89d59956609f6e8e7a73cfcd88f1e336d266",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-48.apk",
- "apk_sha256": "cb0c224715b05bce42a8c2719c0a378e4d581390525de26f3297a4297ad8b3d7"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-49.apk",
+ "apk_sha256": "3f96b87a44ca1af0f72c552f9f759a76ccea2a063bdc0eeead5d6075bc8e1dc4"
 }
