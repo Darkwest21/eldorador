@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[80, "Mapa osady vedle počtu lidí. Sekery a motyky po dvou. Nůž a lepší prak pryč. Nová výroba u řezbáře, frontu jde rušit."],
 	[79, "Farma: vyber klas nebo prase. Mlha mizí pomalu a ohlásí nový kraj. Průzkum chodí dokola. Verbování plní počitadlo lidí. Břízky u hájovny."],
 	[78, "Lesníci dva, s praporkem a kbelíkem. Odpočet na střeše, kruh kolem vybrané budovy. Přeskok plotu. Farma dává po jednom."],
 	[77, "Pila kmen nejdřív zpracuje, teprve pak přibude dřevo. Nové lezení oknem. Prázdný košík po vyložení. Spadlý strom zůstane stejný."],

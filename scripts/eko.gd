@@ -32,6 +32,8 @@ signal hides_changed(count: int)
 signal unlocked_changed(kinds: Array, fresh: Array)
 ## Sklad a fronta řezbáře.
 signal carver_changed(stock: Dictionary, queue: Array)
+## Jak daleko je výrobek, na kterém se právě dělá (0 až 1).
+signal carving_progress(part: float)
 
 const Zvuk := preload("res://scripts/zvuk.gd")
 const Priblizeni := preload("res://scripts/priblizeni.gd")
@@ -195,13 +197,11 @@ const CRAFT := {"mallet": {"tool": "hammer", "name": "Jednoduché kladivo"}}
 const CRAFT_TIME := 5.0
 const PRIMITIVE := 0.3
 ## Řezbář: ceny v polovinách (2 = jeden kus suroviny). Zbylou půlku si nechá na ponku.
-const CARVE := {"axe": {"name": "Sekyra", "cost": {"wood": 1, "stone": 1}, "info": "rychlé kácení"},
-	"hoe": {"name": "Motyka", "cost": {"wood": 1, "stone": 1}, "info": "+1 jídlo z farmy"},
-	"knife": {"name": "Nůž", "cost": {"wood": 1, "stone": 1}, "info": "silnější lovec"},
+## Cena je v polovinách kusu suroviny, "makes" = kolik kusů vznikne.
+const CARVE := {"axe": {"name": "Sekyra", "cost": {"wood": 2, "stone": 2}, "makes": 2, "info": "rychlé kácení"},
+	"hoe": {"name": "Motyka", "cost": {"wood": 2, "stone": 2}, "makes": 2, "info": "+1 jídlo z farmy"},
 	"hammer": {"name": "Kladivo", "cost": {"wood": 2}, "info": "rychlé stavění"},
-	"bow": {"name": "Luk", "cost": {"hide": 4, "branch": 2}, "info": "lovec z dálky"},
-	# Z prasečí kůže: jen jednou, a v obraně pak prak nebo luk dostřelí dál.
-	"sling_plus": {"name": "Lepší prak", "cost": {"hide": 6, "branch": 2}, "info": "prak v obraně dostřelí o 25 % dál", "once": "sling"}}
+	"bow": {"name": "Luk", "cost": {"hide": 4, "branch": 2}, "info": "lovec z dálky"}}
 const CARVE_TIME := 20.0
 ## Jak dlouho svítí právě vyrobená věc.
 const MADE_TIME := 1.8
@@ -218,7 +218,7 @@ const BREAK_TIME := 3.0
 ## Jak dlouho se slaví dostavěná budova.
 const PARTY := 4.0
 ## Jak silný je lovec s čím.
-const POWER := {"axe": 1.2, "knife": 1.6, "bow": 2.0}
+const POWER := {"axe": 1.2, "bow": 2.0}
 
 
 class Person:
@@ -1563,7 +1563,7 @@ func _tap_beast(beast: Zvirata.Beast) -> void:
 	mark = beast.pos
 	mark_left = MARK_TIME
 	var man := selected
-	var tool := "bow" if man.tools.get("bow", 0) < 2 and stock.get("bow", 0) > 0 else "knife"
+	var tool := "bow"
 	if not _fetch(man, tool, func() -> void: _go_hunt(man, beast)):
 		_go_hunt(man, beast)
 	_given()
@@ -2244,7 +2244,7 @@ func _crafts(delta: float) -> void:
 		var tool: String = shop["queue"].pop_front()
 		made.append([man.pos, tool, 0.0])
 		sound(man.pos, "made")
-		stock[tool] = stock.get(tool, 0) + 1
+		stock[tool] = stock.get(tool, 0) + int(CARVE[tool].get("makes", 1))
 		air.burst("chips", center(cell) + Vector2(80, 20), 1.0)
 		hint.emit("Řezbář vyrobil: %s" % CARVE[tool]["name"])
 		if shop["queue"].is_empty():
@@ -2302,6 +2302,44 @@ func order(tool: String) -> void:
 		carving[picked] = {"queue": [], "left": CARVE_TIME}
 	carving[picked]["queue"].append(tool)
 	hint.emit("%s: %s" % [CARVE[tool]["name"], CARVE[tool]["info"]])
+
+
+## Ťuknutí na věc ve frontě: zruší ji a suroviny se vrátí.
+func unorder(index: int) -> void:
+	if not carving.has(picked) or index < 0 or index >= carving[picked]["queue"].size():
+		return
+	var queue: Array = carving[picked]["queue"]
+	var cost: Dictionary = CARVE[queue[index]]["cost"]
+	queue.remove_at(index)
+	if index == 0:
+		carving[picked]["left"] = CARVE_TIME
+	if queue.is_empty():
+		carving.erase(picked)
+	wood += cost.get("wood", 0) / 2
+	stone += cost.get("stone", 0) / 2
+	branches += cost.get("branch", 0) / 2
+	hides += cost.get("hide", 0) / 2
+	hides_changed.emit(hides)
+	changed.emit(wood)
+	stone_changed.emit(stone)
+	branches_changed.emit(branches)
+
+
+# --- Mapa osady ---
+
+func map_go(point: Vector2) -> void:
+	_glide = Vector2.ZERO
+	_scroll_to(VIEW / 2.0 - point * scale.x)
+
+
+func map_pick(person: Person) -> void:
+	if placing != "":
+		cancel_build()
+	_pick_building(NONE)
+	group.clear()
+	if not person.art in STAY and not person.state in HURT:
+		selected = person
+	map_go(person.pos)
 
 
 # --- Práce ---
@@ -3384,6 +3422,8 @@ func _tell() -> void:
 	if shop != _told_carver:
 		_told_carver = shop
 		carver_changed.emit(stock, queue)
+	if not queue.is_empty():
+		carving_progress.emit(clampf(1.0 - float(carving[picked]["left"]) / CARVE_TIME, 0.0, 1.0))
 	if who != _told_person:
 		_told_person = who
 		person_changed.emit(who)

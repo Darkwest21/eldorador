@@ -80,6 +80,12 @@ var _craft_row: HBoxContainer
 var _tool_buttons: Dictionary = {}
 var _craft_queue: HBoxContainer
 var _shop_open: bool = false
+var _queued := 0
+var _carve_bar: ColorRect
+var _map: Control
+const MapaOsady := preload("res://scripts/mapa_osady.gd")
+signal tool_cancelled(index: int)
+signal map_pressed
 ## Tmavý podklad pod počítadly v osadě, ať se čísla neztrácejí ve stromech.
 var _tray: Panel
 ## Všechno, co patří ke hře samotné. Pod menu se nekreslí.
@@ -171,7 +177,7 @@ const BUILDINGS := [
 	["townhall", "levnější lidé", "Verbování za 5 jídla a 12 s, osada unese o 5 lidí víc. Chce domeček, je jen jedna."],
 	["lodge", "+ stromy", "Pošli sem muže, stane se lesníkem: sází a ošetřuje nové stromy."],
 	["quarry", "+ kámen", "Pošli sem muže jako kameníka. Jiné muže pošli na skály, nosí kámen sem."],
-	["carver", "nářadí", "Pošli sem muže jako řezbáře. Vyrábí sekyru, motyku, nůž, kladivo a luk."],
+	["carver", "nářadí", "Pošli sem muže jako řezbáře. Vyrábí sekyru, motyku, kladivo a luk."],
 	["library", "výzkum", "Zkoumá vylepšení do obrany. Výzkum se ukáže, až v nové zemi najdeš dehet, jedovaté borůvky nebo pískovec. Stojí i 10 kamenů."],
 ]
 var _evolve: Button
@@ -397,26 +403,33 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	var icons := {"wood": "ico_wood", "stone": "ico_stone", "branch": "ico_branch", "food": "ico_food", "hide": "ico_hide"}
 	for tool: String in EKO.CARVE:
 		var button := _square(_craft_row)
-		_put(button, "ico_" + tool, Rect2(18, 8, 56, 52))
+		button.custom_minimum_size = Vector2(124, SIDE)
+		_put(button, "ico_" + tool, Rect2(34, 6, 56, 54))
 		var price: Array = []
 		for kind: String in EKO.CARVE[tool]["cost"]:
-			var halves: int = EKO.CARVE[tool]["cost"][kind]
-			price.append(["½" if halves == 1 else str(halves / 2), icons[kind]])
-		_cost(button, price)
+			price.append([EKO.CARVE[tool]["cost"][kind] / 2, icons[kind]])
+		_cost(button, price).size.x = 124
 		var have := _label(button)
-		have.position = Vector2(50, 0)
+		have.position = Vector2(80, 2)
 		have.size = Vector2(38, 26)
 		have.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		have.add_theme_font_size_override("font_size", 22)
 		have.add_theme_color_override("font_color", Color(0.55, 1.0, 0.4))
 		have.add_theme_color_override("font_outline_color", Color.BLACK)
 		have.add_theme_constant_override("outline_size", 6)
+		if EKO.CARVE[tool].has("makes"):
+			var makes := _label(button)
+			makes.text = "×%d" % EKO.CARVE[tool]["makes"]
+			makes.position = Vector2(8, 34)
+			makes.add_theme_font_size_override("font_size", 18)
+			makes.add_theme_color_override("font_color", Color(1.0, 0.86, 0.5))
 		button.pressed.connect(func() -> void: tool_pressed.emit(tool))
 		_tool_buttons[tool] = have
+	# Fronta: vlastní řada nad tlačítky, ťuknutím se věc zruší.
 	_craft_queue = HBoxContainer.new()
-	_craft_queue.add_theme_constant_override("separation", 0)
-	_craft_queue.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_craft_row.add_child(_craft_queue)
+	_center(_craft_queue, ROW_Y - 66, 6)
+	_craft_queue.visible = false
+	_stage.add_child(_craft_queue)
 	var shop_wreck := _square(_craft_row)
 	var shop_pick := Ikona.new()
 	shop_pick.shape = "wreck"
@@ -528,7 +541,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	# Osada: kolik je lidí a kolik z nich nic nedělá (vedle ozubeného kolečka).
 	_people_box = HBoxContainer.new()
 	_people_box.add_theme_constant_override("separation", 8)
-	_people_box.position = Vector2(962, 8)
+	_people_box.position = Vector2(884, 8)
 	_people_box.visible = false
 	_stage.add_child(_people_box)
 	var all := Button.new()
@@ -558,6 +571,20 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		else:
 			_idle_count = number
 	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Mapa hned vedle počtu lidí.
+	var chart := Button.new()
+	chart.custom_minimum_size = Vector2(70, 56)
+	chart.focus_mode = Control.FOCUS_NONE
+	_paint(chart, false)
+	_people_box.add_child(chart)
+	_people_box.move_child(chart, 0)
+	var folded := _picture("ico_map", Vector2.ZERO)
+	folded.position = Vector2(11, 4)
+	folded.size = Vector2(48, 48)
+	chart.add_child(folded)
+	chart.pressed.connect(func() -> void: map_pressed.emit())
+	_map = MapaOsady.new()
+	_stage.add_child(_map)
 	_idle.pressed.connect(func() -> void: idle_pressed.emit())
 
 	_build_info()
@@ -1412,6 +1439,7 @@ func show_eko(on: bool) -> void:
 		node.visible = not on
 	_tray.visible = on
 	_people_box.visible = on
+	_map.close()
 	_wood.get_parent().visible = on
 	_larder.get_parent().visible = on
 	_branches.get_parent().visible = on
@@ -1517,7 +1545,8 @@ func _bottom() -> void:
 	if _in_village:
 		now = _place_row if _placing else _craft_row if _shop_open else _lib_row if _lib_open else _recruit_row if _recruit_open else _person_row if _person != "" else _eko_row
 		# Nápověda leží těsně nad lištou.
-		_eko_hint.position.y = ROW_Y - 48
+		_eko_hint.position.y = ROW_Y - (112 if _shop_open and _queued > 0 else 48)
+	_craft_queue.visible = _in_village and _shop_open and not _placing and _queued > 0
 	for row: HBoxContainer in [_place_row, _craft_row, _lib_row, _recruit_row, _person_row, _eko_row]:
 		if row == now and not row.visible:
 			_appear(row)
@@ -1652,15 +1681,41 @@ func set_hides(count: int) -> void:
 ## Kolik čeho leží na skládku a co se vyrábí.
 func set_carver(stock: Dictionary, queue: Array) -> void:
 	for tool: String in _tool_buttons:
-		if EKO.CARVE[tool].has("once"):
-			_tool_buttons[tool].text = "✓" if stock.get(tool, 0) > 0 else "↑"
-		else:
-			_tool_buttons[tool].text = str(stock[tool]) if stock.get(tool, 0) > 0 else ""
+		_tool_buttons[tool].text = str(stock[tool]) if stock.get(tool, 0) > 0 else ""
 	for child in _craft_queue.get_children():
 		_craft_queue.remove_child(child)
 		child.queue_free()
-	for tool: String in queue:
-		_craft_queue.add_child(_picture("ico_" + tool, Vector2(26, 60)))
+	_queued = queue.size()
+	_carve_bar = null
+	for i in queue.size():
+		var slot := _button(_craft_queue, "")
+		slot.custom_minimum_size = Vector2(58, 58)
+		_paint(slot, false)
+		if i == 0:
+			_carve_bar = ColorRect.new()
+			_carve_bar.color = Color(1.0, 0.63, 0.2, 0.45)
+			_carve_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_carve_bar.position = Vector2(3, 55)
+			_carve_bar.size = Vector2(52, 0)
+			slot.add_child(_carve_bar)
+		_put(slot, "ico_" + queue[i], Rect2(9, 7, 40, 44))
+		var cross := _label(slot)
+		cross.text = "×"
+		cross.position = Vector2(42, -5)
+		cross.add_theme_font_size_override("font_size", 20)
+		slot.pressed.connect(func() -> void: tool_cancelled.emit(i))
+	_bottom()
+
+
+## Rozdělaný výrobek se v prvním okénku fronty plní odspodu.
+func set_carving(part: float) -> void:
+	if _carve_bar != null and is_instance_valid(_carve_bar):
+		_carve_bar.position.y = 55.0 - 52.0 * part
+		_carve_bar.size.y = 52.0 * part
+
+
+func open_map(village: Node2D) -> void:
+	_map.open(village)
 
 
 func set_branches(count: int) -> void:

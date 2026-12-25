@@ -256,3 +256,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Nový kraj: nápis, mlha se prolíná 8 s (chyba: druhé překreslení prolnutí rušilo).
 - Průzkum: rozšiřující se spirála kolem tábora.
 - Čeká: mapa s hlavami lidí (ikona A-C, podoba A-E). Otáčení budov zrušeno.
+
+## Verze 80 (26. 12.)
+- Mapa (ikona B, pergamen A v barvách krajiny): jen odkryté, vzácné suroviny, hlavy lidí; ťuknutí přesune pohled / označí.
+- Sekyra a motyka: 1 dřevo + 1 kámen = 2 kusy. Bez nože a lepšího praku. Nová kresba motyky.
+- Výroba: větší tlačítka, fronta v řadě nad nimi, ťuknutím se ruší a vrací suroviny.
+- Čeká: info po podržení (A-C), jak si lidé berou nářadí, vykřičník u nečinných na mapě.
