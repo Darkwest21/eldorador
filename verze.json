@@ -1,10 +1,10 @@
 {
- "build": 47,
- "name": "47",
- "file": "Vezar-47.pck",
- "news": "Důl z kamenolomu, farmy těsně u sebe s přelézáním plotu, prasata jen pro muže (kůže), encyklopedie v menu. Osada může zaniknout.",
- "sha256": "d37991bb273493eb5e2fa07d5644e66b247d12f90c6f5204022f9d3acd01cac5",
+ "build": 48,
+ "name": "48",
+ "file": "Vezar-48.pck",
+ "news": "Ptáci a obří vrány, průzkum a sběr do stanu, poznámky k verzím, hlášení chyby, hezčí nástroje.",
+ "sha256": "05ecc6f13e5f2e030065603f7bccffbc5aa5baa2040ea7d2d57ca49b1d19a538",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-47.apk",
- "apk_sha256": "b09ffd57d6a9369aa553232133a1ec87586471e3101710fb6e66f13a7c600262"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-48.apk",
+ "apk_sha256": "cb0c224715b05bce42a8c2719c0a378e4d581390525de26f3297a4297ad8b3d7"
 }
