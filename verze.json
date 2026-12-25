@@ -1,10 +1,10 @@
 {
- "build": 44,
- "name": "44",
- "file": "Vezar-44.pck",
- "news": "Dva nové zvuky stavění. Vyvinuté jednotky jsou silnější.",
- "sha256": "b16c6592069d52944ca83f12bae0bad4b0d1c52dc96c38605623e1609b9f7bd5",
+ "build": 45,
+ "name": "45",
+ "file": "Vezar-45.pck",
+ "news": "Nová hra: 7 krajin a obtížnost, velká mapa s mlhou, stan, zvířata, lov a sběr plodů",
+ "sha256": "0264084e3e381a313590556b6ff0adc56e69c6e1aea9ae6e3ea23712ce67c91d",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-44.apk",
- "apk_sha256": "58d8aded748bb202faa42feaa86cdb169c53d4ff0a3e469f4f8f0c5edafb8dd5"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-45.apk",
+ "apk_sha256": "c066d3ca69dae08a3fc7fec53d3b8d0c986a45f11b53df2d321499948acf4f58"
 }
