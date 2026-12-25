@@ -1,10 +1,10 @@
 {
- "build": 66,
- "name": "66",
- "file": "Vezar-66.pck",
- "news": "Nová animace prohry.",
- "sha256": "fe561470ee82a300b1dab328bf5f89aea023729b69b0e1734f815473142fae55",
+ "build": 67,
+ "name": "67",
+ "file": "Vezar-67.pck",
+ "news": "Hlavní menu je pod zvuky.",
+ "sha256": "6f256542af108c5129c3f66523e12db361900d33a1ff086e7707060b511586d6",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-66.apk",
- "apk_sha256": "bcbbd12a19f496d62326efdfa6d8c66bf00ffabecf04041f87173017c8ad34bc"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-67.apk",
+ "apk_sha256": "a9dca604c36b6d2576bf554d6ad25379aa5c564d09c50c0b9d3f501d06a63c0f"
 }
