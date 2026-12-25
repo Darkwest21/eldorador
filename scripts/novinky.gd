@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[67, "V nastavení je Hlavní menu hned pod zvuky, velké a oranžové."],
 	[66, "Nová prohra: smečka přiběhne, rozcupuje stan a roztahá ho po okolí."],
 	[65, "Životy tábora jsou kožené srdce přímo na stanu. Ukáže se po zásahu nebo po ťuknutí na stan.\nNa nule vybouchne."],
 	[64, "Nová pila: otevřená dílna s rámovou pilou."],

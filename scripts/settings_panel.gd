@@ -13,6 +13,7 @@ const Zvuk := preload("res://scripts/zvuk.gd")
 var _updater: Updater
 var _back: Button
 var _again: Button
+var _menu_button: Button
 var _game_row: HBoxContainer
 var _speed_buttons: Array[Button] = []
 var _update_text: Label
@@ -27,13 +28,13 @@ func setup(updater: Updater) -> void:
 	visible = false
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(290, 20)
-	panel.size = Vector2(700, 680)
+	panel.position = Vector2(290, 8)
+	panel.size = Vector2(700, 704)
 	panel.add_theme_stylebox_override("panel", _flat(Color(0.16, 0.19, 0.15)))
 	add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 24 if side in ["left", "right"] else 14)
+		margin.add_theme_constant_override("margin_" + side, 24 if side in ["left", "right"] else 10)
 	panel.add_child(margin)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 7)
@@ -70,6 +71,19 @@ func setup(updater: Updater) -> void:
 
 	_switch(box, "Zvuky", Settings.sound,
 		func(on: bool) -> void: Settings.sound = on)
+	# Hlavní menu hned pod zvuky, velké a oranžové, ať se nehledá.
+	var menu := _button(box, "Hlavní menu")
+	menu.custom_minimum_size.y = 54
+	menu.add_theme_font_size_override("font_size", 30)
+	for state: String in ["normal", "hover", "pressed"]:
+		var style := _flat(Color(0.8, 0.5, 0.15) if state == "normal" else Color(0.9, 0.6, 0.22))
+		style.set_border_width_all(3)
+		style.border_color = Color(0.98, 0.9, 0.68)
+		menu.add_theme_stylebox_override(state, style)
+	menu.pressed.connect(func() -> void:
+		close()
+		menu_pressed.emit())
+	_menu_button = menu
 	_switch(box, "Spouštět vlny automaticky", Settings.auto_wave,
 		func(on: bool) -> void: Settings.auto_wave = on)
 	_switch(box, "Ukazovat dosah všech jednotek", Settings.show_ranges,
@@ -86,11 +100,6 @@ func setup(updater: Updater) -> void:
 			again.text = "Opravdu smazat?"
 		else:
 			restart_pressed.emit())
-	var menu := _button(_game_row, "Hlavní menu")
-	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	menu.pressed.connect(func() -> void:
-		close()
-		menu_pressed.emit())
 
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -117,6 +126,7 @@ func open(from_menu: bool = false) -> void:
 	_again.text = "Začít hru znovu"
 	_back.text = "Zpět" if from_menu else "Zpět do hry"
 	_game_row.visible = not from_menu
+	_menu_button.visible = not from_menu
 	visible = true
 
 
@@ -185,7 +195,7 @@ func _switch(parent: Node, text: String, on: bool, action: Callable) -> void:
 	var button := CheckButton.new()
 	button.text = text
 	button.button_pressed = on
-	button.custom_minimum_size = Vector2(0, 50)
+	button.custom_minimum_size = Vector2(0, 44)
 	button.add_theme_font_size_override("font_size", 26)
 	button.focus_mode = Control.FOCUS_NONE
 	button.toggled.connect(action)

@@ -186,3 +186,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 
 ## Verze 66 (25. 12.)
 - scripts/porazka.gd: animace prohry (návrh B) se zvuky rip, growl, smash; přiblížení k táboru.
+
+## Verze 67 (25. 12.)
+- Nastavení: Hlavní menu pod zvuky, výrazné.
+- Čeká: rozhodnutí o době měděné (uživatel si promyslí).
