@@ -1,10 +1,10 @@
 {
- "build": 76,
- "name": "76",
- "file": "Vezar-76.pck",
- "news": "Nová ikonka bourání a nové menu nové hry.",
- "sha256": "75599972e7c64f53670f65ab972d481aa37e76e8e24cffa308350752ffe2d09f",
+ "build": 77,
+ "name": "77",
+ "file": "Vezar-77.pck",
+ "news": "Pila zpracovává kmeny, nové lezení oknem, opravy košíku a stromů.",
+ "sha256": "e42106b639c3a257f7bbc62b837ae735991e39a8a68838c86a554a03d95218f1",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-76.apk",
- "apk_sha256": "7127ef24e4333410120a7157f2ed83c95cb89083438b008e03909c7388c321fd"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-77.apk",
+ "apk_sha256": "c78ccccd272d713a993cb8fce1231085de88f6d427a013915022a765a6582aa6"
 }
