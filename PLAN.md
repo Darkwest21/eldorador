@@ -198,3 +198,8 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 69 (25. 12.)
 - Praporek kácení drag and drop; obdélník revíru jen při tažení.
 - Čeká: ikonka nad nečinnými (návrhy A–F).
+
+## Verze 70 (25. 12.)
+- Volní: 1 klik = další volný + najetí, dvojklik = všichni volní.
+- Skupina poslaná na farmu se rozejde po volných farmách (ženy pole, muži zvířata).
+- Čeká: ikonka volných (3×5 návrhů), vykřičník nad nečinnými (varianty A).

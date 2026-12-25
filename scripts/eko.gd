@@ -404,7 +404,8 @@ var _told_person: String = ""
 var _told_queue: Array = []
 var _told_people := [-1, -1]
 var _idle_shown: Person
-var _idle_centred: bool = false
+var _idle_tap: int = -DOUBLE_TAP
+const DOUBLE_TAP := 450
 var _picture: Node2D
 var _press := Vector2.ZERO
 var _pressed: bool = false
@@ -954,24 +955,29 @@ func cancel_recruit() -> void:
 	hint.emit("Zrušeno, jídlo vráceno")
 
 
-## Ťuknutí na "bez práce": první označí člověka, druhé na něj najede, další vezme dalšího.
+## Jedno ťuknutí na "bez práce" označí dalšího volného a najede na něj, dvojklik označí všechny.
 func pick_idle() -> void:
 	if placing != "":
 		cancel_build()
-	var idle := people.filter(func(p: Person) -> bool: return p.state == "idle" and not p.art in STAY)
+	var idle := people.filter(func(p: Person) -> bool: return p.state == "idle" and p.mode == "" and not p.art in STAY and not p.state in HURT)
 	if idle.is_empty():
 		hint.emit("Všichni mají práci")
 		return
-	if _idle_shown in idle and selected == _idle_shown and not _idle_centred:
-		_idle_centred = true
-		_glide = Vector2.ZERO
-		_scroll_to(VIEW / 2.0 - _idle_shown.pos * scale.x)
-		return
-	_idle_shown = idle[(idle.find(_idle_shown) + 1) % idle.size()]
-	_idle_centred = false
+	var now := Time.get_ticks_msec()
+	var twice := now - _idle_tap < DOUBLE_TAP
+	_idle_tap = -DOUBLE_TAP if twice else now
 	_pick_building(NONE)
+	_glide = Vector2.ZERO
+	if twice and idle.size() > 1:
+		group = idle
+		selected = group[0]
+		hint.emit("Označeni všichni volní: %d" % group.size())
+		return
+	group.clear()
+	_idle_shown = idle[(idle.find(_idle_shown) + 1) % idle.size()]
 	selected = _idle_shown
-	hint.emit("Ťukni znovu a najedu na něj")
+	_scroll_to(VIEW / 2.0 - _idle_shown.pos * scale.x)
+	hint.emit("Dvojklik označí všechny volné" if idle.size() > 1 else "")
 
 
 func _train(delta: float) -> void:
@@ -1270,6 +1276,10 @@ func _all(order: Callable) -> void:
 
 
 func _tap_one_of_group(point: Vector2) -> void:
+	var farm := _farm_at(point)
+	if farm != NONE:
+		_send_to_farm(selected, farm)
+		return
 	var cell := Vector2i((point / TILE).floor())
 	# Stejný kámen nebo větev nemůžou zvednout dva: další si vezme vedlejší.
 	var kind: String = things.get(cell, "")
@@ -1440,6 +1450,30 @@ func _tap_farm(point: Vector2) -> bool:
 	return false
 
 
+func _farm_at(point: Vector2) -> Vector2i:
+	for place in buildings:
+		if buildings[place] == "farm" and not demolish.has(place) and Rect2(center(place) - Vector2(110, 100), Vector2(220, 140)).has_point(point):
+			return place
+	return NONE
+
+
+## Člověk ze skupiny obsadí volnou farmu co nejblíž té ťuknuté. Na koho nezbude, stojí dál.
+func _send_to_farm(person: Person, tapped: Vector2i) -> void:
+	var herd := not _is_woman(person)
+	var free := buildings.keys().filter(func(c: Vector2i) -> bool:
+		return buildings[c] == "farm" and not demolish.has(c) and _pigs(c) == herd and (not _farm_taken(c) or person.farm == c))
+	if free.is_empty():
+		hint.emit("Pro někoho už nezbyla volná farma")
+		return
+	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a - tapped).length() < Vector2(b - tapped).length())
+	var cell: Vector2i = free[0]
+	if person.farm == cell:
+		return
+	if herd or not _fetch(person, "hoe", func() -> void: _go_farm(person, cell)):
+		_go_farm(person, cell)
+	_given()
+
+
 ## Označený člověk půjde kácet, nebo jen na ťuknuté místo.
 func _tap_ground(cell: Vector2i) -> void:
 	# Strom je vyšší než dlaždice: ťuknutí do koruny patří stromu pod ním.
@@ -1597,7 +1631,12 @@ func _command(what: String) -> void:
 			var free := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] == "farm" and not _pigs(c) and (not _farm_taken(c) or person.farm == c)))
 			var bush := _free_bush(person, NONE, 0)
 			if not _is_woman(person):
-				hint.emit("Plody sbírá žena")
+				var herd := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] == "farm" and _pigs(c) and (not _farm_taken(c) or person.farm == c)))
+				if herd == NONE:
+					hint.emit("Plody sbírá žena")
+				else:
+					_go_farm(person, herd)
+					_given()
 			elif free.x < 0 and bush.x < 0:
 				hint.emit("Žádné pole ani keř. Pošli někoho hledat")
 			elif free.x < 0:
