@@ -36,3 +36,12 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Zvuk stavění: A a B náhodně; C nechat, až bude kovové kladivo.
 - Vyvinuté jednotky posílené (1. úroveň >= předchozí naplno), vylepšení přidává 20 % místo 35 %. Vyvážení vln neověřeno.
 - Mapy, připomínky: bez rámečku, tábor náhodně, nebezpečné území neukazovat, zvířata mají různé síly a zrak. Ujasnit "2. varianta".
+
+## Verze 45 – krajiny, mlha, stan, zvířata
+- Nová hra: výběr krajiny (les, step, prales, savana, polopoušť, tajga, tundra, náhodná) s náhledem a obtížnosti (lehká, střední, těžká, smrtelná).
+- Mapa 80×48, generuje se (scripts/krajiny.gd): řeky s brody, jezera, skály, hory, keře; tábor na náhodném místě. Staré hry zůstávají 40×24.
+- Mlha: odkrývá se kolem lidí a budov, do neznáma lze člověka poslat.
+- Začátek: stan, muž a žena. Žena sbírá z keřů (2 sběry, dorostou za 3 min) a nosí do stanu.
+- 20 zvířat (scripts/zvirata.gd) se zrakem, počtem lovců a chováním; lov zatím bez nástrojů. Zranění/smrt podle obtížnosti.
+- Obtížnost mění sílu nepřátel, jídlo na začátku a životy základny.
+- Nevyzkoušeno: vyvážení a hraní na telefonu.

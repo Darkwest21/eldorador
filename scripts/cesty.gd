@@ -21,8 +21,12 @@ func rebuild(things: Dictionary, buildings: Dictionary, sites: Dictionary) -> vo
 		match things[cell]:
 			"tree":
 				_fill(cell, Rect2i(0, 0, 1, 1))
-			"rock", "berry", "deer":
+			"rock", "berry", "redrock", "ore", "cactus":
 				_fill(cell, Rect2i(-1, 0, 3, 1))
+			"mountain":
+				_fill(cell, Rect2i(-2, -1, 5, 2))
+			"water":
+				_fill(cell, Rect2i(-1, -1, 3, 3))
 	for cell: Vector2i in sites:
 		_fill(cell, Rect2i(-2, -1, 5, 2))
 	for cell: Vector2i in buildings:

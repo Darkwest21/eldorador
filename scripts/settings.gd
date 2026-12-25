@@ -11,6 +11,10 @@ static var resume: bool = false
 static var village: bool = false
 ## Vše odemčené a jídla dost. Taková hra se neukládá, opravdová zůstane.
 static var test_mode: bool = false
+## Jen v paměti: co si hráč vybral pro novou hru ("" / 0 = náhodně).
+static var new_biome: String = ""
+static var new_seed: int = 0
+static var new_difficulty: String = "stredni"
 static var speed: int = 1
 static var auto_wave: bool = true
 static var show_ranges: bool = false

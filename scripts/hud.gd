@@ -18,6 +18,8 @@ signal build_cancelled
 ## Rozkaz označenému člověku.
 signal person_command(what: String)
 signal restart_pressed
+## Hráč si vybral krajinu a obtížnost pro novou hru.
+signal new_game_chosen(biome: String, seed_: int, difficulty: String, village: bool)
 ## Hráč po návratu do hry ťukl na Pokračovat.
 signal resume_pressed
 signal menu_pressed
@@ -30,6 +32,8 @@ const Zvuk := preload("res://scripts/zvuk.gd")
 const Ikona := preload("res://scripts/ikona.gd")
 const EKO := preload("res://scripts/eko.gd")
 const MENU_SHOW := preload("res://scripts/menu_show.gd")
+const Krajiny := preload("res://scripts/krajiny.gd")
+const Zvirata := preload("res://scripts/zvirata.gd")
 const Art := preload("res://scripts/art.gd")
 const PANEL := Color(0.11, 0.129, 0.118)
 const CREAM := Color(0.953, 0.933, 0.894)
@@ -105,6 +109,19 @@ var _menu_settings: Button
 var _build_buttons: Array[Button] = []
 ## Kdy naposledy přišlo tlačítko Zpět (ms).
 var _back_at: int = -1000
+## Je co ztratit novou hrou.
+var _has_save: bool = false
+## Výběr nové hry.
+var _chooser: Control
+var _cards: Dictionary = {}
+var _previews: Dictionary = {}
+var _levels: Dictionary = {}
+var _about: Label
+var _warning: Label
+var _pick_biome: String = "les"
+var _pick_level: String = "stredni"
+var _pick_seed: int = 1
+var _pick_village: bool = true
 
 
 func setup(config: GameConfig, updater: Updater) -> void:
@@ -316,6 +333,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 	_build_menu()
 	_build_pause()
+	_build_chooser()
 
 	_panel = SettingsPanel.new()
 	add_child(_panel)
@@ -568,20 +586,11 @@ func _build_menu() -> void:
 	box.add_theme_constant_override("separation", 12)
 	_menu.add_child(box)
 	_defence = _button(box, "Obrana")
-	_defence.pressed.connect(func() -> void:
-		hide_menu()
-		game_requested.emit(false))
+	_defence.pressed.connect(func() -> void: _enter(false))
 	_village = _button(box, "Osada")
-	_village.pressed.connect(func() -> void:
-		hide_menu()
-		game_requested.emit(true))
+	_village.pressed.connect(func() -> void: _enter(true))
 	_new_game = _button(box, "Nová hra")
-	_new_game.pressed.connect(func() -> void:
-		# Začít čistě, ale až po druhém ťuknutí.
-		if _new_game.text == "Nová hra" and _defence.visible:
-			_new_game.text = "Opravdu? Smaže uloženou hru"
-		else:
-			restart_pressed.emit())
+	_new_game.pressed.connect(func() -> void: open_chooser(true))
 	_menu_settings = _button(box, "Nastavení")
 	_menu_settings.pressed.connect(_open_settings)
 	var quit := _button(box, "Konec")
@@ -599,8 +608,8 @@ func _build_menu() -> void:
 
 ## saved = je co ztratit, over = hra skončila porážkou (zbývá jen nová).
 func show_menu(saved: bool, over: bool = false) -> void:
-	_new_game.text = "Nová hra"
-	_new_game.visible = saved or over
+	_has_save = saved
+	_chooser.visible = false
 	_defence.visible = not over
 	_village.visible = not over
 	# Zlaté je to, co člověk nejspíš chce zmáčknout.
@@ -612,6 +621,136 @@ func show_menu(saved: bool, over: bool = false) -> void:
 	_stage.visible = false
 	_menu.visible = true
 	_appear(_menu)
+
+
+func _enter(to_village: bool) -> void:
+	if not _has_save:
+		open_chooser(to_village)
+		return
+	hide_menu()
+	game_requested.emit(to_village)
+
+
+# --- Výběr nové hry ---
+
+func _build_chooser() -> void:
+	var back := ColorRect.new()
+	back.color = PANEL
+	back.size = Vector2(1280, 720)
+	back.visible = false
+	add_child(back)
+	_chooser = back
+	var title := _label(back)
+	title.text = "Nová hra – vyber krajinu"
+	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_color_override("font_color", GOLD)
+	title.position = Vector2(0, 10)
+	title.size = Vector2(1280, 50)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var kinds: Array = Krajiny.ORDER + [""]
+	for i in kinds.size():
+		var kind: String = kinds[i]
+		var card := _button(back, "")
+		card.position = Vector2(36 + (i % 4) * 306, 66 + (i / 4) * 200)
+		card.size = Vector2(290, 188)
+		card.pressed.connect(func() -> void:
+			_pick_biome = kind
+			_refresh_chooser())
+		_cards[kind] = card
+		var picture := TextureRect.new()
+		picture.position = Vector2(25, 8)
+		picture.size = Vector2(240, 144)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(picture)
+		_previews[kind] = picture
+		var name_ := _label(card)
+		name_.text = "Náhodná" if kind == "" else "%s  %s" % [Krajiny.BIOMES[kind]["name"], "★".repeat(Krajiny.BIOMES[kind]["stars"])]
+		name_.add_theme_font_size_override("font_size", 22)
+		name_.position = Vector2(0, 154)
+		name_.size = Vector2(290, 30)
+		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if kind == "":
+			var question := _label(card)
+			question.text = "?"
+			question.add_theme_font_size_override("font_size", 96)
+			question.add_theme_color_override("font_color", GOLD)
+			question.position = Vector2(0, 8)
+			question.size = Vector2(290, 144)
+			question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_about = _label(back)
+	_about.position = Vector2(0, 468)
+	_about.size = Vector2(1280, 32)
+	_about.add_theme_font_size_override("font_size", 22)
+	_about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var levels := _row(Vector2(0, 0))
+	levels.reparent(back, false)
+	_center(levels, 510, 14)
+	for level: String in Zvirata.DIFFICULTY:
+		var button := _button(levels, Zvirata.DIFFICULTY[level]["name"])
+		button.custom_minimum_size = Vector2(210, 60)
+		button.pressed.connect(func() -> void:
+			_pick_level = level
+			_refresh_chooser())
+		_levels[level] = button
+	_warning = _label(back)
+	_warning.position = Vector2(0, 578)
+	_warning.size = Vector2(1280, 30)
+	_warning.add_theme_font_size_override("font_size", 20)
+	_warning.add_theme_color_override("font_color", Color(1.0, 0.6, 0.45))
+	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var actions := _row(Vector2(0, 0))
+	actions.reparent(back, false)
+	_center(actions, 624, 18)
+	var leave := _button(actions, "Zpět")
+	_paint(leave, false)
+	leave.pressed.connect(func() -> void: _chooser.visible = false)
+	var other := _button(actions, "Jiná mapa")
+	_paint(other, false)
+	other.pressed.connect(func() -> void:
+		_pick_seed = 1 + randi() % 1000000
+		_draw_previews())
+	var go := _button(actions, "Začít")
+	go.custom_minimum_size = Vector2(280, 72)
+	go.add_theme_font_size_override("font_size", 30)
+	_paint(go, true)
+	go.pressed.connect(func() -> void:
+		_chooser.visible = false
+		new_game_chosen.emit(_pick_biome, _pick_seed, _pick_level, _pick_village))
+
+
+func open_chooser(to_village: bool) -> void:
+	_pick_village = to_village
+	_pick_seed = 1 + randi() % 1000000
+	_warning.text = "Začátek nové hry smaže tu uloženou" if _has_save else ""
+	_draw_previews()
+	_refresh_chooser()
+	_chooser.visible = true
+	_appear(_chooser)
+
+
+func _draw_previews() -> void:
+	for kind: String in Krajiny.ORDER:
+		_previews[kind].texture = ImageTexture.create_from_image(Krajiny.preview(kind, _pick_seed, EKO.NEW_SIZE))
+
+
+func _refresh_chooser() -> void:
+	for kind: String in _cards:
+		_paint(_cards[kind], false)
+		if kind == _pick_biome:
+			var style: StyleBoxFlat = _cards[kind].get_theme_stylebox("normal").duplicate()
+			style.border_color = GOLD
+			style.set_border_width_all(6)
+			style.bg_color = PANEL.lightened(0.12)
+			for state in ["normal", "hover", "pressed", "hover_pressed"]:
+				_cards[kind].add_theme_stylebox_override(state, style)
+	for level: String in _levels:
+		_paint(_levels[level], level == _pick_level)
+	var about := "Krajina se vylosuje" if _pick_biome == "" else str(Krajiny.BIOMES[_pick_biome]["info"])
+	var note: String = {"lehka": "Slabší nepřátelé, 30 životů, zvířata jen zraní", "stredni": "Nepřátelé normálně, 20 životů, zvířata jen zraní",
+		"tezka": "Silnější nepřátelé, 12 životů, zvířata zabíjejí", "smrtelna": "Jediný život základny, zvířata zabíjejí"}[_pick_level]
+	_about.text = "%s   •   %s: %s" % [about, Zvirata.DIFFICULTY[_pick_level]["name"], note]
 
 
 func hide_menu() -> void:
@@ -636,6 +775,8 @@ func _notification(what: int) -> void:
 		return
 	if _panel.visible:
 		_panel.close()
+	elif _chooser.visible:
+		_chooser.visible = false
 	elif _menu.visible:
 		get_tree().quit()
 	elif _over.visible or _pause.visible:

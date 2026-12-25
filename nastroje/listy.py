@@ -41,7 +41,19 @@ def sizes():
     out.update({'camp': 96, 'tree': 168, 'tree_down': 168, 'tree2': 168, 'tree2_down': 168, 'rock': 70, 'berry': 58, 'stump': 56, 'sapling': 86,
                 'log': 72, 'branches': 70, 'trunk': 156, 'sawmill': 190, 'house': 190, 'lodge': 190, 'townhall': 270, 'farm': 225,
                 'pig': 45, 'hen_white': 30, 'hen_brown': 30, 'hen_black': 30, 'chick': 18})
+    for name in ('birch', 'palm', 'jungle', 'acacia', 'baobab', 'pine_snow', 'drytree'):
+        out[name] = out[name + '_down'] = 168
+    out.update({'cactus': 90, 'redrock': 78, 'ore': 70, 'mountain': 170, 'tent': 170, 'berry_half': 58, 'berry_empty': 58, 'bio_blob': 64})
+    for kind, size in ANIMALS.items():
+        for f in range(3):
+            out[f'an_{kind}_{f}'] = size
     return out
+
+
+# Jak široká je kresba zvířete v osadě (stejná čísla jako v scripts/zver.gd).
+ANIMALS = {'jelen': 84, 'divocak': 74, 'vlk': 70, 'kun': 96, 'bizon': 108, 'opice': 58, 'krokodyl': 100, 'tygr': 98, 'zebra': 94,
+           'antilopa': 80, 'slon': 146, 'lev': 98, 'velbloud': 112, 'gazela': 70, 'had': 56, 'los': 116, 'medved': 108, 'sob': 88,
+           'pizmon': 94, 'ledni_medved': 116}
 
 
 def shown(name, table, width):

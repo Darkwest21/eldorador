@@ -14,6 +14,7 @@ const FALLEN := preload("res://scripts/fallen.gd")
 const POPUP := preload("res://scripts/popup.gd")
 const Castice := preload("res://scripts/castice.gd")
 const Save := preload("res://scripts/save.gd")
+const Zvirata := preload("res://scripts/zvirata.gd")
 ## Jak často se hra sama ukládá, v sekundách.
 const AUTOSAVE := 5.0
 
@@ -79,7 +80,13 @@ func _ready() -> void:
 	waves.wave_started.connect(func(_number: int) -> void: Zvuk.play("horn"))
 	hud.build_selected.connect(_on_build_selected)
 	hud.next_wave_pressed.connect(waves.start_next_wave)
-	hud.restart_pressed.connect(_restart)
+	hud.restart_pressed.connect(_again)
+	hud.new_game_chosen.connect(func(biome: String, seed_: int, difficulty: String, to_village: bool) -> void:
+		Settings.new_biome = biome
+		Settings.new_seed = seed_
+		Settings.new_difficulty = difficulty
+		Settings.village = to_village
+		_restart())
 	hud.upgrade_pressed.connect(_upgrade_picked)
 	hud.upgrade_all_pressed.connect(_upgrade_all_picked)
 	hud.move_pressed.connect(_move_picked)
@@ -111,7 +118,7 @@ func _ready() -> void:
 	hud.person_command.connect(eko.command)
 	eko.hint.connect(hud.set_eko_hint)
 	hud.set_eko(eko.wood)
-	hud.set_eko_hint("Postav pilu, pak ťukni na muže a dej kladivo")
+	hud.set_eko_hint("Ťukni na ženu a košíkem ji pošli pro plody, muže na kácení nebo lov")
 	hud.eko_build.connect(eko.choose)
 	eko.building_picked.connect(hud.set_recruit)
 	hud.recruit_pressed.connect(eko.recruit)
@@ -122,12 +129,16 @@ func _ready() -> void:
 	if Settings.skip_menu:
 		Settings.skip_menu = false
 		_started = true
+		_apply_difficulty()
 		get_tree().paused = false
+		_show_side(Settings.village)
 	else:
 		var state := Save.read()
 		if not state.is_empty():
 			_load(state)
 			_started = true
+		else:
+			_apply_difficulty()
 		if Settings.resume:
 			_started = true
 			get_tree().paused = false
@@ -139,9 +150,32 @@ func _ready() -> void:
 		_boost()
 
 
+## Životy základny a jídlo na začátku podle obtížnosti (jen u nové hry).
+func _apply_difficulty() -> void:
+	lives = _max_lives(eko.difficulty)
+	hud.set_lives(lives)
+	economy.food = roundi(CONFIG.start_food * float(Zvirata.DIFFICULTY[eko.difficulty]["food"]))
+	economy.food_changed.emit(economy.food)
+
+
+func _max_lives(level: String) -> int:
+	var info: Dictionary = Zvirata.DIFFICULTY.get(level, Zvirata.DIFFICULTY["stredni"])
+	return maxi(roundi(CONFIG.base_lives * float(info["lives"])), 1)
+
+
+## Hrát znovu: stejná krajina a obtížnost, nová mapa.
+func _again() -> void:
+	Settings.new_biome = eko.biome
+	Settings.new_difficulty = eko.difficulty
+	Settings.new_seed = 0
+	Settings.village = village
+	_restart()
+
+
 func _boost() -> void:
 	economy.food = 99999
 	economy.food_changed.emit(economy.food)
+	eko.reveal_all()
 	eko.wood = 999
 	eko.larder = 999
 	eko.larder_changed.emit(eko.larder)
@@ -405,7 +439,7 @@ func _on_wait_skipped(seconds: float) -> void:
 
 func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var enemy: Enemy = ENEMY.instantiate()
-	enemy.setup(data, map.lane_points(randi() % 2), hp_multiplier)
+	enemy.setup(data, map.lane_points(randi() % 2), hp_multiplier * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
 	_add_enemy(enemy)
 
 
@@ -513,7 +547,7 @@ func _save(aside: bool = false) -> void:
 
 
 func _load(state: Dictionary) -> void:
-	lives = clampi(int(state.get("lives", lives)), 1, CONFIG.base_lives)
+	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(str(state["eko"].get("difficulty", "stredni"))))
 	hud.set_lives(lives)
 	economy.food = maxi(int(state.get("food", economy.food)), 0)
 	economy.food_changed.emit(economy.food)
