@@ -167,11 +167,32 @@ def knock(freq, tau, seconds=0.14, click=0.8):
     return body + click * decay(band(noise(seconds), 900, 5000), 0.006, 0.001)
 
 
+def hammers():
+    """Dvě rány palicí, hra je náhodně střídá. A = dřevěná palice na kolík, B = kladivo na hřebík."""
+    own = np.random.default_rng(3)
+
+    def click(low_, high_, tau):
+        return decay(band(own.uniform(-1, 1, int(RATE * 0.05)), low_, high_), tau, 0.001)
+
+    def ring(freqs, taus, amps):
+        s = t(0.25)
+        return sum(a * np.sin(2 * np.pi * f * s) * np.exp(-s / tau) for f, tau, a in zip(freqs, taus, amps))
+
+    def thud(f0, f1, tau):
+        x = sweep(f0, f1, 0.18)
+        return x * np.exp(-np.arange(len(x)) / RATE / tau)
+
+    save("hammer", mix((0, 0.9 * thud(160, 80, 0.035)), (0, 0.5 * ring((212, 437, 731, 1190), (.040, .022, .013, .008), (1, .6, .35, .2))),
+                       (0, 1.1 * click(250, 2600, 0.006))), 0.6)
+    save("hammer2", mix((0, 0.9 * click(2000, 8000, 0.003)), (0, 0.35 * ring((2140, 3470, 5230), (.045, .03, .018), (1, .6, .35))),
+                        (0, 0.6 * ring((190, 410), (.028, .016), (1, .6))), (0, 0.5 * thud(130, 70, 0.025))), 0.5)
+
+
 def village():
     save("chop", mix((0, knock(190, 0.04, 0.2, 1.4)), (0, 0.8 * decay(sweep(140, 70, 0.12), 0.035))), 0.7)
     rasp = band(noise(0.22), 1400, 5200) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 62 * t(0.22))))
     save("saw", bell(rasp, 0.5, 0.24), 0.32)
-    save("hammer", knock(520, 0.025, 0.1, 1.2), 0.5)
+    hammers()
     crack = mix(*[(at, decay(band(noise(0.06), 500, 4000), 0.012)) for at in (0.0, 0.07, 0.12, 0.2, 0.27, 0.31, 0.37)])
     creak = bell(low(saw(2 * np.pi * np.cumsum(np.linspace(90, 40, int(RATE * 0.6))) / RATE), 700), 0.5, 0.3)
     leaves = bell(band(noise(0.75), 1800, 7000), 0.45, 0.25)

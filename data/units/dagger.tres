@@ -7,7 +7,7 @@
 script = ExtResource("1")
 display_name = "Dýka"
 cost = 50
-damage = 20.0
+damage = 37.0
 attack_range = 1.6
 cooldown = 0.55
 projectile_speed = 0.0

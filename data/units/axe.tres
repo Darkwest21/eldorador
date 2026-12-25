@@ -7,7 +7,7 @@
 script = ExtResource("1")
 display_name = "Kamenná sekera"
 cost = 50
-damage = 17.0
+damage = 21.0
 attack_range = 1.5
 cooldown = 0.8
 projectile_speed = 0.0

@@ -19,11 +19,12 @@ extends Resource
 ## Cena dalšího vylepšení = upgrade_cost × současná úroveň.
 @export var upgrade_cost: int = 40
 ## O kolik se za každou úroveň zvýší zranění (0.5 = o 50 %) a dosah (v dlaždicích).
-@export var damage_per_level: float = 0.35
+@export var damage_per_level: float = 0.2
 @export var range_per_level: float = 0.17
 
 @export_group("Vývoj")
-## Další stupeň (UnitData), prázdné = konec řady. Úroveň jednotky se při vývoji zachová.
+## Další stupeň (UnitData), prázdné = konec řady. Po vývoji začíná jednotka na 1. úrovni, proto musí být
+## už tehdy aspoň tak silná jako předchozí stupeň vylepšený naplno.
 @export var evolves_to: Resource
 @export var evolve_cost: int = 0
 ## Od které vlny se dá vyvinout.

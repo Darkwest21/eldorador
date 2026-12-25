@@ -8,7 +8,7 @@ const GAP := {"hit": 70, "throw": 90, "bow": 80, "thud": 90, "blade": 90, "wolf"
 	"wood": 300, "alarm": 300, "tap": 40}
 const NAMES := ["throw", "bow", "thud", "blade", "catapult", "boom", "net", "musket", "cannon",
 	"rocket", "pop", "hit", "splat", "wolf", "boar", "bear", "hippo", "mammoth", "alarm", "horn",
-	"lose", "mud", "stake", "chop", "saw", "hammer", "fall", "log", "rustle", "apple", "pig",
+	"lose", "mud", "stake", "chop", "saw", "hammer", "hammer2", "fall", "log", "rustle", "apple", "pig",
 	"chicken", "food", "wood", "done", "newcomer", "bird1", "bird2", "tap", "build", "upgrade"]
 const VOICES := 12
 
@@ -55,7 +55,8 @@ func _play(sound: String, volume: float) -> void:
 			continue
 		_last[sound] = now
 		played[sound] = int(played.get(sound, 0)) + 1
-		voice.stream = _streams[sound]
+		# Kladivo má dva zvuky, ať to nezní pořád stejně.
+		voice.stream = _streams["hammer2" if sound == "hammer" and _rng.randf() < 0.5 else sound]
 		voice.volume_db = volume
 		voice.pitch_scale = _rng.randf_range(0.93, 1.07)
 		voice.play()

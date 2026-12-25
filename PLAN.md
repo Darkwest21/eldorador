@@ -31,3 +31,8 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Dřevorubec drží okolí vybraného stromu; po označení člověka svítí místa, kam ho lze poslat.
 - Čeká na schválení: krajiny a výběr mapy (80×48, /tmp návrh: Les, Step, Prales, Savana, Polopoušť, Tajga, Tundra) a zvuk kladiva A/B/C.
 - K rozhodnutí: vyvinutá jednotka na 1. úrovni je slabší než plně vylepšená předchozí.
+
+## Verze 44 (25. 12.)
+- Zvuk stavění: A a B náhodně; C nechat, až bude kovové kladivo.
+- Vyvinuté jednotky posílené (1. úroveň >= předchozí naplno), vylepšení přidává 20 % místo 35 %. Vyvážení vln neověřeno.
+- Mapy, připomínky: bez rámečku, tábor náhodně, nebezpečné území neukazovat, zvířata mají různé síly a zrak. Ujasnit "2. varianta".

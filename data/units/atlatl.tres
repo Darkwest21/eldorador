@@ -7,7 +7,7 @@
 script = ExtResource("1")
 display_name = "Oštěp s vrhačem"
 cost = 60
-damage = 22.0
+damage = 25.0
 attack_range = 4.2
 cooldown = 1.8
 projectile_speed = 9.0

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Rytíř"
 cost = 0
-damage = 110.0
+damage = 160.0
 attack_range = 2.0
 cooldown = 1.0
 projectile_speed = 0.0
