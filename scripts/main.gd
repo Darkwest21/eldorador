@@ -1,6 +1,7 @@
 extends Node2D
 ## Propojuje mapu, ekonomiku, vlny a rozhraní.
 
+const Hlaseni := preload("res://scripts/hlaseni.gd")
 const Srdce := preload("res://scripts/srdce.gd")
 const Porazka := preload("res://scripts/porazka.gd")
 const Zvuk := preload("res://scripts/zvuk.gd")
@@ -61,7 +62,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var config: GameConfig = CONFIG
-	preload("res://scripts/hlaseni.gd").listen()
+	Hlaseni.listen()
 	Engine.time_scale = Settings.speed
 	# Fyziku hra nepoužívá, ať zbytečně neběží šedesátkrát za sekundu.
 	Engine.physics_ticks_per_second = 5
@@ -153,6 +154,7 @@ func _ready() -> void:
 	eko.gained.connect(hud.gain)
 	eko.placing_changed.connect(hud.show_placing)
 	eko.person_changed.connect(hud.show_person)
+	eko.hint.connect(Hlaseni.note)
 	hud.build_confirmed.connect(eko.confirm_build)
 	hud.build_cancelled.connect(eko.cancel_build)
 	hud.person_command.connect(eko.command)
@@ -175,6 +177,9 @@ func _ready() -> void:
 	eko.people_changed.connect(hud.set_people)
 	eko.recruiting.connect(hud.set_recruiting)
 	eko.region_found.connect(hud.announce.bind("Objevil jsi nový kraj"))
+	eko.died_at.connect(func(at: Vector2) -> void:
+		if village:
+			hud.loss_mark(at, eko))
 	if Settings.skip_menu:
 		Settings.skip_menu = false
 		_started = true
@@ -416,6 +421,10 @@ func _boost() -> void:
 
 
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
+		Hlaseni.mark(true)
+	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		Hlaseni.mark(false)
 	# Android ukládá při odchodu z aplikace, počítač při zavření okna.
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		_save()
@@ -458,6 +467,7 @@ func _show_menu() -> void:
 
 
 func _process(delta: float) -> void:
+	Hlaseni.flush()
 	_unsaved += delta / Engine.time_scale
 	_learn_in -= delta / Engine.time_scale
 	if _learn_in <= 0.0 and _started and not _testing:

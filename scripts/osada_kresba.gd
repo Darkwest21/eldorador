@@ -514,7 +514,9 @@ func _work_beats(person: Eko.Person, _delta: float) -> void:
 					eko.air.burst("dust", person.pos + Vector2(40.0 * person.look, -22), 0.7)
 					Zvuk.play("hammer2", -3.0)
 		"carving", "crafting":
-			if _binding(person):
+			if _inspecting(person):
+				pass
+			elif _binding(person):
 				if _beat(person, 1.6, 0.5):
 					Zvuk.play("rustle", -8.0)
 			elif _beat(person, 1.3, 0.56):
@@ -1009,6 +1011,19 @@ func _draw_shore(cell: Vector2i) -> void:
 ## Skládek u řezbáře: co je hotové a kolik.
 func _draw_shop(cell: Vector2i) -> void:
 	draw_set_transform(Vector2.ZERO)
+	# Odložené prosté nářadí; při rozebírání se rozpadá.
+	for item: Dictionary in eko.scrap:
+		if item["cell"] != cell:
+			continue
+		var man := eko._worker_at(cell)
+		var left := 1.0
+		if man != null and man.state == "dismantling" and item == eko.scrap.filter(func(s: Dictionary) -> bool: return s["cell"] == cell).front():
+			left = 1.0 - _done(man, Eko.DISMANTLE_TIME) * 0.7
+		var lie: Vector2 = item["pos"]
+		Fx.soft(self, lie + Vector2(0, 4), 18.0 * left, Color(0, 0, 0, 0.25))
+		draw_set_transform(lie, 1.3)
+		draw_texture_rect(Art.named("ico_" + item["tool"]), Rect2(-20 * left, -20 * left, 40 * left, 40 * left), false, Color(0.75, 0.65, 0.52))
+		draw_set_transform(Vector2.ZERO)
 	var at := eko.center(cell) + Vector2(80, -34)
 	var row := 0
 	for tool: String in Eko.CARVE:
@@ -1290,7 +1305,28 @@ func _draw_person(person: Eko.Person) -> void:
 		_draw_figure(person)
 		_draw_making(person)
 		return
+	_draw_on_back(person)
 	_draw_figure(person)
+	if person.state == "taking":
+		# Nářadí putuje ze skládku na záda.
+		var t := _done(person, Eko.TAKE_TIME)
+		var from := person.pos + Vector2(-34, -16)
+		var to := person.pos + Vector2(-14.0 * person.look, -56)
+		draw_set_transform(from.lerp(to, t) + Vector2(0, -sin(t * PI) * 26.0), t * TAU)
+		draw_texture_rect(Art.named("ico_" + person.want), Rect2(-17, -17, 34, 34), false)
+		draw_set_transform(Vector2.ZERO)
+
+
+## Kdo má nářadí od řezbáře a zrovna s ním nepracuje, nese ho na zádech.
+func _draw_on_back(person: Eko.Person) -> void:
+	if not person.state in ["idle", "walk", "to_tree", "to_saw", "to_site", "to_farm", "to_rock"] or person.born > 0.0:
+		return
+	for tool: String in ["axe", "hammer", "hoe", "bow"]:
+		if person.tools.get(tool, 0) >= 2:
+			draw_set_transform(person.pos + Vector2(-15.0 * person.look, -54), -0.5 * person.look)
+			draw_texture_rect(Art.named("ico_" + tool), Rect2(-17, -17, 34, 34), false)
+			draw_set_transform(Vector2.ZERO)
+			return
 
 
 ## Přes plot: muž se opře a přeskočí, žena opatrně přeleze (nohu nahoru, sednout, slézt).
@@ -1507,6 +1543,12 @@ func _figure(person: Eko.Person) -> Texture2D:
 			return _shot(frames, _phase(person, work[1]))
 		"mining", "dressing":
 			return _shot("hammer_", _phase(person, 0.95))
+		"taking":
+			return _shot("stoop_woman_" if eko._is_woman(person) else "stoop_man_", _done(person, Eko.TAKE_TIME))
+		"dismantling":
+			return _shot("knap_worker_", _phase(person, 1.3))
+		"carving" when _inspecting(person):
+			return Art.named("worker")
 		"carving", "crafting":
 			# Vkleče a rukama: otlouká kamenem, nebo váže řemínkem.
 			var who := "woman" if eko._is_woman(person) else "worker" if person.art == "carver" else "man"
@@ -1591,6 +1633,19 @@ func _making(person: Eko.Person) -> Array:
 	return ["", 0.0]
 
 
+## Řezbář po každém kole práce vstane a hotový kus si prohlédne proti světlu (0..1, jinak -1).
+const CARVE_ROUND := 6.0
+
+
+func _look_part(person: Eko.Person) -> float:
+	var at := fmod(eko._clock + person.pos.x * 0.01, CARVE_ROUND)
+	return (at - 4.2) / (CARVE_ROUND - 4.2) if at > 4.2 else -1.0
+
+
+func _inspecting(person: Eko.Person) -> bool:
+	return person.state == "carving" and _making(person)[0] != "" and _look_part(person) >= 0.0
+
+
 ## Kdy už jen váže (jinak otlouká).
 func _binding(person: Eko.Person) -> bool:
 	var made := _making(person)
@@ -1603,6 +1658,29 @@ func _draw_making(person: Eko.Person) -> void:
 	var tool: String = made[0]
 	if tool == "":
 		return
+	if _inspecting(person):
+		# Zvedne kus k očím, otáčí ho a sfoukne piliny.
+		var part := _look_part(person)
+		var up := clampf(part / 0.25, 0.0, 1.0) * clampf((1.0 - part) / 0.2, 0.0, 1.0)
+		var held := person.pos + Vector2(22.0 * person.look, lerpf(-30.0, -66.0, up))
+		draw_set_transform(held, sin(part * TAU * 1.5) * 0.6)
+		draw_texture_rect(Art.named("ico_" + tool), Rect2(-18, -18, 36, 36), false)
+		draw_set_transform(Vector2.ZERO)
+		if part > 0.45 and part < 0.75:
+			var puff := (part - 0.45) / 0.3
+			for i in 6:
+				draw_circle(held + Vector2(person.look * (8.0 + puff * 34.0 + i * 3.0), (i - 2.5) * 5.0 * puff), 2.6 * (1.0 - puff), Color(0.93, 0.82, 0.58, 1.0 - puff))
+		if part > 0.75:
+			_star(held + Vector2(10, -16), 8.0 * up, up)
+		return
+	# Řezbáři odlétají zakroucené hobliny.
+	if person.state == "carving":
+		for i in 3:
+			var fly := fmod(eko._clock * 1.1 + i / 3.0, 1.0)
+			var curl := person.pos + Vector2(person.look * (30.0 + fly * 26.0), -16.0 - sin(fly * PI) * 26.0 + fly * 14.0)
+			draw_set_transform(Vector2.ZERO)
+			draw_arc(curl, 5.0, fly * 9.0, fly * 9.0 + 4.6, 10, Color(DARK, 1.0 - fly), 4.0, true)
+			draw_arc(curl, 5.0, fly * 9.0, fly * 9.0 + 4.6, 10, Color(0.95, 0.8, 0.5, 1.0 - fly), 2.2, true)
 	var t: float = made[1]
 	draw_set_transform(person.pos + Vector2(27.0 * person.look, -7), 0.0, Vector2(person.look * 1.15, 1.15))
 	Fx.soft(self, Vector2(0, 3), 22.0, Color(0, 0, 0, 0.22))

@@ -122,6 +122,7 @@ var _idle: Button
 var _food_now: int = 0
 var _eko_buttons: Dictionary = {}
 var _info: Control
+var _loss: Button
 var _pause: Control
 ## Pořadí dlaždic: budova, co dělá (krátce), podrobnosti do "i".
 ## [název, obrázek, budovy]
@@ -857,24 +858,38 @@ func _build_info() -> void:
 	_info = shade
 	var panel := ColorRect.new()
 	panel.color = PANEL
-	panel.position = Vector2(140, 24)
-	panel.size = Vector2(1000, 672)
+	panel.position = Vector2(20, 12)
+	panel.size = Vector2(1240, 696)
 	shade.add_child(panel)
-	var box := VBoxContainer.new()
-	box.position = Vector2(28, 16)
-	box.custom_minimum_size = Vector2(944, 0)
-	box.add_theme_constant_override("separation", 0)
-	panel.add_child(box)
+	var heading := _label(panel)
+	heading.text = "Budovy"
+	heading.position = Vector2(24, 16)
+	heading.add_theme_color_override("font_color", GOLD)
+	var close := _button(panel, "Zavřít")
+	_paint(close, true)
+	close.position = Vector2(1240 - 196, 10)
+	close.size = Vector2(180, 56)
+	close.pressed.connect(func() -> void: shade.visible = false)
+	# Dva sloupce, ať se všechno vejde na jednu obrazovku.
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.position = Vector2(20, 82)
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 10)
+	panel.add_child(grid)
 	for item in BUILDINGS:
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 20)
-		box.add_child(row)
-		row.add_child(_picture(item[0], Vector2(78, 78)))
+		row.add_theme_constant_override("separation", 12)
+		row.custom_minimum_size = Vector2(588, 142)
+		grid.add_child(row)
+		var picture := _picture(item[0], Vector2(70, 70))
+		picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(picture)
 		var text := VBoxContainer.new()
 		text.add_theme_constant_override("separation", 0)
 		row.add_child(text)
 		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 16)
+		head.add_theme_constant_override("separation", 12)
 		text.add_child(head)
 		var title := _label(head)
 		title.text = EKO.NAMES[item[0]]
@@ -882,17 +897,14 @@ func _build_info() -> void:
 		_wood_price(head, item[0])
 		var time := _label(head)
 		var seconds: int = int(EKO.BUILD_TIMES[item[0]])
-		time.text = "stavba %d s" % seconds
-		time.add_theme_font_size_override("font_size", 20)
+		time.text = "%d s" % seconds
+		time.add_theme_font_size_override("font_size", 18)
 		time.add_theme_color_override("font_color", Color(0.56, 0.62, 0.57))
 		var about := _label(text)
 		about.text = item[2]
-		about.add_theme_font_size_override("font_size", 19)
-		about.custom_minimum_size = Vector2(830, 0)
+		about.add_theme_font_size_override("font_size", 17)
+		about.custom_minimum_size = Vector2(500, 0)
 		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var close := _button(box, "Zavřít")
-	_paint(close, true)
-	close.pressed.connect(func() -> void: shade.visible = false)
 
 
 ## Obrazovka po shození hry. Pokračuje se jen tlačítkem, ne náhodným ťuknutím.
@@ -1430,6 +1442,8 @@ func _act_button(parent: Node, shape: String) -> Button:
 
 func show_eko(on: bool) -> void:
 	_in_village = on
+	if not on and is_instance_valid(_loss):
+		_loss.queue_free()
 	# Rozběhnutá "+N" z druhé obrazovky sem nepatří.
 	for gain_row: Array in _gains.values():
 		if is_instance_valid(gain_row[0]):
@@ -1809,6 +1823,35 @@ func _draw_recruit() -> void:
 
 
 ## Velký nápis uprostřed nahoře, pomalu se objeví a zase zmizí.
+## Někdo zahynul: 3,5 s bliká vykřičník, klepnutím se pohled přesune na to místo.
+func loss_mark(at: Vector2, village: Node2D) -> void:
+	if is_instance_valid(_loss):
+		_loss.queue_free()
+	var mark := Button.new()
+	_loss = mark
+	mark.focus_mode = Control.FOCUS_NONE
+	mark.position = Vector2(590, 96)
+	mark.size = Vector2(100, 100)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		mark.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	mark.draw.connect(func() -> void:
+		var middle := Vector2(50, 50)
+		var dark := Color(0.14, 0.07, 0.05)
+		var cream := Color(1.0, 0.93, 0.8)
+		mark.draw_circle(middle, 44.0, dark)
+		mark.draw_circle(middle, 39.0, Color(0.82, 0.2, 0.14))
+		mark.draw_colored_polygon(PackedVector2Array([Vector2(41, 22), Vector2(59, 22), Vector2(54, 58), Vector2(46, 58)]), cream)
+		mark.draw_circle(Vector2(50, 71), 7.5, cream))
+	_stage.add_child(mark)
+	mark.pressed.connect(func() -> void:
+		village.map_go(at)
+		mark.queue_free())
+	var blink := mark.create_tween().set_loops(7).set_ignore_time_scale(true)
+	blink.tween_property(mark, "modulate:a", 0.25, 0.25)
+	blink.tween_property(mark, "modulate:a", 1.0, 0.25)
+	blink.finished.connect(mark.queue_free)
+
+
 func announce(text: String) -> void:
 	var label := _label(_stage)
 	label.text = text

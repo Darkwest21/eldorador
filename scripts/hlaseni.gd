@@ -27,6 +27,41 @@ class Catcher extends Logger:
 
 static var _catcher: Catcher
 
+## Stopa na disku: přežije i vypnutí zaseknuté hry, takže ji hlášení přiloží po novém spuštění.
+const TRAIL := "user://stopa.json"
+static var _trail: Array = []
+static var _clean := false
+static var _previous: Dictionary = {}
+static var _saved_errors := ""
+
+
+static func note(text: String) -> void:
+	if text == "":
+		return
+	_trail.append("%s %s" % [Time.get_time_string_from_system(), text])
+	if _trail.size() > 15:
+		_trail.remove_at(0)
+	_store()
+
+
+## clean = hra odešla do pozadí nebo se zavřela normálně.
+static func mark(clean: bool) -> void:
+	_clean = clean
+	_store()
+
+
+## Volá se každý snímek: nově zachycenou chybu hned uloží.
+static func flush() -> void:
+	if _catcher != null and not _catcher.lines.is_empty() and _catcher.lines[_catcher.lines.size() - 1] != _saved_errors:
+		_saved_errors = _catcher.lines[_catcher.lines.size() - 1]
+		_store()
+
+
+static func _store() -> void:
+	var file := FileAccess.open(TRAIL, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({"clean": _clean, "trail": _trail, "errors": Array(_catcher.lines) if _catcher != null else []}))
+
 ## Vrací popis stavu hry (nastaví main.gd).
 var state: Callable
 
@@ -41,6 +76,11 @@ static func listen() -> void:
 	if _catcher == null:
 		_catcher = Catcher.new()
 		OS.add_logger(_catcher)
+		if FileAccess.file_exists(TRAIL):
+			var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(TRAIL))
+			if old is Dictionary:
+				_previous = old
+		_store()
 
 
 func _init() -> void:
@@ -120,6 +160,14 @@ func report_text() -> String:
 		lines.append("Poslední chyby:\n" + "\n".join(_catcher.lines))
 	else:
 		lines.append("Poslední chyby: žádné zachycené")
+	if not _trail.is_empty():
+		lines.append("Poslední události:\n" + "\n".join(_trail))
+	if not _previous.is_empty():
+		lines.append("Minulé spuštění: " + ("ukončeno běžně" if _previous.get("clean", false) else "ukončeno nečekaně"))
+		for key: Array in [["trail", "události"], ["errors", "chyby"]]:
+			var old: Array = _previous.get(key[0], [])
+			if not old.is_empty():
+				lines.append("Minulé %s:\n%s" % [key[1], "\n".join(PackedStringArray(old))])
 	return "\n".join(lines)
 
 

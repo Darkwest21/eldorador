@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[81, "Lesníci už nezůstávají zavření v hájovně, chodí ošetřovat i velké stromy. Okno „i“ se vejde na obrazovku. Když někdo zahyne, 3,5 s bliká vykřičník a klepnutím tě přenese na místo. Člověk si bere nářadí ze skládku a nosí ho na zádech, staré prosté nářadí odloží a řezbář ho rozebere. Řezbář má novou animaci. Hlášení chyby si pamatuje poslední události i po vypnutí hry."],
 	[80, "Mapa osady vedle počtu lidí. Sekery a motyky po dvou. Nůž a lepší prak pryč. Nová výroba u řezbáře, frontu jde rušit."],
 	[79, "Farma: vyber klas nebo prase. Mlha mizí pomalu a ohlásí nový kraj. Průzkum chodí dokola. Verbování plní počitadlo lidí. Břízky u hájovny."],
 	[78, "Lesníci dva, s praporkem a kbelíkem. Odpočet na střeše, kruh kolem vybrané budovy. Přeskok plotu. Farma dává po jednom."],

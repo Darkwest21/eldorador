@@ -262,3 +262,8 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Sekyra a motyka: 1 dřevo + 1 kámen = 2 kusy. Bez nože a lepšího praku. Nová kresba motyky.
 - Výroba: větší tlačítka, fronta v řadě nad nimi, ťuknutím se ruší a vrací suroviny.
 - Čeká: info po podržení (A-C), jak si lidé berou nářadí, vykřičník u nečinných na mapě.
+
+## Verze 81 (26. 12.)
+
+- Lesníci už nezůstávají zavření v hájovně, chodí ošetřovat i velké stromy. Okno „i“ se vejde na obrazovku. Když někdo zahyne, 3,5 s bliká vykřičník a klepnutím tě přenese na místo. Člověk si bere nářadí ze skládku a nosí ho na zádech, staré prosté nářadí odloží a řezbář ho rozebere. Řezbář má novou animaci. Hlášení chyby si pamatuje poslední události i po vypnutí hry.
+- Zaseknutí po útoku pižmoně (hlášeno na verzi 79) se nepodařilo zopakovat. Doplněna stopa na disku (user://stopa.json), přiloží se do dalšího hlášení.
