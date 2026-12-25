@@ -73,8 +73,6 @@ const TEND_TIME := 8.0
 ## Za jak dlouho vyroste stromek; po ošetření roste dvakrát rychleji.
 const GROW_TIME := 150.0
 ## Jak dlouho lesník mezi prací odpočívá.
-const FORESTER_REST := 15.0
-const LODGE_REACH := 5
 const SAPLING_MAX := 4
 ## Kolik sekund trvá stavba jednomu staviteli; víc lidí ji dá rychleji.
 const BUILD_TIMES := {"sawmill": 30.0, "farm": 36.0, "house": 60.0, "lodge": 60.0, "townhall": 120.0, "quarry": 60.0, "carver": 60.0, "mine": 90.0, "library": 120.0}
@@ -89,8 +87,12 @@ const PEOPLE_MAX := 10
 const TOWNHALL_PEOPLE := 5
 ## Jak daleko od vybraného stromu dřevorubec sám hledá další.
 const AREA_REACH := 4
-const FARM_TIME := 6.0
-const FARM_FOOD := 3
+## Jak dlouho lesník kouká z okna.
+const WINDOW_REST := 10.0
+## Kolik lesníků se vejde do jedné hájovny.
+const FORESTERS := 2
+const FARM_TIME := 9.0
+const FARM_FOOD := 1
 ## Co na poli roste. Vybere se jednou a zůstane.
 const CROPS := ["apples", "wheat", "corn", "pigs", "chickens", "cows"]
 ## Pole se zvířaty, o která se stará jen muž a občas z nich je kůže.
@@ -125,7 +127,7 @@ const NEAR := 7
 ## Kolikátý úklid u prasat dá kůži.
 const HIDE_EVERY := 3
 ## Jak dlouho trvá přelézt plot (muž přeskočí, žena opatrně přeleze).
-const CLIMB_MAN := 0.6
+const CLIMB_MAN := 0.75
 const CLIMB_WOMAN := 1.3
 ## Kam se nosí dřevo.
 const DROP_OFF := ["sawmill", "house"]
@@ -146,7 +148,7 @@ const FETCH_TIME := 1.6
 const DROP_TIME := 1.1
 ## Kde u staveniště leží polena (od středu stavby).
 const PILE := Vector2(-108, 38)
-const WALKING := ["walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend", "to_lodge",
+const WALKING := ["to_bucket", "to_window", "walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend", "to_lodge",
 	"to_bush", "bring", "to_hide", "charge", "fleeing", "to_tool", "to_item", "to_branch", "to_rock", "haul", "to_home", "to_mine", "haul_ore", "haul_item"]
 const HUNTING := ["charge", "fight"]
 ## Kdo je zraněný, neposlouchá.
@@ -2373,7 +2375,8 @@ func _go_lodge(person: Person, cell: Vector2i) -> void:
 	if _is_woman(person):
 		hint.emit("%sem může být jen muž" % TITLES[role])
 		return
-	var taken := people.any(func(p: Person) -> bool: return p != person and p.home == cell and (p.art == role or p.state == "to_lodge"))
+	var there := people.filter(func(p: Person) -> bool: return p != person and p.home == cell and (p.art == role or p.state == "to_lodge"))
+	var taken := there.size() >= (FORESTERS if buildings[cell] == "lodge" else 1)
 	if taken and buildings[cell] == "mine" and miners_at(cell) < MINERS and not (person.home == cell and person.art in STAY):
 		_go_miner(person, cell)
 		return
@@ -2385,7 +2388,7 @@ func _go_lodge(person: Person, cell: Vector2i) -> void:
 	_let_go(person)
 	person.home = cell
 	person.state = "to_lodge"
-	person.target = center(cell) + Vector2(6, 26)
+	person.target = center(cell) + Vector2(6 - 30 * mini(there.size(), 1), 26)
 	hint.emit("")
 	_given()
 
@@ -2642,9 +2645,9 @@ func _tree_to_cut(person: Person) -> Vector2i:
 		return lying
 	var trees := things.keys().filter(func(c: Vector2i) -> bool: return things[c] == "tree" and is_seen(c) and _in_area(person, c))
 	if trees.is_empty() and person.area.x >= 0:
-		# V okolí už nic není, hledá dál.
+		# Oblast je vykácená: přestane pracovat.
 		person.area = NONE
-		return _tree_to_cut(person)
+		return NONE
 	var free := _nearest(person, trees.filter(func(c: Vector2i) -> bool: return not busy.has(c)))
 	return free if free.x >= 0 else _nearest(person, trees)
 
@@ -2753,10 +2756,6 @@ func _gain(at: Vector2, kind: String, amount: int) -> void:
 
 # --- Lesník ---
 
-func _in_reach(home: Vector2i, cell: Vector2i) -> bool:
-	return absi(cell.x - home.x) <= LODGE_REACH and absi(cell.y - home.y) <= LODGE_REACH
-
-
 func _can_plant(cell: Vector2i) -> bool:
 	if not bounds().grow(-1).has_point(cell) or things.has(cell):
 		return false
@@ -2775,39 +2774,59 @@ func _can_plant(cell: Vector2i) -> bool:
 	return true
 
 
-func _plant_spot(home: Vector2i) -> Vector2i:
+func _plant_spot(middle: Vector2i) -> Vector2i:
 	var spots: Array = []
-	for x in range(-LODGE_REACH, LODGE_REACH + 1):
-		for y in range(-LODGE_REACH, LODGE_REACH + 1):
-			if _can_plant(home + Vector2i(x, y)):
-				spots.append(home + Vector2i(x, y))
+	for x in range(-AREA_REACH, AREA_REACH + 1):
+		for y in range(-AREA_REACH, AREA_REACH + 1):
+			var cell := middle + Vector2i(x, y)
+			if _can_plant(cell) and not people.any(func(p: Person) -> bool: return p.art == "forester" and p.state in ["to_plant", "planting"] and p.tree == cell):
+				spots.append(cell)
 	return spots.pick_random() if not spots.is_empty() else NONE
 
 
+## Kam lesník dochází: ke dveřím hájovny.
+func _lodge_door(person: Person) -> Vector2:
+	return center(person.home) + Vector2(6, 26)
+
+
+## Pro kbelík do hájovny a pak zalít stromek na daném poli.
+func _go_water(person: Person, cell: Vector2i) -> void:
+	person.tree = cell
+	person.state = "to_bucket"
+	person.target = _lodge_door(person)
+
+
+func _go_window(person: Person) -> void:
+	person.state = "to_window"
+	person.target = _lodge_door(person)
+
+
+## Lesník pořád něco dělá: sází, zalévá, nebo kouká z okna hájovny.
 func _forester_think(person: Person, delta: float) -> void:
 	person.timer -= delta
 	if person.timer > 0.0:
 		return
-	var near := _saplings.keys().filter(func(c: Vector2i) -> bool: return _in_reach(person.home, c))
+	if person.area.x < 0:
+		person.area = person.home
+	var middle := person.area
+	var near := _saplings.keys().filter(func(c: Vector2i) -> bool: return absi(c.x - middle.x) <= AREA_REACH and absi(c.y - middle.y) <= AREA_REACH)
 	for cell: Vector2i in near:
 		if not _saplings[cell]["tended"] and not people.any(func(p: Person) -> bool: return p != person and p.art == "forester" and p.tree == cell):
-			person.tree = cell
-			person.state = "to_tend"
-			person.target = spot(cell) + Vector2(-34, 8)
+			_go_water(person, cell)
 			return
-	if near.size() < SAPLING_MAX:
-		var place := _plant_spot(person.home)
+	var mates := people.filter(func(p: Person) -> bool: return p.art == "forester" and p.home == person.home).size()
+	if near.size() < SAPLING_MAX * maxi(mates, 1):
+		var place := _plant_spot(middle)
 		if place.x >= 0:
 			person.tree = place
 			person.state = "to_plant"
 			person.target = spot(place) + Vector2(-34, 8)
 			return
-	person.timer = 4.0
-	# Není co dělat: projde se po svém revíru.
-	var stroll: Vector2i = person.home + Vector2i(randi_range(-3, 3), randi_range(-2, 3))
-	if _inside(stroll) and not things.has(stroll) and not buildings.has(stroll) and not sites.has(stroll):
-		person.state = "walk"
-		person.target = center(stroll)
+	# Všechno zasazené a zalité: střídá okno a zalévání.
+	if not near.is_empty() and randf() < 0.5:
+		_go_water(person, near.pick_random())
+	else:
+		_go_window(person)
 
 
 func _forest(delta: float) -> void:
@@ -3418,7 +3437,7 @@ func _walk(person: Person, speed: float, delta: float) -> bool:
 		person.way_age = _walls
 	var left := speed * delta
 	if person.climb > 0.0:
-		left *= 0.45 if _is_woman(person) else 0.85
+		left *= 0.45 if _is_woman(person) else 0.9
 	var over := ways().fence(person.pos)
 	if over and not person.on_fence and person.climb <= 0.0:
 		person.climb_time = CLIMB_WOMAN if _is_woman(person) else CLIMB_MAN
@@ -3496,13 +3515,16 @@ func _done(person: Person) -> void:
 				things[person.tree] = "sapling"
 				_saplings[person.tree] = {"grow": 0.0, "tended": false}
 				things_changed()
+			# Hned ho jde zalít.
 			person.state = "idle"
-			person.timer = FORESTER_REST
+			person.timer = 0.5
 		"tending":
 			if _saplings.has(person.tree):
 				_saplings[person.tree]["tended"] = true
+			_go_window(person)
+		"window":
 			person.state = "idle"
-			person.timer = FORESTER_REST
+			person.timer = 0.0
 		"gather":
 			var bush := person.tree
 			if things.get(bush, "") == "berry" and bush_left(bush) > 0:
@@ -3595,6 +3617,21 @@ func _arrived(person: Person) -> void:
 				person.art = ROLES[buildings[person.home]]
 				person.title = TITLES[person.art]
 				person.timer = 1.0
+				person.area = person.home
+				# Druhý lesník pracuje pod stejným praporkem.
+				for other: Person in people:
+					if other != person and other.art == "forester" and other.home == person.home and other.area.x >= 0:
+						person.area = other.area
+		"to_bucket":
+			if _saplings.has(person.tree):
+				person.state = "to_tend"
+				person.target = spot(person.tree) + Vector2(-34, 8)
+			else:
+				person.state = "idle"
+		"to_window":
+			person.state = "window"
+			person.timer = WINDOW_REST
+			person.tree = NONE
 		"to_home":
 			person.state = "idle"
 		"to_mine":
@@ -3772,20 +3809,45 @@ const FLAGGED := ["to_tree", "chop", "to_saw", "sawing", "lift", "carry", "unloa
 
 
 func flag_foot(cell: Vector2i) -> Vector2:
+	# Na poli s budovou stojí praporek vedle ní, ať do ní nezasahuje.
+	if buildings.has(cell):
+		return center(cell) + Vector2(-86, 50)
 	return spot(cell) + FLAG
 
 
 ## Pole, na kterém má praporek, po kterém hráč sáhl (nebo NONE).
 func _flag_under(point: Vector2) -> Vector2i:
 	for person in people:
-		if person.area.x >= 0 and person.state in FLAGGED and is_marked(person) and Rect2(flag_foot(person.area) + Vector2(-30, -68), Vector2(78, 84)).has_point(point):
+		if flag_shown(person) and Rect2(flag_foot(person.area) + Vector2(-30, -68), Vector2(78, 84)).has_point(point):
 			return person.area
 	return NONE
+
+
+## Má tenhle člověk právě vidět praporek? Lesníkův i při vybrané hájovně.
+func flag_shown(person: Person) -> bool:
+	if person.area.x < 0:
+		return false
+	if person.art == "forester":
+		return is_marked(person) or (picked != NONE and picked == person.home)
+	return person.state in FLAGGED and is_marked(person)
 
 
 ## Puštěný praporek: dřevorubci od něj se přesunou kácet tam.
 func _drop_flag() -> void:
 	var cell := Vector2i(((flag_at - FLAG) / TILE).floor())
+	var foresters := people.filter(func(p: Person) -> bool: return p.art == "forester" and p.area == flag_from and flag_shown(p))
+	if not foresters.is_empty():
+		if not is_seen(cell) or not _inside(cell):
+			hint.emit("Tam ještě není vidět")
+			return
+		for person: Person in foresters:
+			person.area = cell
+			if person.state in ["to_plant", "planting", "to_bucket", "to_tend", "tending"]:
+				person.state = "idle"
+				person.timer = 0.3
+				person.target = person.pos
+		hint.emit("")
+		return
 	var near := func(c: Vector2i) -> bool: return absi(c.x - cell.x) <= AREA_REACH and absi(c.y - cell.y) <= AREA_REACH
 	var trees := things.keys().filter(func(c: Vector2i) -> bool: return things[c] == "tree" and is_seen(c) and near.call(c))
 	if not is_seen(cell) or trees.is_empty():
@@ -4036,7 +4098,7 @@ func _load_person(item: Dictionary) -> void:
 		p.drop = _nearest(p, _drop_offs())
 	# Práci, kterou dělat nesmí nebo nemůže, pustí.
 	var known: bool = p.state in WALKING or p.state in ["idle", "chop", "sawing", "lift", "unload", "building", "farming", "planting", "tending", "gather", "hurt",
-		"picking", "breaking", "mining", "carving", "dressing", "digging", "entering", "hidden", "leaving"]
+		"picking", "breaking", "mining", "carving", "dressing", "digging", "entering", "hidden", "leaving", "window"]
 	if not known or p.state in (MEN_ONLY if _is_woman(p) else WOMEN_ONLY) or (p.state in WITH_LOG and p.drop == NONE):
 		p.state = "idle"
 	if (p.state == "to_hide" or p.state in HIDDEN) and buildings.get(p.home, "") != "house":

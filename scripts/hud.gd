@@ -32,6 +32,7 @@ signal new_game_chosen(biome: String, seed_: int, difficulty: String, village: b
 ## Hráč po návratu do hry ťukl na Pokračovat.
 signal resume_pressed
 signal menu_pressed
+signal building_closed
 ## Hráč si v menu vybral, kam jde: boj, nebo osada.
 signal game_requested(village: bool)
 signal settings_opened
@@ -408,7 +409,10 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	shop_wreck.add_child(shop_pick)
 	shop_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
 	var shop_back := _icon_square(_craft_row, "back")
-	shop_back.pressed.connect(func() -> void: set_recruit(""))
+	shop_back.pressed.connect(func() -> void:
+		set_recruit("")
+		building_closed.emit()
+		building_closed.emit())
 	_lib_row = _row(Vector2(0, ROW_Y))
 	_lib_row.visible = false
 	_center(_lib_row, ROW_Y, 10)
@@ -438,7 +442,10 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	lib_wreck.add_child(lib_pick)
 	lib_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
 	var lib_back := _icon_square(_lib_row, "back")
-	lib_back.pressed.connect(func() -> void: set_recruit(""))
+	lib_back.pressed.connect(func() -> void:
+		set_recruit("")
+		building_closed.emit()
+		building_closed.emit())
 	_recruit_row = _row(Vector2(0, ROW_Y))
 	_recruit_row.visible = false
 	_center(_recruit_row, ROW_Y, 10)
@@ -484,7 +491,10 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_wreck.add_child(pick)
 	_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
 	var back := _icon_square(_recruit_row, "back")
-	back.pressed.connect(func() -> void: set_recruit(""))
+	back.pressed.connect(func() -> void:
+		set_recruit("")
+		building_closed.emit()
+		building_closed.emit())
 	_eko_hint = _hint_label()
 	_eko_hint.position.x = 0
 	_eko_hint.size.x = 1280
@@ -1287,6 +1297,7 @@ func _notification(what: int) -> void:
 		build_cancelled.emit()
 	elif _in_village and (_recruit_open or _shop_open or _lib_open):
 		set_recruit("")
+		building_closed.emit()
 	elif _in_village and _person != "":
 		person_command.emit("back")
 	elif not _in_village and (_shown != null or _build_buttons.any(func(b: Button) -> bool: return b.button_pressed)):

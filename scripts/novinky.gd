@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[78, "Lesníci dva, s praporkem a kbelíkem. Odpočet na střeše, kruh kolem vybrané budovy. Přeskok plotu. Farma dává po jednom."],
 	[77, "Pila kmen nejdřív zpracuje, teprve pak přibude dřevo. Nové lezení oknem. Prázdný košík po vyložení. Spadlý strom zůstane stejný."],
 	[76, "Nová ikonka bourání. Praporek jen u označeného. Nová hra v hlavním menu: celá, jen obrana, nebo jen osada."],
 	[75, "Nesený materiál se přičte, až ho lidé odnesou. Šipka přesunu, kroužek u věci, kopí u zvířete. Z keřů sbírají bez převlékání."],

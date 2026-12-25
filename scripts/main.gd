@@ -164,6 +164,7 @@ func _ready() -> void:
 	eko.building_picked.connect(hud.set_recruit)
 	hud.recruit_pressed.connect(eko.recruit)
 	hud.recruit_cancelled.connect(eko.cancel_recruit)
+	hud.building_closed.connect(func() -> void: eko.picked = EKO.NONE)
 	hud.out_pressed.connect(eko.let_out)
 	eko.inside_changed.connect(hud.set_inside)
 	hud.idle_pressed.connect(eko.pick_idle)

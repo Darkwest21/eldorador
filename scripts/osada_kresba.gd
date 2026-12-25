@@ -51,7 +51,7 @@ const HENS := [[68, 45, 0.5, false, "hen_white"], [94, 48, 0.5, true, "hen_black
 ## Jeden dílek obrázku pole (mřížka 128) v pixelech mapy.
 const FIELD_UNIT := Vector2(1.875, 1.64)
 
-enum {FIELD, HERD, FENCE, BUILDING, SITE, FALLEN, SAPLING, STUMP, MAN, BEAST, DEAD, HEAP, RING}
+enum {FIELD, HERD, FENCE, BUILDING, SITE, FALLEN, SAPLING, STUMP, MAN, BEAST, DEAD, HEAP, RING, PICK}
 
 var eko: Eko
 
@@ -575,7 +575,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_draw_ghost()
 	_draw_marks()
-	_draw_training()
+	_draw_waiting()
 	for popup in eko.popups:
 		Plus.paint(self, popup[0], popup[2], popup[3], popup[1], 1.6)
 	for bird in _birds:
@@ -650,6 +650,15 @@ func _collect_moving() -> void:
 		# Zadní půlka kroužku jde před věc, ta ji pak překryje.
 		var kind: String = eko.things[eko.mark_cell]
 		_moving.append([eko.spot(eko.mark_cell).y - (30.0 if kind in Eko.LOOSE else 0.0) - 0.5, RING, null])
+	var chosen: Vector2i = eko.picked
+	if chosen.x >= 0 and eko.selected == null and (eko.buildings.has(chosen) or eko.sites.has(chosen)):
+		var mid := eko.center(chosen).y
+		if eko.buildings.get(chosen, "") == "farm":
+			_moving.append([mid + 39.5, PICK, 2])
+		else:
+			var base := mid - 40.0 if eko.sites.has(chosen) else mid + 16.0
+			_moving.append([base - 0.5, PICK, 0])
+			_moving.append([base + 0.5, PICK, 1])
 	for stump in eko.stumps:
 		_moving.append([eko.spot(stump[0]).y, STUMP, stump[0]])
 	for person in eko.people:
@@ -687,6 +696,8 @@ func _draw_moving(item: Array) -> void:
 			_draw_site(item[2])
 		RING:
 			_draw_ring(true)
+		PICK:
+			_draw_picked(item[2])
 		HEAP:
 			draw_set_transform(Vector2.ZERO)
 			draw_texture_rect(Art.named("heap"), Rect2(item[2] - Vector2(36, 58), Vector2(72, 72)), false)
@@ -821,6 +832,46 @@ func _draw_dead(d: Dictionary) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## Kruh kolem vybrané budovy: zadní půlku zakryje budova.
+func _draw_picked(half: int) -> void:
+	var cell: Vector2i = eko.picked
+	var kind: String = eko.buildings.get(cell, eko.sites.get(cell, {}).get("kind", ""))
+	var wide := 140.0 if kind == "farm" else 112.0 if kind == "townhall" else 70.0 if kind == "tent" else 92.0
+	draw_set_transform(eko.center(cell) + Vector2(0, 2.0 if kind == "farm" else 20.0), 0.0, Vector2(1.0, 0.55 if kind == "farm" else 0.34))
+	var from := PI if half == 0 else 0.0
+	var span := TAU if half == 2 else PI
+	draw_arc(Vector2.ZERO, wide, from, from + span, 48, Color(0.1, 0.07, 0.05), 11.0, true)
+	draw_arc(Vector2.ZERO, wide, from, from + span, 48, Color(1, 0.85, 0.3), 6.0, true)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Odpočet všude, kde se na něco čeká: malé kolečko na střeše budovy.
+func _draw_waiting() -> void:
+	draw_set_transform(Vector2.ZERO)
+	for cell: Vector2i in eko.training:
+		var total: float = Eko.RECRUIT[eko.buildings[cell]]["time"]
+		_wait_ring(cell, float(eko.training[cell]["left"]), total)
+	for cell: Vector2i in eko.carving:
+		if eko.buildings.get(cell, "") == "carver" and not eko.carving[cell]["queue"].is_empty():
+			_wait_ring(cell, float(eko.carving[cell]["left"]), Eko.CARVE_TIME)
+	for cell: Vector2i in eko.milling:
+		_wait_ring(cell, float(eko.milling[cell]), Eko.MILL_TIME)
+	if not eko.research.is_empty():
+		for cell: Vector2i in eko.buildings:
+			if eko.buildings[cell] == "library":
+				_wait_ring(cell, float(eko.research["left"]), float(Eko.RESEARCH[eko.research["what"]]["time"]))
+				break
+
+
+func _wait_ring(cell: Vector2i, left: float, total: float) -> void:
+	var up := -138.0 if eko.buildings.get(cell, "") == "townhall" else -84.0
+	var at := eko.center(cell) + Vector2(0, up)
+	var done := clampf(1.0 - left / total, 0.0, 1.0)
+	Fx.dot(self, at, 17.0, Color(0.12, 0.09, 0.05, 0.6))
+	draw_arc(at, 15.0, -PI / 2.0, -PI / 2.0 + TAU * done, 32, Color(1.0, 0.82, 0.35, 0.92), 4.0, true)
+	draw_string(ThemeDB.fallback_font, at + Vector2(-20, 5.5), str(ceili(left)), HORIZONTAL_ALIGNMENT_CENTER, 40, 15, Color(1.0, 0.97, 0.9))
+
+
 func _sign(at: Vector2, text: String, color: Color) -> void:
 	draw_string_outline(ThemeDB.fallback_font, at + Vector2(-60, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 120, 26, 8, DARK)
 	draw_string(ThemeDB.fallback_font, at + Vector2(-60, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 120, 26, color)
@@ -831,7 +882,7 @@ func _draw_sapling(cell: Vector2i) -> void:
 	var at := eko.spot(cell)
 	var size := 44.0 + grow * 70.0 if grow < 0.6 else _tree_size(cell) * (0.35 + 0.65 * grow)
 	draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(_wind(at, eko._clock) * 1.6, 1), at))
-	draw_texture_rect(Art.named("sapling" if grow < 0.6 else _tree_file(cell)), Rect2(-size / 2.0, -size * 0.8, size, size), false)
+	draw_texture_rect(Art.named("sapling_" + _tree_kind(cell) if grow < 0.6 else _tree_file(cell)), Rect2(-size / 2.0, -size * 0.8, size, size), false)
 
 
 ## Padající strom, pak ležící kmen s řezy a nakonec čtyři kmeny a větve.
@@ -1237,6 +1288,50 @@ func _draw_person(person: Eko.Person) -> void:
 	_draw_figure(person)
 
 
+## Přes plot: muž se opře a přeskočí, žena opatrně přeleze (nohu nahoru, sednout, slézt).
+func _draw_vault(person: Eko.Person) -> void:
+	var woman := eko._is_woman(person)
+	var p := clampf(1.0 - person.climb / person.climb_time, 0.0, 1.0)
+	var frame := 0 if p < 0.22 else 1 if p < 0.52 else 2 if p < 0.8 else 3
+	var height := sin(clampf((p - 0.18) / 0.66, 0.0, 1.0) * PI) * (20.0 if woman else 38.0)
+	draw_set_transform(person.pos)
+	Fx.dot(self, Vector2.ZERO, 9.0, Color(0, 0, 0, 0.22))
+	draw_set_transform(person.pos + Vector2(0, -height), 0.0, Vector2(1.0 if person.look >= 0.0 else -1.0, 1.0))
+	draw_texture_rect(Art.named("vault_%s_%d" % ["woman" if woman else "man", frame]), PERSON, false)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Kapky z kbelíku na stromek.
+func _draw_pour(person: Eko.Person) -> void:
+	draw_set_transform(Vector2.ZERO)
+	for i in 8:
+		var t := fmod(eko._clock * 1.7 + i / 8.0, 1.0)
+		var at := person.pos + Vector2(person.look * (26.0 + t * 12.0), -34.0 + t * t * 34.0)
+		Fx.dot(self, at, 2.4, Color(0.55, 0.8, 1.0, 1.0 - t * 0.4))
+
+
+## Lesník kouká z okna hájovny: okenice otevřené, hlava se pomalu rozhlíží.
+func _draw_at_window(person: Eko.Person) -> void:
+	draw_set_transform(Vector2.ZERO)
+	# Druhý lesník vyhlíží ze dveří.
+	var second := eko.people.any(func(p: Eko.Person) -> bool: return p != person and p.home == person.home and p.state == "window" and p.get_instance_id() < person.get_instance_id())
+	var hole := Rect2(eko.center(person.home) + (Vector2(-24, -24) if second else Vector2(17, -29)), Vector2(23, 23))
+	draw_rect(hole, Color(0.16, 0.1, 0.06))
+	var head := hole.get_center() + Vector2(sin(eko._clock * 0.9) * 3.0, 2.0)
+	draw_rect(Rect2(head.x - 8.0, head.y + 5.0, 16.0, hole.end.y - head.y - 5.0), Color(0.3, 0.42, 0.24))
+	draw_circle(head, 7.0, Color(0.81, 0.61, 0.45))
+	draw_circle(head + Vector2(0, 4.0), 4.6, Color(0.36, 0.22, 0.11))
+	draw_rect(Rect2(head.x - 8.0, head.y - 8.5, 16.0, 5.0), Color(0.22, 0.36, 0.2))
+	for eye: float in [-2.6, 2.6]:
+		draw_circle(head + Vector2(eye, -0.8), 1.1, DARK)
+	draw_rect(hole, DARK, false, 2.0)
+	if second:
+		return
+	for leaf: Rect2 in [Rect2(hole.position.x - 9.0, hole.position.y - 1.0, 9.0, 25.0), Rect2(hole.end.x, hole.position.y - 1.0, 9.0, 25.0)]:
+		draw_rect(leaf, Color(0.62, 0.43, 0.24))
+		draw_rect(leaf, DARK, false, 2.0)
+
+
 ## Do domečku dveřmi, nebo když jsou zastavěné, oknem: otevře, zvedne nohu, vleze a zavře.
 func _draw_climbing(person: Eko.Person) -> void:
 	var total: float = eko.hide_time(person.home)
@@ -1282,17 +1377,13 @@ func _draw_window(at: Vector2, open: float) -> void:
 
 
 func _draw_figure(person: Eko.Person) -> void:
-	if person.climb > 0.0:
-		# Muž plot přeskočí obloukem, žena opatrně přeleze (nízko, pomalu, s kýváním).
-		var woman := eko._is_woman(person)
-		var k := sin((1.0 - person.climb / person.climb_time) * PI)
-		var stand := person.pos
-		person.pos += Vector2(sin(eko._clock * 14.0) * 2.5 if woman else 0.0, -k * (20.0 if woman else 40.0))
-		var left := person.climb
-		person.climb = 0.0
-		_draw_figure(person)
-		person.climb = left
-		person.pos = stand
+	if person.state == "window" and eko.buildings.get(person.home, "") == "lodge":
+		_draw_at_window(person)
+		return
+	if person.state == "tending" and person.art == "forester" and person.pos == person.target and fmod(_phase(person, 2.4), 1.0) > 0.25 and _phase(person, 2.4) < 0.8:
+		_draw_pour(person)
+	if person.climb > 0.0 and not person.state in Eko.WITH_LOG:
+		_draw_vault(person)
 		return
 	if person == eko.selected or person in eko.group:
 		# Kroužek pod vybraným člověkem se jemně nadechuje.
@@ -1447,6 +1538,13 @@ func _figure(person: Eko.Person) -> Texture2D:
 			if person.pos == person.target:
 				var harvest: Array = HARVEST[eko._field(person.farm)["crop"]]
 				return _shot(harvest[0], _phase(person, harvest[1]))
+	if person.art == "forester":
+		if person.state == "tending" and person.pos == person.target:
+			# Nakloní kbelík, lije a zase ho zvedne.
+			var t := _phase(person, 2.4)
+			return Art.named("water_%d" % [[0, 1, 2, 3, 3, 3, 2, 1][int(t * 8.0) % 8]])
+		if person.state in ["to_tend", "tending"]:
+			return _shot("forester_b_w", _phase(person, _step_time(person)))
 	var look := _tooled(person, _walking_look(person))
 	if look == "gatherer" and person.basket <= 0:
 		look = "gatherer_e"
@@ -1677,21 +1775,26 @@ func _draw_targets() -> void:
 	var areas: Dictionary = {}
 	for person in eko.people:
 		# Praporek je vidět jen u označeného.
-		if person.area.x >= 0 and person.state in Eko.FLAGGED and eko.is_marked(person):
+		if eko.flag_shown(person):
 			areas[person.area] = true
 	for cell: Vector2i in areas:
 		var foot: Vector2 = eko.flag_foot(cell)
 		if cell == eko.flag_from:
 			foot = eko.flag_at
-			# Jen při tažení je vidět, kde všude se bude kácet.
-			var middle := Vector2i(((foot - Eko.FLAG) / Eko.TILE).floor())
-			var half := Vector2.ONE * (Eko.AREA_REACH + 0.5) * Eko.TILE
-			var zone := Rect2(eko.center(middle) - half, half * 2.0)
-			Fx.box(self, zone, Color(1, 0.85, 0.4, 0.12))
-			Fx.frame(self, zone, Color(1, 0.85, 0.4, 0.7), 2.0)
+			# Při tažení je vidět, kde všude se bude pracovat.
+			_zone(Vector2i(((foot - Eko.FLAG) / Eko.TILE).floor()))
 		draw_line(foot, foot + Vector2(0, -46), Color(0.1, 0.07, 0.05), 6.0)
 		draw_line(foot, foot + Vector2(0, -46), Color(0.75, 0.55, 0.32), 3.0)
 		draw_colored_polygon(PackedVector2Array([foot + Vector2(1, -46), foot + Vector2(26, -38), foot + Vector2(1, -30)]), Color(0.93, 0.3, 0.2))
+
+
+## Čtverec pracovní oblasti (kácení i sázení).
+func _zone(middle: Vector2i) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var half := Vector2.ONE * (Eko.AREA_REACH + 0.5) * Eko.TILE
+	var zone := Rect2(eko.center(middle) - half, half * 2.0)
+	Fx.box(self, zone, Color(1, 0.85, 0.4, 0.12))
+	Fx.frame(self, zone, Color(1, 0.85, 0.4, 0.7), 2.0)
 
 
 ## Vykřičník nad tím, kdo nemá práci; jemně pohupuje.
@@ -1780,33 +1883,20 @@ func _draw_marks() -> void:
 			draw_polyline(line, Color(0.1, 0.07, 0.05, 0.8), 9.0)
 			draw_polyline(line, Color(1, 0.9, 0.2), 4.0)
 	_draw_order()
+	# Kde bude lesník sázet: stejný čtverec jako u kácení.
 	var lodge := Eko.NONE
 	if eko.placing == "lodge":
 		lodge = eko.ghost
 	elif eko.buildings.get(eko.picked, "") == "lodge":
 		lodge = eko.picked
-	if lodge.x >= 0:
-		var half := Vector2.ONE * (Eko.LODGE_REACH + 0.5) * Eko.TILE
-		var area := Rect2(eko.center(lodge) - half, half * 2.0)
-		Fx.box(self, area, Color(0.6, 1.0, 0.5, 0.12))
-		Fx.frame(self, area, Color(0.8, 1.0, 0.6, 0.8), 3.0)
+	if lodge.x >= 0 and eko.flag_from.x < 0:
+		var middle := lodge
+		for person in eko.people:
+			if person.art == "forester" and person.home == lodge and person.area.x >= 0 and eko.placing == "":
+				middle = person.area
+		_zone(middle)
 	for cell: Vector2i in eko.demolish:
 		var at := eko.center(cell) + Vector2(0, -30)
 		for line: Array in [[Vector2(-26, -26), Vector2(26, 26)], [Vector2(26, -26), Vector2(-26, 26)]]:
 			draw_line(at + line[0], at + line[1], Color(0.1, 0.07, 0.05), 14.0)
 			draw_line(at + line[0], at + line[1], Color(0.95, 0.3, 0.2), 8.0)
-
-
-## Za jak dlouho přijde naverbovaný člověk.
-func _draw_training() -> void:
-	for cell: Vector2i in eko.training:
-		var info: Dictionary = eko.training[cell]
-		var total: float = Eko.RECRUIT[eko.buildings[cell]]["time"]
-		var at := eko.center(cell) + Vector2(-50, 42)
-		Fx.box(self, Rect2(at, Vector2(100, 14)), Color(0.1, 0.07, 0.05, 0.8))
-		Fx.box(self, Rect2(at + Vector2(2, 2), Vector2(96.0 * (1.0 - info["left"] / total), 10)), Color(1, 0.8, 0.2))
-		var text := "%d s" % ceili(info["left"])
-		if not info["queue"].is_empty():
-			text += "  +%d" % info["queue"].size()
-		draw_string_outline(ThemeDB.fallback_font, at + Vector2(-50, 40), text, HORIZONTAL_ALIGNMENT_CENTER, 200, 24, 6, Color.BLACK)
-		draw_string(ThemeDB.fallback_font, at + Vector2(-50, 40), text, HORIZONTAL_ALIGNMENT_CENTER, 200, 24)

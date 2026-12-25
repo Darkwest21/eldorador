@@ -218,3 +218,35 @@ for name, make in VAR.items():
             s = Svg()
             R.seed(11)
             save(name + suffix + end, s, make(v)(s), px=320, stroke=1.0)
+
+
+# Stromky, které sází lesník: malá podoba každého druhu.
+def young(kind):
+    s = Svg()
+    b = ell(32, 56, 11, 3, '#000', 'opacity="0.28" stroke="none"') + ell(32, 55.5, 7, 2.4, '#6b4a2f', 'stroke="none"')
+    stem = lambda c='#7a5433', top=36, w=2.2: rod(f'M32 55 L32 {top}', c, w)
+    fir = lambda c, y, r: path(f'M32 {y-11} L{32+r} {y} Q32 {y-3} {32-r} {y} Z', s.grad(c))
+    if kind == 'tree':
+        b += stem() + crown(s, OAK, [(27, 36, 6, 5.1), (37, 36, 6, 5.1), (32, 29, 7.5, 6.4)])
+    elif kind in ('tree2', 'pine_snow'):
+        b += stem(top=46) + fir('#2a6340', 50, 11) + fir('#2a6340', 43, 9) + fir('#2a6340', 36, 7)
+        if kind == 'pine_snow':
+            b += ''.join(ell(x, y, 3.2, 1.6, '#f2f6f8', 'stroke="none"') for x, y in ((32, 26), (27, 40), (38, 41), (24, 49), (40, 48)))
+    elif kind == 'birch':
+        b += rod('M32 55 L33 32', '#e8e4d6', 2.6) + line('M31.6 50 h2 M32 43 h2 M32.4 37 h1.6', 1.0, '#33332e') + crown(s, '#8cb83e', [(28, 33, 4.5, 3.8), (38, 34, 4.5, 3.8), (33, 26, 5.5, 4.7)])
+    elif kind == 'jungle':
+        b += stem(top=34, w=2.6) + ''.join(leaf(32, y, a, 15, c) for y, a, c in ((40, math.pi + .5, '#23743a'), (40, -.5, '#23743a'), (35, math.pi + .95, '#2f8f47'), (35, -.95, '#2f8f47'), (34, -1.57, '#3aa352')))
+    elif kind == 'palm':
+        b += rod('M32 55 Q31 46 33 40', '#8a6238', 4.4) + line('M29.8 50 h4 M30 45 h4', 0.8, '#5e3d22')
+        b += ''.join(rod(f'M33 40 Q{33+dx*.55} {40+dy-7} {33+dx} {40+dy}', '#3f8f35', 2.4) for dx, dy in ((-15, 2), (15, 1), (-10, -10), (11, -11), (1, -15)))
+    elif kind == 'acacia':
+        b += rod('M32 55 Q30 46 26 38 M31 46 Q36 42 39 36', '#7a5433', 2.2) + crown(s, '#6f8f34', [(22, 36, 5, 4.2), (29, 34, 5.5, 4.7), (38, 33, 5.5, 4.7), (45, 35, 4.5, 3.8)])
+    elif kind == 'baobab':
+        b += path('M27 55 Q23 48 29 40 L30 33 L34 33 L35 40 Q41 48 37 55 Q32 53 27 55 Z', s.grad('#a57a62')) + crown(s, '#6f8f34', [(25, 32, 4.5, 3.8), (32, 28, 5, 4.2), (39, 32, 4.5, 3.8)])
+    else:
+        b += rod('M32 55 L31 34 M31.6 46 Q25 42 23 34 M31.4 42 Q38 38 40 30', '#8c6a48', 2.0)
+    save('sapling_' + kind, s, b, px=192, stroke=1.2)
+
+
+for name in VAR:
+    young(name)

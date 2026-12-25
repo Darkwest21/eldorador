@@ -242,3 +242,10 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Košík po vyložení prázdný.
 - Spadlý strom leží týž, dokud ho nerozřežou.
 - Čeká: čas verbování (návrhy A–C), otáčení budov (A/B).
+
+## Verze 78 (25. 12.)
+- Hájovna: 2 lesníci, praporek a čtverec jako u kácení, sázení -> zalití kbelíkem -> okno (10 s).
+- Sazenice podle krajiny.
+- Odpočet (varianta B) na střeše: verbování, řezbář, knihovna, pila. Kruh kolem vybrané budovy.
+- Dřevorubec po vykácení oblasti stojí. Přeskok/přelez plotu. Farma 9 s, +1 (motyka +2).
+- Čeká: ukazatel populace (A-D), stromek u hájovny (A-E), otáčení budov (A/B).

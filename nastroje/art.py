@@ -810,6 +810,30 @@ walking('man', how='hold', name='hold_man')
 walking('woman', how='hold', name='hold_woman')
 walking('builder_woman', how='hold', name='hold_builder_woman')
 
+# Lesník s dřevěným kbelíkem: chůze a zalévání.
+def pail(s, x, y):
+    wood = '#a9743f'
+    return (thin(f'M{x - 3.6} {y + 3.4} Q{x} {y - 2.6} {x + 3.6} {y + 3.4}', '#4a3520', 1.0)
+            + form(s, f'M{x - 4.6} {y + 3} L{x + 4.6} {y + 3} L{x + 3.6} {y + 11} L{x - 3.6} {y + 11} Z', wood)
+            + ''.join(thin(f'M{x + a} {y + 3.4} L{x + a * 0.8} {y + 10.6}', '#6f4c2a', 0.45) for a in (-2.2, 0, 2.2))
+            + thin(f'M{x - 4.3} {y + 5} L{x + 4.3} {y + 5} M{x - 3.9} {y + 9} L{x + 3.9} {y + 9}', '#55564f', 0.9))
+
+
+walking('forester', pail, 'hang', name='forester_b')
+for i, (lean, angle) in enumerate(((8, 0), (15, -28), (21, -55), (23, -68))):
+    figure(f'water_{i}', LOOKS['forester'], hip=(29, 34), lean=lean, feet=((27, 57), (37, 57)), hands=((43, 34), (41, 36)), tool=pail, angle=angle)
+
+# Přes plot: odraz, ve vzduchu, nohy přes, dopad (muž); žena nohu nahoru, sednout, přehodit, slézt.
+VAULT = {
+    'man': [((29, 41), 32, ((37, 57), (23, 57)), ((45, 40), (43, 42))), ((32, 32), 38, ((46, 41), (39, 44)), ((43, 45), (22, 24))),
+            ((34, 32), 2, ((50, 44), (46, 48)), ((24, 42), (44, 20))), ((31, 41), 26, ((38, 57), (25, 57)), ((45, 36), (21, 34)))],
+    'woman': [((29, 35), 14, ((43, 43), (26, 57)), ((45, 34), (43, 36))), ((31, 34), 24, ((46, 40), (27, 49)), ((43, 41), (41, 43))),
+              ((33, 35), 8, ((46, 49), (38, 41)), ((28, 40), (42, 40))), ((31, 37), 14, ((41, 57), (29, 50)), ((40, 36), (26, 34)))],
+}
+for who, keys in VAULT.items():
+    for i, (hip, lean, feet, hands) in enumerate(keys):
+        figure(f'vault_{who}_{i}', LOOKS[who], hip=hip, lean=lean, feet=feet, hands=hands)
+
 # Lezení oknem: zvedne nohu na parapet a přehoupne se.
 for who in ('man', 'woman'):
     for i, near in enumerate(((42, 47), (47, 37))):
