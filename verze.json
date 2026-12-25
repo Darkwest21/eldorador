@@ -1,10 +1,10 @@
 {
- "build": 60,
- "name": "60",
- "file": "Vezar-60.pck",
- "news": "Menu je teď schované v ozubeném kolečku.",
- "sha256": "73fb529dae611839fa814c185d35fd849b8ea7d5e3fcd3bed6f9861f9e7e1857",
+ "build": 61,
+ "name": "61",
+ "file": "Vezar-61.pck",
+ "news": "Nové stromy: od každého druhu tři podoby, které se střídají.",
+ "sha256": "62259c077935ef39293b554fc7e57d40e68213e9b8dbf938dde34a226b475597",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-60.apk",
- "apk_sha256": "4b31a47c338fc3890f04828cfe964dac05d4e89f57180c5490ae6fe62cfcd929"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-61.apk",
+ "apk_sha256": "d481ab5eaffb6123fc4e84810be532d1bf2cd179dc99838a38f4f86bd665d699"
 }
