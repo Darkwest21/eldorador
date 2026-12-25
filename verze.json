@@ -1,10 +1,10 @@
 {
- "build": 62,
- "name": "62",
- "file": "Vezar-62.pck",
- "news": "Nový terén, keře a kameny ve třech podobách, trnitý jedovatý keř.",
- "sha256": "a991e9db3006c94f08b9ce1ffdb81d42220d20c02a930dc2e232c8b5ea557dee",
+ "build": 63,
+ "name": "63",
+ "file": "Vezar-63.pck",
+ "news": "Jemnější zvuky, nové ikony, jedno kladivo na stavbu i dřevo, čtverečky při stavění.",
+ "sha256": "216a73a4b97308067c8c25dc3d717300c1b890878cedc004f47ae97b586df5aa",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-62.apk",
- "apk_sha256": "99b975d0f118022bcb4af07479ccffc7f7f722b159f939ee65c946f9f0647663"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-63.apk",
+ "apk_sha256": "550f6318b6bd150e7d4902bdec75463787fb78c141db49511be41920b36d42a3"
 }
