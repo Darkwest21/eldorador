@@ -1222,7 +1222,10 @@ func _draw_figure(person: Eko.Person) -> void:
 		var x := person.pos.x - person.tools.size() * 14.0
 		for tool: String in person.tools:
 			var level: int = person.tools[tool]
-			var file := tool if level >= 2 else "flint" if tool == "axe" else "mallet"
+			# Jednoduché kladivo slouží na stavbu i na dřevo, ukáže se jen jednou.
+			if tool == "axe" and level < 2 and person.tools.get("hammer", 0) == 1:
+				continue
+			var file := tool if level >= 2 else "mallet"
 			Fx.dot(self, Vector2(x + 14, person.pos.y - 104), 14.0, Color(0.11, 0.13, 0.12, 0.85))
 			draw_texture_rect(Art.named("ico_" + file), Rect2(x + 2, person.pos.y - 116, 24, 24), false)
 			x += 28.0
@@ -1519,12 +1522,32 @@ func _draw_ghost() -> void:
 	var ok := eko._room_for(eko.ghost)
 	var at := eko.center(eko.ghost)
 	var size := 270.0 if eko.placing == "townhall" else 190.0
-	var mark := Color(0.35, 1.0, 0.35) if ok else Color(1.0, 0.3, 0.25)
-	var plot := Rect2(at - Vector2(80, 40), Vector2(160, 70)).grow(2.0 + sin(eko._clock * 5.0) * 2.0)
-	Fx.box(self, plot, Color(mark, 0.35))
-	Fx.frame(self, plot, mark, 4.0)
+	_draw_grid(ok)
 	draw_texture_rect(Art.named(eko.placing), field_rect(at) if eko.placing == "farm" else Rect2(at - Vector2(size / 2.0, size * 0.8), Vector2(size, size)), false,
 		Color(1, 1, 1, 0.7) if ok else Color(1.0, 0.55, 0.5, 0.6))
+
+
+## Jemné čtverečky kolem stavby: zelené pod ní jsou volné, červené brání.
+func _draw_grid(ok: bool) -> void:
+	var taken: Array[Vector2i] = eko.footprint(eko.ghost)
+	for y in range(-5, 5):
+		for x in range(-6, 7):
+			var cell: Vector2i = eko.ghost + Vector2i(x, y)
+			if not eko._inside(cell) or not eko.is_seen(cell):
+				continue
+			var box := Rect2(eko.center(cell) - Vector2.ONE * (Eko.TILE / 2.0 - 2.0), Vector2.ONE * (Eko.TILE - 4.0))
+			var busy: bool = eko.cell_trouble(cell) != ""
+			if cell in taken:
+				var mark := Color(1.0, 0.3, 0.25) if busy else Color(0.35, 1.0, 0.35) if ok else Color(1.0, 0.75, 0.2)
+				Fx.box(self, box, Color(mark, 0.3))
+				Fx.frame(self, box, Color(mark, 0.8), 2.0)
+			else:
+				var fade := 1.0 - Vector2(x, y).length() / 7.5
+				if fade <= 0.0:
+					continue
+				if busy:
+					Fx.box(self, box, Color(1.0, 0.3, 0.25, 0.14 * fade))
+				Fx.frame(self, box, Color(1, 1, 1, 0.3 * fade), 1.0)
 
 
 ## Značka cíle, revír hájovny a křížek na bouraných budovách.

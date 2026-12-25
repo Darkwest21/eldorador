@@ -170,7 +170,7 @@ const ROLES := {"lodge": "forester", "carver": "carver", "quarry": "mason", "min
 const TITLES := {"forester": "Lesník", "carver": "Řezbář", "mason": "Kameník", "miner": "Horník"}
 const STAY := ["forester", "carver", "mason", "miner"]
 ## První nástroje si člověk udělá sám z kamene a větve. Jsou o 70 % horší než od řezbáře.
-const CRAFT := {"flint": {"tool": "axe", "name": "Pazourek"}, "mallet": {"tool": "hammer", "name": "Jednoduché kladivo"}}
+const CRAFT := {"mallet": {"tool": "hammer", "name": "Jednoduché kladivo"}}
 const CRAFT_TIME := 5.0
 const PRIMITIVE := 0.3
 ## Řezbář: ceny v polovinách (2 = jeden kus suroviny). Zbylou půlku si nechá na ponku.
@@ -1065,7 +1065,7 @@ func _move_ghost(cell: Vector2i) -> void:
 	if cell == ghost or not _inside(cell):
 		return
 	ghost = cell
-	hint.emit("" if _room_for(cell) else "Tady není dost místa")
+	hint.emit("" if _room_for(cell) else why_not(cell))
 
 
 ## Je bod na obrázku náhledu?
@@ -1090,7 +1090,7 @@ func cancel_build() -> void:
 ## Položí základy. Stavět je musí někdo, koho tam hráč pošle.
 func _place_site(cell: Vector2i) -> void:
 	if not _room_for(cell):
-		hint.emit("Tady není dost místa")
+		hint.emit(why_not(cell))
 		return
 	if wood < COSTS[placing]:
 		var price: int = COSTS[placing]
@@ -1118,6 +1118,43 @@ func _place_site(cell: Vector2i) -> void:
 	_make_way(cell)
 	air.burst("land", center(cell), 0.8)
 	hint.emit("Základy připravené. Ťukni na člověka a dej kladivo")
+
+
+## Pole, která by stavba postavená na `cell` zabrala.
+func footprint(cell: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for y in ([-2, -1, 0] if placing == "townhall" else [-1, 0, 1] if placing == "farm" else [-1, 0]):
+		for x in [-1, 0, 1]:
+			cells.append(cell + Vector2i(x, y))
+	return cells
+
+
+## Proč se na tomhle poli stavět nedá: mimo mapu, mlha, překážka, nebo jiná stavba. "" = volné.
+func cell_trouble(cell: Vector2i) -> String:
+	if not bounds().grow(-1).has_point(cell):
+		return "Moc blízko kraje mapy"
+	if not is_seen(cell):
+		return "Tam ještě není prozkoumáno"
+	if things.has(cell) and not things[cell] in LOOSE:
+		return "Něco tam překáží"
+	for taken: Dictionary in [buildings, sites]:
+		for other: Vector2i in taken:
+			var kind: String = taken[other] if taken == buildings else taken[other]["kind"]
+			var d := cell - other
+			if absi(d.x) <= 1 and d.y >= (-2 if kind == "townhall" else -1) and d.y <= (1 if kind == "farm" else 0):
+				return "Stojí tam jiná stavba"
+	return ""
+
+
+## Hláška k místu, kam se stavět nedá.
+func why_not(cell: Vector2i) -> String:
+	for part: Vector2i in footprint(cell):
+		var trouble := cell_trouble(part)
+		if trouble != "":
+			return trouble
+	if _would_shut_in(cell):
+		return "Zavřelo by to někomu cestu"
+	return "Moc blízko kraje nebo jiné stavby"
 
 
 ## Stavba je velká: potřebuje volno i po stranách a nad sebou a celá se musí vejít na mapu.
@@ -1429,7 +1466,7 @@ func _tap_ground(cell: Vector2i) -> void:
 			if _is_woman(selected):
 				hint.emit("Žena nekácí, pošli muže")
 			elif selected.tools.get("axe", 0) == 0 and stock.get("axe", 0) == 0:
-				hint.emit("Nemá sekyru: vyrob pazourek")
+				hint.emit("Nemá čím kácet: vyrob kladivo z kamene a větve")
 			elif _drop_offs().is_empty():
 				hint.emit("Nejdřív musí stát pila")
 			else:
@@ -1529,7 +1566,7 @@ func _command(what: String) -> void:
 				_given()
 				return
 			if person.tools.get("axe", 0) == 0 and stock.get("axe", 0) == 0:
-				hint.emit("Nemá sekyru: vyrob pazourek")
+				hint.emit("Nemá čím kácet: vyrob kladivo z kamene a větve")
 				return
 			_let_go(person)
 			var tree := _tree_to_cut(person)
@@ -2951,8 +2988,11 @@ func _tell() -> void:
 	if selected != null:
 		# Kterou první výrobu ještě potřebuje.
 		for what: String in CRAFT:
-			if selected.tools.get(CRAFT[what]["tool"], 0) == 0 and stock.get(CRAFT[what]["tool"], 0) == 0 \
-					and (what == "mallet" or not _is_woman(selected)):
+			# Muži kladivo i kácí, proto se nabídne i tomu, kdo má na stavbu, ale na strom ne.
+			var tool_: String = CRAFT[what]["tool"]
+			var no_build: bool = selected.tools.get(tool_, 0) == 0 and stock.get(tool_, 0) == 0
+			var no_chop: bool = not _is_woman(selected) and selected.tools.get("axe", 0) == 0 and stock.get("axe", 0) == 0
+			if no_build or no_chop:
 				who += ":" + what
 	var queue: Array = carving.get(picked, {}).get("queue", [])
 	var shop := "%s|%s" % [stock, queue]
@@ -3071,8 +3111,10 @@ func _done(person: Person) -> void:
 				stone_changed.emit(stone)
 				branches_changed.emit(branches)
 				person.tools[CRAFT[person.want]["tool"]] = maxi(person.tools.get(CRAFT[person.want]["tool"], 0), 1)
+				if not _is_woman(person):
+					person.tools["axe"] = maxi(person.tools.get("axe", 0), 1)
 				hint.emit("Vyrobeno: %s" % CRAFT[person.want]["name"])
-				made.append([person.pos, "flint" if person.want == "flint" else "mallet", 0.0])
+				made.append([person.pos, "mallet", 0.0])
 				sound(person.pos, "made")
 		"picking":
 			person.state = "idle"
@@ -3549,6 +3591,10 @@ func _load_person(item: Dictionary) -> void:
 	if tools is Dictionary:
 		for tool: String in tools:
 			p.tools[tool] = clampi(int(tools[tool]), 0, 2)
+	# Dřívější pazourek nahradilo kladivo: kdo měl jen jedno z toho, umí teď obojí.
+	if not _is_woman(p) and (p.tools.get("axe", 0) == 1 or p.tools.get("hammer", 0) == 1):
+		p.tools["axe"] = maxi(p.tools.get("axe", 0), 1)
+		p.tools["hammer"] = maxi(p.tools.get("hammer", 0), 1)
 	p.ore = int(item.get("ore", 0))
 	var carried: Variant = item.get("load", {})
 	if carried is Dictionary:

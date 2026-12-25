@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[63, "Tlačítka a hlášení mají hlubší a jemnější zvuk.\nNové ikony: poslat na farmu, sbírat suroviny, stavby pro lidi a pro suroviny.\nPazourek je pryč, jedno kladivo staví i kácí.\nPři stavění jsou vidět čtverečky: červené brání, a napíše se proč."],
 	[62, "Nový terén: ostrůvky trávy, louky, vysoká tráva, staré kmeny, břehy s rákosem.\nKeře, kameny, skály, ruda, hory a kaktusy mají tři podoby.\nJedovatý keř má trny."],
 	[61, "Nové stromy: od každého druhu tři podoby, které se náhodně střídají."],
 	[60, "Tlačítko Menu z horní lišty zmizelo. Do menu se jde přes ozubené kolečko."],

@@ -88,7 +88,7 @@ var _eko_row: HBoxContainer
 var _place_row: HBoxContainer
 var _place_ok: Button
 var _person_row: HBoxContainer
-const CRAFT_BUTTONS := ["flint", "mallet"]
+const CRAFT_BUTTONS := ["mallet"]
 var _person_groups: Dictionary = {}
 var _person_back: Button
 var _person_cancel: Button
@@ -126,8 +126,8 @@ const ROW_Y := 720 - SIDE - 12
 const EFFECTS := {"sawmill": ["2×", ["ico_axe"]], "farm": ["+", ["ico_food"]], "house": ["+", ["man", "woman"]],
 	"townhall": ["+5", ["man"]], "lodge": ["+", ["tree"]], "quarry": ["+", ["ico_stone"]], "carver": ["", ["ico_axe", "ico_mallet"]], "library": ["+", ["ico_fire"]]}
 ## Obrázek povelu: hlavní a případně menší v rohu.
-const COMMANDS := {"flint": ["ico_flint"], "mallet": ["ico_mallet"], "build": ["house", "ico_hammer"], "chop": ["tree", "ico_axe"],
-	"farm": ["berry", "ico_basket"], "explore": ["ico_explore"], "collect": ["ico_collect"], "stop": ["ico_hand"]}
+const COMMANDS := {"mallet": ["ico_mallet"], "build": ["house", "ico_hammer"], "chop": ["tree", "ico_axe"],
+	"farm": ["ico_farm"], "explore": ["ico_explore"], "collect": ["ico_collect"], "stop": ["ico_hand"]}
 var _info_button: Button
 var _lib_row: HBoxContainer
 var _lib_open := false
@@ -290,12 +290,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		var tile := _square(_eko_row)
 		match item[0]:
 			"Lidé":
-				_put(tile, "man", Rect2(12, 12, 32, 68))
-				_put(tile, "woman", Rect2(48, 12, 32, 68))
+				_put(tile, "house", Rect2(4, 6, 84, 80))
 			"Suroviny":
-				_put(tile, "ico_wood", Rect2(9, 10, 40, 36))
-				_put(tile, "ico_food", Rect2(53, 10, 30, 36))
-				_put(tile, "ico_stone", Rect2(24, 48, 44, 34))
+				_put(tile, "farm", Rect2(4, 6, 84, 80))
 			_:
 				_put(tile, "ico_axe", Rect2(8, 16, 44, 60))
 				_put(tile, "ico_mallet", Rect2(40, 16, 44, 60))
@@ -1444,13 +1441,13 @@ func show_person(kind: String) -> void:
 
 ## "" = dvě volby, "craft" = co vyrobit, "send" = kam poslat.
 func _open_person(what: String) -> void:
-	var can_craft := "flint" in _person_parts or "mallet" in _person_parts
+	var can_craft := "mallet" in _person_parts
 	_person_open = "" if what == "craft" and not can_craft else what
 	_person_groups["craft"].visible = _person_open == "" and can_craft
 	_person_groups["send"].visible = _person_open == ""
 	var man := _person == "man" or "man" in _person_parts
 	var woman := _person == "woman" or "woman" in _person_parts
-	var shown := {"flint": "flint" in _person_parts, "mallet": "mallet" in _person_parts, "chop": man, "farm": woman,
+	var shown := {"mallet": "mallet" in _person_parts, "chop": man, "farm": woman,
 		"build": true, "explore": true, "collect": true, "stop": true}
 	for key: String in _person_buttons:
 		_person_buttons[key].visible = shown[key] and _person_open == ("craft" if key in CRAFT_BUTTONS else "send")

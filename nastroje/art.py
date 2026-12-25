@@ -879,8 +879,8 @@ for i in range(LIFT):
     pose = between(STOOP_KEYS, i / (LIFT - 1))
     figure(f'stoop_builder_woman_{i}', LOOKS['builder_woman'], hip=pose['hip'], lean=pose['lean'], feet=((26, GROUND), (36.5, GROUND)), hands=(pose['hand'], pose['other']))
 
-# S prvními nástroji: kácí pěstním klínem a staví kamenným kladivem.
-for name, kind, tool in (('chopflint', 'worker', flint_hand), ('hammerstone', 'builder', stone_hammer), ('hammerstone_woman', 'builder_woman', stone_hammer)):
+# S prvními nástroji: kamenným kladivem staví i kácí.
+for name, kind, tool in (('chopflint', 'worker', stone_hammer), ('hammerstone', 'builder', stone_hammer), ('hammerstone_woman', 'builder_woman', stone_hammer)):
     ready = {'hip': (30, 34.6), 'lean': 6, 'hand': (41, 28), 'angle': 20, **STANCE}
     back = {'hip': (29, 34.4), 'lean': -4, 'hand': (37, 18), 'angle': -40, **STANCE}
     hit = {'hip': (31.8, 35.6), 'lean': 17, 'hand': (46.5, 30), 'angle': 76, **STANCE}
@@ -888,7 +888,7 @@ for name, kind, tool in (('chopflint', 'worker', flint_hand), ('hammerstone', 'b
     acting(name, kind, CHOP, [(0.0, ready), (0.38, back), (0.46, back), (0.56, hit), (0.68, after)], tool=tool)
 
 # Stojí a chodí s prvními nástroji.
-for kind, tool, how in (('worker', flint_hand, 'hang'), ('builder', stone_hammer, 'shoulder'), ('builder_woman', stone_hammer, 'shoulder')):
+for kind, tool, how in (('worker', stone_hammer, 'shoulder'), ('builder', stone_hammer, 'shoulder'), ('builder_woman', stone_hammer, 'shoulder')):
     settler(kind + '_p', tool=tool, **LOOKS[kind])
     walking(kind, tool, how, name=kind + '_p')
 

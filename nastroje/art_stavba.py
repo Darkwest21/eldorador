@@ -102,11 +102,18 @@ ico('send', lambda s: ell(9, 56, 4.6, 3.4, NEW) + ell(19, 47, 4.6, 3.4, NEW) + e
 ico('lasso', lambda s: ell(32, 32, 28, 26, 'none', 'stroke="#ffd83d" stroke-width="4.5" stroke-dasharray="9 7"')
     + ell(23, 25, 7, 7, '#e8b98a') + path('M12 48 Q12 33 23 33 Q34 33 34 48 Z', s.grad('#6f8f4a'))
     + ell(42, 28, 6.5, 6.5, '#e8b98a') + path('M32 50 Q32 36 42 36 Q53 36 53 50 Z', s.grad('#b5763f')))
-# Sběr ze země: ranec, ze kterého kouká větev a kameny.
-ico('collect', lambda s: rod('M38 30 L58 6', '#8a5a2b', 3.6) + rod('M48 18 L60 18', '#8a5a2b', 2.4) + ell(61, 17, 3.4, 2.4, '#5a9a3f', 'stroke-width="1"')
-    + rock(s, 22, 22, 10) + rock(s, 36, 23, 9, '#95958e')
-    + path('M14 30 Q32 22 50 30 Q62 44 54 56 Q32 64 10 56 Q2 44 14 30 Z', s.grad('#a8753f'))
-    + line('M14 31 Q32 40 50 31', 3, '#e0c060') + line('M20 46 l5 5 M42 48 l6 -5', 1.6, '#6e4a2a'))
+# Sběr ze země: ruka shora sahá po kameni a větvi.
+ico('collect', lambda s: ell(32, 56, 28, 6, '#000', 'opacity="0.25" stroke="none"')
+    + rod('M5 55 L40 47', '#8a5a2b', 3.6) + rod('M18 52 L12 43', '#8a5a2b', 2.4) + ell(11, 41, 4, 2.6, '#5a9a3f', 'stroke-width="1"')
+    + rock(s, 45, 47, 12) + rock(s, 30, 53, 6, '#95958e')
+    + path('M22 3 L40 3 L41 16 Q48 20 49 28 Q49 34 45 33 L43 27 L43 37 Q40 41 38 37 L37 29 L36 40 Q33 44 31 40 L31 29 L29 38 Q26 41 24 37 L25 27 L20 31 Q15 33 16 28 Q18 20 23 16 Z', s.grad('#e8b98a'))
+    + path('M21 3 L41 3 L41 10 L22 10 Z', s.grad('#96653a')))
+# Farma: snopek obilí před plůtkem.
+ico('farm', lambda s: ''.join(rod(f'M{x} 60 L{x} 34', '#a8753f', 3.4) for x in (7, 57)) + rod('M3 42 L61 42 M3 52 L61 52', '#a8753f', 2.4)
+    + ''.join(line(f'M32 46 Q{32+d*.4} 32 {32+d} {y}', 4.2, O) + line(f'M32 46 Q{32+d*.4} 32 {32+d} {y}', 2.2, '#e0b648') + ell(32+d, y, 3.6, 7, s.grad('#f0c850'), f'stroke-width="1.6" transform="rotate({d*1.6} {32+d} {y})"')
+              for d, y in ((-19, 20), (19, 20), (-11, 12), (11, 12), (0, 9)))
+    + path('M26 42 L38 42 L46 61 Q32 56 18 61 Z', s.grad('#d9a840')) + line('M30 47 L26 58 M34 47 L38 58', 1.2, '#8a6420')
+    + rod('M25 43 L39 43', '#8a4a2a', 3.4))
 ico('hoe', lambda s: rod('M12 57 L44 14', '#8a5a2b', 5) + path('M38 9 L48 9 L60 26 L50 34 L44 20 Z', s.grad('#9b9c94')) + line('M37 17 l10 7', 2.4, NEW))
 ico('knife', lambda s: rod('M10 55 L25 40', '#6b4a2f', 7) + path('M21 37 L48 8 Q58 6 57 17 L30 44 Z', s.grad('#c4c6c0')) + line('M27 38 L51 13', 1.4, '#f2f2ea') + line('M19 40 l10 10', 3, NEW))
 ico('bow', lambda s: path('M16 8 Q62 14 56 56', 'none', f'stroke="{O}" stroke-width="10"') + path('M16 8 Q62 14 56 56', 'none', 'stroke="#a8753f" stroke-width="5.5"')

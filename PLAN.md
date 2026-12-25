@@ -168,3 +168,10 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
   Vyvýšeniny z návrhu C vynechány (přání uživatele), nejvíc se mu líbilo B.
 - Keře, kameny, skály, pískovec, ruda, hory, kaktusy: tři podoby (nastroje/art_priroda.py). Jedovatý keř: dnešní vzhled + trny.
 - Otevřené: pohodové věci do osady a postup do další doby (domy se vylepšují po jednom) – nápady probrat.
+
+## Verze 63 (25. 12.)
+- Měkčí zvuky tlačítek a hlášení (zvuky.py `soft`).
+- Ikony ico_farm, ico_collect (ruka), kategorie Lidé = dům, Suroviny = pole.
+- Pazourek zrušen; jednoduché kladivo dává muži i sekeru 1. úrovně (staré uložené hry se srovnají).
+- Náhled stavby: mřížka, červená pole, důvod (`cell_trouble`, `why_not`).
+- Čeká: výběr nového vzhledu pily.

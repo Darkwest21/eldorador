@@ -189,6 +189,13 @@ def hammers():
                         (0, 0.6 * ring((190, 410), (.028, .016), (1, .6))), (0, 0.5 * thud(130, 70, 0.025))), 0.5)
 
 
+def soft(freq, tau, seconds):
+    """Hluboký kulatý tón s pozvolným náběhem, pro tlačítka a hlášení (ať neřežou do uší)."""
+    s = t(seconds)
+    x = np.sin(2 * np.pi * freq * s) + 0.18 * np.sin(4 * np.pi * freq * s) * np.exp(-s / (tau * 0.5))
+    return low(x * np.minimum(1.0, s / 0.014) * np.exp(-s / tau), 1100)
+
+
 def marimba(freq, seconds=0.45):
     """Měkký dřevěný tón."""
     s = t(seconds)
@@ -243,14 +250,11 @@ def village():
 
     save("cow", mix((0, animal(120, 165, 0.28, rough=0.25, buzz=0.85, cut=1100)), (0.24, animal(165, 105, 0.6, rough=0.3, buzz=0.85, cut=950))), 0.3)
 
-    def ding(freq, tau, seconds):
-        return decay(tone(freq, seconds, (1.0, 0.0, 0.18)), tau, 0.002)
-
-    save("food", mix((0, ding(988, 0.06, 0.18)), (0.07, ding(1319, 0.09, 0.28))), 0.35)
-    save("wood", mix((0, knock(330, 0.04, 0.14, 0.3)), (0.08, knock(440, 0.05, 0.18, 0.3))), 0.4)
-    save("done", mix((0, ding(523, 0.14, 0.3)), (0.12, ding(659, 0.14, 0.3)), (0.24, ding(784, 0.16, 0.35)),
-                     (0.36, ding(1047, 0.3, 0.7)), (0, 0.5 * knock(260, 0.05))), 0.55)
-    save("newcomer", mix((0, ding(659, 0.12, 0.3)), (0.14, ding(880, 0.22, 0.55))), 0.45)
+    save("food", mix((0, soft(392, 0.07, 0.24)), (0.08, soft(523, 0.09, 0.32))), 0.24)
+    save("wood", mix((0, soft(196, 0.05, 0.2)), (0.09, soft(247, 0.07, 0.26))), 0.3)
+    save("done", mix((0, soft(262, 0.16, 0.4)), (0.13, soft(330, 0.16, 0.4)), (0.26, soft(392, 0.18, 0.45)),
+                     (0.39, soft(523, 0.3, 0.8))), 0.42)
+    save("newcomer", mix((0, soft(330, 0.14, 0.4)), (0.15, soft(440, 0.22, 0.65))), 0.34)
 
     def chirp(f0, f1, seconds=0.07):
         return bell(sweep(f0, f1, seconds), 0.45, 0.3)
@@ -261,13 +265,9 @@ def village():
 
 
 def controls():
-    save("tap", decay(tone(900, 0.05, (1.0, 0.3)), 0.012, 0.001), 0.25)
-    save("build", mix((0, knock(230, 0.045, 0.16, 1.0)), (0.09, knock(300, 0.04, 0.16, 0.8))), 0.6)
-
-    def note(freq, tau, seconds):
-        return decay(tone(freq, seconds, (1.0, 0.4, 0.15)), tau, 0.004)
-
-    save("upgrade", mix((0, note(440, 0.1, 0.2)), (0.09, note(554, 0.1, 0.2)), (0.18, note(740, 0.2, 0.5))), 0.45)
+    save("tap", soft(262, 0.03, 0.12), 0.2)
+    save("build", mix((0, soft(147, 0.05, 0.2)), (0.1, soft(196, 0.06, 0.24))), 0.42)
+    save("upgrade", mix((0, soft(262, 0.1, 0.28)), (0.1, soft(330, 0.1, 0.28)), (0.2, soft(392, 0.22, 0.6))), 0.36)
 
 
 if __name__ == "__main__":

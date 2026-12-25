@@ -153,7 +153,7 @@ func _ready() -> void:
 	eko.lasso_mode_changed.connect(hud.set_lasso)
 	eko.hint.connect(hud.set_eko_hint)
 	hud.set_eko(eko.wood)
-	hud.set_eko_hint("Ťukni na muže a na kámen, pak na větev. Vyrobí si pazourek")
+	hud.set_eko_hint("Ťukni na muže a na kámen, pak na větev. Vyrobí si kladivo")
 	hud.eko_build.connect(eko.choose)
 	eko.building_picked.connect(hud.set_recruit)
 	hud.recruit_pressed.connect(eko.recruit)
