@@ -1,10 +1,10 @@
 {
- "build": 67,
- "name": "67",
- "file": "Vezar-67.pck",
- "news": "Hlavní menu je pod zvuky.",
- "sha256": "6f256542af108c5129c3f66523e12db361900d33a1ff086e7707060b511586d6",
+ "build": 68,
+ "name": "68",
+ "file": "Vezar-68.pck",
+ "news": "Po dostavbě jdou lidé rovnou pracovat.",
+ "sha256": "a34d92ee748b0ee0bfd2b5b9157f37fd74386ff186dcf55154947964ea55046b",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-67.apk",
- "apk_sha256": "a9dca604c36b6d2576bf554d6ad25379aa5c564d09c50c0b9d3f501d06a63c0f"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-68.apk",
+ "apk_sha256": "bbb8391dfc9f53ab1ec8fd1e87b3a0a554daf3fbe52313a8d1486c9905a85560"
 }
