@@ -332,7 +332,7 @@ func _draw_obstacles() -> void:
 			shake = sin(phase * 40.0) * 3.0 * maxf(0.0, 1.0 - (1.0 - phase) * 5.0)
 		Fx.soft(self, at + Vector2(0, 22), size * 0.3, Color(0, 0, 0, 0.3))
 		# Spodek kresby sedí u spodku pole, koruny stromů přesahují nahoru.
-		draw_texture_rect(Art.named(art), Rect2(at + Vector2(-size / 2.0 + shake, 30.0 - size * 0.88), Vector2(size, size)), false)
+		draw_texture_rect(Art.named(Art.varied(art, cell)), Rect2(at + Vector2(-size / 2.0 + shake, 30.0 - size * 0.88), Vector2(size, size)), false)
 		if busy:
 			var work: Dictionary = clearing_of(cell)
 			var step := fposmod(1.0 - float(digging[cell]) / SWING, 1.0)

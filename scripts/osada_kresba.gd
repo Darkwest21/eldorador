@@ -574,12 +574,16 @@ func _sprite(file: String, at: Vector2, size: float, mirror: float = 1.0, alpha:
 # --- Stromy a věci na mapě ---
 
 func _tree_file(cell: Vector2i) -> String:
+	return Art.varied(_tree_kind(cell), cell)
+
+
+func _tree_kind(cell: Vector2i) -> String:
 	var trees: Array = Krajiny.BIOMES[eko.biome]["trees"]
 	return trees[absi(hash(cell)) % trees.size()]
 
 
 func _tree_size(cell: Vector2i) -> float:
-	return TREE_SIZES.get(_tree_file(cell), 150.0) + absi(hash(cell)) % 30 - 12
+	return TREE_SIZES.get(_tree_kind(cell), 150.0) + absi(hash(cell)) % 30 - 12
 
 
 ## Stromy, do kterých právě teď někdo sekl.
@@ -605,7 +609,7 @@ func _draw_still(thing: Array, hits: Dictionary) -> void:
 	var lean := 0.0
 	if thing[1] == "tree":
 		# Kaktus a baobab se ve větru nehýbou tolik.
-		lean = _wind(at, eko._clock) * (0.25 if _tree_file(thing[5]) in ["baobab", "drytree"] else 1.0)
+		lean = _wind(at, eko._clock) * (0.25 if _tree_kind(thing[5]) in ["baobab", "drytree"] else 1.0)
 		if hits.has(thing[5]):
 			lean -= sin(eko._clock * 55.0) * 0.035 * float(hits[thing[5]])
 		draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(lean, 1), at))

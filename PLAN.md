@@ -158,3 +158,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Tlačítko Menu z bojové lišty pryč, menu je jen v ozubeném kolečku (přání: co nejméně přeplácané).
 - Redesign grafiky (styly A–D) odložen na přání uživatele, připomenout, až bude chtít redesign.
 - Poslány návrhy vylepšených stromů v dnešním stylu (9 druhů × A/B/C), čekají na výběr.
+
+## Verze 61 (25. 12.)
+- Stromy: všechny tři návrhy (A, B, C) od 9 druhů ve hře, střídají se podle pole (Art.varied). Přání uživatele.
+- Kresby stromů v nastroje/art_stromy.py, vlastní list art/list3.png (na první list by se nevešly).

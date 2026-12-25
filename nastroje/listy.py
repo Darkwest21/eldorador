@@ -38,11 +38,12 @@ def sizes():
         out[f.stem + '_skull'] = size * 0.75
     for f in pathlib.Path('data/traps').glob('*.tres'):
         out[f.stem] = 64
-    out.update({'camp': 96, 'tree': 168, 'tree_down': 168, 'tree2': 168, 'tree2_down': 168, 'rock': 70, 'berry': 58, 'stump': 56, 'sapling': 86,
+    out.update({'camp': 96, 'rock': 70, 'berry': 58, 'stump': 56, 'sapling': 86,
                 'log': 72, 'branches': 70, 'trunk': 156, 'sawmill': 190, 'house': 190, 'lodge': 190, 'townhall': 270, 'farm': 225,
                 'pig': 45, 'cow': 58, 'cow_graze': 58, 'hen_white': 30, 'hen_brown': 30, 'hen_black': 30, 'chick': 18})
-    for name in ('birch', 'palm', 'jungle', 'acacia', 'baobab', 'pine_snow', 'drytree'):
-        out[name] = out[name + '_down'] = 168
+    for name in ('tree', 'tree2', 'birch', 'palm', 'jungle', 'acacia', 'baobab', 'pine_snow', 'drytree'):
+        for suffix in ('', '_b', '_c'):
+            out[name + suffix] = out[name + suffix + '_down'] = 168
     out.update({'cactus': 90, 'redrock': 78, 'ore': 70, 'mountain': 170, 'tent': 170, 'berry_half': 58, 'berry_empty': 58, 'bio_blob': 64})
     out.update({'library': 190, 'tar': 80, 'poison': 62, 'sandstone': 74, 'skull_man': 36, 'skull_beast': 70, 'skull_horns': 80, 'mine': 190, 'quarry': 190, 'carver': 190, 'pebbles': 40, 'stick': 54, 'stoneraw': 30, 'stoneblock': 34, 'scarecrow': 80})
     for kind in ('sawmill', 'house', 'lodge', 'quarry', 'carver', 'townhall', 'library'):
@@ -134,16 +135,18 @@ def main():
     with concurrent.futures.ProcessPoolExecutor() as pool:
         items = list(pool.map(draw, jobs, chunksize=8))
     # Dva listy: pole a stavby polí mají vlastní, na jeden by se všechno nevešlo.
-    second = lambda item: item[0].startswith(('field', 'farm', 'stf_', 'cow'))
+    # Třetí list mají stromy.
+    trees = ('tree', 'birch', 'palm', 'jungle', 'acacia', 'baobab', 'pine_snow', 'drytree')
+    sheet_of = lambda item: 2 if item[0].startswith(trees) else 1 if item[0].startswith(('field', 'farm', 'stf_', 'cow')) else 0
     lines = []
-    for page, part in enumerate(([i for i in items if not second(i)], [i for i in items if second(i)])):
+    for page, part in enumerate([i for i in items if sheet_of(i) == n] for n in range(3)):
         places, height = pack(part)
         height = (height + 3) // 4 * 4
         sheet = Image.new('RGBA', (WIDTH, height))
         for name, image, offset, full in sorted(part):
             x, y = places[name]
             sheet.paste(image, (x, y))
-            tail = ', 1' if page else ''
+            tail = f', {page}' if page else ''
             lines.append(f'\t"{name}": [{x}, {y}, {image.width}, {image.height}, {offset[0]}, {offset[1]}, {full[0]}, {full[1]}{tail}],')
         sheet.save(f'art/list{page + 1 if page else ""}.png')
         print(f'list {page + 1}: {len(part)} kreseb, {WIDTH}×{height}')

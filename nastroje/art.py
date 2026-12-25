@@ -1039,18 +1039,6 @@ def leaves(s, color, blobs):
 
 
 s = Svg()
-tree_body = (path('M28 59 Q31 52 30 38 L35 38 Q34 52 38 59 Q33 57 28 59 Z', s.grad('#7a5433'))
-     + leaves(s, '#3d7a35', ((20.6, 27.2, 9.9), (43.4, 27.2, 9.9), (32, 31.4, 9.9), (23.8, 16.8, 10.8), (40.2, 16.8, 10.8), (32, 11.8, 9.9), (32, 22.6, 11.9)))
-     + line('M20.8 21 q4 -4 8 -1 M35.8 14.8 q4 -3 7.6 1 M27.2 30.6 q5 3 9 0 M39.8 26.4 q3 3 6.6 1', 1.1, '#25522a'))
-save('tree', s, shadow(34, 58, 19, 5) + tree_body, px=320, stroke=1.0)
-save('tree_down', s, tree_body, px=320, stroke=1.0)
-s = Svg()
-tree2_body = (path('M28.6 59 L30 40 L35 40 L36.4 59 Z', s.grad('#6b4a2f'))
-     + ''.join(path(f'M32 {t} Q{32+w*0.45} {b-6} {32+w} {b} Q{32} {b+6} {32-w} {b} Q{32-w*0.45} {b-6} 32 {t} Z', s.grad(c))
-               for (t, b, w), c in zip(((18, 42.5, 17.4), (9.4, 31.8, 14.6), (1.2, 21.2, 11.2)), ('#24573a', '#2a6340', '#317046'))))
-save('tree2', s, shadow(34, 58, 16, 4.5) + tree2_body, px=320, stroke=1.0)
-save('tree2_down', s, tree2_body, px=320, stroke=1.0)
-s = Svg()
 save('rock', s, shadow(33, 52, 28, 6)
      + path('M5 49 L11 34 L23 24 L34 30 L36 50 Q20 55 5 49 Z', s.grad('#9b9c96')) + path('M28 50 L32 34 L44 27 L56 36 L60 49 Q44 55 28 50 Z', s.grad('#8b8d88'))
      + line('M11 34 L22 37 L34 30 M32 34 L45 39 L56 36', 1.0, '#d4d4cc') + ell(17, 47, 5, 2.2, '#5f8a3a', 'stroke="none"'), px=192, stroke=1.4)
