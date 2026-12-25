@@ -1,10 +1,10 @@
 {
- "build": 49,
- "name": "49",
- "file": "Vezar-49.pck",
- "news": "Obkroužení víc lidí, dinosauři od 21. vlny, zával v dole, nošení po dvou",
- "sha256": "3aa9a805ebc447c9bf331e6c605e89d59956609f6e8e7a73cfcd88f1e336d266",
+ "build": 50,
+ "name": "50",
+ "file": "Vezar-50.pck",
+ "news": "Kategorie budov, lepší prak a luk z kůže, animace výroby a vývoje, T-rex, novinky a hlášení chyby v nastavení.",
+ "sha256": "0149dcdd476b06540c37562789490de6f31ef411705aa03c097eaa4fa8b55135",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-49.apk",
- "apk_sha256": "3f96b87a44ca1af0f72c552f9f759a76ccea2a063bdc0eeead5d6075bc8e1dc4"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-50.apk",
+ "apk_sha256": "d587a29da94de1807a1f8f062deb9e9961da15cc300e2ed4ab0e343e665eed4e"
 }
