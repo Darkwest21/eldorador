@@ -1,10 +1,10 @@
 {
- "build": 69,
- "name": "69",
- "file": "Vezar-69.pck",
- "news": "Praporek jde přetáhnout prstem.",
- "sha256": "840cf308855b7ccd196f43c213962f47b97bea564cd6125369e2ff370cd69548",
+ "build": 70,
+ "name": "70",
+ "file": "Vezar-70.pck",
+ "news": "Dvojklik na ruku označí všechny volné.",
+ "sha256": "0169d8efe627620a9dc099dc4a2c5cfb229ba66d866778dc4c4bffe3cc7eb293",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-69.apk",
- "apk_sha256": "48e7d024fa8bcefe61d1541dcf75d1ad8d4c2f1c1b784eb4d74229e83613f4a7"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-70.apk",
+ "apk_sha256": "c711950d75761c16ae73cd7fb57cb1d5946eabd68f8baa96838192ca2fa1c91b"
 }
