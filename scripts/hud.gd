@@ -10,6 +10,8 @@ signal demolish_pressed
 signal evolve_pressed
 signal recruit_pressed(art: String)
 signal recruit_cancelled
+## Objednávka nástroje u řezbáře.
+signal tool_pressed(tool: String)
 ## Ťuknutí na počet lidí bez práce.
 signal idle_pressed
 signal eko_build(kind: String)
@@ -55,6 +57,11 @@ var _wood: Label
 ## Jídlo osady (v boji se počítá jiné).
 var _larder: Label
 var _branches: Label
+var _stone: Label
+var _craft_row: HBoxContainer
+var _tool_buttons: Dictionary = {}
+var _craft_queue: HBoxContainer
+var _shop_open: bool = false
 ## Tmavý podklad pod počítadly v osadě, ať se čísla neztrácejí ve stromech.
 var _tray: Panel
 ## Všechno, co patří ke hře samotné. Pod menu se nekreslí.
@@ -88,10 +95,12 @@ var _pause: Control
 ## Pořadí dlaždic: budova, co dělá (krátce), podrobnosti do "i".
 const BUILDINGS := [
 	["sawmill", "rychlé kácení", "Nosí se sem dřevo. Kácení je 2× rychlejší, řezání 1,5×."],
-	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla každých 6 s. Náhodně vznikne sad, pšenice, kukuřice, prasata nebo slepice a to už zůstane."],
+	["farm", "+ jídlo", "Jedna žena sklízí: +3 jídla (s motykou +4) každých 6 s. Náhodně vznikne sad, pšenice, kukuřice, prasata nebo slepice a to už zůstane."],
 	["house", "+ člověk", "Z prvního přijde žena. Další lidé: 10 jídla, 45 s. Nosí se sem i dřevo."],
 	["townhall", "levnější lidé", "Verbování za 5 jídla a 12 s. Chce domeček, je jen jedna."],
 	["lodge", "+ stromy", "Pošli sem muže, stane se lesníkem: sází a ošetřuje nové stromy."],
+	["quarry", "+ kámen", "Pošli sem muže jako kameníka. Jiné muže pošli na skály, nosí kámen sem."],
+	["carver", "nářadí", "Pošli sem muže jako řezbáře. Vyrábí sekyru, motyku, nůž, kladivo a luk."],
 ]
 var _evolve: Button
 var _shown: Node2D
@@ -152,7 +161,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_tray.visible = false
 	_stage.add_child(_tray)
 	var top := _row(Vector2(18, 8))
-	top.sort_children.connect(func() -> void: _tray.size = Vector2(_branches.get_parent().get_rect().end.x + 24, 56))
+	top.sort_children.connect(func() -> void: _tray.size = Vector2(_stone.get_parent().get_rect().end.x + 24, 56))
 	_food = _counter(top, "food")
 	_lives = _label(top)
 	_wave = _label(top)
@@ -168,6 +177,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_branches = _counter(top, "branch")
 	_branches.get_parent().visible = false
 	set_branches(0)
+	_stone = _counter(top, "stone")
+	_stone.get_parent().visible = false
+	set_stone(0)
 	# Mezi bojem a osadou se přechází jen přes menu.
 	var menu_button := _button(top, "Menu")
 	menu_button.custom_minimum_size = Vector2(130, 56)
@@ -200,7 +212,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 
 	_eko_row = _row(Vector2(16, 656))
 	_eko_row.visible = false
-	_center(_eko_row, 610, 10)
+	_center(_eko_row, 610, 8)
 	for item in BUILDINGS:
 		var kind: String = item[0]
 		var button := _tile(_eko_row, kind, item[1])
@@ -225,7 +237,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_person_row = _row(Vector2(0, 628))
 	_person_row.visible = false
 	_center(_person_row, 628, 14)
-	for item in [["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["stop", "Stát", "hand"], ["back", "Zrušit", "cancel"]]:
+	for item in [["flint", "Vyrobit pazourek", "flint"], ["mallet", "Vyrobit kladivo", "mallet"], ["build", "Stavět", "hammer"], ["chop", "Kácet", "axe"], ["farm", "Sbírat", "basket"], ["stop", "Stát", "hand"], ["back", "Zrušit", "cancel"]]:
 		# Jen ikonka, popis je vidět v nápovědě nad lištou.
 		var button := _button(_person_row, "")
 		button.custom_minimum_size = Vector2(84, 80)
@@ -236,6 +248,67 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		var what: String = item[0]
 		button.pressed.connect(func() -> void: person_command.emit(what))
 		_person_buttons[what] = button
+	for what in ["flint", "mallet"]:
+		# Cena vpravo dole: kámen a větev.
+		var price := HBoxContainer.new()
+		price.position = Vector2(40, 54)
+		price.add_theme_constant_override("separation", 0)
+		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		price.add_child(_picture("ico_stone", Vector2(22, 22)))
+		price.add_child(_picture("ico_branch", Vector2(22, 22)))
+		_person_buttons[what].add_child(price)
+		_person_buttons[what].custom_minimum_size = Vector2(96, 80)
+
+	# Řezbář: co vyrobit, cena a kolik leží na skládku.
+	_craft_row = _row(Vector2(0, 610))
+	_craft_row.visible = false
+	_center(_craft_row, 610, 10)
+	var icons := {"wood": "ico_wood", "stone": "ico_stone", "branch": "ico_branch", "food": "ico_food"}
+	for tool: String in EKO.CARVE:
+		var button := _button(_craft_row, "")
+		button.custom_minimum_size = Vector2(132, 100)
+		_paint(button, false)
+		var box := VBoxContainer.new()
+		box.set_anchors_preset(Control.PRESET_FULL_RECT)
+		box.offset_top = 4
+		box.offset_bottom = -4
+		box.add_theme_constant_override("separation", 0)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(box)
+		box.add_child(_picture("ico_" + tool, Vector2(0, 44)))
+		var price := HBoxContainer.new()
+		price.alignment = BoxContainer.ALIGNMENT_CENTER
+		price.add_theme_constant_override("separation", 2)
+		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(price)
+		for kind: String in EKO.CARVE[tool]["cost"]:
+			var halves: int = EKO.CARVE[tool]["cost"][kind]
+			var number := _label(price)
+			number.text = "½" if halves == 1 else str(halves / 2)
+			number.add_theme_font_size_override("font_size", 20)
+			price.add_child(_picture(icons[kind], Vector2(22, 22)))
+		var have := _label(box)
+		have.add_theme_font_size_override("font_size", 17)
+		have.add_theme_color_override("font_color", Color(0.55, 1.0, 0.4))
+		have.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.pressed.connect(func() -> void: tool_pressed.emit(tool))
+		_tool_buttons[tool] = have
+	_craft_queue = HBoxContainer.new()
+	_craft_queue.add_theme_constant_override("separation", 0)
+	_craft_queue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_craft_row.add_child(_craft_queue)
+	var shop_wreck := _button(_craft_row, "")
+	shop_wreck.custom_minimum_size = Vector2(72, 100)
+	_paint(shop_wreck, false)
+	var shop_pick := Ikona.new()
+	shop_pick.shape = "wreck"
+	shop_pick.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shop_pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shop_wreck.add_child(shop_pick)
+	shop_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
+	var shop_back := _icon_button(_craft_row, "back", Vector2(72, 100))
+	_paint(shop_back, false)
+	shop_back.pressed.connect(func() -> void: set_recruit(""))
 	_recruit_row = _row(Vector2(0, 618))
 	_recruit_row.visible = false
 	_center(_recruit_row, 618, 14)
@@ -479,13 +552,13 @@ func _build_info() -> void:
 	var box := VBoxContainer.new()
 	box.position = Vector2(28, 16)
 	box.custom_minimum_size = Vector2(944, 0)
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 0)
 	panel.add_child(box)
 	for item in BUILDINGS:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 20)
 		box.add_child(row)
-		row.add_child(_picture(item[0], Vector2(104, 104)))
+		row.add_child(_picture(item[0], Vector2(78, 78)))
 		var text := VBoxContainer.new()
 		text.add_theme_constant_override("separation", 0)
 		row.add_child(text)
@@ -503,8 +576,8 @@ func _build_info() -> void:
 		time.add_theme_color_override("font_color", Color(0.56, 0.62, 0.57))
 		var about := _label(text)
 		about.text = item[2]
-		about.add_theme_font_size_override("font_size", 22)
-		about.custom_minimum_size = Vector2(800, 0)
+		about.add_theme_font_size_override("font_size", 19)
+		about.custom_minimum_size = Vector2(830, 0)
 		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var close := _button(box, "Zavřít")
 	_paint(close, true)
@@ -748,8 +821,8 @@ func _refresh_chooser() -> void:
 	for level: String in _levels:
 		_paint(_levels[level], level == _pick_level)
 	var about := "Krajina se vylosuje" if _pick_biome == "" else str(Krajiny.BIOMES[_pick_biome]["info"])
-	var note: String = {"lehka": "Slabší nepřátelé, 30 životů, zvířata jen zraní", "stredni": "Nepřátelé normálně, 20 životů, zvířata jen zraní",
-		"tezka": "Silnější nepřátelé, 12 životů, zvířata zabíjejí", "smrtelna": "Jediný život základny, zvířata zabíjejí"}[_pick_level]
+	var note: String = {"lehka": "Slabší nepřátelé, 30 životů, zvíře zabije zřídka", "stredni": "Nepřátelé normálně, 20 životů, zvíře může zabít",
+		"tezka": "Silnější nepřátelé, 12 životů, zvíře většinou zabije", "smrtelna": "Jediný život základny, zvíře zabije vždy"}[_pick_level]
 	_about.text = "%s   •   %s: %s" % [about, Zvirata.DIFFICULTY[_pick_level]["name"], note]
 
 
@@ -785,7 +858,7 @@ func _notification(what: int) -> void:
 		_info.visible = false
 	elif _in_village and _placing:
 		build_cancelled.emit()
-	elif _in_village and _recruit_open:
+	elif _in_village and (_recruit_open or _shop_open):
 		set_recruit("")
 	elif _in_village and _person != "":
 		person_command.emit("back")
@@ -883,7 +956,9 @@ func show_eko(on: bool) -> void:
 	_wood.get_parent().visible = on
 	_larder.get_parent().visible = on
 	_branches.get_parent().visible = on
+	_stone.get_parent().visible = on
 	_recruit_open = false
+	_shop_open = false
 	_info.visible = false
 	_eko_hint.visible = on
 	_bottom()
@@ -893,10 +968,10 @@ func show_eko(on: bool) -> void:
 func _bottom() -> void:
 	var now: HBoxContainer = null
 	if _in_village:
-		now = _place_row if _placing else _recruit_row if _recruit_open else _person_row if _person != "" else _eko_row
+		now = _place_row if _placing else _craft_row if _shop_open else _recruit_row if _recruit_open else _person_row if _person != "" else _eko_row
 		# Nápověda leží těsně nad lištou.
-		_eko_hint.position.y = {_eko_row: 564, _recruit_row: 570, _person_row: 582, _place_row: 582}[now]
-	for row: HBoxContainer in [_place_row, _recruit_row, _person_row, _eko_row]:
+		_eko_hint.position.y = {_eko_row: 564, _craft_row: 564, _recruit_row: 570, _person_row: 582, _place_row: 582}[now]
+	for row: HBoxContainer in [_place_row, _craft_row, _recruit_row, _person_row, _eko_row]:
 		if row == now and not row.visible:
 			_appear(row)
 		row.visible = row == now
@@ -911,9 +986,12 @@ func show_placing(active: bool, fits: bool) -> void:
 
 ## Kdo je označený: "", "man" nebo "woman".
 func show_person(kind: String) -> void:
-	_person = kind
-	_person_buttons["chop"].visible = kind == "man"
-	_person_buttons["farm"].visible = kind == "woman"
+	var parts := kind.split(":")
+	_person = parts[0]
+	_person_buttons["chop"].visible = _person == "man"
+	_person_buttons["farm"].visible = _person == "woman"
+	_person_buttons["flint"].visible = "flint" in parts
+	_person_buttons["mallet"].visible = "mallet" in parts
 	_bottom()
 
 
@@ -944,7 +1022,7 @@ func _price(button: Button, text: String, kind: String, width: int = 30) -> void
 
 ## Malé zelené "+N" pod počítadlem nahoře. Co přijde rychle po sobě, se sečte, ať se čísla nepřekrývají.
 func gain(kind: String, amount: int) -> void:
-	var counter: Label = {"food": _larder if _in_village else _food, "wood": _wood, "branch": _branches}[kind]
+	var counter: Label = {"food": _larder if _in_village else _food, "wood": _wood, "branch": _branches, "stone": _stone}[kind]
 	if not counter.is_visible_in_tree() or amount <= 0:
 		return
 	var now := Time.get_ticks_msec()
@@ -982,13 +1060,29 @@ func set_larder(count: int) -> void:
 	_larder.text = "∞" if Settings.test_mode else str(count)
 
 
+func set_stone(count: int) -> void:
+	_stone.text = str(count)
+
+
+## Kolik čeho leží na skládku a co se vyrábí.
+func set_carver(stock: Dictionary, queue: Array) -> void:
+	for tool: String in _tool_buttons:
+		_tool_buttons[tool].text = "skladem %d" % stock.get(tool, 0)
+	for child in _craft_queue.get_children():
+		_craft_queue.remove_child(child)
+		child.queue_free()
+	for tool: String in queue:
+		_craft_queue.add_child(_picture("ico_" + tool, Vector2(26, 60)))
+
+
 func set_branches(count: int) -> void:
 	_branches.text = str(count)
 
 
 ## Tlačítka verbování místo stavění, "" = zpět na stavění.
 func set_recruit(kind: String) -> void:
-	_recruit_open = kind != "" and _in_village
+	_shop_open = kind == "carver" and _in_village
+	_recruit_open = kind != "" and kind != "carver" and _in_village
 	for button in _recruit_buttons:
 		button.visible = EKO.RECRUIT.has(kind)
 	if EKO.RECRUIT.has(kind):

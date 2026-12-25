@@ -45,3 +45,12 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - 20 zvířat (scripts/zvirata.gd) se zrakem, počtem lovců a chováním; lov zatím bez nástrojů. Zranění/smrt podle obtížnosti.
 - Obtížnost mění sílu nepřátel, jídlo na začátku a životy základny.
 - Nevyzkoušeno: vyvážení a hraní na telefonu.
+
+## Verze 46 – lov naslepo, nástroje, kamenolom, řezbář, stavění
+- Lov: počet lovců se neukazuje. Muži čekají v úkrytu, ťuknutím na zvíře zaútočí. Zvíře může zabít (šance podle obtížnosti), poslední muž a žena nezemřou.
+- Nová hra bez nástrojů: kameny a větve na zemi, pazourek a jednoduché kladivo (o 70 % pomalejší). Staré hry mají sekyru i kladivo od řezbáře.
+- Kamenolom: kameník uvnitř opracovává, jiní muži nosí kámen ze skal (skála = 6 kamenů).
+- Řezbář: sekyra, motyka, nůž, kladivo, luk; půlky surovin zůstávají na ponku. Lidé si pro nástroj dojdou sami.
+- Stavění v 6 krocích s vlastní kresbou a animacemi, oslava po dostavění.
+- Navrženo, čeká na odsouhlasení: označení více lidí najednou.
+- Nevyzkoušeno na telefonu; vyvážení lovu a těžby jen simulací.

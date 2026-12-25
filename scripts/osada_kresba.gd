@@ -18,10 +18,12 @@ const EDGE := 260.0
 ## Stavba roste po šesti částech.
 const PARTS := 6
 const APPLE_TREES := [Vector2(31, 45), Vector2(31, 78), Vector2(53, 52), Vector2(75, 52), Vector2(97, 45), Vector2(97, 78)]
-## Kresba budovy v mřížce 64×64: kraje zdí, horní hrana zdí a vrchol střechy (pro rozestavěné části).
-const SHAPES := {"sawmill": [9.0, 44.0, 35.0, 12.0], "house": [9.0, 55.0, 35.0, 7.0], "lodge": [9.0, 49.0, 35.0, 8.0], "townhall": [10.0, 54.0, 35.0, 4.0]}
+## Čím stavitel mává v každé ze šesti částí stavby (muž a žena).
+const WORK := {"house": [["dig_", 1.25], ["lift_", 1.6], ["saw_", 0.8], ["hammer_", 0.95], ["hammer_", 0.95], ["hammer_", 0.95]],
+	"farm": [["dig_", 1.25], ["lift_", 1.6], ["hammer_", 0.95], ["dig_", 1.25], ["sower_", 1.7], ["sower_", 1.7]]}
+const WORK_WOMAN := {"dig_": ["reaper_", 1.5], "lift_": ["hammer_woman_", 0.95], "saw_": ["hammer_woman_", 0.95], "hammer_": ["hammer_woman_", 0.95], "sower_": ["sower_", 1.7]}
 const PERSON := Rect2(-50.0, -80.0, 100.0, 100.0)
-const SIZES := {"rock": 70.0, "redrock": 72.0, "ore": 70.0, "mountain": 190.0, "berry": 58.0, "cactus": 96.0}
+const SIZES := {"rock": 70.0, "redrock": 72.0, "ore": 70.0, "mountain": 190.0, "berry": 58.0, "cactus": 96.0, "pebbles": 42.0, "stick": 56.0}
 ## Šířka a výška stromů jiných krajin.
 const TREE_SIZES := {"birch": 150.0, "palm": 150.0, "jungle": 170.0, "acacia": 165.0, "baobab": 170.0, "pine_snow": 120.0, "drytree": 110.0}
 ## Snímky ženy při sklizni a za kolik sekund se pohyb zopakuje.
@@ -236,10 +238,35 @@ func _work_beats(person: Eko.Person, _delta: float) -> void:
 				if randf() < 0.6:
 					eko.air.burst("leaves", eko.spot(person.tree) + Vector2(0, -90), 0.5)
 		"building":
-			if _beat(person, 0.95, 0.56):
-				eko.air.burst("chips", person.pos + Vector2(44.0 * person.look, -38), 0.8, side)
-				Zvuk.play("hammer")
-				eko.air.burst("dust", person.pos + Vector2(44.0 * person.look, -34), 0.5)
+			var work := _work_of(person)
+			if not _beat(person, work[1], 0.56):
+				return
+			var tip := person.pos + Vector2(40.0 * person.look, -30)
+			match str(work[0]):
+				"dig_", "reaper_":
+					eko.air.burst("dust", person.pos + Vector2(30.0 * person.look, 0), 0.6)
+					Zvuk.play("rustle", -4.0)
+				"saw_":
+					eko.air.burst("sawdust", tip, 1.0, side)
+					Zvuk.play("saw")
+				"lift_":
+					eko.air.burst("dust", person.pos + Vector2(20.0 * person.look, 4), 0.4)
+					Zvuk.play("log", -8.0)
+				"sower_":
+					eko.air.burst("grain", tip, 1.0, side)
+					Zvuk.play("rustle", -8.0)
+				_:
+					eko.air.burst("chips", tip + Vector2(0, -8), 0.8, side)
+					Zvuk.play("hammer")
+		"mining", "dressing":
+			if person.pos == person.target or person.state == "mining":
+				if _beat(person, 0.95, 0.56):
+					eko.air.burst("dust", person.pos + Vector2(40.0 * person.look, -22), 0.7)
+					Zvuk.play("hammer2", -3.0)
+		"carving", "crafting":
+			if _beat(person, 1.3, 0.56):
+				eko.air.burst("chips", person.pos + Vector2(34.0 * person.look, -30), 0.5, side)
+				Zvuk.play("hammer", -8.0)
 		"sawing":
 			if _beat(person, 0.25, 0.5) and person.pos == person.target:
 				eko.air.burst("sawdust", person.pos + Vector2(34.0 * person.look, -26), 1.0, side)
@@ -322,7 +349,11 @@ func _collect_still() -> void:
 			var file := kind
 			if kind == "berry":
 				file = ["berry_empty", "berry_half", "berry"][clampi(eko.bush_left(cell), 0, 2)]
-			_still.append([at.y, kind, at, Art.named(file), SIZES[kind], cell])
+			var size: float = SIZES[kind]
+			if eko.rocks.has(cell):
+				# Vytěžená skála se zmenšuje.
+				size *= 0.55 + 0.45 * eko.rocks[cell] / float(Eko.ROCK_STONE)
+			_still.append([at.y - (30.0 if kind in Eko.LOOSE else 0.0), kind, at, Art.named(file), size, cell])
 	_still.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
@@ -468,13 +499,15 @@ func _draw_beast(beast: Zvirata.Beast) -> void:
 	draw_set_transform(at, 0.0, Vector2(beast.look * squash.x, squash.y))
 	draw_texture_rect(Art.named("an_%s_%d" % [beast.kind, frame]), Rect2(-size / 2.0, -size * 0.8, size, size), false)
 	var who := eko.selected
-	var need: int = Zvirata.SPECIES[beast.kind]["need"]
-	var count := eko.hunters(beast).size()
+	var mine := eko.hunters(beast)
 	draw_set_transform(Vector2.ZERO)
 	if beast.state == "attack":
 		_sign(at + Vector2(0, -size * 0.75), "!", Color(1.0, 0.35, 0.25))
-	if count > 0:
-		_sign(at + Vector2(0, -size * 0.75), "%d/%d" % [count, need], Color(1.0, 0.85, 0.3) if count < need else Color(0.6, 1.0, 0.4))
+	if not mine.is_empty():
+		if beast.state != "held" and mine.any(func(p) -> bool: return p.state == "lurk"):
+			# Lovci čekají: ťuknutím na zvíře zaútočí.
+			_ring(beast.pos + Vector2(0, 8), size * 0.34, Color(1.0, 0.4, 0.3, 0.65 + 0.35 * sin(eko._clock * 6.0)))
+			_sign(at + Vector2(0, -size * 0.75), "Útok?", Color(1.0, 0.85, 0.3))
 	elif who != null and eko.placing == "" and not eko._is_woman(who):
 		_ring(beast.pos + Vector2(0, 8), size * 0.34, Color(1.0, 0.75, 0.3, 0.7))
 
@@ -553,6 +586,12 @@ func _draw_building(cell: Vector2i) -> void:
 		scale = Vector2(1.0 - bounce, 1.0 + bounce)
 	draw_set_transform(at + Vector2(0, size * 0.12), 0.0, scale)
 	draw_texture_rect(Art.named(kind), Rect2(-size / 2.0, -size * 0.92, size, size), false)
+	if kind == "quarry":
+		_draw_quarry(cell)
+	elif kind == "carver":
+		_draw_shop(cell)
+	if eko.parties.has(cell):
+		_draw_party(cell)
 	if eko.milling.has(cell):
 		# Na pile se řeže donesený kmen.
 		var blade := at + Vector2(-17.8, -24.3)
@@ -562,33 +601,120 @@ func _draw_building(cell: Vector2i) -> void:
 			eko.air.burst("sawdust", blade + Vector2(0, 16), 1.0, Vector2.LEFT)
 
 
-## Základy: udusaná hlína, kolíky, trámy a cedulka; budova přibývá po částech.
+## Hromady u kamenolomu: vlevo surový kámen, vpravo opracované kvádry (společná zásoba, u prvního lomu).
+func _draw_quarry(cell: Vector2i) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var at := eko.center(cell)
+	for i in mini(eko.raw.get(cell, 0), 9):
+		var spot := at + Vector2(-112 + (i % 3) * 17 + (i / 3) * 8, 34 - (i / 3) * 12)
+		draw_texture_rect(Art.named("stoneraw"), Rect2(spot, Vector2(26, 26)), false)
+	for other: Vector2i in eko.buildings:
+		if eko.buildings[other] == "quarry":
+			if other != cell:
+				return
+			break
+	for i in mini(eko.stone, 12):
+		var spot := at + Vector2(62 + (i % 4) * 17, 34 - (i / 4) * 13)
+		draw_texture_rect(Art.named("stoneblock"), Rect2(spot, Vector2(26, 26)), false)
+
+
+## Skládek u řezbáře: co je hotové a kolik.
+func _draw_shop(cell: Vector2i) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var at := eko.center(cell) + Vector2(80, -34)
+	var row := 0
+	for tool: String in Eko.CARVE:
+		var count: int = eko.stock.get(tool, 0)
+		if count <= 0:
+			continue
+		var spot := at + Vector2(0, row * 27)
+		Fx.box(self, Rect2(spot, Vector2(52, 25)), Color(0.45, 0.3, 0.17, 0.9))
+		Fx.frame(self, Rect2(spot, Vector2(52, 25)), DARK, 2.0)
+		draw_texture_rect(Art.named("ico_" + tool), Rect2(spot + Vector2(1, 0), Vector2(25, 25)), false)
+		draw_string(ThemeDB.fallback_font, spot + Vector2(28, 19), str(count), HORIZONTAL_ALIGNMENT_LEFT, 24, 18)
+		row += 1
+	var queue: Array = eko.carving.get(cell, {}).get("queue", [])
+	if not queue.is_empty():
+		var bar := eko.center(cell) + Vector2(-50, 44)
+		Fx.box(self, Rect2(bar, Vector2(100, 12)), Color(0.1, 0.07, 0.05, 0.8))
+		Fx.box(self, Rect2(bar + Vector2(2, 2), Vector2(96.0 * (1.0 - eko.carving[cell]["left"] / Eko.CARVE_TIME), 8)), Color(1, 0.8, 0.2))
+
+
+## Dostavěno: u domu prach, jiskry a rozsvícená okna s kouřem, u farmy vlna růstu, strašák a ptáci.
+func _draw_party(cell: Vector2i) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var t: float = eko.parties[cell]["t"]
+	var at := eko.center(cell)
+	var fade := clampf((Eko.PARTY - t) / 1.0, 0.0, 1.0)
+	if eko.buildings[cell] == "farm":
+		var wave := t / 1.4
+		if wave < 1.0:
+			for i in 7:
+				_star(at + Vector2(-112 + wave * 224, -96 + i * 22), 9.0, 1.0)
+		if t > 1.0:
+			draw_texture_rect(Art.named("scarecrow"), Rect2(at + Vector2(-40, -92 + maxf(1.4 - t, 0.0) * 60.0), Vector2(80, 80)), false, Color(1, 1, 1, fade))
+			var away := t - 1.6
+			for i in 5:
+				var fly := at + Vector2(-70 + i * 34 + away * (i - 2) * 70.0, -46 - maxf(away, 0.0) * (90 + i * 14))
+				var wing := Art.named("fx_bird%d" % (int(eko._clock * 8.0 + i) % 2))
+				draw_texture_rect(wing, Rect2(fly, Vector2(24, 16)), false, Color(1, 1, 1, fade))
+	else:
+		# Teplé světlo z oken a dveří.
+		Fx.soft(self, at + Vector2(0, -28), 74.0, Color(1.0, 0.8, 0.3, 0.45 * fade * (0.85 + 0.15 * sin(t * 9.0))))
+		if t < 1.2:
+			for i in 8:
+				var side := -1.0 if i % 2 == 0 else 1.0
+				Fx.soft(self, at + Vector2(side * (40 + t * 60 + i * 5), 20 - (i % 3) * 8), 16.0 + t * 10.0, Color(0.85, 0.76, 0.56, 0.8 * (1.2 - t)))
+	for i in 9:
+		var around := at + Vector2(cos(i * 2.4) * (60 + i * 6), -50 + sin(i * 1.7) * 58 - t * 8.0)
+		var glint := maxf(sin(t * 6.0 + i * 1.9), 0.0) * fade
+		if glint > 0.05:
+			_star(around, 5.0 + i % 3 * 2.0, glint)
+
+
+func _star(at: Vector2, radius: float, alpha: float) -> void:
+	var points := PackedVector2Array()
+	for i in 8:
+		var r := radius if i % 2 == 0 else radius * 0.3
+		points.append(at + Vector2.from_angle(i * PI / 4.0) * r)
+	draw_colored_polygon(points, Color(1.0, 0.9, 0.45, alpha))
+
+
+## Stavba po krocích: kolíky a výkop, základy, trámy, zdi, krov, střecha (u farmy dřevo, plot, orba, setí).
 func _draw_site(cell: Vector2i) -> void:
 	draw_set_transform(Vector2.ZERO)
 	var at := eko.center(cell)
 	var kind: String = eko.sites[cell]["kind"]
-	var parts := int(eko.sites[cell]["progress"] * PARTS)
-	var plot := Rect2(at - Vector2(84, 44), Vector2(168, 78))
-	Fx.box(self, plot, Color(0.55, 0.42, 0.24, 0.85))
-	Fx.box(self, plot.grow(-10), Color(0.63, 0.5, 0.3, 0.8))
-	Fx.frame(self, plot, Color(0.95, 0.9, 0.7, 0.9), 2.0)
-	for corner in [plot.position, Vector2(plot.end.x, plot.position.y), plot.end, Vector2(plot.position.x, plot.end.y)]:
-		_beam(corner + Vector2(0, 4), corner + Vector2(0, -16), 9.0)
+	var step := clampi(int(eko.sites[cell]["progress"] * PARTS), 0, PARTS - 1)
 	if kind == "farm":
-		_draw_field_parts(at, parts)
+		var crop: String = eko.sites[cell].get("crop", "")
+		var file := "stf_5_" + (crop if crop != "" else "wheat") if step == 4 else "stf_%d" % (step + 1)
+		draw_texture_rect(Art.named(file), field_rect(at), false)
 	else:
-		_draw_parts(kind, at, 270.0 if kind == "townhall" else 190.0, SHAPES[kind], parts)
-	# Hromádka klád u stavby ubývá, jak se staví.
-	if parts < PARTS - 1:
-		var pile := 46.0 - parts * 5.0
-		draw_texture_rect(Art.named("ico_wood"), Rect2(at + Vector2(-78, 36) - Vector2(pile * 0.5, pile * 0.75), Vector2(pile, pile)), false)
+		var size := 270.0 if kind == "townhall" else 190.0
+		var whole := Rect2(at - Vector2(size / 2.0, size * 0.8), Vector2(size, size))
+		draw_texture_rect(Art.named("st_%s_%d" % [kind, mini(step + 1, 5)]), whole, false)
+		if step == 5:
+			# Poslední krok: na krov přibývá střecha.
+			# U lomu je vlevo celá skála, proto se odkrývá až k zemi.
+			_part(kind, whole, Rect2(0, 0, 0.5, 1.0) if kind == "quarry" else Rect2(0, 0, 0.56, 0.56))
 	# Malá cedulka s obrázkem budovy, která tu bude.
-	var foot := at + Vector2(72, 36)
+	var foot := at + Vector2(78, 40)
 	_beam(foot, foot + Vector2(0, -12), 7.0)
 	var board := Rect2(foot + Vector2(-13, -34), Vector2(26, 23))
 	Fx.box(self, board, Color(0.86, 0.69, 0.43))
 	Fx.frame(self, board, DARK, 2.0)
 	draw_texture_rect(Art.named(kind), Rect2(board.position + Vector2(2, 0), Vector2(22, 22)), false)
+
+
+## Čím zrovna pracuje stavitel: [snímky, délka pohybu].
+func _work_of(person: Eko.Person) -> Array:
+	var work: Array = ["hammer_", 0.95]
+	if eko.sites.has(person.site):
+		var site: Dictionary = eko.sites[person.site]
+		var step := clampi(int(site["progress"] * PARTS), 0, PARTS - 1)
+		work = WORK["farm" if site["kind"] == "farm" else "house"][step]
+	return WORK_WOMAN[work[0]] if eko._is_woman(person) else work
 
 
 ## Jen část obrázku (share = výřez 0..1) na stejném místě, kde by ležel celý.
@@ -750,6 +876,20 @@ func _draw_person(person: Eko.Person) -> void:
 	if person.state == "unload" and _done(person, Eko.UNLOAD_TIME) >= 0.72 and person.drop.x >= 0:
 		# Položený kmen na hromadě u pily.
 		_sprite("log", eko.center(person.drop) + Eko.DROP_PILE + Vector2(0, 14), 72.0)
+	if person.ore > 0:
+		# Kámen na rameni.
+		draw_set_transform(person.pos + Vector2(2.0 * side, -74.0 + absf(sin(eko._clock * 6.0)) * 2.0))
+		draw_texture_rect(Art.named("stoneraw"), Rect2(-18, -18, 36, 36), false)
+	if person == eko.selected and not person.tools.is_empty():
+		# Co má u sebe: první nástroje jsou šedé.
+		draw_set_transform(Vector2.ZERO)
+		var x := person.pos.x - person.tools.size() * 14.0
+		for tool: String in person.tools:
+			var level: int = person.tools[tool]
+			var file := tool if level >= 2 else "flint" if tool == "axe" else "mallet"
+			Fx.dot(self, Vector2(x + 14, person.pos.y - 104), 14.0, Color(0.11, 0.13, 0.12, 0.85))
+			draw_texture_rect(Art.named("ico_" + file), Rect2(x + 2, person.pos.y - 116, 24, 24), false)
+			x += 28.0
 	if person.basket > 0:
 		# Košík s plody v ruce.
 		draw_set_transform(person.pos + Vector2(19.0 * side, -18.0 + sin(eko._clock * 9.0) * 1.5))
@@ -793,7 +933,16 @@ func _figure(person: Eko.Person) -> Texture2D:
 		"chop":
 			return _shot("chop_", _phase(person, 0.95))
 		"building":
-			return _shot("hammer_woman_" if eko._is_woman(person) else "hammer_", _phase(person, 0.95))
+			var work := _work_of(person)
+			return _shot(work[0], _phase(person, work[1]))
+		"mining", "dressing":
+			return _shot("hammer_", _phase(person, 0.95))
+		"carving", "crafting":
+			return _shot("hammer_woman_" if eko._is_woman(person) else "hammer_", _phase(person, 1.3))
+		"picking", "breaking":
+			if eko._is_woman(person):
+				return _shot("picker_", _phase(person, 1.6))
+			return _shot("lift_", absf(_phase(person, 1.5) * 2.0 - 1.0))
 		"sawing":
 			if person.pos == person.target:
 				return _shot("saw_", _phase(person, 0.8))
@@ -869,8 +1018,12 @@ func _draw_targets() -> void:
 	for cell: Vector2i in eko.buildings:
 		if woman and eko.buildings[cell] == "farm" and eko.is_seen(cell) and (not eko._farm_taken(cell) or who.farm == cell):
 			Fx.frame(self, Rect2(eko.center(cell) - Vector2(112, 102), Vector2(224, 146)), glow, 4.0)
-		elif not woman and eko.buildings[cell] == "lodge" and not eko.people.any(func(p) -> bool: return p.home == cell):
+		elif not woman and Eko.ROLES.has(eko.buildings[cell]) and eko._worker_at(cell) == null:
 			_ring(eko.center(cell) + Vector2(0, 30), 62.0, glow)
+	for cell: Vector2i in eko.things:
+		var kind: String = eko.things[cell]
+		if eko.is_seen(cell) and _view.has_point(eko.center(cell)) and (kind in Eko.LOOSE or (not woman and kind in Eko.ROCKS and eko._quarry(who).x >= 0)):
+			_ring(eko.spot(cell) + Vector2(0, 6), 20.0, glow)
 	if woman:
 		for cell: Vector2i in eko.things:
 			if eko.things[cell] == "berry" and eko.is_seen(cell) and eko.bush_left(cell) > 0 and _view.has_point(eko.center(cell)):

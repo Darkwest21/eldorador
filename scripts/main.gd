@@ -109,6 +109,9 @@ func _ready() -> void:
 	# Kreslí se pod rozhraním, na stejné místě jako bojiště.
 	eko.changed.connect(hud.set_eko)
 	eko.branches_changed.connect(hud.set_branches)
+	eko.stone_changed.connect(hud.set_stone)
+	eko.carver_changed.connect(hud.set_carver)
+	hud.tool_pressed.connect(eko.order)
 	eko.larder_changed.connect(hud.set_larder)
 	eko.gained.connect(hud.gain)
 	eko.placing_changed.connect(hud.show_placing)
@@ -118,7 +121,7 @@ func _ready() -> void:
 	hud.person_command.connect(eko.command)
 	eko.hint.connect(hud.set_eko_hint)
 	hud.set_eko(eko.wood)
-	hud.set_eko_hint("Ťukni na ženu a košíkem ji pošli pro plody, muže na kácení nebo lov")
+	hud.set_eko_hint("Ťukni na muže a na kámen, pak na větev. Vyrobí si pazourek")
 	hud.eko_build.connect(eko.choose)
 	eko.building_picked.connect(hud.set_recruit)
 	hud.recruit_pressed.connect(eko.recruit)
@@ -177,6 +180,12 @@ func _boost() -> void:
 	economy.food_changed.emit(economy.food)
 	eko.reveal_all()
 	eko.wood = 999
+	eko.stone = 999
+	eko.stone_changed.emit(eko.stone)
+	eko.branches = 999
+	eko.branches_changed.emit(eko.branches)
+	for tool: String in EKO.CARVE:
+		eko.stock[tool] = 9
 	eko.larder = 999
 	eko.larder_changed.emit(eko.larder)
 	eko.changed.emit(eko.wood)

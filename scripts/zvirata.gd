@@ -30,13 +30,13 @@ const SIZE := {"jelen": 84.0, "divocak": 74.0, "vlk": 70.0, "kun": 96.0, "bizon"
 	"antilopa": 80.0, "slon": 146.0, "lev": 98.0, "velbloud": 112.0, "gazela": 70.0, "had": 56.0, "los": 116.0, "medved": 108.0, "sob": 88.0,
 	"pizmon": 94.0, "ledni_medved": 116.0}
 
-## sight = násobek zraku zvířat, hurt = jak dlouho se zraněný léčí, die = člověk může zemřít,
+## sight = násobek zraku zvířat, hurt = jak dlouho se zraněný léčí, kill = jak často zásah zvířete zabije,
 ## enemy = síla nepřátel v boji, food = jídlo na začátku, lives = životy základny (násobek).
 const DIFFICULTY := {
-	"lehka": {"name": "Lehká", "sight": 0.75, "hurt": 15.0, "die": false, "enemy": 0.75, "food": 1.3, "lives": 1.5},
-	"stredni": {"name": "Střední", "sight": 1.0, "hurt": 30.0, "die": false, "enemy": 1.0, "food": 1.0, "lives": 1.0},
-	"tezka": {"name": "Těžká", "sight": 1.2, "hurt": 45.0, "die": true, "enemy": 1.3, "food": 0.85, "lives": 0.6},
-	"smrtelna": {"name": "Smrtelná", "sight": 1.45, "hurt": 60.0, "die": true, "enemy": 1.7, "food": 0.7, "lives": 0.05},
+	"lehka": {"name": "Lehká", "sight": 0.75, "hurt": 15.0, "kill": 0.25, "enemy": 0.75, "food": 1.3, "lives": 1.5},
+	"stredni": {"name": "Střední", "sight": 1.0, "hurt": 30.0, "kill": 0.45, "enemy": 1.0, "food": 1.0, "lives": 1.0},
+	"tezka": {"name": "Těžká", "sight": 1.2, "hurt": 45.0, "kill": 0.7, "enemy": 1.3, "food": 0.85, "lives": 0.6},
+	"smrtelna": {"name": "Smrtelná", "sight": 1.45, "hurt": 60.0, "kill": 1.0, "enemy": 1.7, "food": 0.7, "lives": 0.05},
 }
 
 
@@ -53,5 +53,7 @@ class Beast:
 	var look: float = 1.0
 	var moving: bool = false
 	var phase: float = randf() * 10.0
+	## Kolik ještě vydrží v souboji.
+	var hp: float = 0.0
 	## Koho honí (index v lidech se mění, proto přímo odkaz).
 	var victim: RefCounted
