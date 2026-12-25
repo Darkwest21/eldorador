@@ -1,10 +1,10 @@
 {
- "build": 78,
- "name": "78",
- "file": "Vezar-78.pck",
- "news": "Dva lesníci se zálivkou, odpočet na střechách, přeskok plotu.",
- "sha256": "136d11c69765a1d6bc0d1ca4324c6d8e98c84336905301c2253820b52894625d",
+ "build": 79,
+ "name": "79",
+ "file": "Vezar-79.pck",
+ "news": "Volba farmy, pomalá mlha s novým krajem, průzkum dokola.",
+ "sha256": "206be588fcd25f2ac2d98ba3d0462759dbd530596d2e00e6123adcfa71000caa",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-78.apk",
- "apk_sha256": "e544cdba4d31c598a101104a3db8183365c1fa6f6480e2b4ffa8a0f00086511a"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-79.apk",
+ "apk_sha256": "05c807a478dede8e13e4beb46e7ce11e4c2d9d01085e9e4ada08ebf355eeb022"
 }
