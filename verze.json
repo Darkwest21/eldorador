@@ -1,10 +1,10 @@
 {
- "build": 51,
- "name": "51",
- "file": "Vezar-51.pck",
- "news": "Živější stavění, menší lopata, nový zvuk výroby, první vlnu spouštíš sám.",
- "sha256": "2cd56505857831e167d791bba26cc3eb0c3b8d5ea6f8678ce33124413bbf40f4",
+ "build": 52,
+ "name": "52",
+ "file": "Vezar-52.pck",
+ "news": "Síť zasahuje plošně, tábor je na náhodném místě, budovy se odemykají postupně.",
+ "sha256": "c852437849ec11a0d66473ce849e3c6ce966e8675b8862295660db59d099fb7d",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-51.apk",
- "apk_sha256": "54f2938673b53785c7bf7f53e75fcbd40022931c302c557cf6fc8595ac094ca8"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-52.apk",
+ "apk_sha256": "e99f24b3d5613232a223c85e98b278f995b422efdd71733b1bf224f2f60efc5c"
 }
