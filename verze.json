@@ -1,10 +1,10 @@
 {
- "build": 53,
- "name": "53",
- "file": "Vezar-53.pck",
- "news": "Menu Vyrobit/Poslat, nové nástroje, bílá mlha a větší krajina, krávy, luk z kůže, opravy.",
- "sha256": "e381884f349c809f0d1f90bb2e53df6a6b28b261f8338e215ad509f7a71883a7",
+ "build": 54,
+ "name": "54",
+ "file": "Vezar-54.pck",
+ "news": "Tlačítka bez textu a stejně velká. Černá neprozkoumaná mapa, mlha jen na konci. Limit 10 lidí.",
+ "sha256": "c3b9f7b92af53ea16c23060d83564c25c7f2a49e8edfe040537e12e6cd911ee8",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-53.apk",
- "apk_sha256": "0e3f98255f959e96c904759125d895dce60d15683807b194432e9665e59be13b"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-54.apk",
+ "apk_sha256": "8763b4e355f5a936190f60f68068c292028362ed37e09955e1c12a725cc91f82"
 }
