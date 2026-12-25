@@ -359,6 +359,8 @@ func setup(config: GameConfig, updater: Updater) -> void:
 			_put(button, art[0], Rect2(14, 14, 64, 64))
 		button.pressed.connect(func() -> void: person_command.emit(what))
 		_person_buttons[what] = button
+	# Stavění je hned vedle „vyrobit“ a „poslat“, ne schované pod posíláním.
+	_person_row.move_child(_person_buttons["build"], 1)
 	_person_back = _icon_square(_person_row, "back")
 	_person_back.pressed.connect(func() -> void: _open_person(""))
 	_person_cancel = _icon_square(_person_row, "cancel")
@@ -1447,7 +1449,8 @@ func _open_person(what: String) -> void:
 	var shown := {"mallet": "mallet" in _person_parts, "chop": man, "farm": woman,
 		"build": true, "explore": true, "collect": true, "stop": true}
 	for key: String in _person_buttons:
-		_person_buttons[key].visible = shown[key] and _person_open == ("craft" if key in CRAFT_BUTTONS else "send")
+		var level := "craft" if key in CRAFT_BUTTONS else "" if key == "build" else "send"
+		_person_buttons[key].visible = shown[key] and _person_open == level
 	_person_back.visible = _person_open != ""
 	_person_cancel.visible = _person_open == ""
 	_appear(_person_row)

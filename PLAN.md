@@ -203,3 +203,6 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Volní: 1 klik = další volný + najetí, dvojklik = všichni volní.
 - Skupina poslaná na farmu se rozejde po volných farmách (ženy pole, muži zvířata).
 - Čeká: ikonka volných (3×5 návrhů), vykřičník nad nečinnými (varianty A).
+
+## Verze 71 (25. 12.)
+- Ikonka stavění přímo v nabídce člověka; bez základů otevře budovy a po položení jde stavět.

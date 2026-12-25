@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[71, "U člověka je ikonka stavění hned vedle vyrábění a posílání. Když nic nestojí v základech, nabídne budovy a on ji pak rovnou staví."],
 	[70, "Ruka: 1 klik vybere volného a najede na něj, dvojklik označí všechny volné. Skupina se rozejde po volných farmách."],
 	[69, "Praporek kácení jde přetáhnout prstem. Obdélník je vidět jen při tažení."],
 	[68, "Po dostavbě jdou stavitelé v budově rovnou pracovat (pila, hájovna, řezbář, kamenolom, důl, farma)."],

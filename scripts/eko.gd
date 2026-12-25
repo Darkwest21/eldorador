@@ -405,6 +405,8 @@ var _told_queue: Array = []
 var _told_people := [-1, -1]
 var _idle_shown: Person
 var _idle_tap: int = -DOUBLE_TAP
+## Kdo dal „stavět“, když ještě žádné základy nebyly: půjde na ty, které hráč teď položí.
+var _builders: Array = []
 const DOUBLE_TAP := 450
 var _picture: Node2D
 var _press := Vector2.ZERO
@@ -1092,6 +1094,7 @@ func confirm_build() -> void:
 
 
 func cancel_build() -> void:
+	_builders.clear()
 	placing = ""
 	ghost = NONE
 	hint.emit("")
@@ -1128,6 +1131,10 @@ func _place_site(cell: Vector2i) -> void:
 	_make_way(cell)
 	air.burst("land", center(cell), 0.8)
 	hint.emit("Základy připravené. Ťukni na člověka a dej kladivo")
+	for person in _builders:
+		if person in people and not person.state in HURT:
+			_send_build(person, cell)
+	_builders.clear()
 
 
 ## Pole, která by stavba postavená na `cell` zabrala.
@@ -1251,6 +1258,8 @@ func _person_at(point: Vector2) -> Person:
 ## Ťuknutí do mapy (souřadnice na mapě v pixelech).
 func tap_at(point: Vector2) -> void:
 	var who := selected
+	if _person_at(point) != null:
+		_builders.clear()
 	if _grouped() and _person_at(point) == null:
 		_all(func() -> void: _tap_one_of_group(point))
 	else:
@@ -1560,6 +1569,14 @@ func _given() -> void:
 ## Příkaz z tlačítek pod označeným člověkem.
 func command(what: String) -> void:
 	var who := selected
+	_builders.clear()
+	if what == "build" and sites.is_empty() and selected != null:
+		# Ještě není co stavět: ukáže se nabídka budov a lidi počkají na základy.
+		_builders = group.duplicate() if _grouped() else [selected]
+		group.clear()
+		selected = null
+		hint.emit("Vyber budovu, hned ji půjdou stavět")
+		return
 	if _grouped() and what != "back":
 		_all(func() -> void: _command(what))
 	else:
