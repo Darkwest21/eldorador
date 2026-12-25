@@ -18,7 +18,9 @@ const EDGE := 260.0
 ## Kus země, po kterém se losují ozdoby (8 polí).
 const CHUNK := 512.0
 ## Jak dlouho se mlha rozplývá.
-const CLEAR_TIME := 1.6
+const CLEAR_TIME := 2.2
+## Jak dlouho se rozplývá stará mlha, když přibude kus mapy.
+const MIST_TIME := 4.0
 const FOG_EDGE := 5
 ## Jak hluboko od kraje sahá bílá mlha (v polích).
 const MIST_DEPTH := 4.5
@@ -73,6 +75,8 @@ var _mist_image: Image
 var _mist_texture: ImageTexture
 ## Pole, nad kterými se mlha právě rozplývá: kolik jí ještě zbývá.
 var _clearing: Dictionary = {}
+var _corner := Vector2i.ZERO
+var _blend := 1.0
 
 
 func _ready() -> void:
@@ -130,6 +134,9 @@ func _new_land() -> void:
 	_ground.queue_redraw()
 	# Pět polí navíc dokola, ať tma sahá i za okraj mapy.
 	var area := eko.bounds().grow(FOG_EDGE)
+	var old := [_fog_texture, _mist_texture]
+	var old_corner := _corner
+	_corner = area.position
 	_fog_image = Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
 	_fog_image.fill(Color(1, 1, 1, 1))
 	_mist_image = Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
@@ -144,6 +151,16 @@ func _new_land() -> void:
 	_mist_texture = ImageTexture.create_from_image(_mist_image)
 	_fog.texture = _fog_texture
 	_mist.texture = _mist_texture
+	# Po rozšíření mapy se stará mlha do nové prolne, ne aby zmizela naráz.
+	_blend = 0.0 if eko.just_grew and old[0] != null else 1.0
+	eko.just_grew = false
+	for i in 2:
+		var material_ := ([_fog, _mist][i] as Sprite2D).material as ShaderMaterial
+		material_.set_shader_parameter("blend", _blend)
+		if _blend < 1.0:
+			material_.set_shader_parameter("before", old[i])
+			material_.set_shader_parameter("before_cells", (old[i] as ImageTexture).get_size())
+			material_.set_shader_parameter("shift", Vector2(_corner - old_corner))
 	for veil: Sprite2D in [_fog, _mist]:
 		veil.scale = Vector2(TILE, TILE)
 		veil.position = Vector2(area.position * TILE)
@@ -192,6 +209,10 @@ func _paint_veil(cell: Vector2i, dark: float) -> void:
 func _update_fog(delta: float) -> void:
 	if _fog_image == null:
 		return
+	if _blend < 1.0:
+		_blend = minf(_blend + delta / MIST_TIME, 1.0)
+		for veil: Sprite2D in [_fog, _mist]:
+			(veil.material as ShaderMaterial).set_shader_parameter("blend", _blend)
 	for cell: Vector2i in eko.seen_new:
 		_clearing[cell] = 1.0
 	eko.seen_new.clear()
@@ -605,18 +626,9 @@ func _draw_beast(beast: Zvirata.Beast) -> void:
 	Fx.soft(self, at + Vector2(0, 4), size * 0.28, Color(0, 0, 0, 0.25))
 	draw_set_transform(at, 0.0, Vector2(beast.look * squash.x, squash.y))
 	draw_texture_rect(Art.named("an_%s_%d" % [beast.kind, frame]), Rect2(-size / 2.0, -size * 0.8, size, size), false)
-	var who := eko.selected
-	var mine := eko.hunters(beast)
 	draw_set_transform(Vector2.ZERO)
 	if beast.state == "attack":
 		_sign(at + Vector2(0, -size * 0.75), "!", Color(1.0, 0.35, 0.25))
-	if not mine.is_empty():
-		if beast.state != "held" and mine.any(func(p) -> bool: return p.state == "lurk"):
-			# Lovci čekají: ťuknutím na zvíře zaútočí.
-			_ring(beast.pos + Vector2(0, 8), size * 0.34, Color(1.0, 0.4, 0.3, 0.65 + 0.35 * sin(eko._clock * 6.0)))
-			_sign(at + Vector2(0, -size * 0.75), "Útok?", Color(1.0, 0.85, 0.3))
-	elif who != null and eko.placing == "" and not eko._is_woman(who):
-		_ring(beast.pos + Vector2(0, 8), size * 0.34, Color(1.0, 0.75, 0.3, 0.7))
 
 
 func _sign(at: Vector2, text: String, color: Color) -> void:
@@ -1015,8 +1027,6 @@ func _draw_figure(person: Eko.Person) -> void:
 		tilt = side * person.born * 0.5
 	elif person.state == "fight":
 		at.x += maxf(sin(eko._clock * 11.0 + person.phase), 0.0) * 12.0 * person.look
-	elif person.state == "lurk":
-		breath = 0.86
 	draw_set_transform(at, tilt, Vector2(side, breath))
 	draw_texture_rect(_figure(person), PERSON, false)
 	if person.state == "unload" and _done(person, Eko.UNLOAD_TIME) >= 0.72 and person.drop.x >= 0:
@@ -1136,7 +1146,7 @@ func _figure(person: Eko.Person) -> Texture2D:
 			return _shot("picker_", _phase(person, 2.2))
 		"fight":
 			return _shot("chop_", _phase(person, 0.8))
-		"lurk", "hurt":
+		"hurt":
 			return Art.named("worker" if not eko._is_woman(person) else "gatherer")
 		"farming":
 			if person.pos == person.target and not eko._is_woman(person):
@@ -1341,13 +1351,6 @@ func _draw_targets() -> void:
 		draw_line(foot, foot + Vector2(0, -46), Color(0.1, 0.07, 0.05), 6.0)
 		draw_line(foot, foot + Vector2(0, -46), Color(0.75, 0.55, 0.32), 3.0)
 		draw_colored_polygon(PackedVector2Array([foot + Vector2(1, -46), foot + Vector2(26, -38), foot + Vector2(1, -30)]), Color(0.93, 0.3, 0.2))
-
-
-## Zploštělý kroužek na zemi.
-func _ring(at: Vector2, radius: float, color: Color) -> void:
-	draw_set_transform(at, 0.0, Vector2(1.0, 0.45))
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, color, 5.0)
-	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_marks() -> void:

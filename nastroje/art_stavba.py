@@ -99,6 +99,10 @@ ico('explore', lambda s: rod('M40 40 L57 57', '#8a5a2b', 7) + ell(27, 27, 20, 20
 # Poslat: tečkovaná cesta, která končí špendlíkem na mapě.
 ico('send', lambda s: ell(9, 56, 4.6, 3.4, NEW) + ell(19, 47, 4.6, 3.4, NEW) + ell(32, 49, 4.6, 3.4, NEW) + ell(43, 55, 5.5, 3, '#000', 'opacity="0.3" stroke="none"')
     + path('M43 55 Q26 33 26 22 Q27 5 43 4 Q59 5 60 22 Q60 33 43 55 Z', s.grad('#d8452f')) + ell(43, 22, 7, 7, '#fff3dc'))
+# Výběr víc lidí: dvě postavy v čárkovaném kruhu.
+ico('lasso', lambda s: ell(32, 32, 28, 26, 'none', 'stroke="#ffd83d" stroke-width="4.5" stroke-dasharray="9 7"')
+    + ell(23, 25, 7, 7, '#e8b98a') + path('M12 48 Q12 33 23 33 Q34 33 34 48 Z', s.grad('#6f8f4a'))
+    + ell(42, 28, 6.5, 6.5, '#e8b98a') + path('M32 50 Q32 36 42 36 Q53 36 53 50 Z', s.grad('#b5763f')))
 # Sběr ze země: ranec, ze kterého kouká větev a kameny.
 ico('collect', lambda s: rod('M38 30 L58 6', '#8a5a2b', 3.6) + rod('M48 18 L60 18', '#8a5a2b', 2.4) + ell(61, 17, 3.4, 2.4, '#5a9a3f', 'stroke-width="1"')
     + rock(s, 22, 22, 10) + rock(s, 36, 23, 9, '#95958e')

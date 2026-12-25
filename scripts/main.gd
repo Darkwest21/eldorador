@@ -133,6 +133,8 @@ func _ready() -> void:
 	hud.build_confirmed.connect(eko.confirm_build)
 	hud.build_cancelled.connect(eko.cancel_build)
 	hud.person_command.connect(eko.command)
+	hud.lasso_pressed.connect(eko.toggle_lasso)
+	eko.lasso_mode_changed.connect(hud.set_lasso)
 	eko.hint.connect(hud.set_eko_hint)
 	hud.set_eko(eko.wood)
 	hud.set_eko_hint("Ťukni na muže a na kámen, pak na větev. Vyrobí si pazourek")

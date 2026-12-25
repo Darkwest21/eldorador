@@ -9,6 +9,7 @@ signal gained(kind: String, amount: int)
 signal placing_changed(active: bool, fits: bool)
 ## Koho má hráč označeného: "", "man" nebo "woman".
 signal person_changed(kind: String)
+signal lasso_mode_changed(on: bool)
 signal hint(text: String)
 ## Jídlo z farmy, jde do zásoby pro boj.
 ## Jídlo osady. Do boje nejde a boj ho nevidí.
@@ -142,22 +143,24 @@ const DROP_TIME := 1.1
 ## Kde u staveniště leží polena (od středu stavby).
 const PILE := Vector2(-108, 38)
 const WALKING := ["walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend", "to_lodge",
-	"to_bush", "bring", "to_hunt", "charge", "fleeing", "to_tool", "to_item", "to_branch", "to_rock", "haul", "to_home", "to_mine", "haul_ore", "haul_item"]
-const HUNTING := ["to_hunt", "lurk", "charge", "fight"]
+	"to_bush", "bring", "charge", "fleeing", "to_tool", "to_item", "to_branch", "to_rock", "haul", "to_home", "to_mine", "haul_ore", "haul_item"]
+const HUNTING := ["charge", "fight"]
 ## Kdo je zraněný, neposlouchá.
 const HURT := ["fleeing", "hurt"]
 ## Jak daleko od sebe člověk vidí a kolik kolem sebe budova.
 const SIGHT := 5
 const SIGHT_BUILDING := 7
 ## U tábora (od ohně) se dravci neodváží.
-const SAFE := 5.5 * TILE
+const SAFE := 3.5 * TILE
+## Jak blízko se musí dojít k bránícímu se zvířeti, aby zaútočilo.
+const DEFEND_REACH := 2.5 * TILE
 const BUSH_FOOD := 2
 const BUSH_PICKS := 2
 const BUSH_TIME := 6.0
 const BUSH_REGROW := 180.0
 const WITH_LOG := ["lift", "carry", "unload"]
 ## Práce, které dělají jen muži, a práce jen pro ženy.
-const MEN_ONLY := ["to_tree", "chop", "to_saw", "sawing", "lift", "carry", "unload", "to_hunt", "lurk", "charge", "fight", "to_rock", "mining", "haul", "to_mine", "digging", "haul_ore"]
+const MEN_ONLY := ["to_tree", "chop", "to_saw", "sawing", "lift", "carry", "unload", "charge", "fight", "to_rock", "mining", "haul", "to_mine", "digging", "haul_ore"]
 const WOMEN_ONLY := ["to_bush", "gather", "bring"]
 ## Řemesla v domě: muž poslaný dovnitř v něm zůstane.
 const ROLES := {"lodge": "forester", "carver": "carver", "quarry": "mason", "mine": "mason"}
@@ -323,6 +326,10 @@ var group: Array = []
 ## Čára, kterou hráč právě obkružuje lidi.
 var lasso := PackedVector2Array()
 var _lassoing := false
+## Zapnuto tlačítkem: příští tah prstem obkružuje lidi a mapa se neposouvá.
+var lasso_ready := false
+## Právě přibyl kus mapy (kresba podle toho nechá starou mlhu pomalu rozplynout).
+var just_grew := false
 var _press_clock := 0.0
 var _press_local := Vector2.ZERO
 ## Zaplatí jídlem, vrací false, když není dost.
@@ -486,7 +493,7 @@ func _clothes(person: Person) -> String:
 		"to_farm", "farming", "to_bush", "gather", "bring":
 			# Ke zvířatům chodí muž ve svém, sběračkou je jen žena.
 			return "gatherer" if female else "worker"
-		"to_hunt", "lurk", "charge", "fight":
+		"charge", "fight":
 			return "worker"
 		"to_tree", "chop":
 			return "worker"
@@ -737,9 +744,9 @@ func _grow(side: Vector2i) -> void:
 		if strip.has_point(at) and not things.has(at) and not _near_built(at):
 			_add_beast(group[0], center(at))
 			count += 1
+	just_grew = true
 	land_version += 1
 	things_changed(true)
-	hint.emit("Otevřel se další kus krajiny")
 	Zvuk.play("newcomer")
 
 
@@ -1162,7 +1169,8 @@ func _all(order: Callable) -> void:
 		if person in people and not person.state in HURT:
 			selected = person
 			order.call()
-	selected = null
+	group = members.filter(func(p: Person) -> bool: return p in people and not p.state in HURT and not p.art in STAY)
+	selected = group[0] if not group.is_empty() else null
 
 
 func _tap_one_of_group(point: Vector2) -> void:
@@ -1178,6 +1186,18 @@ func _tap_one_of_group(point: Vector2) -> void:
 			_given()
 		return
 	_tap(point)
+
+
+func set_lasso(on: bool) -> void:
+	if lasso_ready == on:
+		return
+	lasso_ready = on
+	lasso_mode_changed.emit(on)
+	hint.emit("Prstem obkruž lidi" if on else "")
+
+
+func toggle_lasso() -> void:
+	set_lasso(not lasso_ready)
 
 
 ## Označí všechny uvnitř obkroužené čáry.
@@ -1198,7 +1218,7 @@ func _take_lasso() -> void:
 
 ## Krátce ukáže, kam byl člověk poslán, ať je vidět případný úklep.
 func _show_mark(who: Person) -> void:
-	if who != null and selected == null and who.state in WALKING:
+	if who != null and who in people and who.state in WALKING and who.target != mark:
 		mark = who.target
 		mark_left = 1.6
 
@@ -1287,16 +1307,8 @@ func _tap(point: Vector2) -> void:
 
 func _tap_beast(beast: Zvirata.Beast) -> void:
 	var info := species(beast)
-	var mine := hunters(beast)
 	if selected == null:
-		if mine.is_empty():
-			hint.emit("%s: %s. Ťukni na muže a pak na zvíře" % [info["name"], {"flee": "plaché", "attack": "útočí", "defend": "zblízka se brání"}[info["mode"]]])
-			return
-		for person: Person in mine:
-			if person.state in ["to_hunt", "lurk"]:
-				person.state = "charge"
-				person.timer = 0.0
-		hint.emit("Útok!")
+		hint.emit("%s: %s. Ťukni na muže a pak na zvíře" % [info["name"], {"flee": "plaché", "attack": "útočí", "defend": "zblízka se brání"}[info["mode"]]])
 		return
 	if _is_woman(selected):
 		hint.emit("Loví jen muži")
@@ -1306,7 +1318,7 @@ func _tap_beast(beast: Zvirata.Beast) -> void:
 	if not _fetch(man, tool, func() -> void: _go_hunt(man, beast)):
 		_go_hunt(man, beast)
 	_given()
-	hint.emit("Lovec čeká v úkrytu. Pošli další, pak ťukni na zvíře a zaútočí")
+	hint.emit(info["name"])
 
 
 ## Ťuknutí na farmu s označeným člověkem. Vrací false, když tam farma není.
@@ -1407,7 +1419,6 @@ func _walk_to(cell: Vector2i) -> void:
 
 ## Úkol je zadaný: člověk se sám odznačí.
 func _given() -> void:
-	selected = null
 	hint.emit("")
 
 
@@ -2433,70 +2444,38 @@ func hunters(beast: Zvirata.Beast) -> Array:
 	return people.filter(func(p: Person) -> bool: return p.prey == beast and p.state in HUNTING)
 
 
-## Jak daleko od zvířete lovci číhají, než jich je dost.
-func _lurk_reach(beast: Zvirata.Beast) -> float:
-	return maxf(_sight_of(beast) + 0.8 * TILE, 2.0 * TILE)
-
-
-func _lurk_spot(person: Person, beast: Zvirata.Beast) -> Vector2:
-	var away := (person.pos - beast.pos).normalized()
-	if away == Vector2.ZERO:
-		away = Vector2.RIGHT
-	return ways().open_place(_on_map(beast.pos + away * _lurk_reach(beast)), person.pos)
-
-
+## Lovec vyrazí na zvíře hned, nečeká na ostatní.
 func _go_hunt(person: Person, beast: Zvirata.Beast) -> void:
 	_let_go(person)
 	person.prey = beast
-	person.state = "to_hunt"
-	person.timer = 0.5
-	person.target = _lurk_spot(person, beast)
+	person.state = "charge"
+	person.timer = 0.0
+	person.target = beast.pos
 
 
-## Lovec dojde na dohled, počká na ostatní a pak všichni vyrazí najednou.
 func _hunt(person: Person, delta: float) -> void:
 	var beast := person.prey
 	if beast == null or not beast in beasts:
 		person.state = "idle"
 		person.prey = null
 		return
-	var far := person.pos.distance_to(beast.pos)
-	var reach := _lurk_reach(beast)
 	person.timer -= delta
-	if far > 1.0 and person.state != "to_hunt":
+	if person.state != "charge":
 		person.look = signf(beast.pos.x - person.pos.x) if absf(beast.pos.x - person.pos.x) > 1.0 else person.look
-	match person.state:
-		"to_hunt":
-			if far <= reach + 20.0:
-				person.state = "lurk"
-				return
-			if person.timer <= 0.0:
-				person.timer = 0.6
-				person.target = _lurk_spot(person, beast)
-			_walk(person, WALK_SPEED, delta)
-		"lurk":
-			if far > reach + 2.0 * TILE:
-				person.state = "to_hunt"
-				person.timer = 0.0
-				return
-			# Když ostatní už bojují, přidá se hned. Jinak čeká na povel.
-			if beast.state == "held":
-				person.state = "charge"
-				person.timer = 0.0
-		"charge":
-			if far < 0.8 * TILE:
-				person.state = "fight"
-				if beast.state != "held":
-					beast.state = "held"
-					beast.timer = 0.0
-					# Kolik zvíře vydrží (hráči se to neříká).
-					beast.hp = species(beast)["need"] * 5.0
-					sound(beast.pos, {"vlk": "wolf", "divocak": "boar", "medved": "bear", "ledni_medved": "bear", "slon": "mammoth"}.get(beast.kind, "hit"))
-				return
-			if person.timer <= 0.0:
-				person.timer = 0.4
-				person.target = beast.pos + (person.pos - beast.pos).normalized() * 0.5 * TILE
-			_walk(person, WALK_SPEED * 1.35, delta)
+		return
+	if person.pos.distance_to(beast.pos) < 0.8 * TILE:
+		person.state = "fight"
+		if beast.state != "held":
+			beast.state = "held"
+			beast.timer = 0.0
+			# Kolik zvíře vydrží (hráči se to neříká).
+			beast.hp = species(beast)["need"] * 5.0
+			sound(beast.pos, {"vlk": "wolf", "divocak": "boar", "medved": "bear", "ledni_medved": "bear", "slon": "mammoth"}.get(beast.kind, "hit"))
+		return
+	if person.timer <= 0.0:
+		person.timer = 0.4
+		person.target = beast.pos + (person.pos - beast.pos).normalized() * 0.5 * TILE
+	_walk(person, WALK_SPEED * 1.35, delta)
 
 
 ## Jak silný je lovec: holé ruce 1, lepší zbraň víc.
@@ -2590,12 +2569,12 @@ func _step(beast: Zvirata.Beast, toward: Vector2, speed: float, delta: float) ->
 	beast.target = beast.pos
 
 
-## Koho zvíře vidí. Číhající lovci jsou schovaní, zranění už ho nezajímají.
+## Koho zvíře vidí. Zranění už ho nezajímají.
 func _spotted(beast: Zvirata.Beast, reach: float) -> Person:
 	var best: Person = null
 	var least := reach
 	for person in people:
-		if person.state in HURT or person.state == "digging" or person.born > 0.0 or (person.prey == beast and person.state in ["to_hunt", "lurk"]):
+		if person.state in HURT or person.state == "digging" or person.born > 0.0:
 			continue
 		var far := person.pos.distance_to(beast.pos)
 		if far < least and (species(beast)["mode"] == "flee" or person.pos.distance_to(center(camp)) > SAFE):
@@ -2613,7 +2592,7 @@ func _beast(beast: Zvirata.Beast, delta: float) -> void:
 	var mode: String = info["mode"]
 	var speed: float = info["speed"]
 	if beast.state == "roam":
-		var close := _spotted(beast, _sight_of(beast) if mode != "defend" else 1.6 * TILE)
+		var close := _spotted(beast, _sight_of(beast) if mode != "defend" else DEFEND_REACH)
 		if close != null:
 			if mode == "flee":
 				if beast.breath > 0.0:
@@ -2661,7 +2640,7 @@ func _beast(beast: Zvirata.Beast, delta: float) -> void:
 			if beast.pos.distance_to(victim.pos) < 0.6 * TILE:
 				_maul(victim, beast)
 				beast.state = "cool"
-				beast.timer = 20.0
+				beast.timer = 8.0
 				beast.target = beast.home
 
 
@@ -2788,6 +2767,12 @@ func _tell() -> void:
 		placing_changed.emit(now[0], now[1])
 	if not group.is_empty() and (selected == null or not group.has(selected)):
 		group.clear()
+	var free := func(p: Person) -> bool: return p in people and not p.state in HURT and p.state != "digging" and not p.art in STAY
+	group = group.filter(free)
+	if selected != null and not free.call(selected):
+		selected = group[0] if not group.is_empty() else null
+	if lasso_ready and not visible:
+		set_lasso(false)
 	var who := "" if selected == null else ("woman" if _is_woman(selected) else "man")
 	if _grouped():
 		# Smíšená skupina ukáže povely pro muže i ženy.
@@ -3167,9 +3152,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_drag_ghost = _on_ghost(local)
 			if _drag_ghost:
 				_grab = center(ghost) - local
+			if lasso_ready:
+				_drag_ghost = false
+				_lassoing = true
+				lasso = PackedVector2Array([local])
 		else:
 			if _lassoing:
 				_lassoing = false
+				set_lasso(false)
 				_take_lasso()
 			elif was and not _dragged:
 				tap_at(local)

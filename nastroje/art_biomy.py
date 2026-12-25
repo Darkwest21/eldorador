@@ -109,6 +109,21 @@ def beast(name, c, step, rx=15, ry=10, cy=37, leg=3.6, neck=(0, 0), head=(7, 6),
     save(f'an_{name}_{step}', s, body, px=256, stroke=1.3)
 
 
+def bison(step):
+    """Bizon: obří chlupatý hrb, hlava nízko, vousy a krátké zahnuté rohy."""
+    s = Svg()
+    body = shadow(31, 56, 25, 4) + rod('M12 35 Q6 38 8 45', '#4a3222', 2.0) + ell(8, 47, 2.6, 3.4, '#2e1e14')
+    body += legs('#5c3e29', step, 16, 40, 43, 4.4)
+    body += ell(22, 39, 12.5, 9.5, s.grad('#7a5436'))
+    body += path('M20 37 Q22 15 36 13 Q49 13 53 27 L54 40 Q50 50 39 49 L36 46 L33 49 L30 45 L26 47 L25 42 Z', s.grad('#43291a'))
+    body += line('M26 27 l3 4 M31 20 l2 5 M38 18 l1 5 M30 36 l3 4 M37 30 l2 5 M44 22 l0 5', 1.3, '#271710')
+    body += path('M44 44 L46 57 L50 51 L53 58 L55 50 L59 53 L58 43 Z', s.grad('#2c1b11'))
+    body += ell(52, 39, 9, 10, s.grad('#342115')) + ell(56, 45, 5.6, 4.4, s.grad('#8a6a55')) + ell(59, 44, 1.2, 1.4, O, 'stroke="none"')
+    body += ell(55, 35, 2.6, 2.4, '#f4ead8', 'stroke="none"') + ell(55.5, 35.3, 1.4, 1.4, O, 'stroke="none"')
+    body += path('M46 31 Q37 29 39 19 Q42 25 49 26 Z', s.grad('#e3d6b8')) + path('M56 30 Q64 27 61 18 Q59 25 53 26 Z', s.grad('#e3d6b8'))
+    save(f'an_bizon_{step}', s, body, px=256, stroke=1.3)
+
+
 def stripes(c, xs, y0, y1, w=2.6):
     return ''.join(line(f'M{x} {y0} q-3 {(y1-y0)/2} 0 {y1-y0}', w, c) for x in xs)
 
@@ -121,8 +136,7 @@ for f in range(3):
     beast('vlk', '#8a8a8e', f, rx=14, ry=8, cy=38, leg=3.2, neck=(1, -1), head=(7, 6), snout=5, tail='M17 35 Q8 36 5 46', marks=ell(34, 41, 8, 3.5, '#c4c4c6', 'stroke="none"'))
     beast('kun', '#a2683c', f, rx=16, ry=10, cy=36, leg=3.6, neck=(1, 11), head=(6, 5.5), snout=5, tail='M15 32 Q5 36 8 50',
           extra='<path d="M{x} {y} m-3 -6 q-9 3 -10 17" fill="none" stroke="#3b2414" stroke-width="3.6"/>')
-    beast('bizon', '#63442e', f, rx=17, ry=12, cy=37, leg=4.6, neck=(-1, -4), head=(9, 9), snout=4, ears='none',
-          back=ell(39, 30, 12, 12, '#4a3222'), extra='<path d="M{x} {y} m-4 -8 q-3 -7 4 -8 M{x} {y} m3 -8 q8 0 7 -8" fill="none" stroke="#e8dfc4" stroke-width="2.4"/>')
+    bison(f)
     beast('tygr', '#e88a2c', f, rx=17, ry=9, cy=39, leg=4.4, neck=(1, -2), head=(8, 7.5), ears='round', tail='M14 35 Q2 36 6 20',
           marks=stripes('#3a2414', (21, 28, 35, 41), 31, 46) + ell(32, 45, 10, 3, '#f4e4c4', 'stroke="none"'), extra='<path d="M{x} {y} m-2 -7 l1 5 M{x} {y} m-7 0 l5 1" fill="none" stroke="#3a2414" stroke-width="1.6"/>')
     mane = lambda x, y: ''.join(ell(x - 3 + dx, y + dy, 5, 5, '#8a5426', 'stroke="none"') for dx, dy in ((-6, 0), (-3, -6), (3, -8), (-4, 6), (2, 8), (-8, -5), (-8, 5)))

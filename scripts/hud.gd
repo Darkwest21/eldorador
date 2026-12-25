@@ -22,6 +22,7 @@ signal build_confirmed
 signal build_cancelled
 ## Rozkaz označenému člověku.
 signal person_command(what: String)
+signal lasso_pressed
 signal restart_pressed
 ## Hráč si vybral krajinu a obtížnost pro novou hru.
 signal new_game_chosen(biome: String, seed_: int, difficulty: String, village: bool)
@@ -128,6 +129,8 @@ const EFFECTS := {"sawmill": ["2×", ["ico_axe"]], "farm": ["+", ["ico_food"]], 
 const COMMANDS := {"flint": ["ico_flint"], "mallet": ["ico_mallet"], "build": ["house", "ico_hammer"], "chop": ["tree", "ico_axe"],
 	"farm": ["berry", "ico_basket"], "explore": ["ico_explore"], "collect": ["ico_collect"], "stop": ["ico_hand"]}
 var _info_button: Button
+## Vpravo dole: obkroužit prstem víc lidí.
+var _lasso_button: Button
 var _eko_prices: Dictionary = {}
 var _recruit_prices: Array[Label] = []
 var _cropped: Dictionary = {}
@@ -300,6 +303,12 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_info_button.pressed.connect(func() -> void:
 		_info.visible = true
 		_appear(_info))
+	_lasso_button = _icon_square(_stage, "lasso")
+	_lasso_button.position = Vector2(1280 - SIDE - 12, ROW_Y)
+	_lasso_button.size = Vector2(SIDE, SIDE)
+	_lasso_button.visible = false
+	_lasso_button.pressed.connect(func() -> void: lasso_pressed.emit())
+
 	_place_row = _row(Vector2(16, ROW_Y))
 	_place_row.visible = false
 	_center(_place_row, ROW_Y, 24)
@@ -587,6 +596,10 @@ func _picture_button(parent: Node, art: String, resource: String, size: Vector2)
 
 func _price_label(button: Button) -> Label:
 	return button.get_child(0).get_child(1)
+
+
+func set_lasso(on: bool) -> void:
+	_lasso_button.modulate = Color(1.5, 1.35, 0.6) if on else Color.WHITE
 
 
 ## Čtvercové tlačítko, všechna dole jsou stejná.
@@ -1259,6 +1272,7 @@ func _bottom() -> void:
 			_appear(row)
 		row.visible = row == now
 	_info_button.visible = now != null and now == _eko_row
+	_lasso_button.visible = now != null and (now == _eko_row or now == _person_row)
 
 
 ## Při rozmisťování stavby jsou dole jen Postavit a Zrušit.

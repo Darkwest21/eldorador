@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[55, "Pryč jsou kroužky kolem zvířat. Muž útočí hned, šelmy jsou útočnější. Nový bizon.\nTlačítko vpravo dole: obkruž prstem víc lidí.\nČlověk zůstane po povelu označený, odznačíš ho křížkem.\nStará mlha mizí pomalu."],
 	[54, "Tlačítka v osadě jsou stejně velké, bez textu a nic se neořezává. „i“ je vlevo.\nNeprozkoumaná mapa je černá, bílá mlha jen na konci. Projdeš jí a vznikne další kus.\nOsada unese 10 lidí, s Radnicí 15."],
 	[53, "U člověka jsou dvě volby: Vyrobit a Poslat. Nový pazourek a kladivo.\nBílá mlha; u kraje mapy se otevře další kus krajiny (plně v nové hře).\nKrávy na farmě, dojení, kůže. Luk se vyrábí z kůže.\nRadnice po Domečku. Jídlo je v Surovinách, menší tlačítka, bez zelených kroužků.\nOpravená úzká postava a dva košíky, lepší zvuk sekání, střecha se klade po řadách."],
 	[52, "Síť zasahuje celou plochu, ne jen jednoho.\nTábor je na náhodném místě, v náhledu ho značí stan.\nBudovy se odemykají postupně."],

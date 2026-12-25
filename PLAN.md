@@ -108,6 +108,14 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Radnice po Domečku. Farma je v kategorii Suroviny. Zelené kroužky cílů zrušené.
 - Čeká: různé mapy do Obrany (návrhy k výběru).
 
+## Verze 55 (25. 12.)
+
+- Bez kroužků u zvířat, útok hned, šelmy vidí dál (bezpečí jen 3,5 pole od stanu), výběr zůstává,
+  tlačítko na obkroužení lidí, mlha po rozšíření mapy mizí 4 s bez hlášky, nový bizon.
+- Schváleno: ohnivý šíp B (kometa). Knihovna vychází z návrhu 5 (srub se štítem) bez cedule, čeká na výběr.
+- Vzácné suroviny: pískovec 1/2 nejpozději na 3. kusu, dehet 1/3 na 4., jedovaté borůvky 1/5 na 6.
+  Surovina se umístí až ve chvíli, kdy člověk novou zem objeví, ať ji nejde minout (navrženo).
+
 ## Verze 54 (25. 12.)
 - Tlačítka v osadě: čtverce 92×92 bez textu, v rohu značka, co stavba dělá, „i“ vlevo dole.
 - Neprozkoumaná zem černá (shaders/tma.gdshader), bílá mlha jen u krajů, kde mapa může růst.
