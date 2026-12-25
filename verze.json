@@ -1,10 +1,10 @@
 {
- "build": 64,
- "name": "64",
- "file": "Vezar-64.pck",
- "news": "Nová pila.",
- "sha256": "077a3aca910926a4346d024777f10767516d1b8eb4bca36d6db389f9b0029bd1",
+ "build": 65,
+ "name": "65",
+ "file": "Vezar-65.pck",
+ "news": "Srdce s životy na stanu.",
+ "sha256": "0663dfe3d1f366deabd22206e8b674b7ece292889c0be13e83158089e25206cc",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-64.apk",
- "apk_sha256": "8ef5dbf9f88c542ea81a34f717f6e61ad959d368bbcc82c8dc4ce30d1bc2fefd"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-65.apk",
+ "apk_sha256": "332b3aa11759b11f238063dd2f93691dd7da5216fe63aa77eb7b0ca39ac34409"
 }
