@@ -21,7 +21,7 @@ const BUILDING_INFO := {
 	"mine": "Až 3 horníci kopou kámen. Každých 25 kamenů chce 5 dřeva na výztuhy.",
 	"carver": "Řezbář vyrábí sekyru, motyku, kladivo a luk. Sekyry a motyky vyrobí vždy dvě. Luk potřebuje kůži od prasat nebo krav.",
 }
-const TRAP_INFO := {"stake": "Jde dvakrát vylepšit. Pasti dohromady vezmou zvířeti nejvýš polovinu života.", "mud": "Jde dvakrát vylepšit, čím tmavší, tím déle zpomaluje."}
+const TRAP_INFO := {"stake": "Jde dvakrát vylepšit. Pasti dohromady vezmou zvířeti nejvýš polovinu života.", "stakes": "Vyvinutý kůl: tři hroty, ubere mnohem víc. S nimi pasti vezmou zvířeti až 70 % života.", "mud": "Jde dvakrát vylepšit, čím tmavší, tím déle zpomaluje."}
 
 var _list: VBoxContainer
 var _scroll: ScrollContainer

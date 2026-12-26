@@ -115,6 +115,7 @@ func _ready() -> void:
 	hud.maps_closed.connect(func() -> void: get_tree().paused = game_over)
 	hud.restart_pressed.connect(_again)
 	hud.new_defence_chosen.connect(_new_defence)
+	hud.defence_restart_chosen.connect(_new_defence.bind(false))
 	hud.new_game_chosen.connect(func(biome: String, seed_: int, difficulty: String, to_village: bool) -> void:
 		Settings.new_biome = biome
 		Settings.new_seed = seed_
@@ -358,8 +359,8 @@ func _new_village(biome: String, seed_: int) -> void:
 	get_tree().reload_current_scene()
 
 
-## Obrana od začátku, osada zůstane, jak je.
-func _new_defence() -> void:
+## Obrana od začátku, osada zůstane, jak je. choose = nabídnout výběr mapy.
+func _new_defence(choose: bool = true) -> void:
 	Settings.village = false
 	Settings.save_all()
 	if _testing or not _started:
@@ -367,10 +368,10 @@ func _new_defence() -> void:
 		return
 	_save()
 	var state := Save.read()
-	Save.write({"eko": state["eko"], "placed": [], "enemies": [], "waves": {}})
+	Save.write({"eko": state["eko"], "placed": [], "enemies": [], "waves": {}, "battle": {"map": map.id}})
 	_started = false
 	Settings.resume = true
-	Settings.offer_maps = true
+	Settings.offer_maps = choose
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
@@ -734,25 +735,41 @@ func _sell_armed_unit() -> void:
 var line_steps: Dictionary = {}
 
 
-func _line_unit(base: UnitData) -> UnitData:
+func _line_unit(base: Resource) -> Resource:
 	var data := base
 	for i in int(line_steps.get(base.resource_path.get_file().get_basename(), 0)):
 		if data.evolves_to != null:
-			data = data.evolves_to as UnitData
+			data = data.evolves_to
 	return data
 
 
+## Řady, které se dají vyvíjet: jednotky a pasti.
+func _bases() -> Array:
+	return CONFIG.units + CONFIG.traps.filter(func(trap: TrapData) -> bool: return trap.evolves_to != null)
+
+
+func _build_price(data: Resource) -> int:
+	return Unit.build_price(data) if data is UnitData else data.cost
+
+
 ## Cena vývoje: jako tři plně vylepšené jednotky.
-func _line_price(now: UnitData) -> int:
-	return 3 * (Unit.build_price(now) + now.upgrade_cost * (now.max_level * (now.max_level - 1) / 2) + now.evolve_cost)
+func _line_price(now: Resource) -> int:
+	var upgrades := 0
+	if now is UnitData:
+		upgrades = now.upgrade_cost * (now.max_level * (now.max_level - 1) / 2)
+	else:
+		for price: int in now.upgrade_costs:
+			upgrades += price
+	return 3 * (_build_price(now) + upgrades + now.evolve_cost)
 
 
 func _lines() -> Array:
 	var lines: Array = []
-	for base: UnitData in CONFIG.units:
+	for base: Resource in _bases():
 		var now := _line_unit(base)
 		# Řada, která ještě není odemčená nebo už nemá kam, se neukazuje.
-		if now.evolves_to == null or (waves.wave < base.unlock_wave and not Settings.test_mode):
+		var unlock: int = base.unlock_wave if base is UnitData else 0
+		if now.evolves_to == null or (waves.wave < unlock and not Settings.test_mode):
 			continue
 		lines.append({"base": base, "now": now, "next": now.evolves_to, "price": _line_price(now),
 			"wave": now.evolve_wave, "open": waves.wave >= now.evolve_wave or Settings.test_mode})
@@ -772,7 +789,7 @@ func _open_lines() -> void:
 	hud.show_lines(_lines())
 
 
-func _evolve_line(base: UnitData) -> void:
+func _evolve_line(base: Resource) -> void:
 	for line: Dictionary in _lines():
 		if line["base"] != base or not line["open"]:
 			continue
@@ -783,15 +800,17 @@ func _evolve_line(base: UnitData) -> void:
 		line_steps[key] = int(line_steps.get(key, 0)) + 1
 		_apply_line(base)
 		# Vyvinou se i ti, kdo už stojí na bojišti.
-		var target: UnitData = line["next"]
-		for cell in units:
-			var unit: Unit = units[cell]
+		var target: Resource = line["next"]
+		for node: Node2D in units.values() + traps.values():
 			var step := base
 			while step != null and step != target:
-				if unit.data == step:
-					unit.join_line(target)
+				if node.data == step:
+					if node is Unit:
+						node.join_line(target)
+					else:
+						node.evolve()
 					break
-				step = step.evolves_to as UnitData
+				step = step.evolves_to
 		Zvuk.play("upgrade")
 		hud.show_lines(_lines())
 		hud.set_hint("Celá řada se vyvinula: %s" % target.display_name)
@@ -799,9 +818,9 @@ func _evolve_line(base: UnitData) -> void:
 
 
 ## Stavební tlačítko řady ukazuje a staví to, na co se řada vyvinula.
-func _apply_line(base: UnitData) -> void:
+func _apply_line(base: Resource) -> void:
 	var now := _line_unit(base)
-	hud.set_build(base, now, Unit.build_price(now))
+	hud.set_build(base, now, _build_price(now))
 
 
 func _move_to(cell: Vector2i) -> void:
@@ -1106,16 +1125,12 @@ func _load(state: Dictionary) -> void:
 	waves.from_save(state["waves"])
 	economy.running = waves.wave > 0
 	line_steps = state["lines"].duplicate() if state.get("lines") is Dictionary else {}
-	for base: UnitData in CONFIG.units:
+	for base: Resource in _bases():
 		_apply_line(base)
 	for item in state["placed"]:
 		var cell := Vector2i(int(item[0]), int(item[1]))
 		var path := str(item[2])
 		var level := int(item[3])
-		# Dřívější "Kůly" jsou teď kůl druhého stupně.
-		if path.ends_with("traps/stakes.tres"):
-			path = "res://data/traps/stake.tres"
-			level = 2
 		var data: Resource = load(path) if ResourceLoader.exists(path) else null
 		if data is UnitData and map.can_place_unit(cell, true):
 			cell = map.free_near(cell)

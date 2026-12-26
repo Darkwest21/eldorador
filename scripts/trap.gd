@@ -18,8 +18,6 @@ func setup(trap_data: TrapData) -> void:
 
 
 const MAX_LEVEL := 3
-## Všechny pasti dohromady uberou jednomu zvířeti nejvýš polovinu života.
-const MOST := 0.5
 ## Barva bahna podle stupně: čím tmavší, tím silnější.
 const MUD_SHADE: Array[Color] = [Color(1.45, 1.4, 1.3), Color.WHITE, Color(0.58, 0.52, 0.48)]
 
@@ -43,13 +41,17 @@ func upgrade() -> void:
 	queue_redraw()
 
 
-## Past se nevyvíjí, jen vylepšuje.
-func can_evolve(_wave: int) -> bool:
-	return false
+## Vyvinout jde (jako jednotku) až po plném vylepšení.
+func can_evolve(wave: int) -> bool:
+	return data.evolves_to != null and ((wave >= data.evolve_wave and not can_upgrade()) or Settings.test_mode)
 
 
 func evolve() -> void:
-	pass
+	data = data.evolves_to
+	level = 1
+	_snap = 1.0
+	Castice.in_battle("dust", position, 1.4)
+	queue_redraw()
 
 
 func drop_in() -> void:
@@ -66,7 +68,7 @@ func affect(enemy: Enemy) -> void:
 	if not data.share.is_empty():
 		Castice.in_battle("chips", position, 0.8)
 		Zvuk.play("stake")
-		var left := enemy.max_hp * MOST - enemy.trap_taken
+		var left := enemy.max_hp * data.most - enemy.trap_taken
 		var hit := minf(enemy.max_hp * data.share[level - 1], left)
 		if hit <= 0.0:
 			return
@@ -92,8 +94,8 @@ func _draw() -> void:
 	if data.slow > 0.0:
 		shade = MUD_SHADE[level - 1]
 	elif level > 1:
-		# Kůl od krve, na třetím stupni jáma plná hrotů.
-		picture = Art.named("stake_%d" % level)
+		# Vyšší stupeň: víc detailů a krve.
+		picture = Art.named("%s_%d" % [Art.file_of(data), level])
 	draw_texture_rect(picture, Rect2(-half, -half, half * 2.0, half * 2.0), false, shade)
 	if not data.share.is_empty() and Vylepseni.done.has("poison"):
 		for at: Vector2 in [Vector2(-12, -10), Vector2(2, -16), Vector2(14, -6)]:

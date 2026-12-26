@@ -264,27 +264,88 @@ def stump(s, x, y, tx, ty, w, blood=0.0):
     return out
 
 
-# Kůl 1. a 2. stupně: jeden tlustý, velký přes celé pole; 2. je od krve.
-s = Svg()
-save('stake', s, ell(30, 52, 21, 8, '#000000', 'stroke="none" opacity="0.3"') + stump(s, 45, 49, 9, 6, 15))
-s = Svg()
-save('stake_2', s, ell(30, 52, 21, 8, '#000000', 'stroke="none" opacity="0.3"') + drips(5, 22, 51, 17, 8, 12, 3.0)
-     + drips(9, 46, 26, 8, 9, 5, 2.0) + stump(s, 45, 49, 9, 6, 15, 0.75))
-# 3. stupeň: jáma plná hrotů, úplně od krve.
-s = Svg()
-body = ell(32, 36, 30, 25, '#000000', 'stroke="none" opacity="0.28"')
-body += ell(32, 33, 30, 25, s.grad('#8a6a43')) + ell(32, 35, 24, 19, '#2e1d10', 'stroke-width="1.4"')
-body += ''.join(ell(x, y, r, r * 0.8, '#a5845a', 'stroke-width="0.8"') for x, y, r in ((6, 27, 2.6), (57, 24, 2.2), (59, 42, 2.8), (9, 47, 2), (33, 9.5, 2.2), (47, 55, 1.8)))
-body += drips(3, 32, 41, 19, 11, 16, 2.8)
-for x, y, tx, ty, w in ((19, 35, 13, 13, 7), (33, 31, 31, 6, 7.5), (46, 35, 52, 13, 7), (24, 47, 18, 24, 7.5), (40, 47, 44, 23, 7.5), (32, 55, 31, 35, 7), (14, 46, 7, 32, 5.5), (50, 46, 57, 32, 5.5)):
-    body += sharp(s, x, y, tx, ty, w, 0.45 if ty > 20 else 0.62) + ell(x, y + 0.5, w * 0.6, w * 0.28, '#2e1d10', 'stroke="none"')
-# zbytky po předchozích návštěvnících: lebka, kosti a cár kůže
-body += rod('M41 56 L53 51', '#e9e0c6', 1.6) + ell(41, 56, 1.8, 1.8, '#e9e0c6', 'stroke-width="0.8"') + ell(53.5, 50.8, 1.8, 1.8, '#e9e0c6', 'stroke-width="0.8"')
-body += ell(22, 55, 5.5, 4.8, s.grad('#e9e0c6'), 'stroke-width="1.2"') + path('M19 58 L25 58 L24 61.5 L20 61.5 Z', '#d8ceb0', 'stroke-width="0.9"')
-body += ell(19.8, 54.5, 1.5, 1.7, '#2e1d10', 'stroke="none"') + ell(24.4, 54.5, 1.5, 1.7, '#2e1d10', 'stroke="none"')
-body += path('M50 30 L58 29 L56 36 L53 34 L51 37 Z', '#7a4a2c', 'stroke-width="0.9"')
-body += drips(11, 14, 55, 8, 4, 6, 2.2) + drips(17, 52, 53, 7, 4, 5, 2.0) + drips(23, 55, 18, 4, 4, 3, 1.6)
-save('stake_3', s, body)
+def rope(x, y, tx, ty, w, where, turns=3):
+    """Provaz omotaný kolem kůlu; where = kde mezi patou (0) a špičkou (1)."""
+    a = math.atan2(ty - y, tx - x)
+    d, n = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    out = ''
+    for i in range(turns):
+        cx = x + (tx - x) * where + d[0] * i * w * 0.2
+        cy = y + (ty - y) * where + d[1] * i * w * 0.2
+        out += rod(f'M{cx + n[0] * w * 0.56:.1f} {cy + n[1] * w * 0.56:.1f} L{cx - n[0] * w * 0.56 + d[0] * w * 0.12:.1f} {cy - n[1] * w * 0.56 + d[1] * w * 0.12:.1f}', '#d9c79a', w * 0.11)
+    return out
+
+
+def barbs(x, y, tx, ty, w):
+    """Zpětné háky vyřezané po stranách kůlu, od krve."""
+    a = math.atan2(ty - y, tx - x)
+    d, n = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    out = ''
+    for where, side in ((0.42, 1), (0.54, -1), (0.62, 1)):
+        px, py = x + (tx - x) * where, y + (ty - y) * where
+
+        def at(along, off):
+            return (round(px + d[0] * along + n[0] * off * side, 1), round(py + d[1] * along + n[1] * off * side, 1))
+
+        out += poly([at(-w * 0.08, w * 0.46), at(-w * 0.45, w * 1.02), at(w * 0.34, w * 0.46)], BLOOD)
+    return out
+
+
+def pebbles(s, spots):
+    return ''.join(ell(x, y, r, r * 0.75, s.grad('#a7a7a0'), 'stroke-width="1.1"') for x, y, r in spots)
+
+
+def old_skull(s, x, y):
+    out = ell(x, y, 5.2, 4.6, s.grad('#e9e0c6'), 'stroke-width="1.2"')
+    out += path(f'M{x - 3} {y + 3} L{x + 3} {y + 3} L{x + 2} {y + 6.4} L{x - 2} {y + 6.4} Z', '#d8ceb0', 'stroke-width="0.9"')
+    out += ell(x - 2.1, y - 0.4, 1.4, 1.6, '#2e1d10', 'stroke="none"') + ell(x + 2.3, y - 0.4, 1.4, 1.6, '#2e1d10', 'stroke="none"')
+    return out
+
+
+def one_stake(level):
+    """Kůl jednoho stupně: 1 čistý, 2 s provazem a napůl od krve, 3 s ostny, lebkou a celý od krve."""
+    s = Svg()
+    x, y, tx, ty, w = 45, 49, 9, 6, 15
+    body = ell(30, 52, 21, 8, '#000000', 'stroke="none" opacity="0.3"')
+    if level == 2:
+        body += drips(5, 22, 52, 14, 6, 8, 2.6)
+    if level == 3:
+        body += drips(7, 24, 51, 22, 10, 18, 3.2) + drips(9, 49, 27, 9, 9, 7, 2.4)
+    body += stump(s, x, y, tx, ty, w, (0, 0.45, 1.0)[level - 1])
+    if level >= 2:
+        body += rope(x, y, tx, ty, w, 0.2) + pebbles(s, ((57, 52, 4), (35, 58, 3.2), (59, 43, 2.6)))
+    if level == 3:
+        # pořád jeden kůl: přibyly zpětné háky, lebka a kost
+        body += barbs(x, y, tx, ty, w)
+        body += rod('M45 59 L57 55', '#e9e0c6', 1.6) + ell(45, 59, 1.8, 1.8, '#e9e0c6', 'stroke-width="0.8"') + ell(57.5, 54.8, 1.8, 1.8, '#e9e0c6', 'stroke-width="0.8"')
+        body += old_skull(s, 13, 51) + drips(13, 36, 58, 6, 3, 4, 1.8)
+    return s, body
+
+
+def three_stakes(level):
+    """Vyvinuté kůly: tři vedle sebe; 1 bez krve, 2 napůl, 3 celé od krve."""
+    s = Svg()
+    body = ell(31, 52, 28, 9, '#000000', 'stroke="none" opacity="0.3"')
+    if level == 2:
+        body += drips(15, 20, 53, 14, 6, 8, 2.4)
+    if level == 3:
+        body += drips(17, 24, 51, 24, 10, 20, 3.0) + drips(19, 50, 24, 10, 9, 7, 2.2)
+    blood = (0, 0.45, 1.0)[level - 1]
+    # vedle sebe s mezerou, hroty nakloněné proti nepřátelům
+    for x, y, tx, ty in ((21, 50, 9, 17), (38, 57, 25, 8), (55, 50, 42, 17)):
+        body += stump(s, x, y, tx, ty, 9, blood)
+        if level >= 2:
+            body += rope(x, y, tx, ty, 9, 0.2)
+    if level >= 2:
+        body += pebbles(s, ((28, 55, 3), (48, 58, 2.8), (60, 34, 2.4)))
+    if level == 3:
+        body += old_skull(s, 8.5, 52) + drips(21, 20, 60, 8, 3, 4, 1.8)
+    return s, body
+
+
+for level, suffix in ((1, ''), (2, '_2'), (3, '_3')):
+    save('stake' + suffix, *one_stake(level))
+    save('stakes' + suffix, *three_stakes(level))
 s = Svg()
 body = path('M10 22 Q16 6 32 10 Q46 4 54 18 Q64 30 55 42 Q56 58 38 55 Q26 64 15 52 Q2 46 8 34 Q4 26 10 22 Z', s.grad('#5f4326'), f'stroke="#3d2a16" stroke-width="1.5"')
 body += ''.join(ell(x, y, rx, ry, '#8a6b45', 'stroke="none" opacity="0.8"') for x, y, rx, ry in ((22, 20, 7, 3), (42, 36, 9, 4), (24, 44, 6, 2.5), (44, 17, 4, 2)))

@@ -365,3 +365,12 @@ Nápad na později: po dinosaurech temný les (slimák s lebkou, vlk kostlivec, 
 ## Verze 99 (26. 12.)
 
 - Jáma s hroty: 98 vyšla se starší kresbou jámy, teď s kostmi, lebkou a viditelným dřevem.
+
+## Verze 100 (26. 12.)
+
+- Kůl: jeden kůl, stupně 1 čistý, 2 provaz a půl krve, 3 ostny, lebka a celý od krve. Vývoj na Kůly (tři kůly, stejný postup krve): 20/25/30 % života, strop 70 %, od vlny 6, jednotlivě po plném vylepšení nebo celou řadou. Jáma s hroty zrušena.
+- Dosah: stačí, že do kruhu zasahuje tělo zvířete.
+- Spojené vnitřní rohy okraje cesty a břehu.
+- Restart obrany z nastavení zůstává na stejné mapě (z hlavního menu se mapa vybírá dál).
+
+Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, třetí hvězda = vyšší hodnost. Speciální útoky bez nápisů, výraznější efekty.

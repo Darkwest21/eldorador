@@ -346,7 +346,8 @@ func _fight(delta: float) -> void:
 
 
 func _in_reach(enemy: Enemy) -> bool:
-	return enemy.alive and not enemy.covered and _can_hit(enemy) and position.distance_to(enemy.position) <= attack_range() * GameMap.TILE
+	# Stačí, když do dosahu zasahuje tělo zvířete, ne až jeho střed.
+	return enemy.alive and not enemy.covered and _can_hit(enemy) and position.distance_to(enemy.position) <= attack_range() * GameMap.TILE + enemy.data.radius
 
 
 func _attack(target: Enemy) -> void:
@@ -529,7 +530,7 @@ func _shoot(target: Enemy, hit: float, special: bool, skill: String = "") -> voi
 		projectile.fire = data.shot in ["arrow", "bolt"] and Vylepseni.done.has("fire")
 		projectile.splash = data.splash
 		projectile.pierce = data.pierce
-		projectile.reach = (attack_range() + 1.0) * GameMap.TILE
+		projectile.reach = (attack_range() + 1.0) * GameMap.TILE + aim.data.radius
 		if special:
 			projectile.set_slow(data.special_slow, data.special_slow_time)
 		# Kameny ze sítě pokryjí plochu: jeden doprostřed, ostatní dokola.
@@ -610,11 +611,10 @@ func _shout(text: String) -> void:
 func _find_target() -> Enemy:
 	var best: Enemy = null
 	var reach := attack_range() * GameMap.TILE
-	reach *= reach
 	var shooter := data.projectile_speed > 0.0
 	var best_flies := false
 	for enemy in Enemy.all:
-		if not enemy.alive or enemy.covered or not _can_hit(enemy) or position.distance_squared_to(enemy.position) > reach:
+		if not enemy.alive or enemy.covered or not _can_hit(enemy) or position.distance_squared_to(enemy.position) > (reach + enemy.data.radius) ** 2:
 			continue
 		# Nejdřív letci, teprve pak pozemní; mezi stejnými ten nejdál na cestě.
 		var flies: bool = shooter and enemy.data.flying

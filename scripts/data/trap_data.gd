@@ -17,3 +17,5 @@ extends Resource
 @export var share: Array[float] = []
 @export var slow_times: Array[float] = []
 @export var upgrade_costs: Array[int] = []
+## Nejvíc kolik života zvířeti vezmou pasti dohromady, když šlápne na tuhle.
+@export var most: float = 0.5

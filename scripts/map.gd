@@ -430,6 +430,10 @@ func _build_land() -> ArrayMesh:
 			if is_inside(cell + side) and not path_tiles.has(cell + side):
 				var along := Vector2(6, TILE) if side.x != 0 else Vector2(TILE, 6)
 				zem.box(Rect2(rect.get_center() + Vector2(side) * (TILE / 2.0 - 3.0) - along / 2.0, along), edge)
+		# Vnitřní roh: okraje sousedních dlaždic se tu jinak nepotkají.
+		for corner: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+			if path_tiles.has(cell + Vector2i(corner.x, 0)) and path_tiles.has(cell + Vector2i(0, corner.y)) and is_inside(cell + corner) and not path_tiles.has(cell + corner):
+				zem.box(Rect2(rect.get_center() + Vector2(corner) * (TILE / 2.0 - 3.0) - Vector2(3, 3), Vector2(6, 6)), edge)
 	# Voda s pískovým břehem.
 	var square := Vector2(TILE, TILE)
 	for cell: Vector2i in _water:
@@ -441,6 +445,10 @@ func _build_land() -> ArrayMesh:
 			if is_inside(next) and not (_water.has(next) or _ford.has(next) or _bridge.has(next)):
 				var along := Vector2(9, TILE) if side.x != 0 else Vector2(TILE, 9)
 				zem.box(Rect2(rect.get_center() + Vector2(side) * (TILE / 2.0 - 4.5) - along / 2.0, along), Color(0.82, 0.72, 0.46))
+		for corner: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+			var wet := func(at: Vector2i) -> bool: return _water.has(at) or _ford.has(at) or _bridge.has(at)
+			if wet.call(cell + Vector2i(corner.x, 0)) and wet.call(cell + Vector2i(0, corner.y)) and is_inside(cell + corner) and not wet.call(cell + corner):
+				zem.box(Rect2(rect.get_center() + Vector2(corner) * (TILE / 2.0 - 4.5) - Vector2(4.5, 4.5), Vector2(9, 9)), Color(0.82, 0.72, 0.46))
 	# Brod: mělká voda s oblázky.
 	for cell: Vector2i in _ford:
 		var rect := Rect2(Vector2(cell) * TILE, square)

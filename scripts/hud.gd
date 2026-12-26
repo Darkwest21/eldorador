@@ -8,7 +8,7 @@ signal upgrade_all_pressed
 signal sell_toggled
 signal sell_confirmed
 signal lines_toggled
-signal line_chosen(base: UnitData)
+signal line_chosen(base: Resource)
 signal move_pressed
 signal demolish_pressed
 signal evolve_pressed
@@ -32,6 +32,8 @@ signal research_pressed(what: String)
 signal restart_pressed
 ## Hráč si vybral krajinu a obtížnost pro novou hru.
 signal new_defence_chosen
+## Restart z nastavení: stejná mapa.
+signal defence_restart_chosen
 signal new_game_chosen(biome: String, seed_: int, difficulty: String, village: bool)
 ## Hráč po návratu do hry ťukl na Pokračovat.
 signal resume_pressed
@@ -780,7 +782,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_panel.report_pressed.connect(func(bug: bool) -> void: report.open(bug, _paint))
 	_panel.closed.connect(func() -> void: settings_closed.emit())
 	_panel.restart_pressed.connect(func() -> void: restart_pressed.emit())
-	_panel.defence_restart.connect(func() -> void: new_defence_chosen.emit())
+	_panel.defence_restart.connect(func() -> void: defence_restart_chosen.emit())
 	_panel.menu_pressed.connect(func() -> void: menu_pressed.emit())
 	updater.changed.connect(func() -> void:
 		_gear.highlight = updater.has_offer()
@@ -1764,7 +1766,7 @@ func show_lines(lines: Array) -> void:
 		row.add_theme_constant_override("separation", 4)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(row)
-		var base: UnitData = line["base"]
+		var base: Resource = line["base"]
 		row.add_child(_picture(line["now"].resource_path.get_file().get_basename(), Vector2(58, 60)))
 		var arrow := Ikona.new()
 		arrow.shape = "next"
@@ -1799,7 +1801,7 @@ func show_lines(lines: Array) -> void:
 
 
 ## Stavební tlačítko po vývoji řady ukazuje novou jednotku.
-func set_build(base: UnitData, now: UnitData, price: int) -> void:
+func set_build(base: Resource, now: Resource, price: int) -> void:
 	for button in _build_buttons:
 		if button.get_meta("base") != base:
 			continue
@@ -1810,7 +1812,7 @@ func set_build(base: UnitData, now: UnitData, price: int) -> void:
 			_price_label(button).text = str(price)
 		for item: Array in _tips:
 			if item[0] == button:
-				item[1] = [now.display_name, "", "", now]
+				item[1] = [now.display_name, "", "", now] if now is UnitData else [now.display_name, "Past na cestu, ubere část života." if now.slow <= 0.0 else "Past na cestu, nepřítele zpomalí.", "%d jídla" % price]
 
 
 func _refresh_evolve() -> void:
@@ -1829,7 +1831,7 @@ func _refresh_evolve() -> void:
 		_price_label(_upgrade_all).text = "%d×  %d" % [got.x, got.y]
 	# Vývoj se nabídne, až když je jednotka vylepšená naplno.
 	var next: Resource = _shown.data.evolves_to if _shown != null else null
-	_evolve.visible = next != null and not (soldier and _shown.can_upgrade() and not Settings.test_mode)
+	_evolve.visible = next != null and not (_shown.can_upgrade() and not Settings.test_mode)
 	if not _evolve.visible:
 		return
 	var open: bool = _shown.can_evolve(_wave_number)
