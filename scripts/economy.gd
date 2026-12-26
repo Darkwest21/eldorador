@@ -6,6 +6,8 @@ signal food_changed(food: int)
 
 var food: int = 0
 
+## Maso přibývá samo až od spuštění první vlny.
+var running := false
 var _per_second: float = 0.0
 var _partial: float = 0.0
 
@@ -17,6 +19,8 @@ func setup(start_food: int, per_second: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if not running:
+		return
 	_partial += _per_second * delta
 	if _partial >= 1.0:
 		var whole := int(_partial)

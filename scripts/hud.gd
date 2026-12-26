@@ -198,6 +198,8 @@ var _over: Control
 var _over_text: Label
 var _menu: Control
 var _defence: Button
+var _map_play: Button
+var _picked_map := ""
 var _village: Button
 var _new_game: Button
 var _menu_box: VBoxContainer
@@ -1072,7 +1074,7 @@ func set_marking(on: bool) -> void:
 
 
 ## Výběr mapy: čtyři karty s nákresem.
-func open_maps(running: bool = false) -> void:
+func open_maps() -> void:
 	if _marking:
 		pick_toggled.emit(false)
 	if _maps == null:
@@ -1081,16 +1083,24 @@ func open_maps(running: bool = false) -> void:
 	for id: String in _map_cards:
 		var card: Button = _map_cards[id]
 		card.visible = shown.has(id)
-		_paint(card, id == Settings.battle_map)
 		var i := shown.find(id)
 		# Lichá poslední karta stojí uprostřed.
 		var x := 410.0 if i == shown.size() - 1 and shown.size() % 2 == 1 else 170.0 + (i % 2) * 480.0
-		card.position = Vector2(x, 80 + (i / 2) * 274)
-	_map_note.text = "Žlutá mapa pokračuje. Jiná začne boj od 1. vlny, osada zůstane." if running else "Vyber, kde budeš bránit. Osada zůstane."
+		card.position = Vector2(x, 90 + (i / 2) * 238)
+	_select_map("")
 	_maps.visible = true
 	_maps.move_to_front()
 	_appear(_maps)
 	maps_opened.emit()
+
+
+## Vybraná karta zežloutne a dole se ukáže, co na té mapě čeká.
+func _select_map(id: String) -> void:
+	_picked_map = id
+	for other: String in _map_cards:
+		_paint(_map_cards[other], other == id)
+	_map_note.text = "Ťukni na mapu" if id == "" else Mapy.MAPS[id]["info"]
+	_map_play.visible = id != ""
 
 
 func close_maps() -> void:
@@ -1126,35 +1136,35 @@ func _build_maps() -> void:
 		name_label.position = Vector2(0, 156)
 		name_label.size = Vector2(460, 34)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var about := _label(card)
-		# Šířka musí být dřív než zalamování, jinak popisek naroste dolů.
-		about.custom_minimum_size = Vector2(432, 0)
-		about.size = Vector2(432, 62)
-		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		about.add_theme_font_size_override("font_size", 19)
-		about.add_theme_constant_override("line_spacing", -2)
-		about.text = info["info"]
-		about.position = Vector2(14, 192)
-		about.size = Vector2(432, 62)
-		about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		for part: Control in [picture, name_label, about]:
+		for part: Control in [picture, name_label]:
 			part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.pressed.connect(func() -> void:
-			if id == Settings.battle_map:
-				close_maps()
-			else:
-				map_chosen.emit(id))
+		card.size = Vector2(460, 222)
+		picture.position = Vector2(70, 14)
+		name_label.position = Vector2(0, 170)
+		card.pressed.connect(func() -> void: _select_map(id))
 		_map_cards[id] = card
 	_map_note = _label(_maps)
-	var note := _map_note
-	note.add_theme_font_size_override("font_size", 22)
-	note.position = Vector2(170, 644)
-	note.size = Vector2(700, 56)
+	_map_note.custom_minimum_size = Vector2(620, 0)
+	_map_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_map_note.add_theme_font_size_override("font_size", 22)
+	_map_note.position = Vector2(330, 620)
+	_map_note.size = Vector2(620, 90)
+	_map_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_map_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var back := _button(_maps, "Zpět")
-	back.position = Vector2(910, 640)
-	back.size = Vector2(200, 60)
+	back.position = Vector2(70, 632)
+	back.size = Vector2(220, 68)
 	_paint(back, false)
 	back.pressed.connect(close_maps)
+	_map_play = _button(_maps, "Hrát")
+	_map_play.position = Vector2(990, 632)
+	_map_play.size = Vector2(220, 68)
+	_paint(_map_play, true)
+	_map_play.pressed.connect(func() -> void:
+		if _picked_map == Settings.battle_map:
+			close_maps()
+		else:
+			map_chosen.emit(_picked_map))
 
 
 ## Úvodní menu. Leží pod nastavením, takže nastavení se otevírá nad ním.

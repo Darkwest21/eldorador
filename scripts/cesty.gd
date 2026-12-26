@@ -60,29 +60,56 @@ func fence(at: Vector2) -> bool:
 	return _fence.has(Vector2i((at / STEP).round()))
 
 
-## Na která z míst se dá dojít od okraje osady.
+## Na která z míst se dá dojít od okraje osady. Skončí, jakmile najde všechna (pole čísel je rychlé i na telefonu).
 func reached(places: Array) -> Array:
-	# Začíná se ze všech volných políček na kraji: samotný roh může být obrostlý lesem.
-	var seen := {}
-	var queue: Array[Vector2i] = []
 	var area := _grid.region
-	for y in range(area.position.y, area.end.y):
-		var edge_row := y == area.position.y or y == area.end.y - 1
-		for x in (range(area.position.x, area.end.x) if edge_row else [area.position.x, area.end.x - 1]):
-			var cell := Vector2i(x, y)
-			if not _grid.is_point_solid(cell):
-				seen[cell] = true
-				queue.append(cell)
-	var i := 0
-	while i < queue.size():
-		var cell := queue[i]
-		i += 1
-		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var near := cell + way
-			if not seen.has(near) and _grid.region.has_point(near) and not _grid.is_point_solid(near):
-				seen[near] = true
-				queue.append(near)
-	return places.map(func(at: Vector2) -> bool: return seen.has(Vector2i((at / STEP).round())))
+	var wide := area.size.x
+	var total := wide * area.size.y
+	# 0 = nezkoušené, 1 = už ve frontě, 2 = zeď.
+	var seen := PackedByteArray()
+	seen.resize(total)
+	var queue := PackedInt32Array()
+	queue.resize(total)
+	var wanted := {}
+	var spots := PackedInt32Array()
+	for at: Vector2 in places:
+		var cell: Vector2i = Vector2i((at / STEP).round()) - area.position
+		var index: int = -1
+		if Rect2i(Vector2i.ZERO, area.size).has_point(cell):
+			index = cell.x + cell.y * wide
+		spots.append(index)
+		if index >= 0:
+			wanted[index] = true
+	var found := 0
+	var tail := 0
+	# Začíná se ze všech volných políček na kraji: samotný roh může být obrostlý lesem.
+	for y in area.size.y:
+		var edge_row := y == 0 or y == area.size.y - 1
+		for x in (range(wide) if edge_row else [0, wide - 1]):
+			if not _grid.is_point_solid(area.position + Vector2i(x, y)):
+				var index: int = x + y * wide
+				seen[index] = 1
+				queue[tail] = index
+				tail += 1
+				if wanted.has(index):
+					found += 1
+	var head := 0
+	while head < tail and found < wanted.size():
+		var here: int = queue[head]
+		head += 1
+		var x: int = here % wide
+		for near in [here - 1 if x > 0 else -1, here + 1 if x < wide - 1 else -1, here - wide, here + wide]:
+			if near < 0 or near >= total or seen[near] != 0:
+				continue
+			if _grid.is_point_solid(area.position + Vector2i(near % wide, near / wide)):
+				seen[near] = 2
+				continue
+			seen[near] = 1
+			queue[tail] = near
+			tail += 1
+			if wanted.has(near):
+				found += 1
+	return Array(spots).map(func(index: int) -> bool: return index >= 0 and seen[index] == 1)
 
 
 ## rect = v políčkách mřížky kolem středu pole.

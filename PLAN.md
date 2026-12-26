@@ -287,3 +287,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 86 (26. 12.)
 
 - Mapa osady roste donekonečna a přibývá po velkých kusech; papírová mapka roste s tím, co objevíš. Poslání je vidět i přes mlhu. Kukuřice se sklízí po jednom klasu. Člověk má u sebe nejvýš 2 nářadí, nese je viditelně u sebe a sám si je vymění za lepší.
+
+## Verze 87 (26. 12.)
+
+- Ťuknutí na farmu s prasaty už hru nezasekne. Maso v obraně přibývá až po spuštění vlny a rozehraná obrana se otevře rovnou. Výběr mapy: ťukni na mapu, dole Zpět a Hrát. Údolí má rybník, stromy a květiny. Každá práce má vlastní oblečení. Lovec s lukem střílí z dálky. Nastavení, Grafika: zámek FPS a úsporný obraz proti sekání.

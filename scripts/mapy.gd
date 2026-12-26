@@ -23,11 +23,20 @@ const SIZE := {"tree": 104.0, "tree2": 104.0, "drytree": 100.0, "acacia": 112.0,
 
 const MAPS := {
 	"udoli": {
-		"name": "Údolí", "info": "Původní mapa, bez překážek.",
+		"name": "Údolí", "info": "Klidná louka s rybníkem a háji. Cesta je bez překážek, dobré na začátek.",
 		"routes": {"main": [[0, 3], [6, 3], [6, 6], [13, 6], [13, 3], [20, 3]]},
 		"camp": [18.6, 2.2],
 		"ground": "4d8040", "blot": ["6b9e4d", "2e5c29"], "path": "b89966", "worn": "d1b580", "edge": "80633d",
 		"tufts": true, "seed": 5,
+		## Výzdoba v koutech daleko od cesty: [obrázek, x, y v polích, šířka]. Pod stromy se nestaví.
+		"pond": [[1.2, 7.9, 150, 112], [2.3, 8.3, 150, 96], [1.9, 7.5, 108, 80]],
+		"scenery": [["tree", 0.6, 1.0, 72], ["tree2", 1.8, 1.0, 68], ["tree2", 8.4, 0.95, 68], ["tree", 9.6, 1.05, 76], ["birch", 10.8, 0.95, 68],
+			["birch", 8.6, 8.7, 92], ["tree", 9.9, 8.8, 108], ["tree", 16.8, 8.0, 110], ["tree2", 18.0, 8.7, 100], ["birch", 19.3, 7.8, 100],
+			["rock", 19.4, 0.8, 74], ["rock", 12.6, 8.6, 62], ["berry", 3.4, 0.8, 58], ["berry", 15.4, 8.6, 58],
+			["deco_log", 4.6, 8.4, 92], ["stump", 17.4, 0.9, 54], ["log", 16.3, 0.8, 74],
+			["deco_reed", 0.3, 7.3, 56], ["deco_reed", 3.2, 8.1, 50], ["deco_lily", 1.3, 8.0, 34], ["deco_lily", 2.3, 8.5, 28],
+			["deco_tall", 4.0, 1.0, 44], ["deco_tall", 12.0, 0.7, 48], ["deco_tall", 7.6, 8.6, 46], ["deco_fern", 7.4, 0.5, 48], ["deco_fern", 18.6, 4.6, 44]],
+		"scenery_cells": [[0, 0], [1, 0], [8, 0], [9, 0], [10, 0], [8, 8], [9, 8], [16, 7], [17, 8], [18, 8], [19, 7], [19, 0], [12, 8], [0, 7], [1, 7], [2, 7], [0, 8], [1, 8], [2, 8], [3, 8]],
 	},
 	"brod": {
 		"name": "Brod", "info": "Brod zpomaluje. Každou 4. vlnu je povodeň a jdou přes most. Od 10. vlny lezou z jeskyně.",

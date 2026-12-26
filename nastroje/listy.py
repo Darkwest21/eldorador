@@ -142,9 +142,11 @@ def main():
     # Dva listy: pole a stavby polí mají vlastní, na jeden by se všechno nevešlo.
     # Třetí list mají stromy.
     trees = ('tree', 'birch', 'palm', 'jungle', 'acacia', 'baobab', 'pine_snow', 'drytree')
-    sheet_of = lambda item: 2 if item[0].startswith(trees) else 1 if item[0].startswith(('field', 'farm', 'stf_', 'cow')) else 0
+    # Čtvrtý list mají šaty profesí.
+    jobs_art = re.compile(r'(miner|woodcarver|hunter|herder|farmer)(_|$)|_(miner|woodcarver|hunter|herder|farmer|worker|builder|gatherer|builder_woman)_(w)?\d+$')
+    sheet_of = lambda item: 2 if item[0].startswith(trees) else 1 if item[0].startswith(('field', 'farm', 'stf_', 'cow')) else 3 if jobs_art.search(item[0]) else 0
     lines = []
-    for page, part in enumerate([i for i in items if sheet_of(i) == n] for n in range(3)):
+    for page, part in enumerate([i for i in items if sheet_of(i) == n] for n in range(4)):
         places, height = pack(part)
         height = (height + 3) // 4 * 4
         sheet = Image.new('RGBA', (WIDTH, height))

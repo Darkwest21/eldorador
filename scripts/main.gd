@@ -66,9 +66,7 @@ func _ready() -> void:
 	Engine.time_scale = Settings.speed
 	# Fyziku hra nepoužívá, ať zbytečně neběží šedesátkrát za sekundu.
 	Engine.physics_ticks_per_second = 5
-	if OS.has_feature("mobile") and DisplayServer.screen_get_refresh_rate() > 75.0:
-		# Na 90 a 120Hz displeji stačí 60, telefon se pak nezahřívá a nezpomaluje.
-		Engine.max_fps = 60
+	Settings.apply_graphics(get_window())
 	RenderingServer.set_default_clear_color(Color(0.11, 0.129, 0.118))
 	Castice.battle = Castice.new()
 	map.add_child(Castice.battle)
@@ -101,6 +99,7 @@ func _ready() -> void:
 			hud.set_hint("Letí ptáci! Zasáhnou je jen ti, kdo střílejí nebo házejí"))
 	hud.build_selected.connect(_on_build_selected)
 	hud.next_wave_pressed.connect(waves.start_next_wave)
+	waves.wave_started.connect(func(_number: int) -> void: economy.running = true)
 	hud.pick_toggled.connect(_set_marking)
 	hud.map_chosen.connect(_change_map)
 	hud.maps_opened.connect(func() -> void: get_tree().paused = true)
@@ -219,10 +218,10 @@ func _ready() -> void:
 		_boost()
 
 
-## Mapa se vybírá jen při spuštění boje.
+## Mapa se vybírá jen u nového boje; rozehraný se rovnou otevře.
 func _offer_maps() -> void:
-	if not game_over:
-		hud.open_maps(waves.wave > 0 or not units.is_empty())
+	if not game_over and waves.wave == 0 and units.is_empty() and traps.is_empty():
+		hud.open_maps()
 
 
 func _note_wave(number: int) -> void:
@@ -865,10 +864,11 @@ func _load(state: Dictionary) -> void:
 	economy.food = maxi(int(state.get("food", economy.food)), 0)
 	economy.food_changed.emit(economy.food)
 	waves.from_save(state["waves"])
+	economy.running = waves.wave > 0
 	for item in state["placed"]:
 		var cell := Vector2i(int(item[0]), int(item[1]))
 		var data: Resource = load(item[2]) if ResourceLoader.exists(item[2]) else null
-		if data is UnitData and map.can_place_unit(cell):
+		if data is UnitData and map.can_place_unit(cell, true):
 			_put(data, cell).level = clampi(int(item[3]), 1, data.max_level)
 		elif data is TrapData and map.can_place_trap(cell):
 			_put(data, cell)

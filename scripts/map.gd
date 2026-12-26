@@ -48,6 +48,8 @@ var _bridge: Dictionary = {}
 var _tunnel: Dictionary = {}
 var _tar: Dictionary = {}
 var _blocked: Dictionary = {}
+## Pod výzdobou se nestaví (uložené jednotky tam ale zůstanou).
+var _scenery: Dictionary = {}
 var _land: ArrayMesh
 var _roof: Node2D
 ## 1..0 po zásahu základny, tábor se třese.
@@ -81,6 +83,7 @@ func load_map(map_id: String) -> void:
 	_tunnel = Mapy.cells(info, "tunnel")
 	_tar = Mapy.cells(info, "tar")
 	_blocked = Mapy.cells(info, "blocked")
+	_scenery = Mapy.cells(info, "scenery_cells")
 	obstacles.clear()
 	for item: Array in info.get("obstacles", []):
 		obstacles[Vector2i(item[1], item[2])] = item[0]
@@ -175,9 +178,9 @@ func is_inside(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.y >= 0 and cell.x < COLS and cell.y < ROWS
 
 
-func can_place_unit(cell: Vector2i) -> bool:
+func can_place_unit(cell: Vector2i, saved: bool = false) -> bool:
 	return is_inside(cell) and not path_tiles.has(cell) and not occupied.has(cell) \
-		and not _water.has(cell) and not _blocked.has(cell) and not obstacles.has(cell)
+		and not _water.has(cell) and not _blocked.has(cell) and not obstacles.has(cell) and (saved or not _scenery.has(cell))
 
 
 func can_place_trap(cell: Vector2i) -> bool:
@@ -295,7 +298,19 @@ func _draw() -> void:
 		for i in 5:
 			var t := fposmod(_clock * 2.0 + i * 0.2, 1.0)
 			Fx.dot(self, at + Vector2((i - 2) * 6.0, -t * 24.0 * k), 3.0, Color(0.85, 0.96, 1.0, 1.0 - t))
+	_draw_scenery()
 	_draw_obstacles()
+
+
+## Stromy a drobnosti v koutech; seřazené shora, ať se správně překrývají.
+func _draw_scenery() -> void:
+	for item: Array in info.get("scenery", []):
+		var size: float = item[3]
+		var at := Vector2(item[1], item[2]) * TILE
+		var flat: bool = item[0] in ["deco_lily", "deco_log"]
+		if not flat:
+			Fx.soft(self, at + Vector2(0, 4), size * 0.34, Color(0, 0, 0, 0.3))
+		draw_texture_rect(Art.named(item[0]), Rect2(at - Vector2(size / 2.0, size * (0.5 if flat else 0.86)), Vector2(size, size)), false)
 
 
 func _draw_water() -> void:
@@ -423,6 +438,25 @@ func _build_land() -> ArrayMesh:
 	if not _tunnel.is_empty():
 		for cell: Vector2i in _tunnel:
 			zem.box(Rect2(Vector2(cell) * TILE, square), Color(0.08, 0.06, 0.05, 0.55))
+	if info.has("pond"):
+		for pass_: Array in [[1.22, Color(0.82, 0.72, 0.46)], [1.06, Color(0.5, 0.7, 0.72)], [0.92, Color(0.27, 0.56, 0.75)]]:
+			for blob: Array in info["pond"]:
+				zem.put("fx_dot", Vector2(blob[0], blob[1]) * TILE, Vector2(blob[2], blob[3]) * pass_[0], pass_[1])
+		for blob: Array in info["pond"]:
+			zem.put("fx_soft", Vector2(blob[0], blob[1]) * TILE, Vector2(blob[2], blob[3]) * 0.8, Color(0.14, 0.36, 0.6, 0.6))
+	# Trsy květin na louce.
+	if info.has("scenery"):
+		for i in 34:
+			var middle := Vector2(rng.randf() * full.size.x, rng.randf() * full.size.y)
+			var color: Color = [Color(0.98, 0.95, 0.85), Color(1.0, 0.84, 0.3), Color(0.93, 0.5, 0.55), Color(0.65, 0.6, 0.95)][i % 4]
+			for k in 6:
+				var at := middle + Vector2(rng.randf_range(-24, 24), rng.randf_range(-15, 15))
+				var cell := cell_at(at)
+				if path_tiles.has(cell) or _scenery.has(cell) or not is_inside(cell):
+					continue
+				zem.put("fx_dot", at + Vector2(0, 3), Vector2(3, 6), Color(0.2, 0.36, 0.14))
+				zem.put("fx_dot", at, Vector2(8, 7), color)
+				zem.put("fx_dot", at, Vector2(3, 3), Color(0.85, 0.6, 0.15))
 	# Slabá mřížka, ať je vidět, kam se staví.
 	for x in range(1, COLS):
 		zem.box(Rect2(x * TILE - 0.5, 0, 1, full.size.y), Color(0, 0, 0, 0.07))

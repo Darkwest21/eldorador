@@ -22,6 +22,11 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(pair[0], pair[1]) * tile + Vector2(0, 2), tile - Vector2(1, 4)), Color(0.55, 0.37, 0.2))
 	for pair: Array in info.get("tar", []):
 		draw_rect(Rect2(Vector2(pair[0], pair[1]) * tile, tile), Color(0.09, 0.07, 0.06))
+	for blob: Array in info.get("pond", []):
+		draw_circle(Vector2(blob[0], blob[1]) * tile, blob[3] / 128.0 * tile.y, Color(0.27, 0.56, 0.75))
+	for item: Array in info.get("scenery", []):
+		if item[0] in ["tree", "tree2", "birch", "rock"]:
+			draw_circle(Vector2(item[1], item[2]) * tile, tile.y * 0.4, Color(0.75, 0.74, 0.7) if item[0] == "rock" else Color(0.16, 0.35, 0.14))
 	for item: Array in info.get("obstacles", []):
 		var color := Color(0.16, 0.35, 0.14)
 		if item[0] in ["rock", "redrock", "bones"]:

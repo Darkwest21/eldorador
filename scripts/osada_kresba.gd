@@ -34,9 +34,9 @@ const CORN := [Vector2(36, 58), Vector2(57, 58), Vector2(78, 58), Vector2(99, 58
 const ON_BACK := ["idle", "walk", "to_tree", "to_saw", "to_site", "to_farm", "to_rock"]
 ## Čím stavitel mává v každé ze šesti částí stavby (muž a žena).
 const WORK := {"dig": ["dig_builder_", 1.25], "saw": ["saw_builder_", 0.8], "hammer": ["hammer_", 0.95],
-	"stones": ["knap_builder_", 1.3], "bind": ["bind_builder_", 1.6], "sow": ["sower_", 1.7]}
+	"stones": ["knap_builder_", 1.3], "bind": ["bind_builder_", 1.6], "sow": ["sower_builder_", 1.7]}
 const WORK_WOMAN := {"dig": ["knap_builder_woman_", 1.3], "saw": ["hammer_woman_", 0.95], "hammer": ["hammer_woman_", 0.95],
-	"stones": ["knap_builder_woman_", 1.3], "bind": ["bind_builder_woman_", 1.6], "sow": ["sower_", 1.7]}
+	"stones": ["knap_builder_woman_", 1.3], "bind": ["bind_builder_woman_", 1.6], "sow": ["sower_builder_woman_", 1.7]}
 const PERSON := Rect2(-50.0, -80.0, 100.0, 100.0)
 ## Výška boků v osmi snímcích chůze (z nastroje/art.py, gait); 64 bodů kresby = 100 bodů hry.
 const HIP := [34.57, 34.45, 33.71, 33.98, 34.95, 34.8, 33.83, 33.81]
@@ -84,6 +84,10 @@ var _shown := Rect2i()
 var _full := Rect2()
 var _land_version: int = -1
 var _fog: Sprite2D
+var _veil_key: Array = []
+var _painted := 0
+var _fog_wait := 0.0
+var _fog_slept := 0.0
 var _fog_image: Image
 var _fog_texture: ImageTexture
 var _mist: Sprite2D
@@ -189,8 +193,36 @@ func _process(delta: float) -> void:
 	_fly(delta)
 	_sing(delta)
 	_show_land()
+	_show_veils()
 	queue_redraw()
 	_top.queue_redraw()
+
+
+## Celá obrazovka prozkoumaná a bez mlhy = obě vrstvy se vůbec nekreslí (na telefonu nejdražší).
+func _show_veils() -> void:
+	if _fog_image == null:
+		return
+	var view := eko.view_rect().grow(TILE * 2.0)
+	var from := Vector2i((view.position / float(TILE)).floor())
+	var to := Vector2i((view.end / float(TILE)).ceil())
+	var corner := eko.ORIGIN - Vector2i(FOG_EDGE, FOG_EDGE)
+	var size := _fog_image.get_size()
+	var key := [from, to, _land_version, _painted, _blend >= 1.0]
+	if key == _veil_key:
+		return
+	_veil_key = key
+	var dark := false
+	var misty := false
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			var at := Vector2i(x, y) - corner
+			if at.x < 0 or at.y < 0 or at.x >= size.x or at.y >= size.y:
+				dark = true
+				continue
+			dark = dark or _fog_image.get_pixelv(at).a > 0.0
+			misty = misty or _mist_image.get_pixelv(at).a > 0.0
+	_fog.visible = dark or _blend < 1.0
+	_mist.visible = misty or _blend < 1.0
 
 
 func _new_land() -> void:
@@ -290,6 +322,14 @@ func _update_fog(delta: float) -> void:
 	eko.seen_new.clear()
 	if _clearing.is_empty():
 		return
+	_fog_wait -= delta
+	if _fog_wait > 0.0:
+		_fog_slept += delta
+		return
+	_fog_wait = 0.08
+	delta += _fog_slept
+	_fog_slept = 0.0
+	_painted += 1
 	for cell: Vector2i in _clearing.keys():
 		var left: float = _clearing[cell] - delta / CLEAR_TIME
 		_paint_veil(cell, maxf(left, 0.0))
@@ -661,7 +701,17 @@ func _draw() -> void:
 
 func _collect_still() -> void:
 	_still.clear()
-	for cell: Vector2i in eko.things:
+	var from := Vector2i((_still_area.position / float(TILE)).floor())
+	var to := Vector2i((_still_area.end / float(TILE)).ceil())
+	var cells: Array[Vector2i] = []
+	if (to - from).x * (to - from).y < eko.things.size():
+		for y in range(from.y, to.y + 1):
+			for x in range(from.x, to.x + 1):
+				if eko.things.has(Vector2i(x, y)):
+					cells.append(Vector2i(x, y))
+	else:
+		cells.assign(eko.things.keys())
+	for cell: Vector2i in cells:
 		var kind: String = eko.things[cell]
 		if kind == "fallen" or kind == "sapling" or kind == "water" or not _still_area.has_point(eko.center(cell)):
 			continue
@@ -1402,7 +1452,7 @@ func _carried_back(person: Eko.Person) -> Array:
 	if not person.state in ON_BACK or person.born > 0.0:
 		return []
 	var look := _walking_look(person) if person.state != "idle" else person.outfit
-	var held: String = "axe" if look == "worker" else "hammer" if look in ["builder", "builder_woman"] else ""
+	var held: String = "axe" if look == "worker" else "hammer" if look in ["builder", "builder_woman", "miner"] else ""
 	return ["axe", "hammer", "hoe", "bow"].filter(func(t: String) -> bool: return t != held and person.tools.get(t, 0) >= 2).slice(0, Eko.CARRIES)
 
 
@@ -1437,6 +1487,21 @@ func _draw_vault(person: Eko.Person) -> void:
 	draw_set_transform(person.pos + Vector2(0, -height), 0.0, Vector2(1.0 if person.look >= 0.0 else -1.0, 1.0))
 	draw_texture_rect(Art.named("vault_%s_%d" % ["woman" if woman else "man", frame]), PERSON, false)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Vypuštěný šíp letí od tětivy ke zvířeti (poslední čtvrtina výstřelu).
+func _draw_arrow(person: Eko.Person) -> void:
+	var t := _phase(person, Eko.SHOT_TIME)
+	if t < 0.75:
+		return
+	var from := person.pos + Vector2(22.0 * person.look, -44)
+	var to: Vector2 = person.prey.pos + Vector2(0, -26)
+	var at := from.lerp(to, (t - 0.75) / 0.25)
+	var along := from.direction_to(to)
+	draw_set_transform(Vector2.ZERO)
+	draw_line(at - along * 24.0, at, DARK, 4.0, true)
+	draw_line(at - along * 24.0, at, Color(0.82, 0.64, 0.4), 2.0, true)
+	draw_line(at, at + along * 7.0, Color(0.6, 0.62, 0.64), 4.0, true)
 
 
 ## Kapky z kbelíku na stromek.
@@ -1543,6 +1608,8 @@ func _draw_figure(person: Eko.Person) -> void:
 		at.x += maxf(sin(eko._clock * 11.0 + person.phase), 0.0) * 12.0 * person.look
 	draw_set_transform(at, tilt, Vector2(side, breath))
 	draw_texture_rect(_figure(person), PERSON, false)
+	if person.state == "fight" and person.prey != null and person.tools.get("bow", 0) > 0:
+		_draw_arrow(person)
 	if person.state == "unload" and _done(person, Eko.UNLOAD_TIME) >= 0.72 and person.drop != Eko.NONE:
 		# Položený kmen na hromadě u pily.
 		_sprite("log", eko.center(person.drop) + Eko.DROP_PILE + Vector2(0, 14), 72.0)
@@ -1607,7 +1674,7 @@ func _shot(prefix: String, part: float) -> Texture2D:
 func _figure(person: Eko.Person) -> Texture2D:
 	match person.state:
 		"idle":
-			return Art.named(_tooled(person, person.outfit if person.outfit != "" else "man"))
+			return Art.named(_tooled(person, _wears(person)))
 		"chop":
 			return _shot("chopflint_" if person.tools.get("axe", 0) == 1 else "chop_", _phase(person, 0.95))
 		"building":
@@ -1626,22 +1693,22 @@ func _figure(person: Eko.Person) -> Texture2D:
 				frames = frames.replace("hammer_", "hammerstone_")
 			return _shot(frames, _phase(person, work[1]))
 		"mining", "dressing":
-			return _shot("hammer_", _phase(person, 0.95))
+			return _shot("hammerstone_miner_" if person.tools.get("hammer", 0) == 1 else "hammer_miner_", _phase(person, 0.95))
 		"taking":
-			return _shot("stoop_woman_" if eko._is_woman(person) else "stoop_man_", _done(person, Eko.TAKE_TIME))
+			return _shot("stoop_%s_" % _wears(person), _done(person, Eko.TAKE_TIME))
 		"dismantling":
-			return _shot("knap_worker_", _phase(person, 1.3))
+			return _shot("knap_woodcarver_", _phase(person, 1.3))
 		"carving" when _inspecting(person):
-			return Art.named("worker")
+			return Art.named("woodcarver")
 		"carving", "crafting":
 			# Vkleče a rukama: otlouká kamenem, nebo váže řemínkem.
-			var who := "woman" if eko._is_woman(person) else "worker" if person.art == "carver" else "man"
+			var who := "woman" if eko._is_woman(person) else "woodcarver" if person.art == "carver" else "man"
 			var move := "bind_" if _binding(person) else "knap_"
 			return _shot(move + who + "_", _phase(person, 1.3 if move == "knap_" else 1.6))
 		"picking":
-			return _shot("stoop_woman_" if eko._is_woman(person) else "stoop_man_", _done(person, Eko.PICK_TIME))
+			return _shot("stoop_%s_" % _wears(person), _done(person, Eko.PICK_TIME))
 		"breaking":
-			return _shot("break_woman_" if eko._is_woman(person) else "break_man_", _phase(person, 1.1))
+			return _shot("break_%s_" % _wears(person), _phase(person, 1.1))
 		"sawing":
 			if person.pos == person.target:
 				return _shot("saw_", _phase(person, 0.8))
@@ -1660,13 +1727,14 @@ func _figure(person: Eko.Person) -> Texture2D:
 		"gather":
 			return _shot("bushpick_", _phase(person, 2.4))
 		"fight":
-			return _shot("chop_", _phase(person, 0.8))
+			if person.tools.get("bow", 0) > 0:
+				return _shot("shoot_hunter_", _phase(person, Eko.SHOT_TIME))
+			return _shot("chop_hunter_" if person.tools.get("axe", 0) > 0 else "club_hunter_", _phase(person, 0.8))
 		"hurt":
-			return Art.named("worker" if not eko._is_woman(person) else "gatherer")
+			return Art.named(_wears(person))
 		"farming":
-			if person.pos == person.target and not eko._is_woman(person):
-				return _shot("stoop_man_", _phase(person, 1.6))
 			if person.pos == person.target:
+				# Na poli žena podle plodiny, u zvířat chovatel: krmí prasata, dojí krávy.
 				var harvest: Array = HARVEST[eko._field(person.farm)["crop"]]
 				return _shot(harvest[0], _phase(person, harvest[1]))
 	if person.art == "forester":
@@ -1700,7 +1768,7 @@ func _sway(person: Eko.Person) -> Vector2:
 func _tooled(person: Eko.Person, look: String) -> String:
 	if person.art == "worker" and look == "worker" and person.tools.get("axe", 0) < 2:
 		return "worker_p"
-	if look in ["builder", "builder_woman"] and person.tools.get("hammer", 0) == 1:
+	if look in ["builder", "builder_woman", "miner"] and person.tools.get("hammer", 0) == 1:
 		return look + "_p"
 	return look
 
@@ -1861,7 +1929,11 @@ func _morph(from: Array, to: Array, centre: Vector2, k: float, color: Color) -> 
 	sorted.sort_custom(func(a: Vector2, b: Vector2) -> bool: return fposmod((a - centre).angle(), TAU) < fposmod((b - centre).angle(), TAU))
 	for i in 8:
 		points.append((from[i] as Vector2).lerp(sorted[i], k))
-	draw_colored_polygon(points, color)
+	# Cestou se obrys může překřížit; takový nejde vyplnit (telefon by hlásil chybu).
+	if not Geometry2D.triangulate_polygon(points).is_empty():
+		draw_colored_polygon(points, color)
+	else:
+		draw_colored_polygon(Geometry2D.convex_hull(points).slice(0, -1), color)
 	points.append(points[0])
 	draw_polyline(points, DARK, 2.4)
 
@@ -1890,8 +1962,17 @@ func _draw_made() -> void:
 ## V čem a s čím jde: na cestě s novým nástrojem, bez práce v tom, co má na sobě.
 func _walking_look(person: Eko.Person) -> String:
 	if not person.load.is_empty():
-		return "hold_woman" if eko._is_woman(person) else "hold_man"
+		var who := _wears(person)
+		return "hold_" + ("woman" if who == "woman" else "man" if who in ["man", "forester"] else who)
 	return person.outfit if person.state == "walk" and person.outfit != "" else eko._clothes(person)
+
+
+## Co má zrovna na sobě (jméno šatů pro snímky shýbání a podobně).
+func _wears(person: Eko.Person) -> String:
+	var look := person.outfit
+	if look == "" or look == "forester" or look == "sawyer" or look == "carrier":
+		return "woman" if eko._is_woman(person) else "man"
+	return look
 
 
 # --- Náhled stavby a verbování ---

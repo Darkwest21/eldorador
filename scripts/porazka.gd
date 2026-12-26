@@ -278,8 +278,10 @@ func _draw_piece(piece: Dictionary, where: Vector2) -> void:
 		var shadow := PackedVector2Array()
 		for point: Vector2 in piece["shape"]:
 			shadow.append(where + Vector2(3, 5) + point.rotated(piece["turn"]))
-		draw_colored_polygon(shadow, Color(0, 0, 0, 0.2))
-	draw_colored_polygon(world, Color.WHITE, uvs, Art.SHEET)
+		if not Geometry2D.triangulate_polygon(shadow).is_empty():
+			draw_colored_polygon(shadow, Color(0, 0, 0, 0.2))
+	if not Geometry2D.triangulate_polygon(world).is_empty():
+		draw_colored_polygon(world, Color.WHITE, uvs, Art.SHEET)
 	if piece["free"]:
 		world.append(world[0])
 		draw_polyline(world, DARK, 2.0)

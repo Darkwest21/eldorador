@@ -16,6 +16,11 @@ var _again: Button
 var _menu_button: Button
 var _game_row: HBoxContainer
 var _speed_buttons: Array[Button] = []
+var _graphics: PanelContainer
+var _fps_free: Button
+var _fps_field: LineEdit
+var _fps_note: Label
+var _picture_buttons: Array[Button] = []
 var _update_text: Label
 var _update_button: Button
 var _check_button: Button
@@ -71,8 +76,13 @@ func setup(updater: Updater) -> void:
 
 	_switch(box, "Zvuky", Settings.sound,
 		func(on: bool) -> void: Settings.sound = on)
-	# Hlavní menu hned pod zvuky, velké a oranžové, ať se nehledá.
-	var menu := _button(box, "Hlavní menu")
+	# Hlavní menu hned pod zvuky, velké a oranžové, ať se nehledá. Vedle něj grafika.
+	var middle := _row(box)
+	var menu := _button(middle, "Hlavní menu")
+	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var graphics := _button(middle, "Grafika")
+	graphics.custom_minimum_size = Vector2(180, 54)
+	graphics.pressed.connect(func() -> void: _graphics.visible = true)
 	menu.custom_minimum_size.y = 54
 	menu.add_theme_font_size_override("font_size", 30)
 	for state: String in ["normal", "hover", "pressed"]:
@@ -120,6 +130,82 @@ func setup(updater: Updater) -> void:
 	_check_button.pressed.connect(_updater.check)
 	_updater.changed.connect(_show_update)
 	_show_update()
+	_build_graphics()
+
+
+## Podstránka s grafikou přes celé nastavení.
+func _build_graphics() -> void:
+	_graphics = PanelContainer.new()
+	_graphics.position = Vector2(290, 8)
+	_graphics.size = Vector2(700, 704)
+	_graphics.visible = false
+	_graphics.add_theme_stylebox_override("panel", _flat(Color(0.16, 0.19, 0.15)))
+	add_child(_graphics)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24 if side in ["left", "right"] else 10)
+	_graphics.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	margin.add_child(box)
+	var head := _row(box)
+	_label(head, "Grafika", 34).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var back := _button(head, "Zpět")
+	back.pressed.connect(func() -> void: _graphics.visible = false)
+
+	_label(box, "Snímky za sekundu (FPS)", 28)
+	var row := _row(box)
+	_fps_free = _button(row, "Neomezené")
+	_fps_free.toggle_mode = true
+	_fps_free.custom_minimum_size = Vector2(220, 60)
+	_fps_free.pressed.connect(func() -> void: _set_fps(0))
+	_fps_field = LineEdit.new()
+	_fps_field.placeholder_text = "číslo"
+	_fps_field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	_fps_field.max_length = 3
+	_fps_field.custom_minimum_size = Vector2(160, 60)
+	_fps_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fps_field.add_theme_font_size_override("font_size", 30)
+	row.add_child(_fps_field)
+	var apply := _button(row, "Zamknout")
+	apply.custom_minimum_size = Vector2(180, 60)
+	apply.pressed.connect(func() -> void: _set_fps(_fps_field.text.to_int()))
+	_fps_field.text_submitted.connect(func(text: String) -> void: _set_fps(text.to_int()))
+	_fps_note = _label(box, "", 22)
+	_fps_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	_label(box, "Obraz", 28)
+	var picture := _row(box)
+	for item: Array in [["Úsporný (plynulejší)", true], ["Ostrý", false]]:
+		var button := _button(picture, item[0])
+		button.toggle_mode = true
+		button.custom_minimum_size = Vector2(300, 60)
+		var light: bool = item[1]
+		button.pressed.connect(func() -> void: _set_picture(light))
+		_picture_buttons.append(button)
+	var about := _label(box, "Úsporný kreslí v nižším rozlišení, telefon má o dost méně práce.", 22)
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_set_fps(Settings.fps_limit)
+	_set_picture(Settings.light_picture)
+
+
+func _set_fps(value: int) -> void:
+	Settings.fps_limit = 0 if value <= 0 else clampi(value, 15, 240)
+	_fps_free.button_pressed = Settings.fps_limit == 0
+	_fps_field.text = "" if Settings.fps_limit == 0 else str(Settings.fps_limit)
+	_fps_field.release_focus()
+	_fps_note.text = "Bez omezení: kolik zvládne displej a telefon." if Settings.fps_limit == 0 else "Zamknuto na %d FPS (15 až 240)." % Settings.fps_limit
+	Engine.max_fps = Settings.fps_limit
+	Settings.save_all()
+
+
+func _set_picture(light: bool) -> void:
+	Settings.light_picture = light
+	for i in _picture_buttons.size():
+		_picture_buttons[i].button_pressed = (i == 0) == light
+	if is_inside_tree():
+		Settings.apply_graphics(get_window())
+	Settings.save_all()
 
 
 func open(from_menu: bool = false) -> void:
@@ -128,6 +214,7 @@ func open(from_menu: bool = false) -> void:
 	# Nová hra se zakládá jen z hlavního menu.
 	_game_row.visible = false
 	_menu_button.visible = not from_menu
+	_graphics.visible = false
 	visible = true
 
 

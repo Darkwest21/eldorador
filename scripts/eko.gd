@@ -164,6 +164,9 @@ const PILE := Vector2(-108, 38)
 const WALKING := ["to_bucket", "to_window", "walk", "to_tree", "to_saw", "to_site", "carry", "to_farm", "to_plant", "to_tend", "to_lodge",
 	"to_bush", "bring", "to_hide", "charge", "fleeing", "to_tool", "to_item", "to_branch", "to_rock", "haul", "to_home", "to_mine", "haul_ore", "haul_item"]
 const HUNTING := ["charge", "fight"]
+## Lučištník zůstane stát dál a střílí; jeden výstřel trvá SHOT_TIME.
+const BOW_RANGE := 2.6
+const SHOT_TIME := 1.2
 ## Kdo je zraněný, neposlouchá.
 const HURT := ["fleeing", "hurt"]
 ## Schovaní v domečku: lezou dovnitř, jsou uvnitř, lezou ven.
@@ -566,40 +569,37 @@ func _is_woman(person: Person) -> bool:
 
 ## Oblečení podle toho, co zrovna dělá.
 func _clothes(person: Person) -> String:
+	var female := _is_woman(person)
 	if person.art == "forester":
 		return "forester"
-	if person.art == "mason" or person.state in ["to_rock", "mining", "haul"]:
-		return "builder"
+	if person.art == "mason" or person.state in ["to_rock", "mining", "haul", "to_mine", "digging", "haul_ore"]:
+		return "miner"
 	if person.art == "carver":
-		return "worker"
-	var female := _is_woman(person)
+		return "woodcarver"
 	match person.state:
-		"lift", "carry", "unload":
-			return "carrier"
-		"to_saw", "sawing":
-			return "sawyer"
+		"lift", "carry", "unload", "to_tree", "chop", "to_saw", "sawing":
+			return "worker"
 		"to_site", "building":
 			return "builder_woman" if female else "builder"
-		"to_farm", "farming", "to_bush", "gather", "bring":
-			# Ke zvířatům chodí muž ve svém, sběračkou je jen žena.
-			return "gatherer" if female else "worker"
+		"to_farm", "farming":
+			return "farmer" if female else "herder"
+		"to_bush", "gather", "bring":
+			return "gatherer" if female else "man"
 		"charge", "fight":
-			return "worker"
-		"to_tree", "chop":
-			return "worker"
+			return "hunter"
 	return "woman" if female else "man"
 
 
-## Oblečení bez ohledu na nástroj: pila i nošení jsou v pracovním.
+## Při drobné práce (sebrat, dojít si, schovat se) se nepřevléká, zůstane v tom, co má.
+const KEEPS := ["idle", "walk", "to_item", "picking", "to_branch", "breaking", "to_tool", "taking", "dismantling",
+	"to_home", "to_hide", "entering", "hidden", "leaving", "hurt", "fleeing", "to_window", "window"]
+
+
+## Šaty podle práce.
 func _outfit(person: Person) -> String:
-	# Z keřů sbírá v tom, co má na sobě, jen vytáhne košík.
-	if person.state in ["to_bush", "gather", "bring"] and person.outfit != "":
+	if person.outfit != "" and person.state in KEEPS and person.art not in ["mason", "carver", "forester"]:
 		return person.outfit
-	# Bez práce se nepřevléká zpátky, zůstane v tom, co má.
-	if person.outfit != "" and (person.state == "idle" or person.state == "walk"):
-		return person.outfit
-	var clothes := _clothes(person)
-	return "worker" if clothes == "sawyer" or clothes == "carrier" else clothes
+	return _clothes(person)
 
 
 ## Než začne něco jiného, pomalu se převlékne. Vrací true, dokud to trvá.
@@ -1158,25 +1158,33 @@ func choose(kind: String) -> void:
 func _free_spot() -> Vector2i:
 	var middle := Vector2(VIEW.x / 2.0, 340.0)
 	var start := Vector2i(((middle - position) / scale.x / TILE).floor())
-	var best := NONE
-	for ring in SIZE.x:
+	# Nejdřív levná zkouška (volné místo); uzavření cesty je drahé, zkusí se jen u několika míst.
+	var near: Array[Vector2i] = []
+	var away: Array[Vector2i] = []
+	for ring in 25:
 		for y in range(-ring, ring + 1):
 			for x in ([ring, -ring] if absi(y) < ring else range(-ring, ring + 1)):
 				var cell := start + Vector2i(x, y)
-				if not _room_for(cell):
+				if away.size() >= 4 and not Rect2(140, 210, 1000, 310).has_point(position + center(cell) * scale.x):
+					continue
+				if not _room_for(cell, false) or near.any(func(c: Vector2i) -> bool: return (c - cell).length() < 3.0):
 					continue
 				if Rect2(140, 210, 1000, 310).has_point(position + center(cell) * scale.x):
-					return cell
-				if best == NONE:
-					best = cell
+					near.append(cell)
+				else:
+					away.append(cell)
 		# Dál už je všechno mimo obrazovku.
-		if ring > 9 and best != NONE:
+		if near.size() >= 4 or (ring > 9 and not (near.is_empty() and away.is_empty())):
 			break
-	if best == NONE:
-		return start.clamp(ORIGIN, ORIGIN + SIZE - Vector2i.ONE)
-	_glide = Vector2.ZERO
-	_scroll_to(middle - center(best))
-	return best
+	for cell: Vector2i in near.slice(0, 4) + away.slice(0, 2):
+		if not _would_shut_in(cell):
+			if not cell in near:
+				_glide = Vector2.ZERO
+				_scroll_to(middle - center(cell))
+			return cell
+	if not near.is_empty():
+		return near[0]
+	return start.clamp(ORIGIN, ORIGIN + SIZE - Vector2i.ONE)
 
 
 func _move_ghost(cell: Vector2i) -> void:
@@ -1292,7 +1300,7 @@ func why_not(cell: Vector2i) -> String:
 
 
 ## Stavba je velká: potřebuje volno i po stranách a nad sebou a celá se musí vejít na mapu.
-func _room_for(cell: Vector2i) -> bool:
+func _room_for(cell: Vector2i, deep: bool = true) -> bool:
 	var hall := placing == "townhall"
 	var area := bounds()
 	if cell.x < area.position.x + 2 or cell.x > area.end.x - 3 or cell.y < area.position.y + (3 if hall else 2) or cell.y > area.end.y - 2:
@@ -1319,7 +1327,7 @@ func _room_for(cell: Vector2i) -> bool:
 				continue
 			if absi(other.x - cell.x) <= (3 if hall or kind == "townhall" else 2) and dy >= -above and dy <= below:
 				return false
-	return not _would_shut_in(cell)
+	return not deep or not _would_shut_in(cell)
 
 
 ## Zavřela by nová stavba někomu cestu? (Tři pole vedle sebe a domy nad nimi umí udělat kapsu.)
@@ -1352,10 +1360,13 @@ func _would_shut_in(cell: Vector2i) -> bool:
 	var after := Cesty.new(window)
 	after.rebuild(near_things, all, {})
 	var open := after.reached(places)
+	_shut = false
+	if not open.has(false):
+		_shut_key = key
+		return _shut
 	var before := Cesty.new(window)
 	before.rebuild(near_things, buildings, sites)
 	var was := before.reached(places)
-	_shut = false
 	for i in places.size():
 		# Nové místo musí být dostupné a žádné dosud dostupné se nesmí zavřít.
 		var new_place: bool = places[i] == entry_point(cell, placing)
@@ -3098,7 +3109,7 @@ func _hunt(person: Person, delta: float) -> void:
 	if person.state != "charge":
 		person.look = signf(beast.pos.x - person.pos.x) if absf(beast.pos.x - person.pos.x) > 1.0 else person.look
 		return
-	if person.pos.distance_to(beast.pos) < 0.8 * TILE:
+	if person.pos.distance_to(beast.pos) < (BOW_RANGE if person.tools.get("bow", 0) > 0 else 0.8) * TILE:
 		person.state = "fight"
 		if beast.state != "held":
 			beast.state = "held"

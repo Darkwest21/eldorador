@@ -23,6 +23,9 @@ static var show_ranges: bool = false
 static var auto_update: bool = true
 static var last_check: int = 0
 static var sound: bool = true
+## Grafika: nejvýš tolik snímků za sekundu (0 = bez omezení) a úsporné kreslení v nižším rozlišení.
+static var fps_limit: int = 60
+static var light_picture: bool = true
 ## Co už hráč potkal (pro encyklopedii), napříč hrami.
 static var known: Array = []
 ## Na které mapě se brání.
@@ -44,6 +47,8 @@ static func load_all() -> void:
 	auto_update = file.get_value("hra", "auto_update", true)
 	last_check = file.get_value("hra", "last_check", 0)
 	sound = file.get_value("hra", "sound", true)
+	fps_limit = int(file.get_value("grafika", "fps_limit", 60))
+	light_picture = bool(file.get_value("grafika", "light_picture", true))
 	known = file.get_value("hra", "known", [])
 	battle_map = str(file.get_value("hra", "battle_map", "udoli"))
 	best_wave = int(file.get_value("hra", "best_wave", 0))
@@ -58,7 +63,15 @@ static func save_all() -> void:
 	file.set_value("hra", "auto_update", auto_update)
 	file.set_value("hra", "last_check", last_check)
 	file.set_value("hra", "sound", sound)
+	file.set_value("grafika", "fps_limit", fps_limit)
+	file.set_value("grafika", "light_picture", light_picture)
 	file.set_value("hra", "known", known)
 	file.set_value("hra", "battle_map", battle_map)
 	file.set_value("hra", "best_wave", best_wave)
 	file.save(FILE)
+
+
+## Úsporný obraz se kreslí v 1280×720 a zvětší: telefon má zhruba o polovinu méně práce.
+static func apply_graphics(window: Window) -> void:
+	Engine.max_fps = fps_limit
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if light_picture else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
