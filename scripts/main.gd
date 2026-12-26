@@ -624,7 +624,7 @@ func _pick(unit: Node2D) -> void:
 
 
 func _upgrade_picked() -> void:
-	if not picked is Unit or not picked.can_upgrade():
+	if picked == null or not picked.can_upgrade():
 		return
 	if not economy.spend(picked.upgrade_price()):
 		hud.set_hint("Málo jídla")
@@ -944,7 +944,7 @@ func _save(aside: bool = false) -> void:
 		var unit: Unit = units[cell]
 		placed.append([cell.x, cell.y, unit.data.resource_path, unit.level])
 	for cell in traps:
-		placed.append([cell.x, cell.y, traps[cell].data.resource_path, 0])
+		placed.append([cell.x, cell.y, traps[cell].data.resource_path, traps[cell].level])
 	var state := {
 		"food": economy.food, "lives": lives, "placed": placed,
 		"enemies": Enemy.all.map(func(enemy: Enemy) -> Dictionary: return enemy.to_save()),
@@ -980,12 +980,18 @@ func _load(state: Dictionary) -> void:
 	economy.running = waves.wave > 0
 	for item in state["placed"]:
 		var cell := Vector2i(int(item[0]), int(item[1]))
-		var data: Resource = load(item[2]) if ResourceLoader.exists(item[2]) else null
+		var path := str(item[2])
+		var level := int(item[3])
+		# Dřívější "Kůly" jsou teď kůl druhého stupně.
+		if path.ends_with("traps/stakes.tres"):
+			path = "res://data/traps/stake.tres"
+			level = 2
+		var data: Resource = load(path) if ResourceLoader.exists(path) else null
 		if data is UnitData and map.can_place_unit(cell, true):
 			cell = map.free_near(cell)
 			_put(data, cell).level = clampi(int(item[3]), 1, data.max_level)
 		elif data is TrapData and map.can_place_trap(cell):
-			_put(data, cell)
+			_put(data, cell).level = clampi(level, 1, 3)
 	for item in state["enemies"]:
 		if ResourceLoader.exists(item["data"]) and load(item["data"]) is EnemyData:
 			var enemy: Enemy = ENEMY.instantiate()

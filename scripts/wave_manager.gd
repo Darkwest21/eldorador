@@ -29,9 +29,11 @@ func is_spawning() -> bool:
 
 
 func start_next_wave() -> void:
-	var busy := is_spawning()
+	# Dokud z minulé vlny ještě vybíhají, další poslat nejde (jinak jen roste číslo a fronta).
+	if is_spawning():
+		return
 	# Když odpočet ještě ani nezačal (nepřátelé z minulé vlny žijí), přeskakuje se celá pauza.
-	if not busy and wave > 0:
+	if wave > 0:
 		var saved := countdown if countdown >= 0.0 else _config.wave_pause
 		if saved > 0.0:
 			skipped.emit(saved)
@@ -47,8 +49,7 @@ func start_next_wave() -> void:
 		for i in count:
 			# Napoprvé přijde vždycky ta obyčejná.
 			_queue.append(rare if rare != null and wave > first and randf() < data.rare_chance else data)
-	if not busy:
-		_spawn_timer = 0.0
+	_spawn_timer = 0.0
 	wave_started.emit(wave)
 
 

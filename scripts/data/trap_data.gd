@@ -13,3 +13,7 @@ extends Resource
 @export var evolves_to: Resource
 @export var evolve_cost: int = 0
 @export var evolve_wave: int = 0
+## Po stupních: kolik života zvířete ubere (0.08 = 8 %), jak dlouho zpomalí a kolik stojí další stupeň.
+@export var share: Array[float] = []
+@export var slow_times: Array[float] = []
+@export var upgrade_costs: Array[int] = []

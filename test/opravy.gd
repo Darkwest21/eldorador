@@ -108,7 +108,7 @@ func t_past_zrani_jednou_za_vstup_pri_jakemkoli_fps() -> void:
 				enemy.set_process(false)
 				while enemy.alive and enemy._next < enemy._points.size():
 					enemy._process(dt)
-				var lost := roundi((enemy.max_hp - enemy.hp) / 5.0)
+				var lost := roundi((enemy.max_hp - enemy.hp) / (enemy.max_hp * 0.08))
 				if expected.size() < 6:
 					expected.append(lost)
 				check(lost == expected[["wolf", "boar", "mammoth"].find(kind) * 2 + lane] and lost > 0,

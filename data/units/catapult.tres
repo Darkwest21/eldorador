@@ -7,8 +7,8 @@
 script = ExtResource("1")
 display_name = "Těžký katapult"
 cost = 0
-damage = 185.0
-damage_per_level = 0.15
+damage = 497.0
+damage_per_level = 0.3333333
 attack_range = 4.5
 cooldown = 3.5
 projectile_speed = 6.0

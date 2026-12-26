@@ -17,15 +17,39 @@ func setup(trap_data: TrapData) -> void:
 	data = trap_data
 
 
-func can_evolve(wave: int) -> bool:
-	return data.evolves_to != null and (wave >= data.evolve_wave or Settings.test_mode)
+const MAX_LEVEL := 3
+## Všechny pasti dohromady uberou jednomu zvířeti nejvýš polovinu života.
+const MOST := 0.5
+## Barva bahna podle stupně: čím tmavší, tím silnější.
+const MUD_SHADE: Array[Color] = [Color(1.45, 1.4, 1.3), Color.WHITE, Color(0.58, 0.52, 0.48)]
+
+var level := 1
+
+
+func can_upgrade() -> bool:
+	return level <= data.upgrade_costs.size() and level < MAX_LEVEL
+
+
+func upgrade_price() -> int:
+	return data.upgrade_costs[level - 1]
+
+
+func upgrade() -> void:
+	if not can_upgrade():
+		return
+	level += 1
+	_snap = 1.0
+	Castice.in_battle("dust", position, 1.4)
+	queue_redraw()
+
+
+## Past se nevyvíjí, jen vylepšuje.
+func can_evolve(_wave: int) -> bool:
+	return false
 
 
 func evolve() -> void:
-	data = data.evolves_to
-	_snap = 1.0
-	Castice.in_battle("gold", position)
-	queue_redraw()
+	pass
 
 
 func drop_in() -> void:
@@ -36,15 +60,23 @@ func drop_in() -> void:
 func affect(enemy: Enemy) -> void:
 	_snap = 1.0
 	if data.slow > 0.0:
-		enemy.slow(data.slow, data.slow_time, false)
+		enemy.slow(data.slow, data.slow_times[level - 1], false)
 		Castice.in_battle("splash", position, 1.2)
 		Zvuk.play("mud")
-	if data.damage > 0.0:
+	if not data.share.is_empty():
 		Castice.in_battle("chips", position, 0.8)
 		Zvuk.play("stake")
+		var left := enemy.max_hp * MOST - enemy.trap_taken
+		var hit := minf(enemy.max_hp * data.share[level - 1], left)
+		if hit <= 0.0:
+			return
+		enemy.trap_taken += hit
 		if Vylepseni.done.has("poison"):
-			enemy.afflict("poison", data.damage * 0.75, 4.0)
-		enemy.take_damage(data.damage)
+			var sting := minf(hit * 0.75, left - hit)
+			if sting > 0.0:
+				enemy.trap_taken += sting
+				enemy.afflict("poison", sting, 4.0)
+		enemy.take_damage(hit)
 
 
 func _process(delta: float) -> void:
@@ -55,7 +87,14 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var half := 32.0 * (1.0 + 0.16 * sin(PI * _snap))
-	draw_texture_rect(Art.of(data), Rect2(-half, -half, half * 2.0, half * 2.0), false)
-	if data.damage > 0.0 and Vylepseni.done.has("poison"):
+	var picture: Texture2D = Art.of(data)
+	var shade := Color.WHITE
+	if data.slow > 0.0:
+		shade = MUD_SHADE[level - 1]
+	elif level > 1:
+		# Kůly: nový vzhled po stupních se teprve vybírá z návrhů.
+		picture = Art.named("stakes")
+	draw_texture_rect(picture, Rect2(-half, -half, half * 2.0, half * 2.0), false, shade)
+	if not data.share.is_empty() and Vylepseni.done.has("poison"):
 		for at: Vector2 in [Vector2(-12, -10), Vector2(2, -16), Vector2(14, -6)]:
 			draw_circle(at, 3.5, Color(0.72, 0.23, 0.85))

@@ -7,10 +7,10 @@
 script = ExtResource("1")
 display_name = "Meč"
 cost = 50
-damage = 123.0
+damage = 966.0
 skill = "double"
 skill_every = 4
-damage_per_level = 0.15
+damage_per_level = 0.3333333
 attack_range = 1.8
 cooldown = 0.8
 projectile_speed = 0.0

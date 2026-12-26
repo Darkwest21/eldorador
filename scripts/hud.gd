@@ -217,6 +217,7 @@ var _fresh_pick := 0
 ## Zranění a dosah vybrané jednotky.
 var _power: Control
 var _sell: Button
+var _sell_gap: Control
 var _menu_settings: Button
 var _build_buttons: Array[Button] = []
 var _spacer: Control
@@ -309,7 +310,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		button.toggle_mode = true
 		_paint_chosen(button)
 		button.pressed.connect(_on_build_pressed.bind(button, data))
-		var about := "Past na cestu."
+		var about := "Past na cestu, ubere část života."
 		if data is UnitData:
 			about = ""
 		elif data.slow > 0.0:
@@ -335,16 +336,22 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_move.toggle_mode = true
 	_paint_chosen(_move)
 	_move.pressed.connect(func() -> void: move_pressed.emit())
+	_power = SILA.new()
+	_power.visible = false
+	bottom.add_child(_power)
+	# Prodej je úplně vpravo, ať se neťukne omylem.
+	_sell_gap = Control.new()
+	_sell_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sell_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sell_gap.visible = false
+	bottom.add_child(_sell_gap)
 	_sell = _act_button(bottom, "")
 	(_sell.get_child(0).get_child(0) as TextureRect).texture = Art.named("ico_sell")
 	_sell.toggle_mode = true
 	_paint_chosen(_sell)
 	_sell.pressed.connect(func() -> void: sell_pressed.emit())
 	_tip(_sell, "Prodat", "Vrátí 70 % toho, co jednotka stála.")
-	_power = SILA.new()
-	_power.visible = false
-	bottom.add_child(_power)
-	_tip(_upgrade, "Vylepšit", "Silnější útok a delší dosah.")
+	_tip(_upgrade, "Vylepšit", "Bude to silnější.")
 	_tip(_upgrade_all, "Vylepšit naplno", "Všechna vylepšení, na která máš jídlo.")
 	_tip(_evolve, "Vývoj", "Jednotka se změní na silnější.")
 	_tip(_move, "Přesunout", "Jednotku postavíš jinam.")
@@ -743,6 +750,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_panel.report_pressed.connect(func(bug: bool) -> void: report.open(bug, _paint))
 	_panel.closed.connect(func() -> void: settings_closed.emit())
 	_panel.restart_pressed.connect(func() -> void: restart_pressed.emit())
+	_panel.defence_restart.connect(func() -> void: new_defence_chosen.emit())
 	_panel.menu_pressed.connect(func() -> void: menu_pressed.emit())
 	updater.changed.connect(func() -> void:
 		_gear.highlight = updater.has_offer()
@@ -1659,7 +1667,7 @@ func show_upgrade(unit: Node2D) -> void:
 		_peek_until = 0
 	_shown = unit
 	var soldier := unit is Unit
-	_upgrade.visible = soldier and unit.can_upgrade()
+	_upgrade.visible = unit != null and unit.can_upgrade()
 	_move.visible = soldier
 	_refresh_evolve()
 	for button in _build_buttons:
@@ -1668,7 +1676,9 @@ func show_upgrade(unit: Node2D) -> void:
 	if unit == null:
 		return
 	if not soldier:
-		set_hint(unit.data.display_name)
+		if unit.can_upgrade():
+			_price_label(_upgrade).text = str(unit.upgrade_price())
+		set_hint("%s, stupeň %d" % [unit.data.display_name, unit.level])
 		return
 	if unit.can_upgrade():
 		_price_label(_upgrade).text = str(unit.upgrade_price())
@@ -1688,6 +1698,7 @@ func _refresh_evolve() -> void:
 		soldier = false
 	_power.visible = soldier and (_peeking or Time.get_ticks_msec() < _peek_until)
 	_sell.visible = soldier
+	_sell_gap.visible = soldier
 	if soldier:
 		_price_label(_sell).text = "+%d" % _shown.sell_price()
 	if soldier:
@@ -2224,7 +2235,7 @@ func set_wave(number: int, countdown: float, spawning: bool) -> void:
 		_wave_number = number
 		_refresh_evolve()
 	_refresh_locks(number)
-	_next.disabled = false
+	_next.disabled = spawning
 	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 else "Další vlna" if number > 0 else "Spustit 1. vlnu"
 
 
@@ -2256,7 +2267,7 @@ func show_game_over(wave: int) -> void:
 
 
 func _open_settings() -> void:
-	_panel.open(_menu.visible)
+	_panel.open(_menu.visible, _in_village)
 	settings_opened.emit()
 
 

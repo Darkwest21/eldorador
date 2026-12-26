@@ -21,7 +21,7 @@ const BUILDING_INFO := {
 	"mine": "Až 3 horníci kopou kámen. Každých 25 kamenů chce 5 dřeva na výztuhy.",
 	"carver": "Řezbář vyrábí sekyru, motyku, kladivo a luk. Sekyry a motyky vyrobí vždy dvě. Luk potřebuje kůži od prasat nebo krav.",
 }
-const TRAP_INFO := {"stake": "Jde vylepšit na víc kůlů.", "stakes": "Silnější kůly.", "mud": "Zpomaluje."}
+const TRAP_INFO := {"stake": "Jde dvakrát vylepšit. Pasti dohromady vezmou zvířeti nejvýš polovinu života.", "mud": "Jde dvakrát vylepšit, čím tmavší, tím déle zpomaluje."}
 
 var _list: VBoxContainer
 var _scroll: ScrollContainer
@@ -136,11 +136,11 @@ func _data_rows(folder: String, known: Array) -> int:
 			_entry(item[0], data.display_name, _unit_text(data))
 		elif data is TrapData:
 			var text := "Cena %d. " % data.cost
-			if data.damage > 0:
-				text += "Zranění %d při vstupu. " % data.damage
+			if not data.share.is_empty():
+				text += "Ubere %d až %d %% života při vstupu. " % [roundi(data.share.front() * 100), roundi(data.share.back() * 100)]
 			if data.slow > 0:
 				text += "Zpomalí o %d %% na %.1f s. " % [roundi(data.slow * 100), data.slow_time]
-			_entry(item[0], data.display_name, text + TRAP_INFO.get(item[0], "") + _next(data.evolves_to, "t"))
+			_entry(item[0], data.display_name, text + TRAP_INFO.get(item[0], ""))
 		elif data is EnemyData:
 			var when := "Od %d. vlny." % data.first_wave
 			if item[0] == "vrana_prokleta":

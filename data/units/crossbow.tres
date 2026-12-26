@@ -7,10 +7,10 @@
 script = ExtResource("1")
 display_name = "Kuše"
 cost = 60
-damage = 102.0
+damage = 821.0
 skill = "blast"
 skill_every = 5
-damage_per_level = 0.15
+damage_per_level = 0.3333333
 attack_range = 5.5
 cooldown = 2.02
 projectile_speed = 14.0

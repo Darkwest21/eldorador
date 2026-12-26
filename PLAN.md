@@ -344,3 +344,10 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Prodej jednotky: tlačítko s měšcem, dvě ťuknutí, 70 % z koupě, vylepšení a vývojů.
 - Dosah a rychlost útoku zpět na desetinná čísla; poškození celé (od ,4 nahoru).
 - Čeká na rozhodnutí: silnější vylepšení / vývoj celé řady, pasti.
+
+## Verze 97 (26. 12.)
+- Spam "Další vlna" (hráč došel na vlnu 41): během vybíhání je tlačítko vypnuté.
+- Nastavení: Restart obrany (osada zůstane). Prodej úplně vpravo.
+- damage_per_level 1/3 (naplno 2×), každý vývoj L1 = 1,5× předchozí naplno. Pozdní vlny budou lehčí.
+- Pasti 3 stupně: kůl 8/12/16 % života (strop 50 % na zvíře), bahno 1,8/2,5/3,2 s a tmavne. Kůly.tres zrušen.
+- Čeká na výběr: vzhled kůlů, tlačítko vývoje, nové menu nastavení.

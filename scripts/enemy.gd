@@ -33,6 +33,8 @@ var _sickly := false
 
 var data: EnemyData
 var max_hp: float
+## Kolik života už tomuhle zvířeti vzaly pasti.
+var trap_taken := 0.0
 var hp: float
 ## Ujetá vzdálenost v pixelech, podle ní jednotky vybírají cíl.
 var travelled: float = 0.0
@@ -284,7 +286,7 @@ func to_save() -> Dictionary:
 	for point in _points:
 		route.append([point.x, point.y])
 	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": position.x, "y": position.y,
-		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly}
+		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken}
 
 
 func from_save(state: Dictionary) -> void:
@@ -293,6 +295,7 @@ func from_save(state: Dictionary) -> void:
 		route.append(Vector2(point[0], point[1]))
 	setup(load(state["data"]), route, 1.0)
 	max_hp = state["max_hp"]
+	trap_taken = float(state.get("trap_taken", 0.0))
 	hp = state["hp"]
 	position = Vector2(state["x"], state["y"])
 	_next = int(state["next"])

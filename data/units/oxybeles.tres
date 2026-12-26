@@ -7,8 +7,8 @@
 script = ExtResource("1")
 display_name = "Oxybelés"
 cost = 0
-damage = 55.0
-damage_per_level = 0.15
+damage = 86.0
+damage_per_level = 0.3333333
 attack_range = 5.0
 cooldown = 2.52
 projectile_speed = 13.0

@@ -7,8 +7,8 @@
 script = ExtResource("1")
 display_name = "Balista"
 cost = 0
-damage = 114.0
-damage_per_level = 0.15
+damage = 307.0
+damage_per_level = 0.3333333
 attack_range = 5.5
 cooldown = 3.0
 projectile_speed = 14.0

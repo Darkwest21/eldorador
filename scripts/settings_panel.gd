@@ -4,6 +4,8 @@ extends ColorRect
 
 signal closed
 signal restart_pressed
+## Obrana od začátku, osada zůstane.
+signal defence_restart
 signal menu_pressed
 ## false = poznámky k verzím, true = nahlásit chybu.
 signal report_pressed(bug: bool)
@@ -15,6 +17,7 @@ var _back: Button
 var _again: Button
 var _menu_button: Button
 var _game_row: HBoxContainer
+var _defence_again: Button
 var _speed_buttons: Array[Button] = []
 var _graphics: PanelContainer
 var _fps_free: Button
@@ -108,6 +111,15 @@ func setup(updater: Updater) -> void:
 			again.text = "Opravdu smazat?"
 		else:
 			restart_pressed.emit())
+
+	_defence_again = _button(box, "Restart obrany")
+	_defence_again.pressed.connect(func() -> void:
+		# Na dvě ťuknutí, ať se rozehraný boj nesmaže omylem.
+		if _defence_again.text == "Restart obrany":
+			_defence_again.text = "Opravdu začít znovu?"
+		else:
+			close()
+			defence_restart.emit())
 
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -206,7 +218,9 @@ func _set_picture(light: bool) -> void:
 	Settings.save_all()
 
 
-func open(from_menu: bool = false) -> void:
+func open(from_menu: bool = false, village: bool = false) -> void:
+	_defence_again.text = "Restart obrany"
+	_defence_again.visible = not from_menu and not village
 	_again.text = "Začít hru znovu"
 	_back.text = "Zpět" if from_menu else "Zpět do hry"
 	# Nová hra se zakládá jen z hlavního menu.

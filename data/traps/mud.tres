@@ -8,4 +8,6 @@ display_name = "Bahno"
 cost = 30
 slow = 0.5
 slow_time = 1.8
+slow_times = Array[float]([1.8, 2.5, 3.2])
+upgrade_costs = Array[int]([40, 60])
 color = Color(0.37, 0.26, 0.15, 1)

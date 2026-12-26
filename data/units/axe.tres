@@ -7,10 +7,10 @@
 script = ExtResource("1")
 display_name = "Kamenná sekera"
 cost = 50
-damage = 24.0
+damage = 37.0
 skill = "whirl"
 skill_chance = 0.25
-damage_per_level = 0.15
+damage_per_level = 0.3333333
 attack_range = 1.5
 cooldown = 0.83
 projectile_speed = 0.0

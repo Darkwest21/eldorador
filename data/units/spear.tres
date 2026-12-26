@@ -7,10 +7,10 @@
 script = ExtResource("1")
 display_name = "Kopí"
 cost = 50
-damage = 46.0
+damage = 122.0
 skill = "thrust"
 skill_every = 4
-damage_per_level = 0.15
+damage_per_level = 0.3333333
 attack_range = 2.0
 cooldown = 0.91
 projectile_speed = 0.0

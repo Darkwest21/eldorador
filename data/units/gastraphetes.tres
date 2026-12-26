@@ -9,6 +9,7 @@ display_name = "Samostříl"
 cost = 120
 unlock_wave = 8
 damage = 25.0
+damage_per_level = 0.3333333
 attack_range = 4.5
 cooldown = 2.2
 projectile_speed = 12.0

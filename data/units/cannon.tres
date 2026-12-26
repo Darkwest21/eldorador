@@ -6,10 +6,10 @@
 script = ExtResource("1")
 display_name = "Kanón"
 cost = 0
-damage = 734.0
+damage = 5866.0
 skill = "canister"
 skill_every = 3
-damage_per_level = 0.15
+damage_per_level = 0.3333333
 attack_range = 8.5
 cooldown = 4.59
 projectile_speed = 14.0
