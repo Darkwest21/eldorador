@@ -336,9 +336,16 @@ func _find_target() -> Enemy:
 	var best: Enemy = null
 	var reach := attack_range() * GameMap.TILE
 	reach *= reach
+	var shooter := data.projectile_speed > 0.0
+	var best_flies := false
 	for enemy in Enemy.all:
-		if (best == null or enemy.travelled > best.travelled) and enemy.alive and _can_hit(enemy) and position.distance_squared_to(enemy.position) <= reach:
+		if not enemy.alive or enemy.covered or not _can_hit(enemy) or position.distance_squared_to(enemy.position) > reach:
+			continue
+		# Nejdřív letci, teprve pak pozemní; mezi stejnými ten nejdál na cestě.
+		var flies: bool = shooter and enemy.data.flying
+		if best == null or (flies and not best_flies) or (flies == best_flies and enemy.travelled > best.travelled):
 			best = enemy
+			best_flies = flies
 	return best
 
 

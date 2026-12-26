@@ -3,6 +3,8 @@ extends Resource
 
 @export var display_name: String = ""
 @export var max_hp: float = 10.0
+## false = životy nerostou s vlnou ani s obtížností.
+@export var scales: bool = true
 ## Dlaždice za sekundu.
 @export var speed: float = 1.0
 @export var reward: int = 1

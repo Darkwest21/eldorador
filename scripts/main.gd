@@ -8,6 +8,9 @@ const Zvuk := preload("res://scripts/zvuk.gd")
 const Priblizeni := preload("res://scripts/priblizeni.gd")
 ## Bojiště se vejde celé; přiblížit se dá až na dvojnásobek.
 const BATTLE_ZOOM := 2.0
+## Kde na obrazovce leží bojiště (mezi horní a dolní lištou).
+const BATTLE_TOP := Vector2(0, 72)
+const BATTLE_SIZE := Vector2(1280, 576)
 const CONFIG := preload("res://data/game.tres")
 const ENEMY := preload("res://scenes/enemy.tscn")
 const UNIT := preload("res://scenes/unit.tscn")
@@ -31,6 +34,7 @@ var traps: Dictionary = {}
 var units: Dictionary = {}
 ## Vybraná jednotka čeká na nové místo.
 var moving := false
+var _spots_key: Array = []
 var picked: Node2D = null
 var game_over: bool = false
 ## Hráč je v osadě (jinak v obraně).
@@ -481,6 +485,7 @@ func _process(delta: float) -> void:
 	if _unsaved >= AUTOSAVE:
 		_save(true)
 	hud.set_wave(waves.wave, waves.countdown, waves.is_spawning())
+	_show_spots()
 
 
 # Na Androidu se ťuknutí převádí na kliknutí myší, stačí tedy jedna obsluha.
@@ -499,8 +504,8 @@ func _on_zoom(factor: float, at: Vector2) -> void:
 
 ## Přiblížené bojiště se posouvá jen tak, aby nebylo vidět za okraj.
 func _scroll_battle(target: Vector2) -> void:
-	var room := Vector2(1280, 720) * (1.0 - map.scale.x)
-	map.position = Vector2(clampf(target.x, room.x, 0.0), clampf(target.y, room.y, 0.0))
+	var room := BATTLE_SIZE * (1.0 - map.scale.x)
+	map.position = Vector2(clampf(target.x, room.x, 0.0), clampf(target.y, BATTLE_TOP.y + room.y, BATTLE_TOP.y))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -609,9 +614,8 @@ func _upgrade_all_picked() -> void:
 
 func _move_picked() -> void:
 	if picked is Unit:
-		moving = true
-		preview.clear()
-		hud.set_hint("Ťukni na nové místo")
+		moving = not moving
+		hud.set_hint("Ťukni na nové místo" if moving else "")
 
 
 func _move_to(cell: Vector2i) -> void:
@@ -648,6 +652,26 @@ func _evolve_picked() -> void:
 	_pick(picked)
 
 
+## Když je vybraná stavba nebo se přesouvá, ukážou se volná políčka a tlačítko svítí.
+func _show_spots() -> void:
+	var what: Resource = selected
+	if moving and picked is Unit:
+		what = picked.data
+	var key := [what, units.size() + traps.size(), moving, map.obstacles.size()]
+	if key == _spots_key:
+		return
+	_spots_key = key
+	hud.set_moving(moving)
+	var spots: Array[Vector2i] = []
+	if what != null:
+		for y in GameMap.ROWS:
+			for x in GameMap.COLS:
+				var cell := Vector2i(x, y)
+				if map.can_place_unit(cell) if what is UnitData else map.can_place_trap(cell):
+					spots.append(cell)
+	preview.show_spots(spots)
+
+
 func _can_place(cell: Vector2i) -> bool:
 	return map.can_place_unit(cell) if selected is UnitData else map.can_place_trap(cell)
 
@@ -673,6 +697,9 @@ func _try_build(cell: Vector2i) -> void:
 		return
 	_put(selected, cell).drop_in()
 	Zvuk.play("build")
+	# Po postavení se stavění samo zruší.
+	selected = null
+	hud.clear_build()
 	preview.clear()
 	hud.set_hint("")
 
@@ -706,6 +733,10 @@ func _on_wait_skipped(seconds: float) -> void:
 func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var enemy: Enemy = ENEMY.instantiate()
 	var route := map.pick_route(waves.wave, data.flying)
+	if not data.scales:
+		enemy.setup(data, map.lane_points(randi() % 2, route), 1.0)
+		_add_enemy(enemy)
+		return
 	enemy.setup(data, map.lane_points(randi() % 2, route), hp_multiplier * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
 	_add_enemy(enemy)
 
@@ -786,7 +817,7 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 		# Srdce vybouchne, smečka rozcupuje tábor a teprve pak se ukáže konec hry.
 		Engine.time_scale = 1.0
 		map.scale = Vector2.ONE
-		map.position = Vector2.ZERO
+		map.position = BATTLE_TOP
 		_heart.explode()
 		var end := Porazka.new()
 		end.finished.connect(func() -> void: hud.show_game_over(waves.wave))
@@ -869,6 +900,7 @@ func _load(state: Dictionary) -> void:
 		var cell := Vector2i(int(item[0]), int(item[1]))
 		var data: Resource = load(item[2]) if ResourceLoader.exists(item[2]) else null
 		if data is UnitData and map.can_place_unit(cell, true):
+			cell = map.free_near(cell)
 			_put(data, cell).level = clampi(int(item[3]), 1, data.max_level)
 		elif data is TrapData and map.can_place_trap(cell):
 			_put(data, cell)

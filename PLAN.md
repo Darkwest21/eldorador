@@ -291,3 +291,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 87 (26. 12.)
 
 - Ťuknutí na farmu s prasaty už hru nezasekne. Maso v obraně přibývá až po spuštění vlny a rozehraná obrana se otevře rovnou. Výběr mapy: ťukni na mapu, dole Zpět a Hrát. Údolí má rybník, stromy a květiny. Každá práce má vlastní oblečení. Lovec s lukem střílí z dálky. Nastavení, Grafika: zámek FPS a úsporný obraz proti sekání.
+
+## Verze 88 (26. 12.)
+
+- Obrana: po zoomu už mapa neujede a nezůstane šedý pruh. Vybraná stavba svítí zlatě a ukážou se volná políčka, po postavení se stavění zruší. Stromy stojí uprostřed políček, na kmen a rybník se nestaví. Kdo střílí, míří nejdřív na letce, holuba sundá jedna rána. Vlny jsou slabší. Síťaři hází o 1 s rychleji (3 kameny 30 %, 4 kameny 45 %, 5 kamenů 25 %).

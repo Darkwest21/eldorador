@@ -77,9 +77,11 @@ func _process(delta: float) -> void:
 	time += delta
 	# Obraz se pomalu přiblíží k táboru.
 	var near := lerpf(1.0, 1.65, smoothstep(0.0, 1.8, time))
-	var room := Vector2(1280, 720) * (1.0 - near)
+	# Bojiště leží mezi lištami (y 72 až 648).
+	var top := Vector2(0, 72)
+	var room := Vector2(1280, 576) * (1.0 - near)
 	map.scale = Vector2(near, near)
-	map.position = (Vector2(640, 360) - at * near).clamp(room, Vector2.ZERO)
+	map.position = (Vector2(640, 360) - at * near).clamp(top + room, top)
 	_shake = maxf(_shake - delta * 4.0, 0.0)
 	for i in _pack.size():
 		_move(i, delta)

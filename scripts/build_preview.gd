@@ -13,6 +13,13 @@ var data: Resource
 var valid: bool = false
 ## Postavená jednotka, na kterou hráč ťuknul.
 var inspected: Unit
+## Kam se dá právě stavět.
+var spots: Array[Vector2i] = []
+
+
+func show_spots(free: Array[Vector2i]) -> void:
+	spots = free
+	queue_redraw()
 
 
 func show_build(at: Vector2i, what: Resource, is_valid: bool) -> void:
@@ -39,8 +46,14 @@ func _draw() -> void:
 	if Settings.show_ranges:
 		for node in get_tree().get_nodes_in_group("units"):
 			_range((node as Unit).position, (node as Unit).attack_range(), OK_COLOR, 0.07)
+	for spot in spots:
+		var square := Rect2(Vector2(spot) * GameMap.TILE, Vector2.ONE * GameMap.TILE).grow(-5.0)
+		draw_rect(square, Color(1, 1, 0.85, 0.09))
+		draw_rect(square, Color(1, 1, 0.85, 0.28), false, 2.0)
 	if inspected != null:
 		_range(inspected.position, inspected.attack_range(), OK_COLOR, 0.2)
+		# Vybraná jednotka má zlatý rámeček.
+		Fx.frame(self, Rect2(inspected.position - Vector2.ONE * GameMap.TILE / 2.0, Vector2.ONE * GameMap.TILE), Color(1.0, 0.82, 0.25), 5.0)
 	if data == null:
 		return
 	var color := OK_COLOR if valid else BAD_COLOR

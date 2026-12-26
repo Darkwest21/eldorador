@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[88, "Obrana: po zoomu už mapa neujede a nezůstane šedý pruh. Vybraná stavba svítí zlatě a ukážou se volná políčka, po postavení se stavění zruší. Stromy stojí uprostřed políček, na kmen a rybník se nestaví. Kdo střílí, míří nejdřív na letce, holuba sundá jedna rána. Vlny jsou slabší. Síťaři hází o 1 s rychleji (3 kameny 30 %, 4 kameny 45 %, 5 kamenů 25 %)."],
 	[87, "Ťuknutí na farmu s prasaty už hru nezasekne. Maso v obraně přibývá až po spuštění vlny a rozehraná obrana se otevře rovnou. Výběr mapy: ťukni na mapu, dole Zpět a Hrát. Údolí má rybník, stromy a květiny. Každá práce má vlastní oblečení. Lovec s lukem střílí z dálky. Nastavení, Grafika: zámek FPS a úsporný obraz proti sekání."],
 	[86, "Mapa osady roste donekonečna a přibývá po velkých kusech; papírová mapka roste s tím, co objevíš. Poslání je vidět i přes mlhu. Kukuřice se sklízí po jednom klasu. Člověk má u sebe nejvýš 2 nářadí, nese je viditelně u sebe a sám si je vymění za lepší."],
 	[85, "Mapa má vpravo nahoře křížek, kterým se zavře."],

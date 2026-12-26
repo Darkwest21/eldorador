@@ -13,5 +13,5 @@ radius = 17.0
 color = Color(0.55, 0.55, 0.6, 1)
 first_wave = 1
 base_count = 5
-count_per_wave = 1.5
+count_per_wave = 1.1
 spawn_interval = 0.8

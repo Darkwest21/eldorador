@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Holub"
-max_hp = 14.0
+max_hp = 8.0
+scales = false
 speed = 2.1
 reward = 2
 base_damage = 1
@@ -13,5 +14,5 @@ radius = 12.0
 flying = true
 first_wave = 4
 base_count = 4
-count_per_wave = 0.8
+count_per_wave = 0.6
 spawn_interval = 0.5

@@ -83,7 +83,9 @@ func load_map(map_id: String) -> void:
 	_tunnel = Mapy.cells(info, "tunnel")
 	_tar = Mapy.cells(info, "tar")
 	_blocked = Mapy.cells(info, "blocked")
-	_scenery = Mapy.cells(info, "scenery_cells")
+	_scenery = Mapy.cells(info, "pond_cells")
+	for item: Array in info.get("scenery", []):
+		_scenery[Vector2i(item[1], item[2])] = true
 	obstacles.clear()
 	for item: Array in info.get("obstacles", []):
 		obstacles[Vector2i(item[1], item[2])] = item[0]
@@ -302,15 +304,27 @@ func _draw() -> void:
 	_draw_obstacles()
 
 
-## Stromy a drobnosti v koutech; seřazené shora, ať se správně překrývají.
+## Stromy a drobnosti v koutech, každá uprostřed svého políčka.
 func _draw_scenery() -> void:
 	for item: Array in info.get("scenery", []):
 		var size: float = item[3]
-		var at := Vector2(item[1], item[2]) * TILE
-		var flat: bool = item[0] in ["deco_lily", "deco_log"]
-		if not flat:
-			Fx.soft(self, at + Vector2(0, 4), size * 0.34, Color(0, 0, 0, 0.3))
-		draw_texture_rect(Art.named(item[0]), Rect2(at - Vector2(size / 2.0, size * (0.5 if flat else 0.86)), Vector2(size, size)), false)
+		var at := cell_center(Vector2i(item[1], item[2]))
+		if not item[0] in ["deco_lily", "deco_log"]:
+			Fx.soft(self, at + Vector2(0, size * 0.36), size * 0.34, Color(0, 0, 0, 0.3))
+		draw_texture_rect(Art.named(item[0]), Rect2(at - Vector2.ONE * size / 2.0, Vector2.ONE * size), false)
+
+
+## Nejbližší pole, kam se smí stavět (pro jednotku uloženou tam, kde dnes roste strom).
+func free_near(cell: Vector2i) -> Vector2i:
+	if not _scenery.has(cell):
+		return cell
+	for ring in range(1, 6):
+		for y in range(-ring, ring + 1):
+			for x in range(-ring, ring + 1):
+				var at := cell + Vector2i(x, y)
+				if can_place_unit(at):
+					return at
+	return cell
 
 
 func _draw_water() -> void:
@@ -464,7 +478,7 @@ func _build_land() -> ArrayMesh:
 		zem.box(Rect2(0, y * TILE - 0.5, full.size.x, 1), Color(0, 0, 0, 0.07))
 	var wet := func(at: Vector2) -> bool:
 		var cell := cell_at(at)
-		return path_tiles.has(cell) or _water.has(cell) or _blocked.has(cell) or _bridge.has(cell)
+		return path_tiles.has(cell) or _water.has(cell) or _blocked.has(cell) or _bridge.has(cell) or (info.has("pond") and Mapy.cells(info, "pond_cells").has(cell))
 	for i in 150:
 		var at := Vector2(rng.randf() * full.size.x, rng.randf() * full.size.y)
 		if path_tiles.has(cell_at(at)):

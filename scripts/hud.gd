@@ -295,6 +295,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		_price_label(button).text = str(data.cost)
 		_paint(button, false)
 		button.toggle_mode = true
+		_paint_chosen(button)
 		button.pressed.connect(_on_build_pressed.bind(button, data))
 		var about := "Past na cestu."
 		if data is UnitData:
@@ -315,6 +316,8 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_evolve = _act_button(bottom, "")
 	_evolve.pressed.connect(func() -> void: evolve_pressed.emit())
 	_move = _act_button(bottom, "move")
+	_move.toggle_mode = true
+	_paint_chosen(_move)
 	_move.pressed.connect(func() -> void: move_pressed.emit())
 	_tip(_upgrade, "Vylepšit", "Silnější útok a delší dosah.")
 	_tip(_upgrade_all, "Vylepšit naplno", "Všechna vylepšení, na která máš jídlo.")
@@ -718,6 +721,23 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	updater.changed.connect(func() -> void:
 		_gear.highlight = updater.has_offer()
 		_menu_settings.text = "Nastavení (nová verze)" if updater.has_offer() else "Nastavení")
+
+
+## Zapnuté tlačítko (vybraná stavba, přesouvání) je celé zlaté, ať je to hned vidět.
+func _paint_chosen(button: Button) -> void:
+	for state in ["pressed", "hover_pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.86, 0.6, 0.16)
+		style.set_corner_radius_all(14)
+		style.content_margin_left = 10
+		style.content_margin_right = 10
+		style.set_border_width_all(4)
+		style.border_color = Color(1.0, 0.95, 0.7)
+		button.add_theme_stylebox_override(state, style)
+
+
+func set_moving(on: bool) -> void:
+	_move.button_pressed = on
 
 
 func _paint(button: Button, main_one: bool) -> void:

@@ -24,6 +24,9 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			# První prst má vždy číslo 0: co zbylo po ztraceném puštění, se zapomene.
+			if event.index == 0:
+				_fingers.clear()
 			# Nový první prst: předchozí stahování dvěma prsty skončilo.
 			if _fingers.is_empty():
 				held = false
