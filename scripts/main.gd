@@ -167,9 +167,6 @@ func _ready() -> void:
 	hud.set_eko_hint("Ťukni na muže a na kámen, pak na větev. Vyrobí si kladivo")
 	hud.eko_build.connect(eko.choose)
 	eko.building_picked.connect(hud.set_recruit)
-	hud.zoom_pressed.connect(func(factor: float) -> void:
-		if village:
-			eko.zoom_by(factor, Vector2(640, 360)))
 	eko.held.connect(func(what: Array, at: Vector2, tall: float) -> void:
 		var place := eko.get_global_transform_with_canvas()
 		var zoom := place.get_scale().x
@@ -489,6 +486,8 @@ func _process(delta: float) -> void:
 
 # Na Androidu se ťuknutí převádí na kliknutí myší, stačí tedy jedna obsluha.
 func _on_zoom(factor: float, at: Vector2) -> void:
+	if hud.zoom_map(factor, at):
+		return
 	if eko.visible:
 		eko.zoom_by(factor, at)
 		return

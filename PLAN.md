@@ -275,3 +275,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 83 (26. 12.)
 
 - V osadě jsou vpravo tlačítka + a −. Oddálit jde víc než dřív, ať je vidět velká část krajiny. Dva prsty fungují dál.
+
+## Verze 84 (26. 12.)
+
+- Mapu jde posouvat prstem a přibližovat dvěma prsty nebo tlačítky + a − přímo v ní. Ze samotné hry tlačítka + a − zmizela. „+1“ za surovinu už přes mapu neprosvítá.
