@@ -520,6 +520,7 @@ func _show_menu() -> void:
 
 func _process(delta: float) -> void:
 	_watch_unit_hold()
+	_offer_tips()
 	Hlaseni.flush()
 	_unsaved += delta / Engine.time_scale
 	_learn_in -= delta / Engine.time_scale
@@ -567,7 +568,10 @@ func _watch_unit_hold() -> void:
 		var half := Vector2.ONE * GameMap.TILE / 2.0
 		var from: Vector2 = map.get_global_transform() * (_unit_held.position - half)
 		var to: Vector2 = map.get_global_transform() * (_unit_held.position + half)
-		hud.unit_tip(_unit_held as Unit, Rect2(from, to - from))
+		if _unit_held is Unit:
+			hud.unit_tip(_unit_held as Unit, Rect2(from, to - from))
+		else:
+			hud.trap_tip(_unit_held as Trap, Rect2(from, to - from))
 		_unit_told = true
 	_unit_held = null
 
@@ -597,7 +601,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# Staví a vybírá se až po puštění: prst mezitím mohl mapou táhnout nebo přibližovat.
 	if click.pressed:
-		_unit_held = units.get(cell) if not map.marking and not moving else null
+		_unit_held = units.get(cell, traps.get(cell)) if not map.marking and not moving else null
 		_unit_since = Time.get_ticks_msec()
 		_down = true
 		_panned = false
@@ -1034,7 +1038,30 @@ func _on_build_selected(data: Resource) -> void:
 	hud.set_hint(data.display_name if data != null else "")
 
 
+## Herní tipy: co se zrovna děje, to se hodí vysvětlit.
+func _offer_tips() -> void:
+	if not Settings.tips or village or get_tree().paused or hud.menu_open():
+		if village or hud.menu_open():
+			hud.hide_tip()
+		return
+	if waves.wave == 0:
+		hud.offer_tip("start")
+	elif waves.wave >= 2:
+		hud.offer_tip("vlna")
+	if picked is Unit and picked.star_next():
+		hud.offer_tip("sipky")
+	for enemy in Enemy.all:
+		if enemy.data.flying:
+			hud.offer_tip("ptaci")
+			break
+	for cell in units:
+		var id: String = units[cell].data.resource_path.get_file().get_basename()
+		if id in ["club", "stone", "dagger", "trebuchet"]:
+			hud.offer_tip(id)
+
+
 func _on_enemy_died(enemy: Enemy) -> void:
+	hud.offer_tip("maso")
 	economy.add(enemy.data.reward)
 	hud.gain("food", enemy.data.reward)
 	var body := FALLEN.new()

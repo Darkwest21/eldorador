@@ -271,9 +271,13 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	for unit in _units:
 		if unit.flash > 0.0:
-			_text(unit.line[unit.step].display_name, unit.at + Vector2(0, -46.0 - 20.0 * (1.0 - unit.flash / 1.2)), 26, Color(1, 0.9, 0.45, minf(unit.flash * 2.0, 1.0)))
+			# Nahoře jsou tipy, jméno horní jednotky je pak pod ní.
+			var up := -46.0 - 20.0 * (1.0 - unit.flash / 1.2)
+			if Settings.tips and unit.at.y < 200.0:
+				up = 66.0
+			_text(unit.line[unit.step].display_name, unit.at + Vector2(0, up), 26, Color(1, 0.9, 0.45, minf(unit.flash * 2.0, 1.0)))
 	if _wave_shown > 0.0:
-		_text("Vlna %d" % _wave, Vector2(1140, 90), 40, Color(1, 0.85, 0.35, minf(_wave_shown, 1.0)))
+		_text("Vlna %d" % _wave, Vector2(1140, 140 if Settings.tips else 90), 40, Color(1, 0.85, 0.35, minf(_wave_shown, 1.0)))
 
 
 ## Tráva a údolí se nemění, proto jedna síť.

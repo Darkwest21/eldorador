@@ -35,6 +35,9 @@ static var switch_map: String = ""
 static var best_wave: int = 0
 ## Vysvětlení hvězdy už hráč viděl.
 static var seen_star: bool = false
+## Tipy pro nováčky (výchozí vypnuto) a které herní už hráč viděl.
+static var tips: bool = false
+static var seen_tips: Array = []
 
 
 static func load_all() -> void:
@@ -53,6 +56,8 @@ static func load_all() -> void:
 	battle_map = str(file.get_value("hra", "battle_map", "udoli"))
 	best_wave = int(file.get_value("hra", "best_wave", 0))
 	seen_star = bool(file.get_value("hra", "seen_star", false))
+	tips = bool(file.get_value("hra", "tips", false))
+	seen_tips = file.get_value("hra", "seen_tips", [])
 
 
 static func save_all() -> void:
@@ -69,6 +74,8 @@ static func save_all() -> void:
 	file.set_value("hra", "battle_map", battle_map)
 	file.set_value("hra", "best_wave", best_wave)
 	file.set_value("hra", "seen_star", seen_star)
+	file.set_value("hra", "tips", tips)
+	file.set_value("hra", "seen_tips", seen_tips)
 	file.save(FILE)
 
 

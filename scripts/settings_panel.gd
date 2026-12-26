@@ -85,6 +85,12 @@ func setup(updater: Updater) -> void:
 		func(on: bool) -> void: Settings.show_ranges = on)
 	_switch_line(box, "ico_set_test", "Testovací režim", Settings.test_mode,
 		func(on: bool) -> void: Settings.test_mode = on)
+	_switch_line(box, "ico_set_tips", "Tipy pro nováčky", Settings.tips,
+		func(on: bool) -> void:
+			Settings.tips = on
+			# Po zapnutí se herní tipy ukážou znovu.
+			Settings.seen_tips = []
+			Settings.save_all())
 	var graphics := _line(box, "ico_set_gfx", "Grafika")
 	var arrow := _label(graphics.get_child(0), "›", 40)
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE

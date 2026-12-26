@@ -48,6 +48,9 @@ const Zvuk := preload("res://scripts/zvuk.gd")
 const Ikona := preload("res://scripts/ikona.gd")
 const EKO := preload("res://scripts/eko.gd")
 const MENU_SHOW := preload("res://scripts/menu_show.gd")
+const TIPY := preload("res://scripts/tipy.gd")
+## Herní tip nahoře nad bojištěm.
+var _tip_box: Button
 const Krajiny := preload("res://scripts/krajiny.gd")
 const Zvirata := preload("res://scripts/zvirata.gd")
 const Art := preload("res://scripts/art.gd")
@@ -334,18 +337,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		button.toggle_mode = true
 		_paint_chosen(button)
 		button.pressed.connect(func() -> void: _on_build_pressed(button, button.get_meta("data")))
-		var about := "Past na cestu, ubere část zbývajícího života."
-		if data is UnitData:
-			about = ""
-		elif data.slow > 0.0:
-			about = "Past na cestu, nepřítele zpomalí."
-		var price := "%d jídla" % data.cost
-		if data is UnitData and data.unlock_wave > 0:
-			price += ", od vlny %d" % data.unlock_wave
-		_tip(button, data.display_name, about, price)
-		if data is UnitData:
-			# Cena už je na tlačítku, v bublině jsou jen čísla jednotky.
-			_tips.back()[1] = [data.display_name, "", "", data]
+		# Cena už je na tlačítku, v bublině jsou čísla.
+		_tip(button, data.display_name, "")
+		_tips.back()[1] = [data.display_name, "", "", data] if data is UnitData else _trap_bubble(data, 1)
 		_build_buttons.append(button)
 		if data is UnitData and data.unlock_wave > 0:
 			_locked[button] = data
@@ -371,7 +365,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_star_gap.visible = false
 	bottom.add_child(_star_gap)
 	_tip(_upgrade, "Vylepšit", "Bude to silnější.")
-	_tip(_upgrade_all, "Vylepšit naplno", "Všechna vylepšení, na která máš jídlo.")
+	_tip(_upgrade_all, "Vylepšit naplno", "Všechna vylepšení, na která máš maso.")
 	_tip(_evolve, "Vývoj", "Jednotka se změní na silnější.")
 	_tip(_move, "Přesunout", "Jednotku postavíš jinam.")
 	_hint = _hint_label()
@@ -785,6 +779,8 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_paint(quit_village, false)
 	quit_village.pressed.connect(func() -> void: menu_pressed.emit())
 
+	_tip_box = TIPY.new()
+	add_child(_tip_box)
 	_build_menu()
 	_build_pause()
 	_build_chooser()
@@ -1065,6 +1061,20 @@ func _tip(control: Control, title: String, about: String, price: String = "") ->
 	_tips.append([control, [title, about, price]])
 
 
+## Bublina pasti: meč = kolik života ubere, tlapa = o kolik zpomalí.
+func _trap_bubble(data: TrapData, level: int) -> Array:
+	var slows := data.slow > 0.0
+	var value: float = data.slows[level - 1] if slows else data.share[level - 1]
+	return [data.display_name, "Zpomalí, dokud v něm zvíře stojí." if slows else "Ubere ze zbývajícího života.", "",
+		[[3 if slows else 0, Sila._trap_number(slows, value)]]]
+
+
+## Podržení pasti na bojišti: co dělá na svém stupni.
+func trap_tip(trap: Trap, around: Rect2) -> void:
+	if not _covered():
+		_bubble.open(_trap_bubble(trap.data, trap.level), around)
+
+
 ## Podržení jednotky na bojišti: její čísla teď.
 func unit_tip(unit: Unit, around: Rect2) -> void:
 	if not _covered():
@@ -1117,8 +1127,9 @@ func _watch_hold() -> void:
 		else:
 			var what := _hold_what
 			if what.size() > 3:
-				what = what.duplicate()
-				what[3] = Sila.stats_of(what[3])
+				if what[3] is UnitData:
+					what = what.duplicate()
+					what[3] = Sila.stats_of(what[3])
 			_bubble.open(what, _hold.get_global_rect())
 		# Po přečtení nesmí puštění prstu tlačítko zmáčknout.
 		var button := _hold as BaseButton
@@ -1339,6 +1350,7 @@ func _build_menu() -> void:
 	_menu.visible = false
 	add_child(_menu)
 	_menu.add_child(MENU_SHOW.new())
+	_menu.add_child(TIPY.new(true))
 	# Panel je přidaný po animaci, takže leží nad ní.
 	var side := ColorRect.new()
 	side.color = PANEL
@@ -1885,7 +1897,7 @@ func set_build(base: Resource, now: Resource, price: int) -> void:
 		_paint_prices()
 		for item: Array in _tips:
 			if item[0] == button:
-				item[1] = [now.display_name, "", "", now] if now is UnitData else [now.display_name, "Past na cestu, ubere část zbývajícího života." if now.slow <= 0.0 else "Past na cestu, nepřítele zpomalí.", "%d jídla" % price]
+				item[1] = [now.display_name, "", "", now] if now is UnitData else _trap_bubble(now, 1)
 
 
 ## Hvězda stojí úplně vpravo, ať se neplete s vývojem; šipka zůstává vlevo.
@@ -1897,6 +1909,14 @@ func _place_upgrade(star: bool) -> void:
 	elif _upgrade.get_index() > _upgrade_all.get_index():
 		row.move_child(_upgrade, _upgrade_all.get_index())
 	_star_gap.visible = star
+
+
+func offer_tip(id: String) -> void:
+	_tip_box.offer(id)
+
+
+func hide_tip() -> void:
+	_tip_box.visible = false
 
 
 ## Jednou na začátku: co dělá hvězda. Hra mezitím stojí.
@@ -1938,7 +1958,7 @@ func explain_star(unit: Unit) -> void:
 	close.custom_minimum_size = Vector2(72, 64)
 	var text := _label(box)
 	text.text = "Jednotka se nezmění, jen hodně zesílí. Potom sbíráš šipky znovu, nejvýš 3 hvězdy.\n\nS hvězdou už se nevyvine."
-	text.text += "\nSpeciální útok jí zůstane." if unit.data.skill != "" else "\n%s speciální útok nemá, vývoj se vyplatí víc." % unit.data.display_name
+	text.text += "\nSpeciální útok jí zůstane."
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_theme_font_size_override("font_size", 25)
 	close.pressed.connect(func() -> void:

@@ -405,3 +405,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Tlačítko hvězdy úplně vpravo; při prvním ťuknutí okno s vysvětlením (hra stojí, křížek, pak už nikdy).
 - POOR zpět na (1.0, 0.36, 0.3).
 - Tipy (9 návrhů) čekají na schválení; přepínač v nastavení, výchozí vypnuto.
+
+## Verze 106 (27. 12.)
+- Tipy (scripts/tipy.gd): přepínač v nastavení, výchozí vypnuto; 9 herních (jednou), 7 v menu (15 s / ťuknutí). Zapnutí je ukáže znovu.
+- Oprava textu u hvězdy: všechny jednotky mají speciální útok (kyj ránu do okolí, kámen hovno).
+- Bublina po podržení kůlu/bahna (tlačítko i past na mapě) ukazuje číslo s ikonkou.

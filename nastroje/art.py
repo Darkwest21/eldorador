@@ -1895,6 +1895,7 @@ set_icon('ico_set_restart', path('M49 20 A21 21 0 1 0 53 36', 'none', f'stroke="
 set_icon('ico_set_sound', path('M8 24 L19 24 L34 11 L34 53 L19 40 L8 40 Z', LIGHT_INK) + thick('M43 22 Q51 32 43 42', 3.5) + thick('M50 14 Q64 32 50 50', 3.5))
 set_icon('ico_set_range', ell(32, 32, 25, 25, 'none', f'stroke="{LIGHT_INK}" stroke-width="4.5" stroke-dasharray="9 7"') + ell(32, 32, 9, 9, LIGHT_INK))
 set_icon('ico_set_test', path('M25 8 L39 8 L39 24 L53 50 Q56 57 48 57 L16 57 Q8 57 11 50 L25 24 Z', LIGHT_INK) + path('M19 40 L45 40 L51 52 L13 52 Z', '#8fd65a', 'stroke="none"'))
+set_icon('ico_set_tips', ell(32, 25, 18, 18, '#ffd23e') + path('M23 40 L41 40 L39 54 Q32 60 25 54 Z', '#b9bcc2') + line('M24 47 L40 47', 3, O) + line('M26 20 Q29 13 36 13', 3.5, '#fff4bf'))
 set_icon('ico_set_gfx', path('M7 11 L57 11 L57 45 L7 45 Z', LIGHT_INK) + path('M12 16 L52 16 L52 40 L12 40 Z', '#5a9a3f') + path('M12 40 L26 24 L36 34 L42 29 L52 40 Z', '#3d6b2e') + path('M24 55 L40 55 L36 45 L28 45 Z', LIGHT_INK))
 set_icon('ico_set_speed', poly([(9, 14), (31, 32), (9, 50)], LIGHT_INK) + poly([(33, 14), (55, 32), (33, 50)], LIGHT_INK))
 set_icon('ico_close', thick('M16 16 L48 48', 7) + thick('M48 16 L16 48', 7))
