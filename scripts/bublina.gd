@@ -7,11 +7,13 @@ const STAY_MS := 3500
 const WIDE := 380
 const FILL := Color(0.11, 0.14, 0.12, 0.97)
 const EDGE := Color(0.93, 0.76, 0.35)
+const Udaje := preload("res://scripts/udaje.gd")
 
 var _box: PanelContainer
 var _title: Label
 var _text: Label
 var _price: Label
+var _stats: Control
 var _tip := Vector2.ZERO
 var _below := false
 var _held := false
@@ -37,6 +39,8 @@ func _init() -> void:
 	_box.add_child(rows)
 	_title = _line(rows, 30, Color(0.96, 0.92, 0.82))
 	_text = _line(rows, 21, Color(0.96, 0.92, 0.82))
+	_stats = Udaje.new()
+	rows.add_child(_stats)
 	_price = _line(rows, 21, EDGE)
 
 
@@ -51,13 +55,16 @@ func _line(parent: Node, size_: int, color: Color) -> Label:
 	return label
 
 
-## what = [název, popis, cena], around = místo věci na obrazovce.
+## what = [název, popis, cena, čísla jednotky], around = místo věci na obrazovce.
 func open(what: Array, around: Rect2) -> void:
 	_title.text = what[0]
 	_text.text = what[1]
 	_text.visible = what[1] != ""
 	_price.text = what[2] if what.size() > 2 else ""
 	_price.visible = _price.text != ""
+	_stats.visible = what.size() > 3
+	if _stats.visible:
+		_stats.put(what[3])
 	visible = true
 	_held = true
 	_box.reset_size()

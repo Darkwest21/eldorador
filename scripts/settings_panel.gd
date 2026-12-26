@@ -94,8 +94,6 @@ func setup(updater: Updater) -> void:
 		close()
 		menu_pressed.emit())
 	_menu_button = menu
-	_switch(box, "Spouštět vlny automaticky", Settings.auto_wave,
-		func(on: bool) -> void: Settings.auto_wave = on)
 	_switch(box, "Ukazovat dosah všech jednotek", Settings.show_ranges,
 		func(on: bool) -> void: Settings.show_ranges = on)
 	_switch(box, "Testovací režim (vše odemčené, neukládá se)", Settings.test_mode,

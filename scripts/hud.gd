@@ -149,6 +149,7 @@ const COMMANDS := {"mallet": ["ico_mallet"], "build": ["house", "ico_hammer"], "
 	"farm": ["ico_farm"], "explore": ["ico_explore"], "collect": ["ico_collect"], "stop": ["ico_hand"]}
 var _info_button: Button
 const Bublina := preload("res://scripts/bublina.gd")
+const Sila := preload("res://scripts/sila.gd")
 ## Podržení prstu: [ovládací prvek, [název, popis, cena]].
 var _tips: Array = []
 var _bubble: Bublina
@@ -308,13 +309,16 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		button.pressed.connect(_on_build_pressed.bind(button, data))
 		var about := "Past na cestu."
 		if data is UnitData:
-			about = "Obranná jednotka, dosah %.1f políčka." % data.attack_range
+			about = ""
 		elif data.slow > 0.0:
 			about = "Past na cestu, nepřítele zpomalí."
 		var price := "%d jídla" % data.cost
 		if data is UnitData and data.unlock_wave > 0:
 			price += ", od vlny %d" % data.unlock_wave
 		_tip(button, data.display_name, about, price)
+		if data is UnitData:
+			# Cena už je na tlačítku, v bublině jsou jen čísla jednotky.
+			_tips.back()[1] = [data.display_name, "", "", data]
 		_build_buttons.append(button)
 		if data is UnitData and data.unlock_wave > 0:
 			_locked[button] = data
@@ -958,6 +962,12 @@ func _tip(control: Control, title: String, about: String, price: String = "") ->
 	_tips.append([control, [title, about, price]])
 
 
+## Podržení jednotky na bojišti: její čísla teď.
+func unit_tip(unit: Unit, around: Rect2) -> void:
+	if not _covered():
+		_bubble.open([unit.data.display_name, "", "", Sila.stats(unit)], around)
+
+
 ## Věc na mapě (budova, surovina): bublinu si vyžádá osada.
 func tip_at(what: Array, around: Rect2) -> void:
 	_bubble.open(what, around)
@@ -1001,7 +1011,11 @@ func _watch_hold() -> void:
 			_power.show_unit(_shown)
 			_power.visible = true
 		else:
-			_bubble.open(_hold_what, _hold.get_global_rect())
+			var what := _hold_what
+			if what.size() > 3:
+				what = what.duplicate()
+				what[3] = Sila.stats_of(what[3])
+			_bubble.open(what, _hold.get_global_rect())
 		# Po přečtení nesmí puštění prstu tlačítko zmáčknout.
 		var button := _hold as BaseButton
 		if button != null and not button.disabled:
@@ -1675,6 +1689,8 @@ func _refresh_evolve() -> void:
 	_evolve.disabled = not open
 	(_evolve.get_child(0).get_child(0) as TextureRect).texture = Art.of(next)
 	_price_label(_evolve).text = str(_shown.data.evolve_cost) if open else "vlna %d" % _shown.data.evolve_wave
+	# U zamčeného vývoje ikonka masa nedává smysl.
+	(_evolve.get_child(0).get_child(2) as Control).visible = open
 
 
 ## Tlačítko akce: obrázek a cena, bez textu.
@@ -2191,7 +2207,7 @@ func set_wave(number: int, countdown: float, spawning: bool) -> void:
 		_refresh_evolve()
 	_refresh_locks(number)
 	_next.disabled = false
-	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 and Settings.auto_wave else "Další vlna" if number > 0 else "Spustit 1. vlnu"
+	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 else "Další vlna" if number > 0 else "Spustit 1. vlnu"
 
 
 func _refresh_locks(wave: int) -> void:

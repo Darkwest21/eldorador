@@ -30,9 +30,8 @@ func is_spawning() -> bool:
 
 func start_next_wave() -> void:
 	var busy := is_spawning()
-	# Odpočet běží jen se zapnutými automatickými vlnami. Když ještě ani nezačal
-	# (nepřátelé z minulé vlny žijí), přeskakuje se celá pauza.
-	if Settings.auto_wave and not busy and wave > 0:
+	# Když odpočet ještě ani nezačal (nepřátelé z minulé vlny žijí), přeskakuje se celá pauza.
+	if not busy and wave > 0:
 		var saved := countdown if countdown >= 0.0 else _config.wave_pause
 		if saved > 0.0:
 			skipped.emit(saved)
@@ -62,8 +61,6 @@ func _process(delta: float) -> void:
 			var multiplier := hp_multiplier(wave)
 			spawn_requested.emit(data, multiplier)
 	elif countdown >= 0.0:
-		if not Settings.auto_wave:
-			return
 		countdown -= delta
 		if countdown <= 0.0:
 			# Vlna začíná sama, nic se nepřeskočilo.

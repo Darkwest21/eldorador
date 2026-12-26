@@ -31,7 +31,6 @@ func play(number: int, extra: float, waves: int) -> void:
 	paused = false
 	DirAccess.remove_absolute("user://hra.json")
 	Settings.skip_menu = true
-	Settings.auto_wave = true
 	Settings.speed = 1
 	change_scene_to_file("res://scenes/main.tscn")
 	await process_frame

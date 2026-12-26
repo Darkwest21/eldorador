@@ -39,7 +39,6 @@ func open_game() -> void:
 		DirAccess.remove_absolute("user://" + file)
 	Settings.speed = 1
 	Settings.test_mode = false
-	Settings.auto_wave = true
 	Settings.skip_menu = true
 	change_scene_to_file("res://scenes/main.tscn")
 	await process_frame
@@ -88,12 +87,6 @@ func t_za_preskocene_cekani_je_jidlo() -> void:
 		var food: int = main.economy.food
 		main.waves.start_next_wave()
 		check(main.economy.food - food == roundi(left * main.CONFIG.food_per_second), "%s s -> +%d" % [left, main.economy.food - food])
-	Settings.auto_wave = false
-	main.waves._queue.clear()
-	main.waves.countdown = 12.0
-	var food: int = main.economy.food
-	main.waves.start_next_wave()
-	check(main.economy.food == food, "bez automatických vln se nic nepřeskakuje")
 
 
 ## Past zraní při každém vstupu právě jednou, i když se hra na chvíli zasekne.

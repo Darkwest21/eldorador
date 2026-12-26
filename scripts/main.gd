@@ -59,6 +59,7 @@ var _unsaved: float = 0.0
 var _down: bool = false
 var _panned: bool = false
 var _press := Vector2.ZERO
+const HudBubble := preload("res://scripts/bublina.gd")
 @onready var waves: WaveManager = $Waves
 @onready var updater: Updater = $Updater
 @onready var hud: Hud = $Hud
@@ -480,6 +481,7 @@ func _show_menu() -> void:
 
 
 func _process(delta: float) -> void:
+	_watch_unit_hold()
 	Hlaseni.flush()
 	_unsaved += delta / Engine.time_scale
 	_learn_in -= delta / Engine.time_scale
@@ -514,6 +516,24 @@ func _scroll_battle(target: Vector2) -> void:
 	map.position = Vector2(clampf(target.x, room.x, 0.0), clampf(target.y, BATTLE_TOP.y + room.y, BATTLE_TOP.y))
 
 
+## Jednotka pod podrženým prstem.
+var _unit_held: Node2D
+var _unit_since := 0
+var _unit_told := false
+
+
+func _watch_unit_hold() -> void:
+	if _unit_held == null or Time.get_ticks_msec() - _unit_since < HudBubble.HOLD_MS:
+		return
+	if _down and not _panned and not Priblizeni.held and is_instance_valid(_unit_held):
+		var half := Vector2.ONE * GameMap.TILE / 2.0
+		var from: Vector2 = map.get_global_transform() * (_unit_held.position - half)
+		var to: Vector2 = map.get_global_transform() * (_unit_held.position + half)
+		hud.unit_tip(_unit_held as Unit, Rect2(from, to - from))
+		_unit_told = true
+	_unit_held = null
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouse
 	if mouse == null or eko.visible:
@@ -539,12 +559,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# Staví a vybírá se až po puštění: prst mezitím mohl mapou táhnout nebo přibližovat.
 	if click.pressed:
+		_unit_held = units.get(cell) if not map.marking and not moving else null
+		_unit_since = Time.get_ticks_msec()
 		_down = true
 		_panned = false
 		_press = click.position
 		return
 	var tapped := _down and not _panned
 	_down = false
+	_unit_held = null
+	# Po podržení (čtení čísel) puštění nic nevybírá ani nezruší.
+	if _unit_told:
+		_unit_told = false
+		return
 	if not tapped:
 		return
 	if map.camp.grow(12.0).has_point((map.make_input_local(mouse) as InputEventMouse).position):

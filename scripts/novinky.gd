@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[94, "Další vlny se spouští vždycky samy, přepínač v nastavení je pryč. Čísla u vylepšení se už nepřekrývají. Po podržení jednotky (dole i na bojišti) uvidíš poškození, dosah a počet útoků za sekundu."],
 	[93, "Hlubší a tlumenější zvuky zvířat a ptáků v obraně (útoky jednotek beze změny). Krumpáčem jde odstranit i stromy, kameny, klády, pařezy a porost na první mapě. Čísla u jednotky se ukážou, jen když podržíš tlačítko vylepšení. Mezi vlnami je 20 s."],
 	[92, "Nové schopnosti jednotek i s animacemi: Kamenná sekera se roztočí (25 %), Kopí probodne řadu na 3 pole (každý 4. útok), Dýka dává o 30 % víc z boku a zezadu, Meč sekne dvakrát (každý 4.), Prak hodí 2 kameny (každý 3.), Oštěp odhodí zvíře o 2 pole (25 %), Luk po 3 zabitích střílí 3,5 s dvakrát rychleji, Kuše má výbušný šíp (každý 5.), Katapult vystřelí mršinu (15 %), Trebuchet hodí balvan, který na 5 s zatarasí cestu (každý 3.), Kanón vypálí kartáč (každý 3.). Popis najdeš v encyklopedii."],
 	[91, "Lov s luky: ťukni na zvíře, poprvé vyber počet lidí 1–5 a příště už vyrazí hned (počet změníš podržením prstu na zvířeti). Vývoj jednotek se teď vyplatí: nová jednotka je hned asi o 20 % silnější než předchozí vylepšená naplno. U vylepšené jednotky vidíš, co bude po vývoji (co klesne, je červeně)."],

@@ -56,7 +56,6 @@ func open_game() -> void:
 		DirAccess.remove_absolute("user://" + file)
 	Settings.speed = 1
 	Settings.test_mode = false
-	Settings.auto_wave = true
 	Settings.skip_menu = true
 	log_lines.clear()
 	main = load("res://scenes/main.tscn").instantiate()

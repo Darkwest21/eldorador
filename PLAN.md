@@ -328,3 +328,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Výzdoba (stromy, kameny, klády, porost) jde odstranit krumpáčem; porost nový druh "bush" (5 s, 15 jídla).
 - Proužek se zraněním a dosahem jen při podržení tlačítka vylepšení/vývoje (a 3,5 s po puštění).
 - wave_pause 15 → 20 s; první vlnu dál pouští hráč.
+
+## Verze 94 (26. 12.)
+- auto_wave zrušeno: od 2. vlny vždy odpočet 20 s (jinak šlo nečinně sbírat maso).
+- Proužek vylepšení se skládá podle šířky textu (dřív se překrýval); síť a rakety ukazují celou salvu (průměr).
+- Podržení jednotky (lišta i mapa): meč, kruh, blesk místo věty.
+- Obtížnost beze změny (hráč umírá kolem 8. vlny).
