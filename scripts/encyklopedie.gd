@@ -2,6 +2,7 @@ extends ColorRect
 ## Encyklopedie: ukazuje jen to, s čím se už hráč potkal (Settings.known).
 
 const Art := preload("res://scripts/art.gd")
+const Schopnost := preload("res://scripts/schopnost.gd")
 const Eko := preload("res://scripts/eko.gd")
 const Zvirata := preload("res://scripts/zvirata.gd")
 const CONFIG := preload("res://data/game.tres")
@@ -169,6 +170,8 @@ func _unit_text(data: UnitData) -> String:
 		text += " Střílí víc střel najednou."
 	if data.special_chance > 0:
 		text += " Někdy (%d %%) %s." % [roundi(data.special_chance * 100), data.special_name.to_lower()]
+	if data.skill != "":
+		text += " " + Schopnost.text(data)
 	if data.max_level > 1:
 		text += " Vylepšení (úroveň až %d): pokaždé +%d %% zranění a delší dosah." % [data.max_level, roundi(data.damage_per_level * 100)]
 	return text + _next(data.evolves_to, "u", data)

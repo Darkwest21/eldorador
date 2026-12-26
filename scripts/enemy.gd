@@ -22,6 +22,14 @@ var _poison := Vector2.ZERO
 static var all: Array[Enemy] = []
 ## Zasažená hovnem. Dokud smrdí, nikdo zezadu je nepředběhne.
 static var stinkers: Array[Enemy] = []
+## Balvany na cestě a ti, kdo před nimi stojí ve frontě.
+static var stones: Array[Node2D] = []
+static var held: Array[Enemy] = []
+## Kolik pixelů ještě odletí zpátky a jak dlouho ho nejde odhodit znovu.
+var _shove: float = 0.0
+var _shove_rest: float = 0.0
+## Zpomalení od mršiny: nic se nekreslí (jed bublá sám).
+var _sickly := false
 
 var data: EnemyData
 var max_hp: float
@@ -79,18 +87,26 @@ func _exit_tree() -> void:
 func _leave() -> void:
 	all.erase(self)
 	stinkers.erase(self)
+	held.erase(self)
 
 
 func _process(delta: float) -> void:
 	if not alive:
 		return
-	if _next < _points.size():
+	_shove_rest = maxf(_shove_rest - delta, 0.0)
+	if _next < _points.size() and _shove <= 0.0:
 		var wanted := (_points[_next] - position).angle()
 		if absf(angle_difference(_angle, wanted)) > 0.01:
 			_angle = lerp_angle(_angle, wanted, minf(delta * 10.0, 1.0))
 	_hurt = maxf(_hurt - delta, 0.0)
 	_suffer(delta)
 	if not alive:
+		return
+	if _shove > 0.0:
+		var back := minf(_shove, 430.0 * delta)
+		_shove -= back
+		_walk_back(back)
+		queue_redraw()
 		return
 	if data.summons != null and _calls(delta):
 		queue_redraw()
@@ -154,10 +170,97 @@ func _step(delta: float) -> float:
 		_slow_left -= delta
 		if _slow_left <= 0.0:
 			stinkers.erase(self)
+			_sickly = false
 	for other in stinkers:
 		if other != self and not data.flying and not other.data.flying and other.travelled > travelled:
 			step = minf(step, maxf(other.travelled - travelled - STINK_GAP, 0.0))
+	if not data.flying and (not stones.is_empty() or not held.is_empty()):
+		step = _behind_stone(step)
 	return step
+
+
+## Balvan v tomhle pruhu zastaví; další se řadí za sebe, ne přes sebe.
+func _behind_stone(step: float) -> float:
+	var room := INF
+	if _next < _points.size() and not stones.is_empty():
+		var way := position.direction_to(_points[_next])
+		for stone in stones:
+			var to := stone.position - position
+			if to.dot(way) > 0.0 and absf(to.cross(way)) < 30.0:
+				room = minf(room, to.dot(way) - 30.0 - data.radius * 1.5)
+		for other in held:
+			var to := other.position - position
+			if other != self and other.travelled > travelled and to.dot(way) > 0.0 and absf(to.cross(way)) < 30.0:
+				room = minf(room, to.length() - (other.data.radius + data.radius) * 1.35)
+	if room <= step + 0.5:
+		if not held.has(self):
+			held.append(self)
+		return maxf(room, 0.0)
+	held.erase(self)
+	return step
+
+
+## Dopadl sem balvan: kdo je těsně před jeho středem, odskočí před něj.
+func clear_of(stone: Vector2) -> void:
+	if data.flying or _next >= _points.size():
+		return
+	var way := position.direction_to(_points[_next])
+	var to := stone - position
+	var edge := 30.0 + data.radius * 1.5
+	if to.dot(way) > 0.0 and to.dot(way) < edge and absf(to.cross(way)) < 30.0:
+		_shove = maxf(_shove, edge - to.dot(way))
+
+
+## Odhození oštěpem. Vrací false, když ho to nedávno potkalo (ať nezůstane stát navěky).
+func knock_back(pixels: float) -> bool:
+	if _shove_rest > 0.0:
+		return false
+	_shove = pixels
+	_shove_rest = 3.0
+	return true
+
+
+func _walk_back(step: float) -> void:
+	while alive and step > 0.0 and _next > 0:
+		var goal := _points[_next - 1]
+		if position.distance_to(goal) < 0.01:
+			if _next <= 1:
+				break
+			_next -= 1
+			continue
+		var moved := minf(minf(step, position.distance_to(goal)), GameMap.TILE / 2.0)
+		position = position.move_toward(goal, moved)
+		travelled = maxf(travelled - moved, 0.0)
+		step -= moved
+		var cell := Vector2i((position / GameMap.TILE).floor())
+		if cell != _cell:
+			_cell = cell
+			entered_cell.emit(self, cell)
+
+
+## Místo na cestě o tolik pixelů dál.
+func point_ahead(distance: float) -> Vector2:
+	var at := position
+	for i in range(_next, _points.size()):
+		var length := at.distance_to(_points[i])
+		if length >= distance:
+			return at.move_toward(_points[i], distance)
+		distance -= length
+		at = _points[i]
+	return at
+
+
+## Mršina: zpomalí a tráví, dokud v ní stojí.
+func sicken(amount: float, time: float, per_second: float) -> void:
+	if not alive or covered:
+		return
+	if _slow_left <= 0.0 or _sickly or _slow < amount:
+		if _slow_left <= 0.0:
+			_sickly = true
+		_slow = maxf(amount, _slow if _slow_left > 0.0 else 0.0)
+		_slow_left = maxf(_slow_left, time)
+	var rate := maxf(per_second, _poison.y if _poison.x > 0.0 else 0.0)
+	_poison = Vector2(maxf(_poison.x, time), rate)
 
 
 func _walk(step: float) -> void:
@@ -181,7 +284,7 @@ func to_save() -> Dictionary:
 	for point in _points:
 		route.append([point.x, point.y])
 	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": position.x, "y": position.y,
-		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy}
+		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly}
 
 
 func from_save(state: Dictionary) -> void:
@@ -205,6 +308,7 @@ func from_save(state: Dictionary) -> void:
 ## thrown = zasáhlo ho hovno (smrdí), jinak jen uvízl v bahně.
 func slow(amount: float, time: float, thrown: bool = true) -> void:
 	_muddy = not thrown
+	_sickly = false
 	_slow = amount
 	_slow_left = time
 	if thrown and not stinkers.has(self):
@@ -264,6 +368,8 @@ func _draw() -> void:
 
 
 func _draw_slowed() -> void:
+	if _sickly:
+		return
 	var r := data.radius
 	if _muddy:
 		# Cákance bahna od nohou.

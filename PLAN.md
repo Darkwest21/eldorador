@@ -315,3 +315,10 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Evoluce se vyplatí: 1. úroveň dalšího stupně ≈ +20 % zranění za sekundu proti předchozímu na max, damage_per_level
   vyvinutých 0.15, dosah u střelců neklesá. Síť → Katapult byl dřív velký propad, srovnáno.
 - Proužek u plně vylepšené jednotky ukazuje hodnoty po vývoji.
+
+## Verze 92 (26. 12.)
+- Schopnosti jednotek (čísla v scripts/schopnost.gd, v datech skill / skill_every / skill_chance). Zadal Tomáš; čísla
+  „jak často“: sekera 25 %, kopí 4., kuše 5., kanón 3., balvan leží 5 s, cíl výbušného šípu 2×.
+- Doplněno navíc (dá se změnit): odhozené zvíře 3 s nejde odhodit znovu; kartáč jen nablízko (4,5 pole), jinak
+  kanón střílí kouli a zkusí to příště; balvan zatarasí jeden pruh; mršinu má jen menší Katapult.
+- scripts/lezici.gd (mršina, balvan), scripts/kartac.gd, efekty jednotek se kreslí nad zvířaty.

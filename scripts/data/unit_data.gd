@@ -48,6 +48,13 @@ extends Resource
 @export var smoke: float = 0.0
 @export var muzzle: float = 0.0
 
+@export_group("Schopnost")
+## whirl, thrust, backstab, double, twin, knock, frenzy, blast, carcass, boulder, canister (scripts/schopnost.gd).
+@export var skill: String = ""
+## Spustí se každý N-tý útok (0 = neřídí se počtem), nebo náhodně s touhle šancí.
+@export var skill_every: int = 0
+@export var skill_chance: float = 0.0
+
 @export_group("Náhoda")
 ## Šance na zvláštní útok (0.1 = 1 z 10).
 @export var special_chance: float = 0.0

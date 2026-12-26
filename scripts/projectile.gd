@@ -6,6 +6,8 @@ const Zvuk := preload("res://scripts/zvuk.gd")
 const Art := preload("res://scripts/art.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Castice := preload("res://scripts/castice.gd")
+const Schopnost := preload("res://scripts/schopnost.gd")
+const Lezici := preload("res://scripts/lezici.gd")
 ## Druh střely -> obrázek a jak je na bojišti dlouhá.
 const PICTURES := {"stone": ["pebble", 13.0], "boulder": ["boulder", 26.0], "spear": ["spear", 44.0], "arrow": ["arrow", 32.0],
 	"bolt": ["bolt", 27.0], "bullet": ["bullet", 9.0], "ball": ["ball", 21.0], "rocket": ["rocket", 42.0]}
@@ -22,6 +24,12 @@ var reach: float = 0.0
 ## Zpoždění před vypuštěním (salva raket) a rozptyl dopadu.
 var delay: float = 0.0
 var scatter := Vector2.ZERO
+## Schopnosti: o kolik pixelů odhodí, výbušný šíp, co po dopadu zůstane ležet a kdo vystřelil (luk).
+var knock := 0.0
+var blast := false
+var drop := ""
+var archer: Node2D
+var _fixed := false
 
 var _dir := Vector2.ZERO
 var _flown: float = 0.0
@@ -56,7 +64,7 @@ func _process(delta: float) -> void:
 	if delay > 0.0:
 		delay -= delta
 		return
-	if fire:
+	if fire or blast or knock > 0.0 or drop != "":
 		queue_redraw()
 	if TRAILS.has(kind):
 		remember()
@@ -78,12 +86,18 @@ func _alive() -> bool:
 
 
 func _fly_to(delta: float) -> void:
-	if _alive():
+	if _alive() and not _fixed:
 		_aim = _target.position + scatter
 	fly(_aim, delta)
 	if position.is_equal_approx(_aim):
 		_land()
 		queue_free()
+
+
+## Letí na pevné místo, ne za zvířetem (mršina a balvan).
+func aim_at(point: Vector2) -> void:
+	_fixed = true
+	_aim = point
 
 
 ## Kousek letu k cíli; stejně letí i střely v menu.
@@ -100,7 +114,11 @@ func fly(to: Vector2, delta: float) -> void:
 func _land() -> void:
 	if _slow > 0.0 and _alive():
 		_target.slow(_slow, _slow_time)
-	if splash > 0.0:
+	if drop != "":
+		_leave_behind()
+	if blast:
+		_explode()
+	elif splash > 0.0:
 		for enemy: Enemy in Enemy.all.duplicate():
 			if enemy.alive and position.distance_to(enemy.position) <= splash * GameMap.TILE:
 				enemy.take_damage(_damage)
@@ -109,11 +127,47 @@ func _land() -> void:
 	elif _alive():
 		if fire:
 			_target.afflict("fire", _damage * 0.5, 3.0)
-		_target.take_damage(_damage)
+		var victim := _target
+		victim.take_damage(_damage)
+		if not victim.alive:
+			if is_instance_valid(archer):
+				archer.on_kill()
+		elif knock > 0.0 and victim.knock_back(knock):
+			Castice.in_battle("dust", victim.position, 1.6)
+			Zvuk.play("thud")
 		Castice.in_battle("hit", position, 0.7)
 		Zvuk.play("hit")
 	else:
 		_miss()
+
+
+## Výbušný šíp: cíl dostane dvojnásobek, všichni do jednoho pole polovinu.
+func _explode() -> void:
+	var reach := Schopnost.BLAST_TILES * GameMap.TILE
+	for enemy: Enemy in Enemy.all.duplicate():
+		if not enemy.alive or enemy.covered or (enemy != _target and position.distance_to(enemy.position) > reach):
+			continue
+		if fire and enemy == _target:
+			enemy.afflict("fire", _damage * 0.5, 3.0)
+		enemy.take_damage(_damage * (Schopnost.BLAST_TARGET if enemy == _target else Schopnost.BLAST_AROUND))
+	if is_instance_valid(Castice.battle):
+		Castice.battle.burst("blast", position, reach * 0.8)
+	Zvuk.play("boom", -5.0)
+
+
+## Mršina nebo balvan zůstanou ležet pod zvířaty.
+func _leave_behind() -> void:
+	var pile := Lezici.new()
+	pile.kind = drop
+	pile.power = _damage
+	pile.position = position
+	var field := get_parent()
+	field.add_child(pile)
+	var traps := 0
+	for child in field.get_children():
+		if child is Trap:
+			traps += 1
+	field.move_child(pile, traps)
 
 
 ## Dopad plošné střely.
@@ -183,6 +237,15 @@ func _draw() -> void:
 			Fx.soft(self, to_local(_trail[i]) + Vector2(-16 if kind == "rocket" else 0, 0), 11.0 - 5.0 * k, Color(0.88, 0.87, 0.83, 0.55 * k))
 	if kind == "rocket":
 		Fx.soft(self, Vector2(-20 - randf() * 5.0, 1), 9.0, Color(1.0, 0.62, 0.15))
+	if drop != "":
+		_draw_heavy()
+		return
+	if knock > 0.0:
+		# Vítr kolem oštěpu.
+		for i in 3:
+			var side := (i - 1) * 9.0
+			var long := 34.0 - absf(side)
+			Fx.line(self, Vector2(-14.0 - long - randf() * 8.0, side), Vector2(-14.0, side * 0.6), Color(0.85, 0.97, 1.0, 0.85), 3.0)
 	var picture: Array = PICTURES[kind]
 	var file: String = picture[0]
 	var width: float = picture[1]
@@ -213,3 +276,26 @@ func _draw() -> void:
 			var at := Vector2(-i * 6.0, randf_range(-2.0, 2.0) * (1.0 - k))
 			Fx.soft(self, at, 4.0 + 7.0 * k, Color(1.0, 0.3 + 0.4 * k, 0.05, 0.8 * k))
 		Fx.dot(self, Vector2(1, 0), 3.0, Color(1.0, 0.95, 0.6))
+	if blast:
+		# Doutnající náplň na hrotu a jiskry.
+		Fx.soft(self, Vector2(1, 0), 11.0 + randf() * 3.0, Color(1.0, 0.35, 0.08, 0.95))
+		Fx.dot(self, Vector2(1, 0), 4.0, Color(1.0, 0.9, 0.4))
+		for i in 4:
+			Fx.dot(self, Vector2(-8.0 - randf() * 26.0, randf_range(-7.0, 7.0)), randf_range(1.2, 2.4), Color(1.0, randf_range(0.6, 0.9), 0.2, 0.9))
+
+
+## Letící mršina nebo velký balvan: točí se a uprostřed letu je nejvýš.
+func _draw_heavy() -> void:
+	var height := sin(PI * clampf(1.0 - position.distance_to(_aim) / maxf(_total, 1.0), 0.0, 1.0))
+	Fx.soft(self, Vector2(0, 40.0 * height + 6.0).rotated(-rotation), 26.0, Color(0, 0, 0, 0.35))
+	var size := 58.0 * (1.0 + 0.5 * height)
+	draw_set_transform(Vector2(0, -26.0 * height).rotated(-rotation), _flown_turn())
+	if drop == "rock":
+		draw_texture_rect(Art.named("rock"), Rect2(-Vector2.ONE * size / 2.0, Vector2.ONE * size), false)
+	else:
+		draw_texture_rect(Art.named("boar_dead"), Rect2(-Vector2.ONE * size / 2.0, Vector2.ONE * size), false, Color(0.82, 0.88, 0.66))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _flown_turn() -> float:
+	return position.distance_to(_aim) * 0.04

@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[92, "Nové schopnosti jednotek i s animacemi: Kamenná sekera se roztočí (25 %), Kopí probodne řadu na 3 pole (každý 4. útok), Dýka dává o 30 % víc z boku a zezadu, Meč sekne dvakrát (každý 4.), Prak hodí 2 kameny (každý 3.), Oštěp odhodí zvíře o 2 pole (25 %), Luk po 3 zabitích střílí 3,5 s dvakrát rychleji, Kuše má výbušný šíp (každý 5.), Katapult vystřelí mršinu (15 %), Trebuchet hodí balvan, který na 5 s zatarasí cestu (každý 3.), Kanón vypálí kartáč (každý 3.). Popis najdeš v encyklopedii."],
 	[91, "Lov s luky: ťukni na zvíře, poprvé vyber počet lidí 1–5 a příště už vyrazí hned (počet změníš podržením prstu na zvířeti). Vývoj jednotek se teď vyplatí: nová jednotka je hned asi o 20 % silnější než předchozí vylepšená naplno. U vylepšené jednotky vidíš, co bude po vývoji (co klesne, je červeně)."],
 	[90, "Nové menu Nová hra se třemi velkými kartami: celá hra, jen obrana, jen osada. U vybrané jednotky je vedle tlačítek vidět zranění a dosah teď a po vylepšení."],
 	[89, "Zvířata v obraně chodí pokaždé v jiném poměru do horní a dolní řady a ne jako po šňůrce. Medvěd je nově nakreslený, zvířata řvou a je slyšet rána tlapou. Medvěd se už nezasekne mezi kameny. Zraněný člověk dál dělá svou práci, sám neodbíhá léčit se. Stavitelé po dostavbě jdou na další stavbu do 20 polí. Lidé s lukem vidí dvakrát dál. Řezbář bez práce sedí v houpacím křesle. Tlačítka u verbování už neposkakují. Hlášení chyby si můžeš celé přečíst."],

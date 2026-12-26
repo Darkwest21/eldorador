@@ -9,6 +9,8 @@ const Vojak := preload("res://scripts/vojak.gd")
 const Castice := preload("res://scripts/castice.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Art := preload("res://scripts/art.gd")
+const Schopnost := preload("res://scripts/schopnost.gd")
+const Kartac := preload("res://scripts/kartac.gd")
 ## Jak často se jednotka rozhlíží po lepším cíli. Před každou ranou se podívá vždy.
 const LOOK_EVERY := 0.12
 const LOAD_TIME := 0.5
@@ -34,6 +36,24 @@ var _moved: bool = true
 ## Vývoj: 1..0, v první půlce se stará jednotka stáhne, v druhé vyskočí nová.
 var _change: float = 0.0
 var _old: UnitData
+## Schopnosti: počítadlo útoků a zabití, co zbývá z rychlopalby, točení a kreslených efektů.
+var _attacks := 0
+var _kills := 0
+var _frenzy := 0.0
+var _whirl := 0.0
+var _whirl_hits := 0
+var _thrust := 0.0
+var _thrust_way := Vector2.RIGHT
+var _cross := 0.0
+var _cross_at := Vector2.ZERO
+var _second: Enemy
+var _stab := 0.0
+var _stab_at := Vector2.ZERO
+## Kreslí efekty schopností nad zvířaty (jinak by je zakryla).
+var _over: Node2D
+## Jak dlouho ještě drží natočení do směru schopnosti.
+var _hold := 0.0
+var _over_used := false
 
 
 func damage() -> float:
@@ -115,6 +135,10 @@ func evolve() -> void:
 	data = data.evolves_to
 	# Nový druh začíná nevylepšený.
 	level = 1
+	_attacks = 0
+	_kills = 0
+	_frenzy = 0.0
+	_whirl = 0.0
 	_loading = 0.0
 	_since = 99.0
 	cheer()
@@ -137,6 +161,10 @@ func setup(unit_data: UnitData) -> void:
 
 
 func _ready() -> void:
+	_over = Node2D.new()
+	_over.z_index = 2
+	_over.draw.connect(_draw_over)
+	add_child(_over)
 	# Na začátku kouká směrem k údolí.
 	_angle = PI / 2.0 if position.y < GameMap.ROWS * GameMap.TILE / 2.0 else -PI / 2.0
 
@@ -145,12 +173,13 @@ func _process(delta: float) -> void:
 	_since += delta
 	_smash = maxf(_smash - delta, 0.0)
 	_fresh = maxf(_fresh - delta * 3.0, 0.0)
+	_tick_skill(delta)
 	_look_in -= delta
 	if _look_in <= 0.0 or not is_instance_valid(_seen) or not _in_reach(_seen):
 		_look_in = LOOK_EVERY
 		_seen = _find_target()
 	var turned := false
-	if _seen != null:
+	if _seen != null and _hold <= 0.0:
 		var wanted := (_seen.position - position).angle()
 		if absf(angle_difference(_angle, wanted)) > 0.01:
 			_angle = lerp_angle(_angle, wanted, minf(delta * 12.0, 1.0))
@@ -158,10 +187,14 @@ func _process(delta: float) -> void:
 	_fight(delta)
 	if _change > 0.0:
 		_animate_change(delta)
-	var moves := turned or _change > 0.0 or _loading > 0.0 or _fresh > 0.0 or _smash > 0.0 or Vojak.moves(data, _since, _cooldown, _seen != null)
+	var moves := turned or _frenzy > 0.0 or _whirl > 0.0 or _thrust > 0.0 or _cross > 0.0 or _stab > 0.0 or _change > 0.0 or _loading > 0.0 or _fresh > 0.0 or _smash > 0.0 or Vojak.moves(data, _since * rate(), _cooldown * rate(), _seen != null)
 	# O snímek déle, ať se po akci nakreslí i klidová poloha.
 	if moves or _moved:
 		queue_redraw()
+	var effects := _frenzy > 0.0 or _whirl > 0.0 or _thrust > 0.0 or _cross > 0.0 or _stab > 0.0
+	if effects or _over_used:
+		_over.queue_redraw()
+	_over_used = effects
 	_moved = moves
 
 
@@ -183,7 +216,68 @@ func _animate_change(delta: float) -> void:
 	modulate = Color(1.0 + glow * 1.6, 1.0 + glow * 1.3, 1.0 + glow * 0.4)
 
 
+## Kolikrát rychleji teď útočí.
+func rate() -> float:
+	return Schopnost.FRENZY_RATE if _frenzy > 0.0 else 1.0
+
+
+func _tick_skill(delta: float) -> void:
+	_frenzy = maxf(_frenzy - delta, 0.0)
+	_stab = maxf(_stab - delta, 0.0)
+	_hold = maxf(_hold - delta, 0.0)
+	_thrust = maxf(_thrust - delta, 0.0)
+	if _cross > 0.0:
+		var before := _cross
+		_cross = maxf(_cross - delta, 0.0)
+		# Druhé seknutí přijde chvilku po prvním.
+		if before > 0.3 and _cross <= 0.3:
+			_second_cut()
+	if _whirl > 0.0:
+		_whirl = maxf(_whirl - delta, 0.0)
+		var due := 1 + int((Schopnost.WHIRL_TIME - _whirl) / (Schopnost.WHIRL_TIME / Schopnost.WHIRL_HITS))
+		while _whirl_hits < mini(due, Schopnost.WHIRL_HITS):
+			_whirl_hits += 1
+			_whirl_cut()
+		queue_redraw()
+
+
+func _whirl_cut() -> void:
+	Zvuk.play("swipe", -6.0)
+	for enemy: Enemy in _enemies_around(position, attack_range()):
+		if _can_hit(enemy):
+			Castice.in_battle("hit", enemy.position, 0.7)
+			enemy.take_damage(damage() * Schopnost.WHIRL_DAMAGE)
+
+
+func _second_cut() -> void:
+	var target := _second if is_instance_valid(_second) and _second.alive and _in_reach(_second) else _find_target()
+	if target == null:
+		return
+	_since = 0.0
+	_cross_at = target.position - position
+	Zvuk.play("blade")
+	Castice.in_battle("hit", target.position, 1.0)
+	target.take_damage(damage())
+
+
+## Zabití lukem: po každém třetím chvíli střílí dvakrát rychleji.
+func on_kill() -> void:
+	if data.skill != "frenzy":
+		return
+	_kills += 1
+	if _kills < Schopnost.FRENZY_KILLS:
+		return
+	_kills = 0
+	if _frenzy <= 0.0:
+		_cooldown /= Schopnost.FRENZY_RATE
+	_frenzy = Schopnost.FRENZY_TIME
+	_shout(Schopnost.NAMES["frenzy"])
+	Zvuk.play("upgrade", -8.0)
+
+
 func _fight(delta: float) -> void:
+	if _whirl > 0.0:
+		return
 	_cooldown -= delta
 	if _loading > 0.0:
 		_loading -= delta
@@ -202,7 +296,7 @@ func _fight(delta: float) -> void:
 		_cooldown = 0.0
 		return
 	if Vojak.look(data).loaded != null:
-		_loading = LOAD_TIME + maxf(_cooldown, -delta)
+		_loading = LOAD_TIME / rate() + maxf(_cooldown, -delta)
 		_cooldown = 0.0
 		return
 	_cooldown = maxf(_cooldown, -delta)
@@ -214,8 +308,23 @@ func _in_reach(enemy: Enemy) -> bool:
 
 
 func _attack(target: Enemy) -> void:
-	_cooldown = data.cooldown + minf(_cooldown, 0.0)
+	_cooldown = data.cooldown / rate() + minf(_cooldown, 0.0)
 	_since = 0.0
+	var skill := data.skill if _skill_ready() else ""
+	if skill == "canister":
+		var near := _nearest_within(Schopnost.CANISTER_TILES)
+		if near != null:
+			_canister(near)
+			return
+		# Nikdo blízko: zkusí to při další ráně.
+		_attacks = data.skill_every - 1
+		skill = ""
+	if skill == "whirl":
+		_whirl = Schopnost.WHIRL_TIME
+		_whirl_hits = 0
+		_cooldown = Schopnost.WHIRL_TIME + 0.2
+		_shout(Schopnost.NAMES[skill])
+		return
 	var special := randf() < data.special_chance
 	var hit := damage() * (data.special_damage if special else 1.0)
 	Zvuk.play(_sound())
@@ -223,18 +332,119 @@ func _attack(target: Enemy) -> void:
 		Zvuk.play("boom", -8.0)
 	elif special and data.special_slow > 0.0:
 		Zvuk.play("splat")
+	if skill != "":
+		_shout(Schopnost.NAMES[skill])
 	if data.projectile_speed > 0.0:
-		_shoot(target, hit, special)
+		_shoot(target, hit, special, skill)
+	elif skill == "thrust":
+		_thrust_through(target, hit)
 	elif special and data.special_radius > 0.0:
 		_smash = 0.35
 		_smash_at = target.position - position
 		Castice.in_battle("boulder", target.position, data.special_radius * GameMap.TILE * 0.6)
 		_hit_around(target.position, hit)
 	else:
+		if skill == "double":
+			_cross = 0.5
+			_cross_at = target.position - position
+			_second = target
+		if data.skill == "backstab" and _from_behind(target):
+			hit *= Schopnost.BACKSTAB
+			_stab = 0.22
+			_stab_at = target.position - position
+			Castice.in_battle("blood", target.position, 0.45)
 		Castice.in_battle("hit", target.position, 0.8)
 		target.take_damage(hit)
 	if special:
 		_shout(data.special_name)
+	queue_redraw()
+
+
+## Jestli je teď řada na schopnost (dýka a luk fungují jinak).
+func _skill_ready() -> bool:
+	if data.skill_chance > 0.0:
+		return randf() < data.skill_chance
+	if data.skill_every <= 0:
+		return false
+	_attacks += 1
+	if _attacks < data.skill_every:
+		return false
+	_attacks = 0
+	return true
+
+
+## Stojí jednotka zvířeti z boku nebo za zády?
+func _from_behind(enemy: Enemy) -> bool:
+	return absf(angle_difference(enemy.facing(), (position - enemy.position).angle())) > PI / 4.0
+
+
+## Kopí si vybere směr, ve kterém probodne nejvíc zvířat.
+func _thrust_through(target: Enemy, hit: float) -> void:
+	var way := position.direction_to(target.position)
+	var best := _in_line(way)
+	for enemy: Enemy in _enemies_around(position, attack_range()):
+		if _can_hit(enemy):
+			var other := position.direction_to(enemy.position)
+			var got := _in_line(other)
+			if got.size() > best.size():
+				best = got
+				way = other
+	if best.is_empty():
+		best = [target]
+	_thrust = 0.4
+	_hold = 0.4
+	_thrust_way = way
+	_angle = way.angle()
+	for enemy: Enemy in best:
+		Castice.in_battle("hit", enemy.position, 0.8)
+		enemy.take_damage(hit)
+
+
+func _in_line(way: Vector2) -> Array:
+	var end := position + way * Schopnost.THRUST_TILES * GameMap.TILE
+	return Enemy.all.filter(func(enemy: Enemy) -> bool:
+		return enemy.alive and not enemy.covered and _can_hit(enemy) \
+			and Geometry2D.get_closest_point_to_segment(enemy.position, position, end).distance_to(enemy.position) <= enemy.data.radius + 12.0)
+
+
+## Kolik zvířat by trefil kartáč vypálený tímhle směrem.
+func _in_cone(heading: float) -> int:
+	var count := 0
+	for enemy: Enemy in _enemies_around(position, Schopnost.CANISTER_TILES):
+		var to := enemy.position - position
+		if absf(angle_difference(heading, to.angle())) <= Schopnost.CANISTER_ANGLE + atan2(enemy.data.radius, maxf(to.length(), 1.0)):
+			count += 1
+	return count
+
+
+func _nearest_within(tiles: float) -> Enemy:
+	var best: Enemy = null
+	for enemy: Enemy in _enemies_around(position, minf(tiles, attack_range())):
+		if best == null or position.distance_squared_to(enemy.position) < position.distance_squared_to(best.position):
+			best = enemy
+	return best
+
+
+func _canister(target: Enemy) -> void:
+	_angle = (target.position - position).angle()
+	var best := _in_cone(_angle)
+	for enemy: Enemy in _enemies_around(position, Schopnost.CANISTER_TILES):
+		var to := (enemy.position - position).angle()
+		for turn: float in [0.0, -0.3, 0.3]:
+			var got := _in_cone(to + turn)
+			if got > best:
+				best = got
+				_angle = to + turn
+	_hold = 0.55
+	var shot := Kartac.new()
+	shot.heading = _angle
+	shot.damage = damage()
+	shot.position = position + Vector2.from_angle(_angle) * data.muzzle
+	get_parent().add_child(shot)
+	Castice.in_battle("gun", shot.position, data.smoke * 0.55, Vector2.from_angle(_angle))
+	Zvuk.play("cannon")
+	Zvuk.play("musket")
+	_shout(Schopnost.NAMES["canister"])
 	queue_redraw()
 
 
@@ -256,14 +466,22 @@ func _sound() -> String:
 	return "net" if data.volley_min > 1 else "throw"
 
 
-func _shoot(target: Enemy, hit: float, special: bool) -> void:
+func _shoot(target: Enemy, hit: float, special: bool, skill: String = "") -> void:
 	var near := _enemies_around(target.position, 1.2)
 	var ahead := Vector2.from_angle(_angle)
 	# Kámen vylétne od ruky, střela z ústí hlavně, kameny ze sítě zepředu.
 	var mouth := ahead * (data.muzzle if data.muzzle > 0.0 else data.draw_size * 0.35)
-	for i in _volley_size():
+	var count := _volley_size()
+	if skill == "twin":
+		count = Schopnost.TWIN
+		# Druhý kámen letí na někoho jiného, je-li na koho.
+		if near.size() > 1:
+			near.erase(target)
+	if skill == "boulder":
+		hit *= Schopnost.BOULDER_DAMAGE
+	for i in count:
 		var projectile: Projectile = PROJECTILE.instantiate()
-		var aim: Enemy = target if i == 0 else near.pick_random()
+		var aim: Enemy = target if i == 0 or near.is_empty() else near.pick_random()
 		projectile.setup(aim, hit, data.projectile_speed * GameMap.TILE)
 		projectile.kind = data.shot
 		projectile.fire = data.shot in ["arrow", "bolt"] and Vylepseni.done.has("fire")
@@ -281,6 +499,21 @@ func _shoot(target: Enemy, hit: float, special: bool) -> void:
 			# Rakety vylétají rychle po sobě a trochu se rozptýlí.
 			projectile.delay = i * 0.07
 			projectile.scatter = Vector2(randf_range(-16, 16), randf_range(-16, 16))
+		match skill:
+			"twin":
+				projectile.delay = i * 0.14
+			"knock":
+				projectile.knock = Schopnost.KNOCK_TILES * GameMap.TILE
+			"blast":
+				projectile.blast = true
+			"carcass", "boulder":
+				# Padne na cestu kousek před zvíře, aby do toho došlo.
+				var flight := position.distance_to(aim.position) / (data.projectile_speed * GameMap.TILE)
+				var lead := aim.data.speed * GameMap.TILE * flight + (GameMap.TILE * 0.9 if skill == "boulder" else GameMap.TILE * 0.4)
+				projectile.drop = "rock" if skill == "boulder" else "carcass"
+				projectile.aim_at(aim.point_ahead(lead))
+		if data.skill == "frenzy":
+			projectile.archer = self
 		projectile.z_index = 2
 		get_parent().add_child(projectile)
 	if data.smoke > 0.0:
@@ -358,7 +591,13 @@ func _draw() -> void:
 			var way := Vector2.from_angle(i * TAU / 8.0 + _change * 5.0)
 			Fx.line(self, way * 30.0, way * (36.0 + 30.0 * shine), Color(1.0, 0.92, 0.45, shine), 4.0)
 		Fx.ring(self, Vector2.ZERO, 26.0 + (1.0 - _change) * 46.0, Color(1.0, 0.9, 0.4, _change))
-	Vojak.draw(self, _old if _old != null else data, Vector2.ZERO, _angle, _since, _cooldown, _seen != null, _loading > 0.0, _fresh)
+	if _frenzy > 0.0:
+		var pulse := 0.5 + 0.5 * sin(_frenzy * 14.0)
+		Fx.soft(self, Vector2.ZERO, 40.0 + 5.0 * pulse, Color(0.75, 1.0, 0.25, 0.55))
+	if _whirl > 0.0:
+		_draw_whirl()
+	else:
+		Vojak.draw(self, _old if _old != null else data, Vector2.ZERO, _angle, _since * rate(), _cooldown * rate(), _seen != null, _loading > 0.0, _fresh)
 	# Zlaté „šipky" nahoru jako na uniformě = úroveň.
 	for i in level - 1:
 		var tip := Vector2(0, 24 + i * 8)
@@ -368,3 +607,75 @@ func _draw() -> void:
 	if _smash > 0.0:
 		var t := 1.0 - _smash / 0.35
 		Fx.ring(self, _smash_at, data.special_radius * GameMap.TILE * (0.5 + 0.5 * t), Color(1, 0.6, 0.1, 1.0 - t))
+
+
+## Jednotka se točí.
+func _draw_whirl() -> void:
+	var spin := (Schopnost.WHIRL_TIME - _whirl) * 17.0
+	Vojak.draw(self, data, Vector2.ZERO, _angle + spin, 10.0, 10.0, false)
+
+
+func _draw_over() -> void:
+	if _whirl > 0.0:
+		var spin := (Schopnost.WHIRL_TIME - _whirl) * 17.0
+		var reach := attack_range() * GameMap.TILE
+		var strength := minf(minf(_whirl, Schopnost.WHIRL_TIME - _whirl) * 6.0, 1.0)
+		Fx.circle(_over, Vector2.ZERO, reach, Color(1.0, 0.92, 0.7, 0.35 * strength))
+		var slash := Art.named("fx_slash")
+		for i in 3:
+			_over.draw_set_transform(Vector2.ZERO, spin + i * TAU / 3.0)
+			_over.draw_texture_rect(slash, Rect2(14.0, -52.0, 52.0, 104.0), false, Color(1, 1, 1, 0.8 * strength))
+		_over.draw_set_transform(Vector2.ZERO)
+		for i in 9:
+			var way := Vector2.from_angle(spin * 0.7 + i * TAU / 9.0)
+			Fx.line(_over, way * (reach - 26.0), way.rotated(0.28) * (reach - 14.0), Color(0.95, 0.9, 0.75, 0.6 * strength), 3.0)
+	if _frenzy > 0.0:
+		# Šipky stoupající po stranách.
+		for i in 4:
+			var t := fposmod((Schopnost.FRENZY_TIME - _frenzy) * 1.8 + i * 0.25, 1.0)
+			var at := Vector2((-32.0 if i % 2 == 0 else 32.0), 20.0 - t * 46.0)
+			_over.draw_polyline(PackedVector2Array([at + Vector2(-7, 6), at, at + Vector2(7, 6)]), Color(0.15, 0.2, 0.02, 1.0 - t), 6.0)
+			_over.draw_polyline(PackedVector2Array([at + Vector2(-7, 6), at, at + Vector2(7, 6)]), Color(1.0, 0.95, 0.35, 1.0 - t), 3.0)
+	if _thrust > 0.0:
+		_draw_thrust()
+	if _cross > 0.0:
+		_draw_cross()
+	if _stab > 0.0:
+		var a := _stab / 0.22
+		for turn: float in [-0.8, 0.8]:
+			var way := Vector2.from_angle(_stab_at.angle() + turn) * (12.0 + 10.0 * (1.0 - a))
+			Fx.line(_over, _stab_at - way, _stab_at + way, Color(0.25, 0.0, 0.0, a), 8.0)
+			Fx.line(_over, _stab_at - way, _stab_at + way, Color(1.0, 0.3, 0.2, a), 4.0)
+
+
+## Dlouhý výpad kopím: ratiště vystřelí na 3 pole a stáhne se.
+func _draw_thrust() -> void:
+	var age := 0.4 - _thrust
+	var out := clampf(age / 0.09, 0.0, 1.0) if age < 0.24 else clampf(_thrust / 0.16, 0.0, 1.0)
+	var length := Schopnost.THRUST_TILES * GameMap.TILE * out
+	if length < 30.0:
+		return
+	var way := _thrust_way
+	var side := way.orthogonal()
+	var tip := way * length
+	for k: float in [-1.0, 1.0]:
+		Fx.line(_over, way * 34.0 + side * 9.0 * k, way * (length - 8.0) + side * 4.0 * k, Color(1.0, 0.97, 0.86, 0.6 * out), 3.0)
+	Fx.line(_over, way * 18.0, tip - way * 14.0, Color(0.2, 0.12, 0.06), 8.0)
+	Fx.line(_over, way * 18.0, tip - way * 14.0, Color(0.62, 0.45, 0.24), 4.0)
+	_over.draw_colored_polygon(PackedVector2Array([tip + way * 8.0, tip - way * 14.0 + side * 9.0, tip - way * 9.0, tip - way * 14.0 - side * 9.0]), Color(0.87, 0.89, 0.92))
+	_over.draw_polyline(PackedVector2Array([tip + way * 8.0, tip - way * 14.0 + side * 9.0, tip - way * 9.0, tip - way * 14.0 - side * 9.0, tip + way * 8.0]), Color(0.2, 0.16, 0.14), 2.0)
+
+
+## Dvojsek: dvě velká seknutí do kříže.
+func _draw_cross() -> void:
+	var age := 0.5 - _cross
+	var fade := clampf(_cross / 0.18, 0.0, 1.0)
+	for i in 2:
+		var grow := clampf((age - i * 0.2) / 0.1, 0.0, 1.0)
+		if grow <= 0.0:
+			continue
+		var way := Vector2.from_angle(-PI / 4.0 + i * PI / 2.0) * 34.0
+		var from := _cross_at - way
+		var to := from + way * 2.0 * grow
+		Fx.line(_over, from, to, Color(1.0, 0.72, 0.15, 0.85 * fade), 10.0)
+		Fx.line(_over, from, to, Color(1.0, 0.98, 0.9, fade), 4.0)
