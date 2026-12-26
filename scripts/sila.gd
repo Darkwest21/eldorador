@@ -28,14 +28,22 @@ static func salvo(data: UnitData) -> float:
 	return count
 
 
+## Jen celá čísla: dosah v desetinách políčka, rychlost v útocích za minutu (ať se změny neztratí).
 static func number(value: float) -> String:
-	var text := ("%.0f" % value) if value >= 10.0 else ("%.1f" % value)
-	return text.trim_suffix(".0").replace(".", ",")
+	return str(roundi(value))
 
 
-## [poškození, dosah, útoků za sekundu] jednotky na bojišti.
+static func reach_number(tiles: float) -> String:
+	return number(tiles * 10.0)
+
+
+static func speed_number(cooldown: float) -> String:
+	return number(60.0 / cooldown)
+
+
+## [poškození, dosah, rychlost útoku] jednotky na bojišti.
 static func stats(unit: Unit) -> Array:
-	return [number(unit.damage() * salvo(unit.data)), number(unit.attack_range()), number(1.0 / unit.data.cooldown) + "/s"]
+	return [number(unit.damage() * salvo(unit.data)), reach_number(unit.attack_range()), speed_number(unit.data.cooldown)]
 
 
 ## Totéž pro jednotku, která se teprve bude stavět.
@@ -73,7 +81,7 @@ func show_unit(unit: Unit) -> void:
 		# Kolik to bude po dalším vylepšení (i s tím, co vyzkoumala knihovna).
 		var factor := damage / (1.0 + data.damage_per_level * (_level - 1))
 		_groups[0][2] = number(factor * (1.0 + data.damage_per_level * _level))
-		_groups[1][2] = number(unit.attack_range() + data.range_per_level * Unit.boost_of(data))
+		_groups[1][2] = reach_number(unit.attack_range() + data.range_per_level * Unit.boost_of(data))
 	elif next != null:
 		# Vylepšená naplno: tohle bude mít po vývoji. Co klesne, je červeně.
 		var bonus := unit.damage() / (data.damage * (1.0 + data.damage_per_level * (_level - 1)))
@@ -81,10 +89,10 @@ func show_unit(unit: Unit) -> void:
 		var reach := next.attack_range * Unit.boost_of(next)
 		_groups[0][2] = number(after)
 		_groups[0][3] = after < damage - 0.05
-		_groups[1][2] = number(reach)
+		_groups[1][2] = reach_number(reach)
 		_groups[1][3] = reach < unit.attack_range() - 0.05
 		if not is_equal_approx(next.cooldown, data.cooldown):
-			_groups.append([2, now[2], number(1.0 / next.cooldown) + "/s", next.cooldown > data.cooldown])
+			_groups.append([2, now[2], speed_number(next.cooldown), next.cooldown > data.cooldown])
 	# Kde se nic nezmění, šipka není.
 	for group: Array in _groups:
 		if group[2] == group[1]:

@@ -1,5 +1,5 @@
 extends Control
-## Čísla jednotky v bublině po podržení: meč = poškození, kruh = dosah, blesk = útoků za sekundu.
+## Čísla jednotky v bublině po podržení: meč = poškození, kruh = dosah, blesk = útoků za minutu.
 
 const Sila := preload("res://scripts/sila.gd")
 const CREAM := Color(0.96, 0.93, 0.84)

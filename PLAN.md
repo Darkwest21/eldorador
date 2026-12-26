@@ -334,3 +334,8 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Proužek vylepšení se skládá podle šířky textu (dřív se překrýval); síť a rakety ukazují celou salvu (průměr).
 - Podržení jednotky (lišta i mapa): meč, kruh, blesk místo věty.
 - Obtížnost beze změny (hráč umírá kolem 8. vlny).
+
+## Verze 95 (26. 12.)
+- Celá čísla: dosah ×10, rychlost útoku za minutu, bez desetinných míst.
+- Tři šipky jen při 2+ dostupných vylepšeních.
+- Prodej jednotky (70 % z vloženého): čeká na výběr ikony, návrhy ukázány.

@@ -1675,11 +1675,12 @@ func _refresh_evolve() -> void:
 	_power.visible = soldier and (_peeking or Time.get_ticks_msec() < _peek_until)
 	if soldier:
 		_power.show_unit(_shown)
-	_upgrade_all.visible = soldier and _shown.data.max_level - _shown.level >= 2 and (_wave_number >= 6 or Settings.test_mode)
+	# Tři šipky jen tehdy, když zvládnou aspoň dvě vylepšení (jedno udělá obyčejná šipka za stejnou cenu).
+	var got: Vector2i = _shown.affordable(_food_now) if soldier else Vector2i.ZERO
+	_upgrade_all.visible = got.x >= 2 and (_wave_number >= 6 or Settings.test_mode)
 	if _upgrade_all.visible:
-		var got: Vector2i = _shown.affordable(_food_now)
-		_upgrade_all.disabled = got.x == 0
-		_price_label(_upgrade_all).text = "%d×  %d" % [got.x, got.y] if got.x > 0 else str(_shown.upgrade_price())
+		_upgrade_all.disabled = false
+		_price_label(_upgrade_all).text = "%d×  %d" % [got.x, got.y]
 	# Vývoj se nabídne, až když je jednotka vylepšená naplno.
 	var next: Resource = _shown.data.evolves_to if _shown != null else null
 	_evolve.visible = next != null and not (soldier and _shown.can_upgrade() and not Settings.test_mode)
