@@ -322,3 +322,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Doplněno navíc (dá se změnit): odhozené zvíře 3 s nejde odhodit znovu; kartáč jen nablízko (4,5 pole), jinak
   kanón střílí kouli a zkusí to příště; balvan zatarasí jeden pruh; mršinu má jen menší Katapult.
 - scripts/lezici.gd (mršina, balvan), scripts/kartac.gd, efekty jednotek se kreslí nad zvířaty.
+
+## Verze 93 (26. 12.)
+- Zvuky: zvířata, ptáci, past a výbuch rakety hlouběji a tišeji (útoky jednotek se líbí, nechané).
+- Výzdoba (stromy, kameny, klády, porost) jde odstranit krumpáčem; porost nový druh "bush" (5 s, 15 jídla).
+- Proužek se zraněním a dosahem jen při podržení tlačítka vylepšení/vývoje (a 3,5 s po puštění).
+- wave_pause 15 → 20 s; první vlnu dál pouští hráč.

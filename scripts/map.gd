@@ -35,6 +35,8 @@ var obstacles: Dictionary = {}
 ## Odstraňované překážky: pole -> kolik sekund ještě zbývá.
 var digging: Dictionary = {}
 var removed: Array[Vector2i] = []
+## Stromy a kameny z výzdoby, které jdou taky odstranit: pole -> velikost kresby.
+var _planted: Dictionary = {}
 ## Zapnutý krumpáč: u překážek je vidět, co stojí.
 var marking := false:
 	set(value):
@@ -89,6 +91,11 @@ func load_map(map_id: String) -> void:
 	obstacles.clear()
 	for item: Array in info.get("obstacles", []):
 		obstacles[Vector2i(item[1], item[2])] = item[0]
+	_planted.clear()
+	for item: Array in info.get("scenery", []):
+		if Mapy.KIND.has(item[0]):
+			obstacles[Vector2i(item[1], item[2])] = item[0]
+			_planted[Vector2i(item[1], item[2])] = float(item[3])
 	digging.clear()
 	removed.clear()
 	flooded = false
@@ -208,6 +215,7 @@ func restore(cleared: Array, running: Array) -> void:
 		if item is Array and item.size() == 2:
 			var cell := Vector2i(int(item[0]), int(item[1]))
 			if obstacles.erase(cell):
+				_scenery.erase(cell)
 				removed.append(cell)
 	for item: Variant in running:
 		if item is Array and item.size() == 3:
@@ -233,19 +241,22 @@ func _tick_clearing(delta: float) -> void:
 		# Rána jednou za rozmach: třísky, prach nebo jiskry.
 		if int(before / SWING) != int(left / SWING) and left > 0.0:
 			var kind: String = Mapy.KIND[obstacles[cell]]
-			Castice.in_battle({"wood": "chips", "stone": "dust", "ore": "spark"}[kind], at + Vector2(-8, 6), 0.8)
+			Castice.in_battle({"wood": "chips", "stone": "dust", "ore": "spark", "bush": "leaves"}[kind], at + Vector2(-8, 6), 0.8)
 			if kind == "stone":
 				Castice.in_battle("hit", at, 0.6)
-			Zvuk.play("chop" if kind == "wood" else "knap" if kind == "stone" else "stake", -4.0)
+			Zvuk.play({"wood": "chop", "stone": "knap", "ore": "stake", "bush": "rustle"}[kind], -4.0)
 		if left > 0.0:
 			digging[cell] = left
 			continue
 		var done: String = Mapy.KIND[obstacles[cell]]
 		digging.erase(cell)
 		obstacles.erase(cell)
+		_scenery.erase(cell)
 		removed.append(cell)
+		# Klidná mapa se sama nepřekresluje.
+		queue_redraw()
 		Castice.in_battle("dust", at, 1.6)
-		Zvuk.play("fall" if work["tool"] == "axe" else "boom", -6.0)
+		Zvuk.play("rustle" if done == "bush" else "fall" if work["tool"] == "axe" else "boom", -6.0)
 		cleared_obstacle.emit(done, at)
 
 
@@ -308,6 +319,9 @@ func _draw() -> void:
 ## Stromy a drobnosti v koutech, každá uprostřed svého políčka.
 func _draw_scenery() -> void:
 	for item: Array in info.get("scenery", []):
+		if Mapy.KIND.has(item[0]):
+			# Ty, co jdou odstranit, se kreslí s překážkami.
+			continue
 		var size: float = item[3]
 		var at := cell_center(Vector2i(item[1], item[2]))
 		if not item[0] in ["deco_lily", "deco_log"]:
@@ -356,16 +370,19 @@ func _draw_obstacles() -> void:
 	var font := ThemeDB.fallback_font
 	for cell: Vector2i in order:
 		var art: String = obstacles[cell]
-		var size: float = Mapy.SIZE[art]
+		var planted := _planted.has(cell)
+		var size: float = _planted[cell] if planted else Mapy.SIZE[art]
 		var at := cell_center(cell)
 		var busy := digging.has(cell)
 		var shake := 0.0
 		if busy:
 			var phase := fposmod(float(digging[cell]) / SWING, 1.0)
 			shake = sin(phase * 40.0) * 3.0 * maxf(0.0, 1.0 - (1.0 - phase) * 5.0)
-		Fx.soft(self, at + Vector2(0, 22), size * 0.3, Color(0, 0, 0, 0.3))
+		Fx.soft(self, at + (Vector2(0, size * 0.36) if planted else Vector2(0, 22)), size * 0.32, Color(0, 0, 0, 0.3))
 		# Spodek kresby sedí u spodku pole, koruny stromů přesahují nahoru.
-		draw_texture_rect(Art.named(Art.varied(art, cell)), Rect2(at + Vector2(-size / 2.0 + shake, 30.0 - size * 0.88), Vector2(size, size)), false)
+		# Stromy z výzdoby zůstávají uprostřed políčka, ať nepřečnívají přes okraj.
+		var corner := Vector2(-size / 2.0 + shake, -size / 2.0 if planted else 30.0 - size * 0.88)
+		draw_texture_rect(Art.named(art if planted else Art.varied(art, cell)), Rect2(at + corner, Vector2(size, size)), false)
 		if busy:
 			var work: Dictionary = clearing_of(cell)
 			var step := fposmod(1.0 - float(digging[cell]) / SWING, 1.0)

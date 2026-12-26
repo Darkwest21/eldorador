@@ -14,9 +14,11 @@ const CLEARING := {
 	"wood": {"time": 10.0, "cost": 30, "tool": "axe", "name": "Dřevo"},
 	"stone": {"time": 15.0, "cost": 50, "tool": "pick", "name": "Kámen"},
 	"ore": {"time": 25.0, "cost": 80, "tool": "pick", "name": "Ruda"},
+	"bush": {"time": 5.0, "cost": 15, "tool": "axe", "name": "Porost"},
 }
 const KIND := {"tree": "wood", "tree2": "wood", "drytree": "wood", "acacia": "wood", "baobab": "wood", "cactus": "wood",
-	"log": "wood", "stump": "wood", "cycad": "wood", "fern": "wood", "rock": "stone", "redrock": "stone", "bones": "stone", "ore": "ore"}
+	"log": "wood", "stump": "wood", "cycad": "wood", "fern": "wood", "rock": "stone", "redrock": "stone", "bones": "stone", "ore": "ore",
+	"birch": "wood", "deco_log": "wood", "berry": "bush", "deco_fern": "bush", "deco_tall": "bush"}
 ## Jak široká je překážka na bojišti (body).
 const SIZE := {"tree": 104.0, "tree2": 104.0, "drytree": 100.0, "acacia": 112.0, "baobab": 112.0, "cactus": 70.0, "log": 70.0,
 	"stump": 52.0, "cycad": 92.0, "fern": 74.0, "rock": 70.0, "redrock": 72.0, "bones": 84.0, "ore": 66.0}

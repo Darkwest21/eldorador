@@ -133,29 +133,30 @@ def battle():
                        (0, 1.1 * decay(low(noise(0.9), 450), 0.22))), 0.95)
     hiss = band(noise(0.55), 1200, 6000) * np.linspace(0.25, 1.0, int(RATE * 0.55))
     save("rocket", bell(hiss, 0.55, 0.3) + 0.25 * bell(sweep(380, 1100, 0.55), 0.6, 0.25), 0.5)
-    save("pop", mix((0, decay(noise(0.04), 0.01, 0.001)), (0, decay(low(noise(0.22), 1800), 0.045)),
-                    (0, 0.5 * decay(sweep(200, 70, 0.14), 0.035))), 0.7)
+    save("pop", mix((0, 0.5 * decay(low(noise(0.04), 1400), 0.01, 0.003)), (0, decay(low(noise(0.22), 900), 0.045)),
+                    (0, 0.8 * decay(sweep(160, 60, 0.14), 0.035))), 0.55)
     save("hit", mix((0, decay(sweep(240, 110, 0.08), 0.022)), (0, 0.6 * decay(band(noise(0.05), 300, 2500), 0.01))), 0.45)
     save("splat", mix((0, decay(band(noise(0.2), 180, 1500), 0.05)), (0.04, 0.8 * decay(sweep(500, 90, 0.14), 0.04)),
                       (0.11, 0.4 * decay(band(noise(0.08), 600, 2500), 0.02))), 0.65)
-    save("wolf", mix((0, animal(720, 360, 0.28, buzz=0.25, cut=2600, wobble=0.04))), 0.45)
-    save("boar", mix((0, animal(330, 520, 0.12, rough=0.8, buzz=0.9, cut=2200)),
-                     (0.11, animal(560, 250, 0.22, rough=0.9, buzz=0.9, cut=2000))), 0.55)
+    # Zvířata hluboko a tlumeně, ať nepíská v uších.
+    save("wolf", mix((0, animal(300, 150, 0.3, rough=0.4, buzz=0.3, cut=900, wobble=0.04))), 0.38)
+    save("boar", mix((0, animal(150, 230, 0.12, rough=0.8, buzz=0.85, cut=900)),
+                     (0.11, animal(240, 105, 0.22, rough=0.9, buzz=0.85, cut=850))), 0.45)
     # Medvěd: hluboký dvojitý řev s chrapotem.
     save("bear", mix((0, animal(96, 150, 0.22, rough=1.0, buzz=0.9, cut=800)),
                      (0.18, animal(158, 62, 0.85, rough=1.0, buzz=0.9, cut=950) + 0.45 * bell(low(noise(0.85), 700), 0.3, 0.28))), 0.8)
     save("roar", animal(215, 82, 0.9, rough=1.0, buzz=0.8, cut=1500) + 0.35 * bell(band(noise(0.9), 250, 1800), 0.3, 0.3), 0.65)
-    save("hiss", bell(band(noise(0.75), 2800, 7000), 0.35, 0.3), 0.4)
-    save("neigh", animal(880, 310, 0.6, rough=0.3, buzz=0.45, cut=2800, wobble=0.14), 0.4)
+    save("hiss", bell(band(noise(0.75), 700, 2200), 0.35, 0.3), 0.3)
+    save("neigh", animal(440, 165, 0.6, rough=0.3, buzz=0.45, cut=1300, wobble=0.12), 0.34)
     save("bellow", mix((0, animal(190, 260, 0.2, buzz=0.6, cut=1100)), (0.18, animal(262, 135, 0.6, rough=0.3, buzz=0.6, cut=1100, wobble=0.03))), 0.55)
     # Rána tlapou: tupý úder a trhnutí.
     save("swipe", mix((0, bell(band(noise(0.16), 400, 3200), 0.4, 0.22)), (0.09, decay(sweep(150, 48, 0.22), 0.06)),
                       (0.09, 0.6 * decay(band(noise(0.14), 900, 4500), 0.04))), 0.75)
     save("hippo", mix((0, animal(105, 92, 0.2, rough=0.5, buzz=0.8, cut=700)),
                       (0.22, animal(120, 70, 0.34, rough=0.5, buzz=0.8, cut=700))), 0.75)
-    trumpet = mix((0, animal(280, 520, 0.22, buzz=0.8, cut=2600, wobble=0.05)),
-                  (0.2, animal(520, 210, 0.62, rough=0.4, buzz=0.8, cut=2400, wobble=0.08)))
-    save("mammoth", trumpet, 0.7)
+    trumpet = mix((0, animal(160, 290, 0.22, buzz=0.8, cut=1200, wobble=0.04)),
+                  (0.2, animal(290, 110, 0.62, rough=0.4, buzz=0.8, cut=1100, wobble=0.06)))
+    save("mammoth", trumpet, 0.6)
     drum = decay(sweep(120, 55, 0.3), 0.09) + 0.5 * decay(low(noise(0.3), 500), 0.05)
     save("alarm", mix((0, drum), (0.14, 0.9 * drum), (0, 0.25 * decay(tone(440, 0.4, (1, 0.5, 0.3)), 0.15, 0.02))), 0.85)
 
@@ -167,8 +168,8 @@ def battle():
     save("horn", mix((0, blow(196, 0.38)), (0.34, blow(294, 0.7)), (0.34, 0.4 * blow(147, 0.7))), 0.5)
     save("lose", mix((0, blow(220, 0.4)), (0.38, blow(175, 0.4)), (0.76, blow(131, 1.1))), 0.6)
     save("mud", mix((0, decay(low(noise(0.22), 600), 0.06, 0.02)), (0.03, 0.7 * decay(sweep(130, 320, 0.12), 0.05, 0.02))), 0.5)
-    save("stake", mix((0, decay(band(noise(0.1), 700, 4000), 0.015)), (0.015, 0.7 * decay(band(noise(0.06), 1200, 5000), 0.012)),
-                      (0, 0.6 * decay(sweep(200, 100, 0.08), 0.025))), 0.55)
+    save("stake", mix((0, decay(band(noise(0.1), 250, 1400), 0.015)), (0.015, 0.5 * decay(band(noise(0.06), 400, 1800), 0.012)),
+                      (0, 0.9 * decay(sweep(170, 80, 0.08), 0.025))), 0.45)
 
 
 def knock(freq, tau, seconds=0.14, click=0.8):
@@ -265,12 +266,12 @@ def village():
                      (0.39, soft(523, 0.3, 0.8))), 0.42)
     save("newcomer", mix((0, soft(330, 0.14, 0.4)), (0.15, soft(440, 0.22, 0.65))), 0.34)
 
-    def chirp(f0, f1, seconds=0.07):
-        return bell(sweep(f0, f1, seconds), 0.45, 0.3)
+    # Ptáci: místo pískání hluboké krákání.
+    def caw(f0, f1, seconds=0.09):
+        return animal(f0, f1, seconds, rough=0.5, buzz=0.6, cut=1400)
 
-    save("bird1", mix((0, chirp(3200, 4300)), (0.1, chirp(3400, 4500)), (0.22, chirp(4200, 3000, 0.12))), 0.22)
-    save("bird2", mix((0, chirp(2500, 2900, 0.12)), (0.17, chirp(3600, 2700, 0.08)), (0.27, chirp(3500, 2600, 0.08)),
-                      (0.37, chirp(3400, 2500, 0.09))), 0.2)
+    save("bird1", mix((0, caw(520, 390)), (0.13, caw(480, 330, 0.13))), 0.2)
+    save("bird2", mix((0, caw(380, 300, 0.13)), (0.19, caw(420, 290)), (0.31, caw(400, 260, 0.11))), 0.2)
 
 
 def controls():

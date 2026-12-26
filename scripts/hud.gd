@@ -56,6 +56,9 @@ var _wave: Label
 var _next: Button
 var _hint: Label
 var _upgrade: Button
+## Statistiky jednotky: jen při podržení tlačítka vylepšení (a chvíli po puštění).
+var _peeking := false
+var _peek_until := 0
 var _upgrade_all: Button
 var _move: Button
 var _out: Button
@@ -947,6 +950,8 @@ func _wood_price(parent: Node, kind: String) -> HBoxContainer:
 
 func _process(_delta: float) -> void:
 	_watch_hold()
+	if _power != null and _power.visible and not _peeking and Time.get_ticks_msec() > _peek_until:
+		_power.visible = false
 
 
 func _tip(control: Control, title: String, about: String, price: String = "") -> void:
@@ -967,6 +972,9 @@ func _input(event: InputEvent) -> void:
 		if not event.pressed:
 			_hold = null
 			_bubble.release()
+			if _peeking:
+				_peeking = false
+				_peek_until = Time.get_ticks_msec() + Bublina.STAY_MS
 			return
 		_bubble.close()
 		if _covered():
@@ -987,7 +995,13 @@ func _watch_hold() -> void:
 	if _hold == null or Time.get_ticks_msec() - _hold_since < Bublina.HOLD_MS:
 		return
 	if _hold.is_visible_in_tree() and not _covered():
-		_bubble.open(_hold_what, _hold.get_global_rect())
+		if _hold in [_upgrade, _upgrade_all, _evolve] and _shown is Unit and is_instance_valid(_shown):
+			# Místo bubliny se ukážou čísla jednotky.
+			_peeking = true
+			_power.show_unit(_shown)
+			_power.visible = true
+		else:
+			_bubble.open(_hold_what, _hold.get_global_rect())
 		# Po přečtení nesmí puštění prstu tlačítko zmáčknout.
 		var button := _hold as BaseButton
 		if button != null and not button.disabled:
@@ -1617,6 +1631,9 @@ func set_hint(text: String) -> void:
 ## Tlačítka pro vybranou jednotku nebo past, null = schovat.
 func show_upgrade(unit: Node2D) -> void:
 	# U vybrané jednotky je dole jen vylepšení, stavění se vrátí po ťuknutí vedle.
+	if unit != _shown:
+		_peeking = false
+		_peek_until = 0
 	_shown = unit
 	var soldier := unit is Unit
 	_upgrade.visible = soldier and unit.can_upgrade()
@@ -1641,7 +1658,7 @@ func _refresh_evolve() -> void:
 	if _shown != null and not is_instance_valid(_shown):
 		_shown = null
 		soldier = false
-	_power.visible = soldier
+	_power.visible = soldier and (_peeking or Time.get_ticks_msec() < _peek_until)
 	if soldier:
 		_power.show_unit(_shown)
 	_upgrade_all.visible = soldier and _shown.data.max_level - _shown.level >= 2 and (_wave_number >= 6 or Settings.test_mode)
