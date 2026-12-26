@@ -56,7 +56,7 @@ const VIEW := Vector2(1280, 720)
 const BAR := 72.0
 const BOTTOM := 130.0
 ## Největší oddálení ukáže celou šířku osady, největší přiblížení detaily.
-const ZOOM_MIN := 0.4
+const ZOOM_MIN := 0.3
 const ZOOM_MAX := 1.8
 ## Chůze klidným krokem, s kmenem na ramenou pomaleji.
 const WALK_SPEED := 1.3 * TILE

@@ -167,6 +167,9 @@ func _ready() -> void:
 	hud.set_eko_hint("Ťukni na muže a na kámen, pak na větev. Vyrobí si kladivo")
 	hud.eko_build.connect(eko.choose)
 	eko.building_picked.connect(hud.set_recruit)
+	hud.zoom_pressed.connect(func(factor: float) -> void:
+		if village:
+			eko.zoom_by(factor, Vector2(640, 360)))
 	eko.held.connect(func(what: Array, at: Vector2, tall: float) -> void:
 		var place := eko.get_global_transform_with_canvas()
 		var zoom := place.get_scale().x

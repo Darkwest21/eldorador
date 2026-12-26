@@ -171,6 +171,9 @@ const Mapka := preload("res://scripts/mapka.gd")
 
 signal pick_toggled(on: bool)
 signal map_chosen(id: String)
+## Tlačítka + a − v osadě.
+signal zoom_pressed(factor: float)
+var _zoom_buttons: Array[Button] = []
 signal maps_opened
 signal maps_closed
 
@@ -379,6 +382,19 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_info_button.pressed.connect(func() -> void:
 		_info.visible = true
 		_appear(_info))
+	# Přiblížit a oddálit: nad „i“ u pravého okraje.
+	for step: Array in [["+", 1.35, 512.0, "Přiblížit"], ["−", 1.0 / 1.35, 584.0, "Oddálit"]]:
+		var button := _button(_stage, step[0])
+		_paint(button, false)
+		button.custom_minimum_size = Vector2(64, 64)
+		button.position = Vector2(1280 - 72, step[2])
+		button.size = Vector2(64, 64)
+		button.add_theme_font_size_override("font_size", 40)
+		button.visible = false
+		var factor: float = step[1]
+		button.pressed.connect(func() -> void: zoom_pressed.emit(factor))
+		_tip(button, step[3], "Jde to i dvěma prsty.")
+		_zoom_buttons.append(button)
 	_lasso_button = _icon_square(_stage, "lasso")
 	_lasso_button.position = Vector2(12, ROW_Y)
 	_lasso_button.size = Vector2(SIDE, SIDE)
@@ -1684,6 +1700,8 @@ func _bottom() -> void:
 			_appear(row)
 		row.visible = row == now
 	_info_button.visible = now != null and now == _eko_row
+	for button in _zoom_buttons:
+		button.visible = _in_village
 	_lasso_button.visible = now != null and (now == _eko_row or now == _person_row)
 
 

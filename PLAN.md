@@ -271,3 +271,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 82 (26. 12.)
 
 - Podrž prst na ikonce, postavené budově nebo surovině a ukáže se bublina, co to je a k čemu to je. Po puštění zůstane 3,5 s. Podržení nic nepostaví ani nevyrobí.
+
+## Verze 83 (26. 12.)
+
+- V osadě jsou vpravo tlačítka + a −. Oddálit jde víc než dřív, ať je vidět velká část krajiny. Dva prsty fungují dál.
