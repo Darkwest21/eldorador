@@ -1,10 +1,10 @@
 {
- "build": 86,
- "name": "86",
- "file": "Vezar-86.pck",
- "news": "Mapa osady roste donekonečna a přibývá po velkých kusech; papírová mapka roste s tím, co objevíš. Poslání je vidět i přes mlhu. Kukuřice se sklízí po jednom klasu. Člověk má u sebe nejvýš 2 nářadí, nese je viditelně u sebe a sám si je vymění za lepší.",
- "sha256": "e1635ac80f5ade108b85c559a230dc501b3a8f0e9db1ba7a43cd34396eaeb737",
+ "build": 87,
+ "name": "87",
+ "file": "Vezar-87.pck",
+ "news": "",
+ "sha256": "2648fb9d70ab74a1b949b3f65e8843a5e6f0546638a5e43f10f805b5b1d88864",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-86.apk",
- "apk_sha256": "25eaa1bd3fc6842d21a0e68812d57de3c7b953d3f5c99864cce9a7d10c33f82e"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-87.apk",
+ "apk_sha256": "237ca3126b2eb4ab6e2e69e046557bc659d6e177ca410c621ef9c0cc00385445"
 }
