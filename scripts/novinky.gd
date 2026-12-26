@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[86, "Mapa osady roste donekonečna a přibývá po velkých kusech; papírová mapka roste s tím, co objevíš. Poslání je vidět i přes mlhu. Kukuřice se sklízí po jednom klasu. Člověk má u sebe nejvýš 2 nářadí, nese je viditelně u sebe a sám si je vymění za lepší."],
 	[85, "Mapa má vpravo nahoře křížek, kterým se zavře."],
 	[84, "Mapu jde posouvat prstem a přibližovat dvěma prsty nebo tlačítky + a − přímo v ní. Ze samotné hry tlačítka + a − zmizela. „+1“ za surovinu už přes mapu neprosvítá."],
 	[83, "V osadě jsou vpravo tlačítka + a −. Oddálit jde víc než dřív, ať je vidět velká část krajiny. Dva prsty fungují dál."],

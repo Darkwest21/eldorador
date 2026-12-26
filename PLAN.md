@@ -283,3 +283,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 85 (26. 12.)
 
 - Mapa má vpravo nahoře křížek, kterým se zavře.
+
+## Verze 86 (26. 12.)
+
+- Mapa osady roste donekonečna a přibývá po velkých kusech; papírová mapka roste s tím, co objevíš. Poslání je vidět i přes mlhu. Kukuřice se sklízí po jednom klasu. Člověk má u sebe nejvýš 2 nářadí, nese je viditelně u sebe a sám si je vymění za lepší.

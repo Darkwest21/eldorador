@@ -47,7 +47,7 @@ const Krajiny := preload("res://scripts/krajiny.gd")
 const Vylepseni := preload("res://scripts/vylepseni.gd")
 const Zvirata := preload("res://scripts/zvirata.gd")
 
-const NONE := Vector2i(-1, -1)
+const NONE := Vector2i(-1000000, -1000000)
 const TILE := 64
 ## Nová mapa; hry ze starších verzí mají menší (40×24).
 const NEW_SIZE := Vector2i(80, 48)
@@ -114,7 +114,8 @@ const CROP_FADE := 1.2
 const HARVEST_SPOTS := {
 	"apples": [Vector2(-62, -2), Vector2(-62, 24), Vector2(-24, 6), Vector2(24, 6), Vector2(62, -2), Vector2(62, 24)],
 	"wheat": [Vector2(-62, 15), Vector2(-24, 2), Vector2(20, 15), Vector2(60, 2)],
-	"corn": [Vector2(-60, 15), Vector2(-20, 2), Vector2(20, 15), Vector2(60, 2)],
+	# Vlevo od každé z osmi kukuřic (CORN v osada_kresba.gd), po řadách.
+	"corn": [Vector2(-80, -29), Vector2(-41, -29), Vector2(-2, -29), Vector2(38, -29), Vector2(-80, 25), Vector2(-41, 25), Vector2(-2, 25), Vector2(38, 25)],
 	"pigs": [Vector2(-6, -16), Vector2(-48, 15), Vector2(30, 12), Vector2(52, -20)],
 	"chickens": [Vector2(16, -12), Vector2(-22, 15), Vector2(42, 6), Vector2(10, 15)],
 	# Vlevo od vemene každé ze čtyř krav (dížka je před ním).
@@ -266,6 +267,8 @@ class Person:
 	var born: float = 0.0
 	## Nástroje: "axe" -> 1 (vlastní, horší) nebo 2 (od řezbáře).
 	var tools: Dictionary = {}
+	## Kdy naposledy které nářadí použil (rozhoduje, které odloží).
+	var used: Dictionary = {}
 	## Co si jde vzít nebo vyrábí a co pak udělá.
 	var want: String = ""
 	var after: Callable
@@ -294,7 +297,10 @@ var SIZE := NEW_SIZE
 ## Levý horní roh mapy v polích. Nová hra má kolem sebe místo, kam se může rozrůst.
 var ORIGIN := Vector2i.ZERO
 ## O kolik se mapa najednou rozroste, kolik místa je kolem nové a jak blízko kraji musí člověk dojít.
-const STRIP := Vector2i(16, 12)
+## Jak daleko od nejbližšího člověka zvěř ještě žije (body).
+const AWAKE := 1600.0
+## Za krajem přibude vždy celý další kus, velký jako mapa na začátku.
+const STRIP := NEW_SIZE
 const ROOM := Vector2i(32, 24)
 const EDGE_NEAR := 2
 var biome: String = "les"
@@ -759,12 +765,9 @@ func reveal(cell: Vector2i, radius: int) -> void:
 
 # --- Mapa se rozrůstá ---
 
-## Dá se na tu stranu ještě rozrůst?
-func _room(side: Vector2i) -> bool:
-	var most := Rect2i(Vector2i.ZERO, NEW_SIZE + ROOM * 2)
-	if side.x != 0:
-		return ORIGIN.x >= STRIP.x if side.x < 0 else ORIGIN.x + SIZE.x + STRIP.x <= most.end.x
-	return ORIGIN.y >= STRIP.y if side.y < 0 else ORIGIN.y + SIZE.y + STRIP.y <= most.end.y
+## Mapa nemá konec.
+func _room(_side: Vector2i) -> bool:
+	return true
 
 
 ## Může mapa na téhle straně ještě pokračovat? (Tam leží bílá mlha.)
@@ -815,29 +818,25 @@ func _grow(side: Vector2i) -> void:
 		for x in old.size.x:
 			seen[_seen_at(old.position + Vector2i(x, y))] = kept[y * old.size.x + x]
 
-	# Kus se vystřihne z čerstvě vygenerované mapy stejné krajiny (bez řek, ať nic nezahradí).
-	var whole := Vector2i(maxi(strip.size.x, NEW_SIZE.x), maxi(strip.size.y, NEW_SIZE.y))
-	var made := Krajiny.generate(biome, 1 + randi() % 1000000, whole, false)
-	var shift := strip.position - Vector2i(randi() % (whole.x - strip.size.x + 1), randi() % (whole.y - strip.size.y + 1))
-	for cell: Vector2i in made["things"]:
-		var at := cell + shift
-		if strip.has_point(at) and not _near_built(at):
-			things[at] = made["things"][cell]
-	for i in strip.size.x * strip.size.y / 130:
-		var at := strip.position + Vector2i(randi() % strip.size.x, randi() % strip.size.y)
-		if not things.has(at) and not _near_built(at):
-			things[at] = "pebbles" if i % 2 == 0 else "stick"
-	# V novém kraji žije i zvěř.
-	var group: Array = Krajiny.BIOMES[biome]["animals"].pick_random()
-	var home := strip.position + Vector2i(randi_range(3, strip.size.x - 4), randi_range(3, strip.size.y - 4))
-	var count := 0
-	for attempt in 40:
-		var at := home + Vector2i(randi_range(-3, 3), randi_range(-3, 3))
-		if count >= maxi(int(group[1]) / 2, 1):
-			break
-		if strip.has_point(at) and not things.has(at) and not _near_built(at):
-			_add_beast(group[0], center(at))
-			count += 1
+	# Nový kus se skládá z čerstvě vygenerovaných map stejné krajiny (bez řek, ať nic nezahradí).
+	for py in range(0, strip.size.y, NEW_SIZE.y):
+		for px in range(0, strip.size.x, NEW_SIZE.x):
+			var shift := strip.position + Vector2i(px, py)
+			var piece := Rect2i(shift, NEW_SIZE).intersection(strip)
+			var made := Krajiny.generate(biome, 1 + randi() % 1000000, NEW_SIZE, false)
+			for cell: Vector2i in made["things"]:
+				var at := cell + shift
+				if piece.has_point(at) and not _near_built(at):
+					things[at] = made["things"][cell]
+			for i in piece.size.x * piece.size.y / 130:
+				var at := piece.position + Vector2i(randi() % piece.size.x, randi() % piece.size.y)
+				if not things.has(at) and not _near_built(at):
+					things[at] = "pebbles" if i % 2 == 0 else "stick"
+			# V novém kraji žije i zvěř.
+			for item: Array in made["animals"]:
+				var at: Vector2i = item[1] + shift
+				if piece.has_point(at) and not _near_built(at):
+					_add_beast(item[0], center(at))
 	just_grew = true
 	_roll_rare(strip)
 	land_version += 1
@@ -1096,7 +1095,7 @@ func _train(delta: float) -> void:
 			training[cell]["art"] = training[cell]["queue"].pop_front()
 			training[cell]["left"] = RECRUIT[buildings[cell]]["time"]
 		var person := _come_out(art, "Žena" if art == "gatherer" else "Muž", cell)
-		if _is_woman(person) and _free_farm().x >= 0:
+		if _is_woman(person) and _free_farm() != NONE:
 			_go_farm(person, _free_farm())
 			hint.emit("")
 		else:
@@ -1192,14 +1191,14 @@ func _move_ghost(cell: Vector2i) -> void:
 
 ## Je bod na obrázku náhledu?
 func _on_ghost(point: Vector2) -> bool:
-	if placing == "" or ghost.x < 0:
+	if placing == "" or ghost == NONE:
 		return false
 	var tall := 220.0 if placing == "townhall" else 160.0
 	return Rect2(center(ghost) - Vector2(100, tall), Vector2(200, tall + 60)).has_point(point)
 
 
 func confirm_build() -> void:
-	if placing != "" and ghost.x >= 0:
+	if placing != "" and ghost != NONE:
 		_place_site(ghost)
 
 
@@ -1329,21 +1328,32 @@ func _would_shut_in(cell: Vector2i) -> bool:
 	if key == _shut_key:
 		return _shut
 	# Zkouší se rovnou hotová budova (pole má plot, radnice je širší než základy).
+	# Stačí okolí: na velké mapě by procházení celé trvalo.
+	var window := Rect2i(cell - Vector2i(20, 14), Vector2i(41, 29)).intersection(bounds())
+	var wider := window.grow(3)
+	var near_things := {}
+	for y in range(wider.position.y, wider.end.y):
+		for x in range(wider.position.x, wider.end.x):
+			var c := Vector2i(x, y)
+			if things.has(c):
+				near_things[c] = things[c]
 	var all := buildings.duplicate()
 	all[cell] = placing
 	for other: Vector2i in sites:
 		all[other] = sites[other]["kind"]
 	var places: Array = []
 	for other: Vector2i in all:
+		if not window.grow(-3).has_point(other) and other != cell:
+			continue
 		# Dveře (u pole branka) a u pole i záhony uvnitř.
 		places.append(entry_point(other, all[other]))
 		if all[other] == "farm":
 			places.append(center(other))
-	var after := Cesty.new(bounds())
-	after.rebuild(things, all, {})
+	var after := Cesty.new(window)
+	after.rebuild(near_things, all, {})
 	var open := after.reached(places)
-	var before := Cesty.new(bounds())
-	before.rebuild(things, buildings, sites)
+	var before := Cesty.new(window)
+	before.rebuild(near_things, buildings, sites)
 	var was := before.reached(places)
 	_shut = false
 	for i in places.size():
@@ -1486,7 +1496,7 @@ func _tap(point: Vector2) -> void:
 			_pick_building(person.home)
 			match person.art:
 				"forester":
-					hint.emit("Lesník: v čtverci sází a ošetřuje stromky" if _plant_spot(person.home).x >= 0 else "Lesník nemá kam sázet, vykácej kousek lesa")
+					hint.emit("Lesník: v čtverci sází a ošetřuje stromky" if _plant_spot(person.home) != NONE else "Lesník nemá kam sázet, vykácej kousek lesa")
 				"carver":
 					hint.emit("Řezbář: vyber, co má vyrobit")
 				"mason":
@@ -1513,7 +1523,7 @@ func _tap(point: Vector2) -> void:
 	if selected != null and buildings.get(house, "") == "house" and not demolish.has(house):
 		_go_hide(selected, house)
 		return
-	if selected != null and house.x >= 0 and not (RECRUIT.has(buildings[house]) or ROLES.has(buildings[house]) or demolish.has(house)):
+	if selected != null and house != NONE and not (RECRUIT.has(buildings[house]) or ROLES.has(buildings[house]) or demolish.has(house)):
 		house = NONE
 	if selected != null and demolish.has(house):
 		_send_build(selected, house)
@@ -1522,7 +1532,7 @@ func _tap(point: Vector2) -> void:
 		_go_lodge(selected, house)
 		return
 	_pick_building(house)
-	if house.x >= 0:
+	if house != NONE:
 		selected = null
 		if training.has(house):
 			hint.emit("Přijde za %d s" % ceili(training[house]["left"]))
@@ -1552,12 +1562,12 @@ func _tap(point: Vector2) -> void:
 		return
 	var site := _site_at(point)
 	if selected == null:
-		if site.x >= 0:
+		if site != NONE:
 			_pick_building(site)
 			hint.emit("Krumpáčem stavbu zrušíš. Stavět: ťukni na člověka")
 		elif is_seen(cell) and things.get(cell, "") in ["tree", "fallen", "pebbles", "stick", "rock", "redrock", "ore"]:
 			hint.emit("Nejdřív ťukni na člověka")
-	elif site.x >= 0:
+	elif site != NONE:
 		_send_build(selected, site)
 	elif not _tap_farm(point):
 		_tap_ground(cell)
@@ -1680,7 +1690,7 @@ func _tap_ground(cell: Vector2i) -> void:
 		"rock", "redrock", "ore":
 			if _is_woman(selected):
 				hint.emit("Kámen těží muž")
-			elif _quarry(selected).x < 0:
+			elif _quarry(selected) == NONE:
 				hint.emit("Nejdřív postav kamenolom")
 			elif selected.tools.get("hammer", 0) == 0 and stock.get("hammer", 0) == 0:
 				hint.emit("Nemá kladivo: vyrob ho z kamene a větve")
@@ -1812,7 +1822,7 @@ func _command(what: String) -> void:
 			_given()
 		"build":
 			var site := _nearest(person, sites.keys())
-			if site.x < 0:
+			if site == NONE:
 				hint.emit("Nejdřív umísti stavbu: šipka zpět a vyber budovu")
 			else:
 				_send_build(person, site)
@@ -1831,7 +1841,7 @@ func _command(what: String) -> void:
 			var tree := _tree_to_cut(person)
 			if _drop_offs().is_empty():
 				hint.emit("Nejdřív musí stát pila")
-			elif tree.x < 0:
+			elif tree == NONE:
 				hint.emit("Žádný strom k pokácení")
 			else:
 				if not _fetch(person, "axe", func() -> void:
@@ -1858,9 +1868,9 @@ func _command(what: String) -> void:
 				else:
 					_go_farm(person, herd)
 					_given()
-			elif free.x < 0 and bush.x < 0:
+			elif free == NONE and bush == NONE:
 				hint.emit("Žádné pole ani keř. Pošli někoho hledat")
-			elif free.x < 0:
+			elif free == NONE:
 				_go_bush(person, bush)
 				_given()
 			else:
@@ -1917,7 +1927,7 @@ func _haul(person: Person) -> void:
 	if homes.is_empty():
 		homes = buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] in PANTRY)
 	var home := _nearest(person, homes)
-	if home.x < 0:
+	if home == NONE:
 		person.state = "idle"
 		_deposit(person)
 		_deliver(person)
@@ -2002,7 +2012,7 @@ func _search(person: Person, wanted: Array, reach: int = 0) -> Array:
 	var i := 0
 	var unknown := NONE
 	var roads := ways()
-	while i < queue.size():
+	while i < mini(queue.size(), 6000):
 		var cell := queue[i]
 		i += 1
 		var kind: String = things.get(cell, "")
@@ -2035,7 +2045,49 @@ func _send_build(person: Person, cell: Vector2i) -> void:
 
 ## Jak rychle mu práce jde: s prvním nástrojem o 70 % pomaleji.
 func _speed(person: Person, tool: String) -> float:
+	if person.tools.has(tool):
+		person.used[tool] = _clock
 	return 1.0 if person.tools.get(tool, 0) >= 2 else PRIMITIVE
+
+
+## Kolik kusů nářadí u sebe může mít.
+const CARRIES := 2
+
+
+## Co zabírá místo: každý lepší nástroj zvlášť, jednoduché kladivo (i na dřevo) jednou.
+func _slots(person: Person) -> Array:
+	var out: Array = []
+	for tool: String in person.tools:
+		if person.tools[tool] >= 2:
+			out.append(tool)
+		elif person.tools[tool] == 1 and not "mallet" in out:
+			out.append("mallet")
+	return out
+
+
+## Uvolní místo pro "keep": nejdéle nepoužité nářadí vrátí na skládek (jednoduché rozebere řezbář).
+func _make_room(person: Person, keep: String, shop: Vector2i) -> void:
+	for attempt in 4:
+		# Jednoduché kladivo, které slouží jen na to, co se právě bere, se nahradí.
+		var mallet_stays: bool = person.tools.keys().any(func(t: String) -> bool: return t != keep and person.tools[t] == 1)
+		var others := _slots(person).filter(func(t: String) -> bool: return t != keep and (t != "mallet" or mallet_stays))
+		if others.size() < CARRIES:
+			return
+		var last := func(t: String) -> float:
+			if t == "mallet":
+				return maxf(person.used.get("axe", -1.0), person.used.get("hammer", -1.0))
+			return person.used.get(t, -1.0)
+		others.sort_custom(func(a: String, b: String) -> bool: return last.call(a) < last.call(b))
+		var out: String = others[0]
+		if out == "mallet":
+			for tool: String in person.tools.keys():
+				if person.tools[tool] == 1:
+					person.tools.erase(tool)
+			if shop != NONE:
+				scrap.append({"cell": shop, "tool": "hammer", "pos": center(shop) + Vector2(112.0 + randf_range(-10, 14), 54.0 + randf_range(-8, 10)), "wait": 0.0})
+		else:
+			person.tools.erase(out)
+			stock[out] = stock.get(out, 0) + 1
 
 
 ## Když na skládku u řezbáře leží lepší nástroj, nejdřív si pro něj dojde. Vrací true, když šel.
@@ -2043,7 +2095,7 @@ func _fetch(person: Person, tool: String, then: Callable) -> bool:
 	if person.tools.get(tool, 0) >= 2 or stock.get(tool, 0) <= 0:
 		return false
 	var shop := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] == "carver"))
-	if shop.x < 0:
+	if shop == NONE:
 		return false
 	_let_go(person)
 	stock[tool] -= 1
@@ -2191,10 +2243,14 @@ func _go_rock(person: Person, cell: Vector2i) -> void:
 func _next_rock(person: Person) -> void:
 	var cell := person.tree
 	person.state = "idle"
+	if _fetch(person, "hammer", func() -> void:
+			person.tree = cell
+			_next_rock(person)):
+		return
 	if not things.get(cell, "") in ROCKS:
 		cell = _nearest(person, things.keys().filter(func(c: Vector2i) -> bool:
 			return things[c] in ROCKS and is_seen(c) and absi(c.x - person.tree.x) <= 6 and absi(c.y - person.tree.y) <= 6))
-	if cell.x >= 0:
+	if cell != NONE:
 		_go_rock(person, cell)
 	else:
 		person.tree = NONE
@@ -2204,7 +2260,7 @@ func _next_rock(person: Person) -> void:
 func _mined(person: Person) -> void:
 	var cell := person.tree
 	var quarry := _quarry(person)
-	if not things.get(cell, "") in ROCKS or quarry.x < 0:
+	if not things.get(cell, "") in ROCKS or quarry == NONE:
 		_next_rock(person)
 		return
 	var left: int = rocks.get(cell, ROCK_STONE) - 1
@@ -2620,14 +2676,14 @@ func _finish_site(cell: Vector2i) -> void:
 			# Žena přijde jen z prvního domečku.
 			if not people.any(_is_woman):
 				free_women.append(_come_out("gatherer", "Žena", cell))
-				if _free_farm().x < 0:
+				if _free_farm() == NONE:
 					hint.emit("Přišla žena. Postav farmu, ať má kde sbírat")
 		"farm":
 			free_women.append_array(people.filter(func(p: Person) -> bool: return _is_woman(p) and p.state == "idle" and not p in free_women))
 			if not _pigs(cell) and free_women.is_empty():
 				hint.emit("Na farmě sbírá jen žena")
 	for woman: Person in free_women:
-		if _free_farm().x >= 0:
+		if _free_farm() != NONE:
 			_go_farm(woman, _free_farm())
 	_work_after_build(cell, builders.filter(func(p: Person) -> bool: return not _is_woman(p) and not p.art in STAY))
 	_make_way(cell)
@@ -2659,7 +2715,7 @@ func _work_after_build(cell: Vector2i, men: Array) -> void:
 				hint.emit("Nemá čím kácet: vyrob kladivo z kamene a větve")
 				continue
 			var tree := _tree_to_cut(man)
-			if tree.x < 0:
+			if tree == NONE:
 				continue
 			if not _fetch(man, "axe", func() -> void:
 					_go_chop(man, tree)
@@ -2686,6 +2742,13 @@ func _harvested(person: Person) -> void:
 		field["old"] = field["crop"]
 		field["done"] = 0
 		field["fade"] = CROP_FADE
+		var farm := person.farm
+		if _fetch(person, "hoe", func() -> void:
+				if buildings.get(farm, "") == "farm":
+					_go_farm(person, farm)):
+			# Pole mu mezitím zůstává.
+			person.farm = farm
+			return
 	person.target = _harvest_spot(person.farm)
 
 
@@ -2714,7 +2777,7 @@ func _go_farm(person: Person, cell: Vector2i) -> void:
 	_let_go(person)
 	person.farm = cell
 	var home := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] in PANTRY))
-	if person.basket > 0 and home.x >= 0:
+	if person.basket > 0 and home != NONE:
 		# Nejdřív odnese, co má v košíku, pak jde na farmu.
 		person.state = "bring"
 		person.target = _free_place(person, [center(home) + Vector2(4, 24), center(home) + Vector2(36, 26), center(home) + Vector2(-32, 26)])
@@ -2752,33 +2815,38 @@ func _chop_side(cell: Vector2i, x: float) -> float:
 func _tree_to_cut(person: Person) -> Vector2i:
 	var busy: Dictionary = {}
 	for other in people:
-		if other != person and other.tree.x >= 0 and other.state in ["to_tree", "chop", "to_saw", "sawing"]:
+		if other != person and other.tree != NONE and other.state in ["to_tree", "chop", "to_saw", "sawing"]:
 			busy[other.tree] = busy.get(other.tree, 0) + 1
 	var lying := _nearest(person, _fallen.keys().filter(func(c: Vector2i) -> bool:
 		var logs: int = _fallen[c]["logs"]
 		return is_seen(c) and _in_area(person, c) and busy.get(c, 0) < (2 if logs < 0 else logs)))
-	if lying.x >= 0:
+	if lying != NONE:
 		return lying
 	var trees := things.keys().filter(func(c: Vector2i) -> bool: return things[c] == "tree" and is_seen(c) and _in_area(person, c))
-	if trees.is_empty() and person.area.x >= 0:
+	if trees.is_empty() and person.area != NONE:
 		# Oblast je vykácená: přestane pracovat.
 		person.area = NONE
 		return NONE
 	var free := _nearest(person, trees.filter(func(c: Vector2i) -> bool: return not busy.has(c)))
-	return free if free.x >= 0 else _nearest(person, trees)
+	return free if free != NONE else _nearest(person, trees)
 
 
 func _in_area(person: Person, cell: Vector2i) -> bool:
-	return person.area.x < 0 or (absi(cell.x - person.area.x) <= AREA_REACH and absi(cell.y - person.area.y) <= AREA_REACH)
+	return person.area == NONE or (absi(cell.x - person.area.x) <= AREA_REACH and absi(cell.y - person.area.y) <= AREA_REACH)
 
 
 ## Nejdřív dodělá rozpracovaný strom, teprve pak jde na další.
 func _next_tree(person: Person) -> void:
 	var tree := person.tree
 	person.state = "idle"
+	var area := person.area
+	if _fetch(person, "axe", func() -> void:
+			person.area = area
+			_next_tree(person)):
+		return
 	if not things.get(tree, "") in ["tree", "fallen"]:
 		tree = _tree_to_cut(person)
-	if tree.x >= 0:
+	if tree != NONE:
 		_go_chop(person, tree)
 	else:
 		person.tree = NONE
@@ -2935,7 +3003,7 @@ func _forester_think(person: Person, delta: float) -> void:
 	person.timer -= delta
 	if person.timer > 0.0:
 		return
-	if person.area.x < 0:
+	if person.area == NONE:
 		person.area = person.home
 	var middle := person.area
 	var near := _saplings.keys().filter(func(c: Vector2i) -> bool: return absi(c.x - middle.x) <= AREA_REACH and absi(c.y - middle.y) <= AREA_REACH)
@@ -2946,7 +3014,7 @@ func _forester_think(person: Person, delta: float) -> void:
 	var mates := people.filter(func(p: Person) -> bool: return p.art == "forester" and p.home == person.home).size()
 	if near.size() < SAPLING_MAX * maxi(mates, 1):
 		var place := _plant_spot(middle)
-		if place.x >= 0:
+		if place != NONE:
 			person.tree = place
 			person.state = "to_plant"
 			person.target = spot(place) + Vector2(-34, 8)
@@ -3128,6 +3196,9 @@ func start_research(what: String) -> void:
 	sound(center(picked), "build")
 
 
+var _rare_in := 0.0
+
+
 func _tick_library(delta: float) -> void:
 	if not research.is_empty() and buildings.values().has("library"):
 		research["left"] -= delta
@@ -3137,7 +3208,11 @@ func _tick_library(delta: float) -> void:
 			research = {}
 			hint.emit("Vyzkoumáno: %s, platí v obraně" % RESEARCH[what]["name"].to_lower())
 			Zvuk.play("made")
-	_place_rare()
+	# Hledá se jen občas: velký nový kraj má tisíce polí.
+	_rare_in -= delta
+	if _rare_in <= 0.0:
+		_rare_in = 1.0
+		_place_rare()
 	var told := "%s|%s|%s|%d" % [found.keys(), researched.keys(), research.get("what", ""), ceili(research.get("left", 0.0))]
 	if told != _told_library:
 		_told_library = told
@@ -3355,7 +3430,7 @@ func _free_bush(person: Person, around: Vector2i, reach: int) -> Vector2i:
 func _next_bush(person: Person, around: Vector2i) -> void:
 	person.state = "idle"
 	var bush := _free_bush(person, around, 6)
-	if bush.x >= 0:
+	if bush != NONE:
 		_go_bush(person, bush)
 	else:
 		person.tree = NONE
@@ -3401,6 +3476,8 @@ func _process(delta: float) -> void:
 				continue
 		_update(person, delta)
 	for beast: Zvirata.Beast in beasts.duplicate():
+		if beast.state == "roam" and not people.any(func(p: Person) -> bool: return absf(p.pos.x - beast.pos.x) < AWAKE and absf(p.pos.y - beast.pos.y) < AWAKE):
+			continue
 		_beast(beast, delta)
 	for cell: Vector2i in bushes.keys():
 		bushes[cell]["t"] += delta
@@ -3444,7 +3521,7 @@ func _process(delta: float) -> void:
 
 ## Rozhraní se dozví jen o změnách.
 func _tell() -> void:
-	var now := [placing != "", placing != "" and ghost.x >= 0 and _room_for(ghost)]
+	var now := [placing != "", placing != "" and ghost != NONE and _room_for(ghost)]
 	if now != _told_placing:
 		_told_placing = now
 		placing_changed.emit(now[0], now[1])
@@ -3550,6 +3627,11 @@ func _update(person: Person, delta: float) -> void:
 		if _walk(person, CARRY_SPEED if person.state == "carry" else WALK_SPEED, delta):
 			_arrived(person)
 		return
+	# Kdo má volno a jen jednoduché nářadí, dojde si pro lepší, když leží u řezbáře.
+	if person.state == "idle" and person.mode == "" and person != selected and not group.has(person):
+		for tool: String in ["axe", "hammer"]:
+			if person.tools.get(tool, 0) == 1 and _fetch(person, tool, func() -> void: pass):
+				return
 	match person.state:
 		"idle":
 			if person.mode != "":
@@ -3620,7 +3702,11 @@ func _done(person: Person) -> void:
 	match person.state:
 		"taking":
 			var shop := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] == "carver"))
-			if person.tools.get(person.want, 0) == 1 and shop.x >= 0:
+			_make_room(person, person.want, shop)
+			person.used[person.want] = _clock
+			# Jednoduché kladivo zůstává, dokud slouží aspoň na jednu práci.
+			var still: bool = person.tools.keys().any(func(t: String) -> bool: return t != person.want and person.tools[t] == 1)
+			if person.tools.get(person.want, 0) == 1 and shop != NONE and not still:
 				# Prosté nářadí odloží řezbáři, ten ho rozebere.
 				scrap.append({"cell": shop, "tool": person.want, "pos": center(shop) + Vector2(112.0 + randf_range(-10, 14), 54.0 + randf_range(-8, 10)), "wait": 0.0})
 				sound(person.pos, "log", -8.0)
@@ -3648,6 +3734,9 @@ func _done(person: Person) -> void:
 				person.tools[CRAFT[person.want]["tool"]] = maxi(person.tools.get(CRAFT[person.want]["tool"], 0), 1)
 				if not _is_woman(person):
 					person.tools["axe"] = maxi(person.tools.get("axe", 0), 1)
+				person.used["hammer"] = _clock
+				person.used["axe"] = _clock
+				_make_room(person, "mallet", _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] == "carver")))
 				hint.emit("Vyrobeno: %s" % CRAFT[person.want]["name"])
 				made.append([person.pos, "mallet", 0.0])
 				sound(person.pos, "made")
@@ -3714,7 +3803,7 @@ func _done(person: Person) -> void:
 				_after_pick(person)
 				return
 			var pantry := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] in PANTRY))
-			if pantry.x < 0:
+			if pantry == NONE:
 				_deliver(person)
 				_next_bush(person, bush)
 			else:
@@ -3723,6 +3812,8 @@ func _done(person: Person) -> void:
 		"farming":
 			person.timer += FARM_TIME
 			var food := FARM_FOOD + (1 if person.tools.get("hoe", 0) > 0 else 0)
+			if person.tools.has("hoe"):
+				person.used["hoe"] = _clock
 			larder += food
 			larder_changed.emit(larder)
 			_gain(person.pos + Vector2(0, -90), "food", food)
@@ -3769,7 +3860,7 @@ func _arrived(person: Person) -> void:
 				_next_tree(person)
 		"to_bush":
 			var full := _nearest(person, buildings.keys().filter(func(c: Vector2i) -> bool: return buildings[c] in PANTRY))
-			if person.basket > 0 and full.x >= 0:
+			if person.basket > 0 and full != NONE:
 				person.state = "bring"
 				person.target = _free_place(person, [center(full) + Vector2(4, 24), center(full) + Vector2(36, 26), center(full) + Vector2(-32, 26)])
 			elif things.get(person.tree, "") == "berry" and bush_left(person.tree) > 0:
@@ -3796,7 +3887,7 @@ func _arrived(person: Person) -> void:
 				person.area = person.home
 				# Druhý lesník pracuje pod stejným praporkem.
 				for other: Person in people:
-					if other != person and other.art == "forester" and other.home == person.home and other.area.x >= 0:
+					if other != person and other.art == "forester" and other.home == person.home and other.area != NONE:
 						person.area = other.area
 		"to_bucket":
 			if _saplings.has(person.tree):
@@ -3995,7 +4086,7 @@ func _explain(point: Vector2) -> bool:
 	if _person_at(point) != null:
 		return false
 	var house := _building_at(point)
-	if house.x >= 0 and is_seen(house):
+	if house != NONE and is_seen(house):
 		var kind: String = buildings[house]
 		var price := ""
 		if RECRUIT.has(kind):
@@ -4003,7 +4094,7 @@ func _explain(point: Vector2) -> bool:
 		held.emit([NAMES[kind], ABOUT_PLACES.get(kind, ""), price], center(house), 100.0)
 		return true
 	var site := _site_at(point)
-	if site.x >= 0:
+	if site != NONE:
 		held.emit(["Staveniště", "Rozestavěná budova. Pošli sem člověka."], center(site), 80.0)
 		return true
 	# Strom je vyšší než dlaždice.
@@ -4045,7 +4136,7 @@ func _flag_under(point: Vector2) -> Vector2i:
 
 ## Má tenhle člověk právě vidět praporek? Lesníkův i při vybrané hájovně.
 func flag_shown(person: Person) -> bool:
-	if person.area.x < 0:
+	if person.area == NONE:
 		return false
 	if person.art == "forester":
 		return is_marked(person) or (picked != NONE and picked == person.home)
@@ -4080,7 +4171,7 @@ func _drop_flag() -> void:
 		# Kdo nese dřevo nebo řeže kmen, nejdřív dodělá; ostatní jdou hned.
 		if person.state in ["to_tree", "chop"]:
 			var tree := _tree_to_cut(person)
-			if tree.x >= 0:
+			if tree != NONE:
 				_go_chop(person, tree)
 	hint.emit("")
 
@@ -4091,8 +4182,12 @@ func _xy(cell: Vector2i) -> Array:
 	return [cell.x, cell.y]
 
 
+var _old_save := false
+
+
 func _cell_of(value: Array) -> Vector2i:
-	return Vector2i(int(value[0]), int(value[1]))
+	var cell := Vector2i(int(value[0]), int(value[1]))
+	return NONE if _old_save and cell == Vector2i(-1, -1) else cell
 
 
 ## Slovník podle polí -> řádky [x, y, ...].
@@ -4102,7 +4197,7 @@ func _to_rows(from: Dictionary, rest: Callable) -> Array:
 
 func to_save() -> Dictionary:
 	return {
-		"biome": biome, "difficulty": difficulty, "size": [SIZE.x, SIZE.y], "origin": _xy(ORIGIN), "camp": _xy(camp), "seen": Marshalls.raw_to_base64(seen),
+		"open": true, "biome": biome, "difficulty": difficulty, "size": [SIZE.x, SIZE.y], "origin": _xy(ORIGIN), "camp": _xy(camp), "seen": Marshalls.raw_to_base64(seen),
 		"fords": fords.map(func(c: Vector2i) -> Array: return _xy(c)),
 		"beasts": beasts.map(func(b: Zvirata.Beast) -> Array: return [b.kind, b.pos.x, b.pos.y, b.home.x, b.home.y]),
 		"bushes": _to_rows(bushes, func(b: Dictionary) -> Array: return [b["done"], b["t"]]),
@@ -4115,7 +4210,7 @@ func to_save() -> Dictionary:
 		"rocks": _to_rows(rocks, func(n: int) -> Array: return [n]),
 		"wood": wood + LOG_WOOD * milling.size(), "branches": branches, "larder": larder, "view": [position.x, position.y], "zoom": scale.x,
 		"people": people.map(func(p: Person) -> Dictionary: return {
-			"art": p.art, "title": p.title, "x": p.pos.x, "y": p.pos.y, "basket": p.basket, "tools": p.tools, "ore": p.ore, "load": p.load, "mode": p.mode,
+			"art": p.art, "title": p.title, "x": p.pos.x, "y": p.pos.y, "basket": p.basket, "tools": p.tools, "used": p.used, "ore": p.ore, "load": p.load, "mode": p.mode,
 			"state": "idle" if p.state in HUNTING or p.state in ["to_tool", "taking", "dismantling", "crafting"] else "hurt" if p.state == "fleeing" else p.state, "tx": p.target.x, "ty": p.target.y,
 			"tree": _xy(p.tree), "site": _xy(p.site), "farm": _xy(p.farm), "home": _xy(p.home), "drop": _xy(p.drop),
 			"timer": p.timer, "look": p.look, "outfit": p.outfit, "area": _xy(p.area)}),
@@ -4147,10 +4242,12 @@ func from_save(state: Dictionary) -> void:
 		store.clear()
 	beasts.clear()
 	dead.clear()
+	# Starší uložení značilo „nikam“ jako -1, -1.
+	_old_save = not state.has("open")
 	var size: Variant = state.get("size")
 	var origin: Variant = state.get("origin")
 	_resize(Vector2i(int(size[0]), int(size[1])) if size is Array and size.size() == 2 else Vector2i(40, 24),
-		Vector2i(maxi(int(origin[0]), 0), maxi(int(origin[1]), 0)) if origin is Array and origin.size() == 2 else Vector2i.ZERO)
+		_cell_of(origin) if origin is Array and origin.size() == 2 else Vector2i.ZERO)
 	biome = str(state.get("biome", "les"))
 	if not Krajiny.BIOMES.has(biome):
 		biome = "les"
@@ -4287,6 +4384,12 @@ func _load_person(item: Dictionary) -> void:
 	if not _is_woman(p) and (p.tools.get("axe", 0) == 1 or p.tools.get("hammer", 0) == 1):
 		p.tools["axe"] = maxi(p.tools.get("axe", 0), 1)
 		p.tools["hammer"] = maxi(p.tools.get("hammer", 0), 1)
+	var used: Variant = item.get("used", {})
+	if used is Dictionary:
+		for tool: String in used:
+			p.used[tool] = float(used[tool])
+	if _slots(p).size() > CARRIES:
+		_make_room(p, _slots(p)[-1], NONE)
 	p.ore = int(item.get("ore", 0))
 	var carried: Variant = item.get("load", {})
 	if carried is Dictionary:

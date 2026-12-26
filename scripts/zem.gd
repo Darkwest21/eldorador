@@ -76,6 +76,8 @@ func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, region: Rect2, color:
 
 
 func mesh() -> ArrayMesh:
+	if _spots.is_empty():
+		return null
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _spots

@@ -17,6 +17,7 @@ const DARK := Color(0.17, 0.11, 0.07)
 const EDGE := 260.0
 ## Kus země, po kterém se losují ozdoby (8 polí).
 const CHUNK := 512.0
+const BLOCK := 1024.0
 ## Jak dlouho se mlha rozplývá.
 const CLEAR_TIME := 4.5
 ## Jak dlouho se rozplývá stará mlha, když přibude kus mapy.
@@ -27,6 +28,10 @@ const MIST_DEPTH := 4.5
 ## Stavba roste po šesti částech.
 const PARTS := 6
 const APPLE_TREES := [Vector2(31, 45), Vector2(31, 78), Vector2(53, 52), Vector2(75, 52), Vector2(97, 45), Vector2(97, 78)]
+## Osm kukuřic na poli (stejná místa jako v nastroje/art_pole.py).
+const CORN := [Vector2(36, 58), Vector2(57, 58), Vector2(78, 58), Vector2(99, 58), Vector2(36, 91), Vector2(57, 91), Vector2(78, 91), Vector2(99, 91)]
+## Kdy nese nářadí na zádech.
+const ON_BACK := ["idle", "walk", "to_tree", "to_saw", "to_site", "to_farm", "to_rock"]
 ## Čím stavitel mává v každé ze šesti částí stavby (muž a žena).
 const WORK := {"dig": ["dig_builder_", 1.25], "saw": ["saw_builder_", 0.8], "hammer": ["hammer_", 0.95],
 	"stones": ["knap_builder_", 1.3], "bind": ["bind_builder_", 1.6], "sow": ["sower_", 1.7]}
@@ -58,6 +63,7 @@ var eko: Eko
 ## Stromy, skály, keře a zvěř odzadu dopředu: [y, druh, místo, obrázek, velikost, pole].
 var _still: Array = []
 var _drawn_version: int = -1
+var _still_area := Rect2()
 ## Hýbe se nebo mění: [y, co to je, na co ukazuje].
 var _heaps: Dictionary = {}
 var _moving: Array = []
@@ -72,12 +78,18 @@ var _floor: Node2D
 var _floor_area := Rect2()
 var _soil_noise: Image
 var _soil_limit := 0.6
-var _land: ArrayMesh
+## Blok země -> [ozdoby, břeh, pěna, voda]; vzniká, až je poprvé vidět.
+var _blocks: Dictionary = {}
+var _shown := Rect2i()
+var _full := Rect2()
 var _land_version: int = -1
 var _fog: Sprite2D
 var _fog_image: Image
 var _fog_texture: ImageTexture
 var _mist: Sprite2D
+var _top: Node2D
+## Kam právě kreslí funkce pro praporky a šipky.
+var _pen: CanvasItem
 var _mist_image: Image
 var _mist_texture: ImageTexture
 ## Pole, nad kterými se mlha právě rozplývá: kolik jí ještě zbývá.
@@ -92,8 +104,12 @@ func _ready() -> void:
 	_ground = Node2D.new()
 	_ground.show_behind_parent = true
 	_ground.draw.connect(func() -> void:
-		if _land != null:
-			_ground.draw_mesh(_land, Art.SHEET))
+		for layer in 4:
+			for y in range(_shown.position.y, _shown.end.y):
+				for x in range(_shown.position.x, _shown.end.x):
+					var mesh: ArrayMesh = _blocks.get(Vector2i(x, y), [null, null, null, null])[layer]
+					if mesh != null:
+						_ground.draw_mesh(mesh, Art.SHEET))
 	add_child(_ground)
 	# Nad vším leží tma neprozkoumané země a nad ní bílá mlha na konci mapy.
 	# Obě jsou obrázek 1 bod na pole, vyhlazením dostanou měkké okraje.
@@ -104,6 +120,11 @@ func _ready() -> void:
 	var clouds := ImageTexture.create_from_image(noise.get_seamless_image(256, 256))
 	_fog = _veil(preload("res://shaders/tma.gdshader"), clouds)
 	_mist = _veil(preload("res://shaders/mlha.gdshader"), clouds)
+	# Kam se posílá, je vidět i nad tmou a mlhou.
+	_pen = self
+	_top = Node2D.new()
+	_top.draw.connect(_draw_top)
+	add_child(_top)
 
 
 ## Podklad (tráva a hlína) kreslí shader, ozdoby na něm jsou v síti _land.
@@ -167,14 +188,15 @@ func _process(delta: float) -> void:
 		_chimneys()
 	_fly(delta)
 	_sing(delta)
+	_show_land()
 	queue_redraw()
+	_top.queue_redraw()
 
 
 func _new_land() -> void:
 	_land_version = eko.land_version
 	_drawn_version = -1
-	_land = _build_land()
-	_ground.queue_redraw()
+	_prepare_land()
 	# Pět polí navíc dokola, ať tma sahá i za okraj mapy.
 	var area := eko.bounds().grow(FOG_EDGE)
 	var old := [_fog_texture, _mist_texture]
@@ -184,10 +206,12 @@ func _new_land() -> void:
 	_fog_image.fill(Color(1, 1, 1, 1))
 	_mist_image = Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
 	_mist_image.fill(Color(1, 1, 1, 0))
+	# Neprozkoumaná pole už tmavá jsou, malují se jen ta odkrytá.
 	var inside := eko.bounds()
 	for y in range(inside.position.y, inside.end.y):
 		for x in range(inside.position.x, inside.end.x):
-			_paint_veil(Vector2i(x, y), 0.0 if eko.is_seen(Vector2i(x, y)) else 1.0)
+			if eko.is_seen(Vector2i(x, y)):
+				_paint_veil(Vector2i(x, y), 0.0)
 	eko.seen_new.clear()
 	_clearing.clear()
 	_fog_texture = ImageTexture.create_from_image(_fog_image)
@@ -279,15 +303,53 @@ func _update_fog(delta: float) -> void:
 
 # --- Zem ---
 
-func _build_land() -> ArrayMesh:
-	var zem := Zem.new()
+func _prepare_land() -> void:
 	var info: Dictionary = Krajiny.BIOMES[eko.biome]
 	var colors: Array = info["ground"]
 	var tundra: bool = eko.biome == "tundra"
-	var rng := RandomNumberGenerator.new()
-	var full := Rect2(Vector2(eko.ORIGIN * TILE), Vector2(eko.SIZE * TILE)).grow(EDGE)
+	_full = Rect2(Vector2(eko.ORIGIN * TILE), Vector2(eko.SIZE * TILE)).grow(EDGE)
 	# Zem se plynule mění podle šumu: ostrůvky trávy na hlíně, květnaté louky a místa s vysokou trávou.
 	# Šum záleží jen na místě, takže když mapa přibude, stará zem zůstane, jak byla.
+	var soil: Color = {"polopoust": Color(0.81, 0.63, 0.42), "tundra": Color(0.57, 0.5, 0.39), "savana": Color(0.7, 0.53, 0.31),
+		"prales": Color(0.5, 0.39, 0.24), "tajga": Color(0.55, 0.44, 0.3)}.get(eko.biome, Color(0.71, 0.57, 0.38))
+	_floor_area = _full
+	var floor_material := _floor.material as ShaderMaterial
+	for i in 3:
+		var grass: Color = colors[i]
+		if tundra and i == 1:
+			grass = grass.lerp(colors[0], 0.35)
+		floor_material.set_shader_parameter(["grass_main", "grass_light", "grass_dark"][i], Vector3(grass.r, grass.g, grass.b))
+	floor_material.set_shader_parameter("soil", Vector3(soil.r, soil.g, soil.b))
+	floor_material.set_shader_parameter("camp", eko.center(eko.camp))
+	_floor.queue_redraw()
+	_blocks.clear()
+	_shown = Rect2i()
+	_show_land()
+
+
+## Které bloky jsou vidět; chybějící se postaví.
+func _show_land() -> void:
+	if not eko.visible:
+		return
+	var view := eko.view_rect().grow(220.0).intersection(_full)
+	var from := Vector2i((view.position / BLOCK).floor())
+	var need := Rect2i(from, Vector2i((view.end / BLOCK).ceil()) - from)
+	if need == _shown:
+		return
+	_shown = need
+	for y in range(need.position.y, need.end.y):
+		for x in range(need.position.x, need.end.x):
+			if not _blocks.has(Vector2i(x, y)):
+				_blocks[Vector2i(x, y)] = _build_block(Vector2i(x, y))
+	_ground.queue_redraw()
+
+
+func _build_block(block: Vector2i) -> Array:
+	var zem := Zem.new()
+	var rng := RandomNumberGenerator.new()
+	var info: Dictionary = Krajiny.BIOMES[eko.biome]
+	var colors: Array = info["ground"]
+	var full := _full
 	var meadow := _noise(37, 0.0013)
 	var wild := _noise(53, 0.0013)
 	var soil: Color = {"polopoust": Color(0.81, 0.63, 0.42), "tundra": Color(0.57, 0.5, 0.39), "savana": Color(0.7, 0.53, 0.31),
@@ -296,27 +358,16 @@ func _build_land() -> ArrayMesh:
 	var bare := func(at: Vector2) -> float:
 		# Nad nulou je hlína, pod nulou tráva.
 		return _soil_value(at) - _soil_limit
-	_floor_area = full
-	var floor_material := _floor.material as ShaderMaterial
-	for i in 3:
-		var grass: Color = colors[i]
-		if tundra and i == 1:
-			grass = grass.lerp(colors[0], 0.35)
-		floor_material.set_shader_parameter(["grass_main", "grass_light", "grass_dark"][i], Vector3(grass.r, grass.g, grass.b))
-	floor_material.set_shader_parameter("soil", Vector3(soil.r, soil.g, soil.b))
-	floor_material.set_shader_parameter("camp", camp_at)
-	_floor.queue_redraw()
-	var water: Array = eko.things.keys().filter(func(c: Vector2i) -> bool: return eko.things[c] == "water")
-	water.sort()
 	var is_water := func(at: Vector2) -> bool: return eko.things.get(Vector2i((at / TILE).floor()), "") == "water"
 	# Ozdoby nezasahují do vody ani na břeh.
 	var dry := func(at: Vector2) -> bool:
 		return not [Vector2.ZERO, Vector2(40, 0), Vector2(-40, 0), Vector2(0, 40), Vector2(0, -40)].any(func(s: Vector2) -> bool: return is_water.call(at + s))
 	# Ozdoby se losují po kusech 8×8 polí.
 	var chunks: Array = []
-	for y in range(floori(full.position.y / CHUNK), ceili(full.end.y / CHUNK)):
-		for x in range(floori(full.position.x / CHUNK), ceili(full.end.x / CHUNK)):
-			chunks.append(Vector2i(x, y))
+	var side := int(BLOCK / CHUNK)
+	for y in side:
+		for x in side:
+			chunks.append(block * side + Vector2i(x, y))
 	var spot := func(chunk: Vector2i) -> Vector2: return (Vector2(chunk) + Vector2(rng.randf(), rng.randf())) * CHUNK
 	var tuft: Color = info["tuft"]
 	var blade: Color = (colors[0] as Color).darkened(0.28)
@@ -374,15 +425,17 @@ func _build_land() -> ArrayMesh:
 		var log_at: Vector2 = spot.call(chunk)
 		if rng.randf() < 0.3 and eko.biome != "polopoust" and full.has_point(log_at) and dry.call(log_at) and log_at.distance_to(camp_at) > 320.0:
 			zem.put("deco_log", log_at, Vector2(72, 72), Color.WHITE, rng.randf() < 0.5)
-	_shores(zem, water, is_water, rng)
-	# Brody: kameny ve směru přechodu.
-	for ford: Vector2i in eko.fords:
-		rng.seed = hash(ford)
-		for i in 14:
-			var at := eko.center(ford) + Vector2(rng.randf_range(-110, 110), rng.randf_range(-90, 90))
-			var wide := rng.randf_range(15, 26)
-			zem.put("fx_pebble%d" % (i % 2), at, Vector2(wide, wide * 0.75), Color(0.85, 0.83, 0.78))
-	return zem.mesh()
+	var water: Array = []
+	var cells := int(BLOCK / TILE)
+	for y in cells:
+		for x in cells:
+			var cell := block * cells + Vector2i(x, y)
+			if eko.things.get(cell, "") == "water":
+				water.append(cell)
+	var layers: Array = [zem.mesh()]
+	var fords: Array = eko.fords.filter(func(f: Vector2i) -> bool: return Vector2i((Vector2(f) / cells).floor()) == block)
+	layers.append_array(_shores(water, is_water, rng, fords))
+	return layers
 
 
 func _noise(seed_: int, frequency: float) -> FastNoiseLite:
@@ -394,15 +447,20 @@ func _noise(seed_: int, frequency: float) -> FastNoiseLite:
 
 
 ## Voda: hliněný okraj, pěna (v tundře led), hladina s hlubinou; na březích kamínky a rákos, na hladině lekníny.
-func _shores(zem: Zem, water: Array, is_water: Callable, rng: RandomNumberGenerator) -> void:
+func _shores(water: Array, is_water: Callable, rng: RandomNumberGenerator, fords: Array) -> Array:
 	var tundra: bool = eko.biome == "tundra"
 	var sides := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 	var sand: bool = eko.biome in ["savana", "polopoust", "step"]
+	var out: Array = []
 	for layer: Array in [[Vector2(140, 134), Color(0.8, 0.7, 0.45) if sand else Color(0.52, 0.41, 0.27)],
 			[Vector2(116, 110), Color(0.88, 0.95, 0.98)], [Vector2(106, 100), Color(0.29, 0.56, 0.75)]]:
+		var ring := Zem.new()
 		for cell: Vector2i in water:
 			var shift := Vector2(posmod(hash(cell), 13) - 6, posmod(hash(cell) / 13, 11) - 5)
-			zem.put("bio_blob", eko.center(cell) + shift, layer[0], layer[1])
+			ring.put("bio_blob", eko.center(cell) + shift, layer[0], layer[1])
+		# Poslední vrstva je hladina, na ni přijdou i podrobnosti.
+		out.append(ring)
+	var zem: Zem = out[2]
 	for cell: Vector2i in water:
 		var middle := eko.center(cell)
 		rng.seed = hash(Vector3i(cell.x, cell.y, 4))
@@ -427,6 +485,14 @@ func _shores(zem: Zem, water: Array, is_water: Callable, rng: RandomNumberGenera
 				zem.put("fx_pebble%d" % rng.randi_range(0, 1), shore, Vector2(wide, wide * 0.75), Color(1.0, 1.05, 1.0))
 			elif pick < 0.62 and not tundra and side != Vector2i.DOWN:
 				zem.put("deco_reed", shore + Vector2(0, -16), Vector2(58, 58), Color.WHITE, rng.randf() < 0.5)
+	# Brody: kameny ve směru přechodu.
+	for ford: Vector2i in fords:
+		rng.seed = hash(ford)
+		for i in 14:
+			var at := eko.center(ford) + Vector2(rng.randf_range(-110, 110), rng.randf_range(-90, 90))
+			var wide := rng.randf_range(15, 26)
+			zem.put("fx_pebble%d" % (i % 2), at, Vector2(wide, wide * 0.75), Color(0.85, 0.83, 0.78))
+	return out.map(func(z: Zem) -> ArrayMesh: return z.mesh())
 
 
 # --- Co se děje kolem ---
@@ -557,8 +623,9 @@ func _work_beats(person: Eko.Person, _delta: float) -> void:
 ## Kreslí se odzadu dopředu, ať stromy a domy správně zakrývají to za sebou.
 func _draw() -> void:
 	_view = eko.view_rect()
-	if _drawn_version != eko.version:
+	if _drawn_version != eko.version or not _still_area.encloses(_view.grow(200.0)):
 		_drawn_version = eko.version
+		_still_area = _view.grow(700.0)
 		_collect_still()
 	_collect_moving()
 	var hits := _hit_trees()
@@ -596,7 +663,7 @@ func _collect_still() -> void:
 	_still.clear()
 	for cell: Vector2i in eko.things:
 		var kind: String = eko.things[cell]
-		if kind == "fallen" or kind == "sapling" or kind == "water":
+		if kind == "fallen" or kind == "sapling" or kind == "water" or not _still_area.has_point(eko.center(cell)):
 			continue
 		var at := eko.spot(cell)
 		if kind == "tree":
@@ -658,7 +725,7 @@ func _collect_moving() -> void:
 		var kind: String = eko.things[eko.mark_cell]
 		_moving.append([eko.spot(eko.mark_cell).y - (30.0 if kind in Eko.LOOSE else 0.0) - 0.5, RING, null])
 	var chosen: Vector2i = eko.picked
-	if chosen.x >= 0 and eko.selected == null and (eko.buildings.has(chosen) or eko.sites.has(chosen)):
+	if chosen != Eko.NONE and eko.selected == null and (eko.buildings.has(chosen) or eko.sites.has(chosen)):
 		var mid := eko.center(chosen).y
 		if eko.buildings.get(chosen, "") == "farm":
 			_moving.append([mid + 39.5, PICK, 2])
@@ -1031,7 +1098,14 @@ func _draw_shop(cell: Vector2i) -> void:
 		if count <= 0:
 			continue
 		var spot := at + Vector2(0, row * 27)
-		Fx.box(self, Rect2(spot, Vector2(52, 25)), Color(0.45, 0.3, 0.17, 0.9))
+		if row == 0:
+			# Stojan, na kterém police drží.
+			var ground := eko.center(cell).y + 24.0
+			Fx.soft(self, Vector2(spot.x + 26, ground), 30.0, Color(0, 0, 0, 0.25))
+			for x: float in [spot.x + 4.0, spot.x + 48.0]:
+				draw_line(Vector2(x, spot.y + 4), Vector2(x, ground), DARK, 7.0)
+				draw_line(Vector2(x, spot.y + 4), Vector2(x, ground), Color(0.55, 0.36, 0.2), 3.5)
+		Fx.box(self, Rect2(spot, Vector2(52, 25)), Color(0.45, 0.3, 0.17))
 		Fx.frame(self, Rect2(spot, Vector2(52, 25)), DARK, 2.0)
 		draw_texture_rect(Art.named("ico_" + tool), Rect2(spot + Vector2(1, 0), Vector2(25, 25)), false)
 		draw_string(ThemeDB.fallback_font, spot + Vector2(28, 19), str(count), HORIZONTAL_ALIGNMENT_LEFT, 24, 18)
@@ -1253,6 +1327,11 @@ func _draw_field(cell: Vector2i) -> void:
 			for i in field["done"]:
 				var tree: Vector2 = APPLE_TREES[i]
 				_part("field_apples_done", rect, Rect2((tree.x - 11.0) / 128.0, (tree.y - 17.0) / 128.0, 22.0 / 128.0, 28.0 / 128.0))
+		elif crop == "corn":
+			# Po jedné rostlině.
+			for i in field["done"]:
+				var plant: Vector2 = CORN[i]
+				_part("field_corn_done", rect, Rect2((plant.x - 10.5) / 128.0, (plant.y - 30.0) / 128.0, 21.0 / 128.0, 33.0 / 128.0))
 		else:
 			_part("field_" + crop + "_done", rect, Rect2(0, 0, [14.0, 42.0, 64.0, 86.0, 114.0][field["done"]] / 128.0, 1))
 
@@ -1307,6 +1386,7 @@ func _draw_person(person: Eko.Person) -> void:
 		return
 	_draw_on_back(person)
 	_draw_figure(person)
+	_draw_strap(person)
 	if person.state == "taking":
 		# Nářadí putuje ze skládku na záda.
 		var t := _done(person, Eko.TAKE_TIME)
@@ -1317,16 +1397,33 @@ func _draw_person(person: Eko.Person) -> void:
 		draw_set_transform(Vector2.ZERO)
 
 
-## Kdo má nářadí od řezbáře a zrovna s ním nepracuje, nese ho na zádech.
+## Co má u sebe a nedrží v ruce, nese na zádech (nejvýš dva kusy, křížem).
+func _carried_back(person: Eko.Person) -> Array:
+	if not person.state in ON_BACK or person.born > 0.0:
+		return []
+	var look := _walking_look(person) if person.state != "idle" else person.outfit
+	var held: String = "axe" if look == "worker" else "hammer" if look in ["builder", "builder_woman"] else ""
+	return ["axe", "hammer", "hoe", "bow"].filter(func(t: String) -> bool: return t != held and person.tools.get(t, 0) >= 2).slice(0, Eko.CARRIES)
+
+
 func _draw_on_back(person: Eko.Person) -> void:
-	if not person.state in ["idle", "walk", "to_tree", "to_saw", "to_site", "to_farm", "to_rock"] or person.born > 0.0:
+	var side := person.look
+	var sway := _sway(person) * 0.5
+	for tool: String in _carried_back(person):
+		draw_set_transform(person.pos + Vector2(-7.0 * side, -58) + sway, -0.55 * side)
+		draw_texture_rect(Art.named("ico_" + tool), Rect2(-15, -15, 30, 30), false)
+		side = -side
+	draw_set_transform(Vector2.ZERO)
+
+
+## Řemen přes hruď, na kterém nářadí na zádech drží (ať nevisí ve vzduchu).
+func _draw_strap(person: Eko.Person) -> void:
+	if _carried_back(person).is_empty():
 		return
-	for tool: String in ["axe", "hammer", "hoe", "bow"]:
-		if person.tools.get(tool, 0) >= 2:
-			draw_set_transform(person.pos + Vector2(-15.0 * person.look, -54), -0.5 * person.look)
-			draw_texture_rect(Art.named("ico_" + tool), Rect2(-17, -17, 34, 34), false)
-			draw_set_transform(Vector2.ZERO)
-			return
+	var top := person.pos + Vector2(-6.0 * person.look, -62) + _sway(person) * 0.5
+	var bottom := person.pos + Vector2(5.0 * person.look, -45) + _sway(person) * 0.5
+	draw_line(top, bottom, Color(0.17, 0.11, 0.07), 4.6, true)
+	draw_line(top, bottom, Color(0.55, 0.36, 0.2), 2.4, true)
 
 
 ## Přes plot: muž se opře a přeskočí, žena opatrně přeleze (nohu nahoru, sednout, slézt).
@@ -1446,7 +1543,7 @@ func _draw_figure(person: Eko.Person) -> void:
 		at.x += maxf(sin(eko._clock * 11.0 + person.phase), 0.0) * 12.0 * person.look
 	draw_set_transform(at, tilt, Vector2(side, breath))
 	draw_texture_rect(_figure(person), PERSON, false)
-	if person.state == "unload" and _done(person, Eko.UNLOAD_TIME) >= 0.72 and person.drop.x >= 0:
+	if person.state == "unload" and _done(person, Eko.UNLOAD_TIME) >= 0.72 and person.drop != Eko.NONE:
 		# Položený kmen na hromadě u pily.
 		_sprite("log", eko.center(person.drop) + Eko.DROP_PILE + Vector2(0, 14), 72.0)
 	if person.state == "building" and person.job == "carry" and eko._is_woman(person) and person.pos != person.target:
@@ -1458,19 +1555,6 @@ func _draw_figure(person: Eko.Person) -> void:
 		# Kámen na rameni.
 		draw_set_transform(person.pos + Vector2(2.0 * side, -74.0 + _sway(person).y))
 		draw_texture_rect(Art.named("stoneraw"), Rect2(-18, -18, 36, 36), false)
-	if person == eko.selected and not person.tools.is_empty():
-		# Co má u sebe: první nástroje jsou šedé.
-		draw_set_transform(Vector2.ZERO)
-		var x := person.pos.x - person.tools.size() * 14.0
-		for tool: String in person.tools:
-			var level: int = person.tools[tool]
-			# Jednoduché kladivo slouží na stavbu i na dřevo, ukáže se jen jednou.
-			if tool == "axe" and level < 2 and person.tools.get("hammer", 0) == 1:
-				continue
-			var file := tool if level >= 2 else "mallet"
-			Fx.dot(self, Vector2(x + 14, person.pos.y - 104), 14.0, Color(0.11, 0.13, 0.12, 0.85))
-			draw_texture_rect(Art.named("ico_" + file), Rect2(x + 2, person.pos.y - 116, 24, 24), false)
-			x += 28.0
 	if not person.load.is_empty() and person.state not in ["picking", "gather"]:
 		# Sebrané věci v rukou, nejvýš po dvou od každé. Při ohýbání je nedrží.
 		var bob := _sway(person).y
@@ -1814,7 +1898,7 @@ func _walking_look(person: Eko.Person) -> String:
 
 ## Průhledný dům tam, kde bude stát: zelený = jde to, červený = nejde.
 func _draw_ghost() -> void:
-	if eko.placing == "" or eko.ghost.x < 0:
+	if eko.placing == "" or eko.ghost == Eko.NONE:
 		return
 	var ok := eko._room_for(eko.ghost)
 	var at := eko.center(eko.ghost)
@@ -1866,14 +1950,14 @@ func _draw_targets() -> void:
 			foot = eko.flag_at
 			# Při tažení je vidět, kde všude se bude pracovat.
 			_zone(Vector2i(((foot - Eko.FLAG) / Eko.TILE).floor()))
-		draw_line(foot, foot + Vector2(0, -46), Color(0.1, 0.07, 0.05), 6.0)
-		draw_line(foot, foot + Vector2(0, -46), Color(0.75, 0.55, 0.32), 3.0)
-		draw_colored_polygon(PackedVector2Array([foot + Vector2(1, -46), foot + Vector2(26, -38), foot + Vector2(1, -30)]), Color(0.93, 0.3, 0.2))
+		_pen.draw_line(foot, foot + Vector2(0, -46), Color(0.1, 0.07, 0.05), 6.0)
+		_pen.draw_line(foot, foot + Vector2(0, -46), Color(0.75, 0.55, 0.32), 3.0)
+		_pen.draw_colored_polygon(PackedVector2Array([foot + Vector2(1, -46), foot + Vector2(26, -38), foot + Vector2(1, -30)]), Color(0.93, 0.3, 0.2))
 
 
 ## Čtverec pracovní oblasti (kácení i sázení).
 func _zone(middle: Vector2i) -> void:
-	draw_set_transform(Vector2.ZERO)
+	_pen.draw_set_transform(Vector2.ZERO)
 	var half := Vector2.ONE * (Eko.AREA_REACH + 0.5) * Eko.TILE
 	var zone := Rect2(eko.center(middle) - half, half * 2.0)
 	Fx.box(self, zone, Color(1, 0.85, 0.4, 0.12))
@@ -1911,12 +1995,21 @@ func _draw_ring(back: bool) -> void:
 	var shape := _ring_shape()
 	var k := clampf(eko.mark_left / Eko.MARK_TIME, 0.0, 1.0)
 	var a := clampf(k * 2.0, 0.0, 1.0)
-	draw_set_transform(shape[0], 0.0, Vector2(1.0, 0.45))
+	_pen.draw_set_transform(shape[0], 0.0, Vector2(1.0, 0.45))
 	var r: float = shape[1] * (0.85 + 0.25 * k)
 	var from := PI if back else 0.0
-	draw_arc(Vector2.ZERO, r, from, from + PI, 20, Color(0.1, 0.07, 0.05, a), 8.0, true)
-	draw_arc(Vector2.ZERO, r, from, from + PI, 20, Color(1, 0.85, 0.3, a), 4.0, true)
-	draw_set_transform(Vector2.ZERO)
+	_pen.draw_arc(Vector2.ZERO, r, from, from + PI, 20, Color(0.1, 0.07, 0.05, a), 8.0, true)
+	_pen.draw_arc(Vector2.ZERO, r, from, from + PI, 20, Color(1, 0.85, 0.3, a), 4.0, true)
+	_pen.draw_set_transform(Vector2.ZERO)
+
+
+func _draw_top() -> void:
+	_pen = _top
+	_draw_targets()
+	if eko.mark_left > 0.0 and eko.mark_kind == "ring" and eko.things.has(eko.mark_cell) and not eko.is_seen(eko.mark_cell):
+		_draw_ring(true)
+	_draw_order()
+	_pen = self
 
 
 ## Značka po povelu: šipka dolů (přesun), kroužek (věc), zkřížená kopí (zvíře). Zmenší se a zmizí.
@@ -1936,25 +2029,24 @@ func _draw_order() -> void:
 			var s := lerpf(0.4, 0.8, k)
 			var at := beast.pos + Vector2(0, -float(Zvirata.SIZE[beast.kind]) * 0.55 - 14.0)
 			for lean: float in [PI / 4.0, -PI / 4.0]:
-				draw_set_transform(at, lean, Vector2.ONE * s)
-				draw_line(Vector2(0, 28), Vector2(0, -18), dark, 8.0, true)
-				draw_line(Vector2(0, 27), Vector2(0, -18), Color(0.66, 0.45, 0.25), 4.0, true)
+				_pen.draw_set_transform(at, lean, Vector2.ONE * s)
+				_pen.draw_line(Vector2(0, 28), Vector2(0, -18), dark, 8.0, true)
+				_pen.draw_line(Vector2(0, 27), Vector2(0, -18), Color(0.66, 0.45, 0.25), 4.0, true)
 				var tip := PackedVector2Array([Vector2(0, -34), Vector2(8, -20), Vector2(0, -12), Vector2(-8, -20)])
-				draw_colored_polygon(tip, Color(0.55, 0.57, 0.6))
+				_pen.draw_colored_polygon(tip, Color(0.55, 0.57, 0.6))
 				tip.append(tip[0])
-				draw_polyline(tip, dark, 3.0, true)
+				_pen.draw_polyline(tip, dark, 3.0, true)
 		_:
-			draw_set_transform(eko.mark, 0.0, Vector2.ONE * lerpf(0.3, 0.92, k))
+			_pen.draw_set_transform(eko.mark, 0.0, Vector2.ONE * lerpf(0.3, 0.92, k))
 			var arrow := PackedVector2Array([Vector2(-8, -38), Vector2(8, -38), Vector2(8, -20), Vector2(18, -20), Vector2(0, 0), Vector2(-18, -20), Vector2(-8, -20)])
-			draw_colored_polygon(arrow, Color(1.0, 0.82, 0.25))
+			_pen.draw_colored_polygon(arrow, Color(1.0, 0.82, 0.25))
 			arrow.append(arrow[0])
-			draw_polyline(arrow, dark, 4.0, true)
-	draw_set_transform(Vector2.ZERO)
+			_pen.draw_polyline(arrow, dark, 4.0, true)
+	_pen.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_marks() -> void:
 	draw_set_transform(Vector2.ZERO)
-	_draw_targets()
 	_draw_idle()
 	_draw_made()
 	if eko._lassoing and not eko.lasso.is_empty():
@@ -1965,17 +2057,16 @@ func _draw_marks() -> void:
 			line.append(at)
 			draw_polyline(line, Color(0.1, 0.07, 0.05, 0.8), 9.0)
 			draw_polyline(line, Color(1, 0.9, 0.2), 4.0)
-	_draw_order()
 	# Kde bude lesník sázet: stejný čtverec jako u kácení.
 	var lodge := Eko.NONE
 	if eko.placing == "lodge":
 		lodge = eko.ghost
 	elif eko.buildings.get(eko.picked, "") == "lodge":
 		lodge = eko.picked
-	if lodge.x >= 0 and eko.flag_from.x < 0:
+	if lodge != Eko.NONE and eko.flag_from == Eko.NONE:
 		var middle := lodge
 		for person in eko.people:
-			if person.art == "forester" and person.home == lodge and person.area.x >= 0 and eko.placing == "":
+			if person.art == "forester" and person.home == lodge and person.area != Eko.NONE and eko.placing == "":
 				middle = person.area
 		_zone(middle)
 	for cell: Vector2i in eko.demolish:

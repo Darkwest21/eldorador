@@ -17,6 +17,8 @@ const PAPER_HEAD := Color(1.0, 0.97, 0.88)
 const AREA := Rect2(90, 62, 1100, 596)
 const Priblizeni := preload("res://scripts/priblizeni.gd")
 const MOST := 6.0
+## Kolik bodů má jedno pole: mapa s objevováním roste, neroztahuje se.
+const CELL := 9.0
 
 var eko: Node2D
 var _again := 0.0
@@ -76,6 +78,10 @@ func open(village: Node2D) -> void:
 	_pressed = false
 	move_to_front()
 	_measure()
+	# Když se nevejde celá, začne se tam, kam se právě kouká.
+	var here: Vector2 = eko.view_rect().get_center() / float(eko.TILE)
+	_pan = (Vector2(_view.position) + Vector2(_view.size) / 2.0 - here) * CELL
+	_hold_edges()
 	_redraw()
 
 
@@ -101,7 +107,7 @@ func _redraw() -> void:
 ## Přiblíží kolem bodu at (prsty nebo tlačítkem).
 func zoom_by(factor: float, at: Vector2) -> void:
 	var before := _zoom
-	_zoom = clampf(_zoom * factor, 1.0, MOST)
+	_zoom = clampf(_zoom * factor, _least(), MOST)
 	var middle := AREA.get_center()
 	_pan = at - middle - (at - middle - _pan) * (_zoom / before)
 	_dragged = true
@@ -124,17 +130,20 @@ func _measure() -> void:
 			if eko.is_seen(Vector2i(x, y)):
 				low = low.min(Vector2i(x, y))
 				high = high.max(Vector2i(x + 1, y + 1))
-	var seen := Rect2i(low, (high - low).max(Vector2i.ONE)).grow(2)
-	# Aspoň 30 × 17 polí, ať na začátku nejsou obří značky.
-	var add := (Vector2i(30, 17) - seen.size).max(Vector2i.ZERO)
-	_view = Rect2i(seen.position - add / 2, seen.size + add)
+	_view = Rect2i(low, (high - low).max(Vector2i.ONE)).grow(2)
 	_hold_edges()
+
+
+## Nejvíc oddáleno: celá odkrytá zem v okně.
+func _least() -> float:
+	var whole := Vector2(_view.size) * CELL
+	return minf(1.0, minf(AREA.size.x / whole.x, AREA.size.y / whole.y))
 
 
 ## Kolik bodů má jedno pole a kde mapa začíná.
 func _fit() -> Array:
 	var cells: Vector2i = _view.size
-	var k := minf(AREA.size.x / cells.x, AREA.size.y / cells.y) * _zoom
+	var k := CELL * _zoom
 	return [k, AREA.position + (AREA.size - Vector2(cells) * k) / 2.0 + _pan]
 
 
@@ -224,10 +233,12 @@ func _draw_sheet() -> void:
 	_sheet.draw_rect(sheet, paper.darkened(0.3))
 	# Odkrytá zem je světlý pergamen.
 	var corner: Vector2i = _view.position
-	for y in _view.size.y:
+	var first := Vector2i(((AREA.position - sheet.position) / k).floor()).clamp(Vector2i.ZERO, _view.size)
+	var last := Vector2i(((AREA.end - sheet.position) / k).ceil()).clamp(Vector2i.ZERO, _view.size)
+	for y in range(first.y, last.y):
 		var from := -1
-		for x in _view.size.x + 1:
-			var lit: bool = x < _view.size.x and eko.is_seen(corner + Vector2i(x, y))
+		for x in range(first.x, last.x + 1):
+			var lit: bool = x < last.x and eko.is_seen(corner + Vector2i(x, y))
 			if lit and from < 0:
 				from = x
 			elif not lit and from >= 0:
@@ -238,6 +249,8 @@ func _draw_sheet() -> void:
 		if not eko.is_seen(cell):
 			continue
 		var at := _spot(Vector2(cell) + Vector2(0.5, 0.5))
+		if not AREA.grow(20.0).has_point(at):
+			continue
 		var kind: String = eko.things[cell]
 		match kind:
 			"water":

@@ -165,14 +165,24 @@ def wheat(s, standing):
     return mirror(out if standing else out + sheaf(s, 40, 62))
 
 
-def corn(s, standing):
-    half = ''
-    for y in (50, 70, 92):
-        half += P(f'M{X0 + 5} {y - 2} L58 {y - 2} L58 {y + 3} L{X0 + 5} {y + 3} Z', '#5a3a20', 0)
-        for x in (25, 38, 51):
-            half += corn_plant(s, x, y) if standing else rod(f'M{x} {y} L{x} {y - 5}', '#a8913f', 1.4) + P(f'M{x} {y - 2} q-5 0 -6 3 q4 -2 6 -1 Z', '#b99f4c', .4)
-    return mirror(half)
+# Osm rostlin ve dvou řadách: každá se sklízí zvlášť (stejná místa jako CORN v osada_kresba.gd).
+CORN_X, CORN_Y = (36, 57, 78, 99), (58, 91)
 
+def corn_stalk(s, x, y):
+    """Obraná rostlina: zůstane suchý stvol bez klasu."""
+    out = El(x, y, 4, 1.4, '#000', 0, .2) + rod(f'M{x} {y} L{x} {y-17}', '#a8933f', 1.3)
+    for dy, d in ((-5, -1), (-9, 1), (-13, -1)):
+        out += P(f'M{x} {y+dy} q{d*5} -1 {d*7} 7 q{-d*4} -5 {-d*7} -4 Z', s.g('#b7a052'), .5)
+    return out
+
+def corn(s, standing):
+    out = ''
+    for y in CORN_Y:
+        out += P(f'M{X0 + 6} {y - 2} L{X1 - 6} {y - 2} L{X1 - 6} {y + 3} L{X0 + 6} {y + 3} Z', '#5a3a20', 0)
+        for x in CORN_X:
+            plant = corn_plant(s, x, y) if standing else corn_stalk(s, x, y)
+            out += f'<g transform="translate({x} {y}) scale(1.22) translate({-x} {-y})">{plant}</g>'
+    return out
 
 def pigs(s):
     mud = El(92, 84, 16, 8, '#5a3f26', 0, .85) + El(96, 82, 8, 3.5, '#7a5a38', 0, .7)
