@@ -101,6 +101,24 @@ func affordable(budget: int) -> Vector2i:
 	return Vector2i(count, sum)
 
 
+## Za kolik jde jednotka prodat: 70 % ze všeho, co do ní šlo (koupě, vylepšení i vývoj, bez přesunů).
+func sell_price() -> int:
+	var config: Resource = load("res://data/game.tres")
+	var paid := data.cost
+	for first: UnitData in config.units:
+		var step := first
+		var sum := first.cost
+		while step != null and step != data:
+			# Před vývojem musela být vylepšená naplno.
+			sum += step.upgrade_cost * (step.max_level * (step.max_level - 1) / 2) + step.evolve_cost
+			step = step.evolves_to as UnitData
+		if step == data:
+			paid = sum
+			break
+	paid += data.upgrade_cost * (level * (level - 1) / 2)
+	return paid * 7 / 10
+
+
 ## Polovina ceny jednotky (i s vývojem) a polovina toho, co stála vylepšení.
 func move_price() -> int:
 	var paid := data.cost

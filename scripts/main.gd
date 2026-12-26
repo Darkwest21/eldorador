@@ -123,6 +123,7 @@ func _ready() -> void:
 		_restart())
 	hud.upgrade_pressed.connect(_upgrade_picked)
 	hud.upgrade_all_pressed.connect(_upgrade_all_picked)
+	hud.sell_pressed.connect(_sell_picked)
 	hud.move_pressed.connect(_move_picked)
 	hud.demolish_pressed.connect(func() -> void: eko.toggle_demolish())
 	hud.evolve_pressed.connect(_evolve_picked)
@@ -609,6 +610,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _pick(unit: Node2D) -> void:
+	_sell_armed = null
 	picked = unit
 	moving = false
 	if unit != null:
@@ -649,6 +651,34 @@ func _move_picked() -> void:
 	if picked is Unit:
 		moving = not moving
 		hud.set_hint("Ťukni na nové místo" if moving else "")
+
+
+## Jednotka, u které už bylo první ťuknutí na prodej.
+var _sell_armed: Node2D
+
+
+func _sell_picked() -> void:
+	if not picked is Unit:
+		return
+	var unit: Unit = picked
+	var price := unit.sell_price()
+	if _sell_armed != unit:
+		_sell_armed = unit
+		moving = false
+		hud.arm_sell(true)
+		hud.set_hint("Ťukni znovu a prodáš za %d jídla" % price)
+		return
+	var cell: Vector2i = units.find_key(unit)
+	units.erase(cell)
+	map.occupied.erase(cell)
+	unit.remove_from_group("units")
+	unit.queue_free()
+	economy.add(price)
+	hud.gain("food", price)
+	Zvuk.play("upgrade")
+	_pick(null)
+	preview.clear()
+	hud.set_hint("")
 
 
 func _move_to(cell: Vector2i) -> void:

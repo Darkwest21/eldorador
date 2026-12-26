@@ -5,6 +5,7 @@ signal build_selected(data: Resource)
 signal next_wave_pressed
 signal upgrade_pressed
 signal upgrade_all_pressed
+signal sell_pressed
 signal move_pressed
 signal demolish_pressed
 signal evolve_pressed
@@ -215,6 +216,7 @@ var _fresh_note: Label
 var _fresh_pick := 0
 ## Zranění a dosah vybrané jednotky.
 var _power: Control
+var _sell: Button
 var _menu_settings: Button
 var _build_buttons: Array[Button] = []
 var _spacer: Control
@@ -333,6 +335,12 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_move.toggle_mode = true
 	_paint_chosen(_move)
 	_move.pressed.connect(func() -> void: move_pressed.emit())
+	_sell = _act_button(bottom, "")
+	(_sell.get_child(0).get_child(0) as TextureRect).texture = Art.named("ico_sell")
+	_sell.toggle_mode = true
+	_paint_chosen(_sell)
+	_sell.pressed.connect(func() -> void: sell_pressed.emit())
+	_tip(_sell, "Prodat", "Vrátí 70 % toho, co jednotka stála.")
 	_power = SILA.new()
 	_power.visible = false
 	bottom.add_child(_power)
@@ -1644,6 +1652,7 @@ func set_hint(text: String) -> void:
 
 ## Tlačítka pro vybranou jednotku nebo past, null = schovat.
 func show_upgrade(unit: Node2D) -> void:
+	arm_sell(false)
 	# U vybrané jednotky je dole jen vylepšení, stavění se vrátí po ťuknutí vedle.
 	if unit != _shown:
 		_peeking = false
@@ -1667,12 +1676,20 @@ func show_upgrade(unit: Node2D) -> void:
 	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
 
 
+## Prodej je na dvě ťuknutí: po prvním tlačítko zůstane zvýrazněné.
+func arm_sell(on: bool) -> void:
+	_sell.set_pressed_no_signal(on)
+
+
 func _refresh_evolve() -> void:
 	var soldier := _shown is Unit
 	if _shown != null and not is_instance_valid(_shown):
 		_shown = null
 		soldier = false
 	_power.visible = soldier and (_peeking or Time.get_ticks_msec() < _peek_until)
+	_sell.visible = soldier
+	if soldier:
+		_price_label(_sell).text = "+%d" % _shown.sell_price()
 	if soldier:
 		_power.show_unit(_shown)
 	# Tři šipky jen tehdy, když zvládnou aspoň dvě vylepšení (jedno udělá obyčejná šipka za stejnou cenu).

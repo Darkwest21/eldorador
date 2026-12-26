@@ -339,3 +339,8 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Celá čísla: dosah ×10, rychlost útoku za minutu, bez desetinných míst.
 - Tři šipky jen při 2+ dostupných vylepšeních.
 - Prodej jednotky (70 % z vloženého): čeká na výběr ikony, návrhy ukázány.
+
+## Verze 96 (26. 12.)
+- Prodej jednotky: tlačítko s měšcem, dvě ťuknutí, 70 % z koupě, vylepšení a vývojů.
+- Dosah a rychlost útoku zpět na desetinná čísla; poškození celé (od ,4 nahoru).
+- Čeká na rozhodnutí: silnější vylepšení / vývoj celé řady, pasti.

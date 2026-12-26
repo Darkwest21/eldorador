@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[96, "Jednotku jde prodat (měšec): dvě ťuknutí a vrátí se 70 % toho, co stála. Dosah a rychlost útoku zase s desetinnými čísly, poškození celé (od 0,4 nahoru)."],
 	[95, "Čísla u jednotek jsou celá (dosah v desetinách políčka, rychlost v útocích za minutu). Tlačítko se třemi šipkami je vidět, jen když vylepší aspoň dvakrát."],
 	[94, "Další vlny se spouští vždycky samy, přepínač v nastavení je pryč. Čísla u vylepšení se už nepřekrývají. Po podržení jednotky (dole i na bojišti) uvidíš poškození, dosah a počet útoků za sekundu."],
 	[93, "Hlubší a tlumenější zvuky zvířat a ptáků v obraně (útoky jednotek beze změny). Krumpáčem jde odstranit i stromy, kameny, klády, pařezy a porost na první mapě. Čísla u jednotky se ukážou, jen když podržíš tlačítko vylepšení. Mezi vlnami je 20 s."],

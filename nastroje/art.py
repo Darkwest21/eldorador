@@ -1624,6 +1624,14 @@ save('ico_branch', s, rod('M8 56 L48 16', '#8a5a2b', 4.5) + rod('M22 42 L20 20',
 
 
 # ---------- ikonky příkazů ----------
+# Prodej jednotky: kožený měšec se zlatem.
+s = Svg()
+save('ico_sell', s, '<g transform="scale(0.64)">'
+     + path('M36 32 C14 48 8 70 20 84 C32 96 68 96 80 84 C92 70 86 48 64 32 Z', '#a9763e')
+     + path('M36 32 L28 12 L42 20 L50 8 L58 20 L72 12 L64 32 Z', '#c4935a')
+     + line('M34 32 Q50 40 66 32', 6, '#f0c14b')
+     + line('M40 56 C36 66 40 76 50 78 M28 66 q2 8 8 12', 3.5)
+     + ell(78, 84, 11, 11, '#f0c14b') + ell(88, 68, 8, 8, '#f0c14b') + '</g>', px=104, stroke=3.5)
 s = Svg()
 s = Svg()
 save('ico_hammer', s, f'<g transform="translate(32 32) rotate(38) scale(2.7) translate(-1.2 6)">{mallet(s, 0, 0)}</g>', px=96, stroke=0.6)

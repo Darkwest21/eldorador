@@ -28,17 +28,17 @@ static func salvo(data: UnitData) -> float:
 	return count
 
 
-## Jen celá čísla: dosah v desetinách políčka, rychlost v útocích za minutu (ať se změny neztratí).
+## Poškození celým číslem, od 0,4 se zaokrouhluje nahoru.
 static func number(value: float) -> String:
-	return str(roundi(value))
+	return str(floori(value + 0.6001))
 
 
 static func reach_number(tiles: float) -> String:
-	return number(tiles * 10.0)
+	return ("%.1f" % tiles).trim_suffix(".0").replace(".", ",")
 
 
 static func speed_number(cooldown: float) -> String:
-	return number(60.0 / cooldown)
+	return reach_number(1.0 / cooldown) + "/s"
 
 
 ## [poškození, dosah, rychlost útoku] jednotky na bojišti.
