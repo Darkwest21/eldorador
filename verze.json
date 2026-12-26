@@ -1,10 +1,10 @@
 {
- "build": 102,
- "name": "102",
- "file": "Vezar-102.pck",
+ "build": 103,
+ "name": "103",
+ "file": "Vezar-103.pck",
  "news": "",
- "sha256": "c7491e4e9a4c33ea0dbcbbeef87166df21e168e766de06d233350be92bd06be3",
+ "sha256": "c27659d4e88949a6dd98c04a9fe15e0b8ebb659875f807cdc76df64691728243",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-102.apk",
- "apk_sha256": "e9a384ea082e85f2e7267337cb06f9e81c65bf82051943804d31a3795e5c2521"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-103.apk",
+ "apk_sha256": "066662fcc2efda66e2f0c4d0693670fc8c76c85355ab85da394c9b5d922b64f6"
 }
