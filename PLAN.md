@@ -304,3 +304,8 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Stavitelé po dostavbě pokračují na další stavbě do 20 polí.
 - Lučištníci dvojnásobný dohled. Pevné místo tlačítka fronty. Nečinný řezbář v houpacím křesle.
 - Hlášení chyby: celý text je vidět na obrazovce.
+
+## Verze 90 (26. 12.)
+- Menu Nová hra (návrh A): tři karty, Zpět vlevo dole, Začít vpravo dole (scripts/nova_karta.gd).
+- U vybrané jednotky proužek zranění a dosah teď → po vylepšení, tečky úrovně (scripts/sila.gd).
+- Otevřené: luky pro více lidí (čeká na upřesnění), evoluce Kámen→Prak dává skoro nic.

@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[90, "Nové menu Nová hra se třemi velkými kartami: celá hra, jen obrana, jen osada. U vybrané jednotky je vedle tlačítek vidět zranění a dosah teď a po vylepšení."],
 	[89, "Zvířata v obraně chodí pokaždé v jiném poměru do horní a dolní řady a ne jako po šňůrce. Medvěd je nově nakreslený, zvířata řvou a je slyšet rána tlapou. Medvěd se už nezasekne mezi kameny. Zraněný člověk dál dělá svou práci, sám neodbíhá léčit se. Stavitelé po dostavbě jdou na další stavbu do 20 polí. Lidé s lukem vidí dvakrát dál. Řezbář bez práce sedí v houpacím křesle. Tlačítka u verbování už neposkakují. Hlášení chyby si můžeš celé přečíst."],
 	[88, "Obrana: po zoomu už mapa neujede a nezůstane šedý pruh. Vybraná stavba svítí zlatě a ukážou se volná políčka, po postavení se stavění zruší. Stromy stojí uprostřed políček, na kmen a rybník se nestaví. Kdo střílí, míří nejdřív na letce, holuba sundá jedna rána. Vlny jsou slabší. Síťaři hází o 1 s rychleji (3 kameny 30 %, 4 kameny 45 %, 5 kamenů 25 %)."],
 	[87, "Ťuknutí na farmu s prasaty už hru nezasekne. Maso v obraně přibývá až po spuštění vlny a rozehraná obrana se otevře rovnou. Výběr mapy: ťukni na mapu, dole Zpět a Hrát. Údolí má rybník, stromy a květiny. Každá práce má vlastní oblečení. Lovec s lukem střílí z dálky. Nastavení, Grafika: zámek FPS a úsporný obraz proti sekání."],

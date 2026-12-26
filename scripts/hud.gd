@@ -203,8 +203,14 @@ var _picked_map := ""
 var _village: Button
 var _new_game: Button
 var _menu_box: VBoxContainer
-var _fresh_box: VBoxContainer
-var _fresh_defence: Button
+const NOVA_KARTA := preload("res://scripts/nova_karta.gd")
+const SILA := preload("res://scripts/sila.gd")
+var _fresh_box: Control
+var _fresh_cards: Array[Button] = []
+var _fresh_note: Label
+var _fresh_pick := 0
+## Zranění a dosah vybrané jednotky.
+var _power: Control
 var _menu_settings: Button
 var _build_buttons: Array[Button] = []
 var _spacer: Control
@@ -312,6 +318,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_upgrade = _act_button(bottom, "up")
 	_upgrade.pressed.connect(func() -> void: upgrade_pressed.emit())
 	_upgrade_all = _act_button(bottom, "up3")
+	_upgrade_all.custom_minimum_size.x = 174
 	_upgrade_all.pressed.connect(func() -> void: upgrade_all_pressed.emit())
 	_evolve = _act_button(bottom, "")
 	_evolve.pressed.connect(func() -> void: evolve_pressed.emit())
@@ -319,6 +326,9 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_move.toggle_mode = true
 	_paint_chosen(_move)
 	_move.pressed.connect(func() -> void: move_pressed.emit())
+	_power = SILA.new()
+	_power.visible = false
+	bottom.add_child(_power)
 	_tip(_upgrade, "Vylepšit", "Silnější útok a delší dosah.")
 	_tip(_upgrade_all, "Vylepšit naplno", "Všechna vylepšení, na která máš jídlo.")
 	_tip(_evolve, "Vývoj", "Jednotka se změní na silnější.")
@@ -1255,50 +1265,83 @@ func _build_menu() -> void:
 	_menu.add_child(_book)
 
 
-## Po "Nová hra": co se má začít od začátku.
+## Po "Nová hra": tři velké karty, co se má začít od začátku.
 func _build_fresh() -> void:
-	_fresh_box = VBoxContainer.new()
-	_fresh_box.position = Vector2(40, 278)
-	_fresh_box.custom_minimum_size = Vector2(360, 0)
-	_fresh_box.add_theme_constant_override("separation", 6)
-	_fresh_box.visible = false
-	_menu.add_child(_fresh_box)
-	var all := _fresh_button("Celá hra od začátku", "Nová osada i nová obrana")
-	all.pressed.connect(func() -> void: open_chooser(true))
-	_fresh_defence = _fresh_button("Obrana od začátku", "Od první vlny. Osada zůstane")
-	_fresh_defence.pressed.connect(func() -> void:
-		# Nejde vrátit, proto na dvě ťuknutí.
-		if _fresh_defence.text == "Obrana od začátku":
-			_fresh_defence.text = "Opravdu smazat obranu?"
-		else:
+	var back := ColorRect.new()
+	back.color = Color(0.11, 0.13, 0.11)
+	back.size = Vector2(1280, 720)
+	back.visible = false
+	_menu.add_child(back)
+	_fresh_box = back
+	var title := _label(back)
+	title.text = "Nová hra"
+	title.add_theme_font_size_override("font_size", 46)
+	title.add_theme_color_override("font_color", GOLD)
+	title.position = Vector2(0, 16)
+	title.size = Vector2(1280, 64)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for i in 3:
+		var card := _button(back, "")
+		card.position = Vector2(24 + i * 416, 100)
+		card.size = Vector2(400, 500)
+		card.pressed.connect(_pick_fresh.bind(i))
+		var picture: Control = NOVA_KARTA.new()
+		picture.kind = i
+		picture.size = card.size
+		card.add_child(picture)
+		_fresh_cards.append(card)
+	var cancel := _button(back, "Zpět")
+	cancel.position = Vector2(24, 632)
+	cancel.size = Vector2(220, 68)
+	cancel.add_theme_font_size_override("font_size", 28)
+	_paint(cancel, false)
+	cancel.pressed.connect(func() -> void: _show_fresh(false))
+	var start := _button(back, "Začít")
+	start.position = Vector2(956, 624)
+	start.size = Vector2(300, 80)
+	start.add_theme_font_size_override("font_size", 30)
+	_paint(start, true)
+	start.pressed.connect(_start_fresh)
+	_fresh_note = _label(back)
+	_fresh_note.position = Vector2(260, 650)
+	_fresh_note.size = Vector2(680, 36)
+	_fresh_note.add_theme_font_size_override("font_size", 24)
+	_fresh_note.add_theme_color_override("font_color", Color(1.0, 0.7, 0.55))
+	_fresh_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _pick_fresh(which: int) -> void:
+	_fresh_pick = which
+	for i in _fresh_cards.size():
+		var chosen := i == which
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.2, 0.24, 0.19)
+		style.set_corner_radius_all(24)
+		style.set_border_width_all(6 if chosen else 2)
+		style.border_color = GOLD if chosen else Color(CREAM, 0.2)
+		for state: String in ["normal", "hover", "pressed"]:
+			_fresh_cards[i].add_theme_stylebox_override(state, style)
+	_fresh_note.text = ["Smaže uloženou osadu i obranu", "Smaže jen obranu, osada zůstane", "Smaže jen osadu, obrana zůstane"][which]
+
+
+func _start_fresh() -> void:
+	match _fresh_pick:
+		0:
+			open_chooser(true)
+		1:
 			_show_fresh(false)
-			new_defence_chosen.emit())
-	var village := _fresh_button("Osada od začátku", "Nová krajina. Obrana zůstane")
-	village.pressed.connect(func() -> void: open_chooser(true, true))
-	var back := _button(_fresh_box, "Zpět")
-	back.custom_minimum_size = Vector2(360, 50)
-	back.add_theme_font_size_override("font_size", 26)
-	_paint(back, false)
-	back.pressed.connect(func() -> void: _show_fresh(false))
-
-
-func _fresh_button(text: String, about: String) -> Button:
-	var button := _button(_fresh_box, text)
-	button.custom_minimum_size = Vector2(360, 58)
-	button.add_theme_font_size_override("font_size", 26)
-	_paint(button, false)
-	var note := _label(_fresh_box)
-	note.text = about
-	note.add_theme_font_size_override("font_size", 18)
-	note.add_theme_color_override("font_color", Color(0.66, 0.72, 0.66))
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return button
+			new_defence_chosen.emit()
+		2:
+			open_chooser(true, true)
 
 
 func _show_fresh(on: bool) -> void:
 	_fresh_box.visible = on
 	_menu_box.visible = not on
-	_fresh_defence.text = "Obrana od začátku"
+	if on:
+		# Celá obrazovka, i přes číslo verze v menu.
+		_fresh_box.move_to_front()
+		_pick_fresh(0)
 
 
 ## saved = je co ztratit, over = hra skončila porážkou (zbývá jen nová).
@@ -1548,6 +1591,9 @@ func _refresh_evolve() -> void:
 	if _shown != null and not is_instance_valid(_shown):
 		_shown = null
 		soldier = false
+	_power.visible = soldier
+	if soldier:
+		_power.show_unit(_shown)
 	_upgrade_all.visible = soldier and _shown.data.max_level - _shown.level >= 2 and (_wave_number >= 6 or Settings.test_mode)
 	if _upgrade_all.visible:
 		var got: Vector2i = _shown.affordable(_food_now)
