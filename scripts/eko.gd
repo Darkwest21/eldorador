@@ -179,6 +179,7 @@ const MILL_TIME := 3.5
 const WINDOW := Vector2(-43, -6)
 ## Jak daleko od sebe člověk vidí a kolik kolem sebe budova.
 const SIGHT := 5
+const BUILD_ROAM := 20
 ## Spirála průzkumu (v polích): kde začíná, o kolik se za jedno kolo rozšíří a jak dlouhý je úsek.
 const SPIRAL_START := 7.0
 const SPIRAL_GAP := 8.0
@@ -861,7 +862,8 @@ func reveal_all() -> void:
 func _see() -> void:
 	var side := Vector2i.ZERO
 	for person in people:
-		reveal(Vector2i((person.pos / TILE).floor()), SIGHT)
+		# Lučištník vidí dvakrát tak daleko.
+		reveal(Vector2i((person.pos / TILE).floor()), SIGHT * 2 if person.tools.get("bow", 0) > 0 else SIGHT)
 		if side == Vector2i.ZERO:
 			side = _near_edge(Vector2i((person.pos / TILE).floor()))
 	if side != Vector2i.ZERO:
@@ -2303,6 +2305,13 @@ func _worker_at(cell: Vector2i) -> Person:
 func _craftsman_think(person: Person) -> void:
 	var busy: bool = carving.has(person.home) if person.art == "carver" else _is_quarry(person.home) and raw.get(person.home, 0) > 0
 	if not busy:
+		# Řezbář bez práce si jde sednout do houpacího křesla před dílnou.
+		var seat := center(person.home) + Vector2(64, 76)
+		if person.art == "carver" and person.pos.distance_to(seat) > 4.0:
+			person.state = "to_home"
+			person.target = seat
+		elif person.art == "carver":
+			person.look = 1.0
 		return
 	var bench := center(person.home) + (Vector2(64, 46) if person.art == "carver" else Vector2(-46, 52))
 	if person.pos.distance_to(bench) > 4.0:
@@ -2698,6 +2707,23 @@ func _finish_site(cell: Vector2i) -> void:
 			_go_farm(woman, _free_farm())
 	_work_after_build(cell, builders.filter(func(p: Person) -> bool: return not _is_woman(p) and not p.art in STAY))
 	_make_way(cell)
+	for person: Person in builders:
+		# "walk" = jen uhýbá z cesty před hotovou budovou.
+		if person in people and person.state in ["idle", "walk"] and person.mode == "" and not person.art in STAY:
+			_next_site(person)
+
+
+## Kdo po stavbě nemá co dělat, jde na nejbližší další staveniště (nejvýš BUILD_ROAM polí daleko).
+func _next_site(person: Person) -> void:
+	var near := NONE
+	var best := float(BUILD_ROAM * TILE)
+	for cell: Vector2i in sites:
+		var far := person.pos.distance_to(center(cell))
+		if not demolish.has(cell) and far <= best:
+			near = cell
+			best = far
+	if near != NONE:
+		_go_build(person, near)
 
 
 ## Po dostavbě jdou stavitelé v budově rovnou pracovat, pokud tam pro ně práce je.
@@ -3116,7 +3142,7 @@ func _hunt(person: Person, delta: float) -> void:
 			beast.timer = 0.0
 			# Kolik zvíře vydrží (hráči se to neříká).
 			beast.hp = species(beast)["need"] * 5.0
-			sound(beast.pos, {"vlk": "wolf", "divocak": "boar", "medved": "bear", "ledni_medved": "bear", "slon": "mammoth"}.get(beast.kind, "hit"))
+			_voice(beast)
 		return
 	if person.timer <= 0.0:
 		person.timer = 0.4
@@ -3156,7 +3182,8 @@ func _held(beast: Zvirata.Beast, delta: float) -> void:
 	if int(beast.timer / 1.4) == int((beast.timer - delta) / 1.4):
 		return
 	var victim: Person = fighting.pick_random()
-	var chance := clampf(0.22 * info["need"] / power, 0.04, 0.75)
+	# Lovci neodbíhají, ran je tedy víc: každá je proto méně pravděpodobná.
+	var chance := clampf(0.11 * info["need"] / power, 0.02, 0.4)
 	chance *= {"attack": 1.0, "defend": 0.85, "flee": 0.12}[info["mode"]]
 	# Lučištník střílí zpovzdálí, na toho dosáhne jen zřídka.
 	if victim.tools.get("bow", 0) > 0:
@@ -3286,6 +3313,8 @@ func _tick_dead(delta: float) -> void:
 func _maul(person: Person, beast: Zvirata.Beast) -> void:
 	var who: String = species(beast)["name"]
 	air.burst("blood", person.pos + Vector2(0, -36), 1.4)
+	_voice(beast, 2.0)
+	sound(person.pos, "swipe")
 	sound(person.pos, "alarm")
 	beast.bite = STRUGGLE
 	beast.bite_at = person.pos
@@ -3300,30 +3329,34 @@ func _maul(person: Person, beast: Zvirata.Beast) -> void:
 		hint.emit("%s zabil člověka!" % who)
 		died_at.emit(center(Vector2i((person.pos / TILE).floor())))
 		return
-	_let_go(person)
-	if selected == person:
-		selected = null
-	person.state = "fleeing"
-	person.timer = _level()["hurt"]
-	person.target = ways().open_place(center(camp) + Vector2(randf_range(-60, 60), 70), person.pos)
-	hint.emit("%s: člověk je zraněný a jde se léčit" % who)
+	# Zraněný dělá dál, co dělal: bojuje, dokud hráč nedá jiný povel.
+	hint.emit("%s zranil člověka!" % who)
 
 
 func _step(beast: Zvirata.Beast, toward: Vector2, speed: float, delta: float) -> void:
-	var way := toward - beast.pos
-	if way.length() < 2.0:
+	if beast.pos.distance_to(toward) < 2.0:
 		return
-	var step := way.normalized() * minf(speed * TILE * delta, way.length())
-	for turn: float in [0.0, 1.0, -1.0, 2.0, -2.0]:
-		var next := _on_map(beast.pos + step.rotated(turn))
-		if next == beast.pos or ways().solid(next):
-			continue
-		if absf(next.x - beast.pos.x) > 0.3:
-			beast.look = signf(next.x - beast.pos.x)
-		beast.pos = next
-		beast.moving = true
+	var grid := ways()
+	var goal: Vector2 = grid.open_place(_on_map(toward), beast.pos)
+	if not beast.way.is_empty() and (beast.way_to.distance_to(goal) > TILE or beast.way_age != _walls):
+		beast.way = PackedVector2Array()
+	if beast.way.is_empty() and not grid.clear(beast.pos, goal):
+		beast.way = grid.path(beast.pos, goal)
+		beast.way_to = goal
+		beast.way_age = _walls
+	while not beast.way.is_empty() and beast.pos.distance_to(beast.way[0]) < 2.0:
+		beast.way.remove_at(0)
+	var aim: Vector2 = goal if beast.way.is_empty() else beast.way[0]
+	var next := _on_map(beast.pos + (aim - beast.pos).limit_length(speed * TILE * delta))
+	# Nikam to nejde (třeba je cíl zavřený): zvíře si vybere jiný.
+	if next.distance_to(beast.pos) < 0.01 or (grid.solid(next) and not grid.solid(beast.pos) and beast.way.is_empty()):
+		beast.way = PackedVector2Array()
+		beast.target = beast.pos
 		return
-	beast.target = beast.pos
+	if absf(next.x - beast.pos.x) > 0.3:
+		beast.look = signf(next.x - beast.pos.x)
+	beast.pos = next
+	beast.moving = true
 
 
 ## Koho zvíře vidí. Zranění už ho nezajímají.
@@ -3338,6 +3371,32 @@ func _spotted(beast: Zvirata.Beast, reach: float) -> Person:
 			least = far
 			best = person
 	return best
+
+
+## Jak které zvíře křičí; ostatní jsou zticha.
+const VOICE := {"vlk": "wolf", "divocak": "boar", "medved": "bear", "ledni_medved": "bear", "tygr": "roar", "lev": "roar",
+	"slon": "mammoth", "bizon": "hippo", "pizmon": "hippo", "krokodyl": "hippo", "had": "hiss", "kun": "neigh",
+	"jelen": "bellow", "sob": "bellow", "los": "bellow"}
+
+## Za jak dlouho se některé zvíře ozve samo.
+var _call := 3.0
+
+
+func _voice(beast: Zvirata.Beast, volume: float = 0.0) -> void:
+	if VOICE.has(beast.kind):
+		sound(beast.pos, VOICE[beast.kind], volume)
+
+
+## Občas se ozve některé ze zvířat, která jsou zrovna vidět.
+func _calls(delta: float) -> void:
+	_call -= delta
+	if _call > 0.0 or not visible:
+		return
+	_call = randf_range(4.0, 9.0)
+	var view := view_rect()
+	var near := beasts.filter(func(b: Zvirata.Beast) -> bool: return VOICE.has(b.kind) and view.has_point(b.pos))
+	if not near.is_empty():
+		_voice(near.pick_random(), -7.0)
 
 
 func _beast(beast: Zvirata.Beast, delta: float) -> void:
@@ -3490,6 +3549,7 @@ func _process(delta: float) -> void:
 		if beast.state == "roam" and not people.any(func(p: Person) -> bool: return absf(p.pos.x - beast.pos.x) < AWAKE and absf(p.pos.y - beast.pos.y) < AWAKE):
 			continue
 		_beast(beast, delta)
+	_calls(delta)
 	for cell: Vector2i in bushes.keys():
 		bushes[cell]["t"] += delta
 		if bushes[cell]["t"] >= BUSH_REGROW:

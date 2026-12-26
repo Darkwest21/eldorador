@@ -295,3 +295,12 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 88 (26. 12.)
 
 - Obrana: po zoomu už mapa neujede a nezůstane šedý pruh. Vybraná stavba svítí zlatě a ukážou se volná políčka, po postavení se stavění zruší. Stromy stojí uprostřed políček, na kmen a rybník se nestaví. Kdo střílí, míří nejdřív na letce, holuba sundá jedna rána. Vlny jsou slabší. Síťaři hází o 1 s rychleji (3 kameny 30 %, 4 kameny 45 %, 5 kamenů 25 %).
+
+## Verze 89 (26. 12.)
+- Obrana: pro každou vlnu jiný poměr horní/dolní řada (30–70 %), malý boční rozptyl.
+- Medvědi (hnědý i lední) překreslení; řev, sykot, ržání, troubení; zvuk rány tlapou; zvířata se občas ozvou.
+- Zvířata obcházejí překážky (hledání cesty), nezaseknou se mezi kameny.
+- Zranění už nevede k samovolnému léčení/útěku; šance zranění poloviční.
+- Stavitelé po dostavbě pokračují na další stavbě do 20 polí.
+- Lučištníci dvojnásobný dohled. Pevné místo tlačítka fronty. Nečinný řezbář v houpacím křesle.
+- Hlášení chyby: celý text je vidět na obrazovce.

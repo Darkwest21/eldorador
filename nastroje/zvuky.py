@@ -141,7 +141,16 @@ def battle():
     save("wolf", mix((0, animal(720, 360, 0.28, buzz=0.25, cut=2600, wobble=0.04))), 0.45)
     save("boar", mix((0, animal(330, 520, 0.12, rough=0.8, buzz=0.9, cut=2200)),
                      (0.11, animal(560, 250, 0.22, rough=0.9, buzz=0.9, cut=2000))), 0.55)
-    save("bear", animal(130, 68, 0.65, rough=1.0, buzz=0.85, cut=900) + 0.3 * bell(low(noise(0.65), 500), 0.3, 0.3), 0.75)
+    # Medvěd: hluboký dvojitý řev s chrapotem.
+    save("bear", mix((0, animal(96, 150, 0.22, rough=1.0, buzz=0.9, cut=800)),
+                     (0.18, animal(158, 62, 0.85, rough=1.0, buzz=0.9, cut=950) + 0.45 * bell(low(noise(0.85), 700), 0.3, 0.28))), 0.8)
+    save("roar", animal(215, 82, 0.9, rough=1.0, buzz=0.8, cut=1500) + 0.35 * bell(band(noise(0.9), 250, 1800), 0.3, 0.3), 0.65)
+    save("hiss", bell(band(noise(0.75), 2800, 7000), 0.35, 0.3), 0.4)
+    save("neigh", animal(880, 310, 0.6, rough=0.3, buzz=0.45, cut=2800, wobble=0.14), 0.4)
+    save("bellow", mix((0, animal(190, 260, 0.2, buzz=0.6, cut=1100)), (0.18, animal(262, 135, 0.6, rough=0.3, buzz=0.6, cut=1100, wobble=0.03))), 0.55)
+    # Rána tlapou: tupý úder a trhnutí.
+    save("swipe", mix((0, bell(band(noise(0.16), 400, 3200), 0.4, 0.22)), (0.09, decay(sweep(150, 48, 0.22), 0.06)),
+                      (0.09, 0.6 * decay(band(noise(0.14), 900, 4500), 0.04))), 0.75)
     save("hippo", mix((0, animal(105, 92, 0.2, rough=0.5, buzz=0.8, cut=700)),
                       (0.22, animal(120, 70, 0.34, rough=0.5, buzz=0.8, cut=700))), 0.75)
     trumpet = mix((0, animal(280, 520, 0.22, buzz=0.8, cut=2600, wobble=0.05)),

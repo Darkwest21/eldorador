@@ -35,6 +35,10 @@ var units: Dictionary = {}
 ## Vybraná jednotka čeká na nové místo.
 var moving := false
 var _spots_key: Array = []
+## Rozdělení zvířat do dvou řad: pro každou vlnu jiný poměr (30 až 70 %).
+var _lanes: Array[int] = []
+var _lane_wave := -1
+var _lane_share := 5
 var picked: Node2D = null
 var game_over: bool = false
 ## Hráč je v osadě (jinak v obraně).
@@ -733,12 +737,30 @@ func _on_wait_skipped(seconds: float) -> void:
 func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var enemy: Enemy = ENEMY.instantiate()
 	var route := map.pick_route(waves.wave, data.flying)
-	if not data.scales:
-		enemy.setup(data, map.lane_points(randi() % 2, route), 1.0)
-		_add_enemy(enemy)
-		return
-	enemy.setup(data, map.lane_points(randi() % 2, route), hp_multiplier * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
+	var points := map.lane_points(_next_lane(), route, randf_range(-0.18, 0.18))
+	var multiplier := hp_multiplier * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]) if data.scales else 1.0
+	enemy.setup(data, points, multiplier)
 	_add_enemy(enemy)
+	# Velká zvířata se ohlásí hned, jak vyběhnou.
+	var kind := data.resource_path.get_file().get_basename()
+	if kind in ["wolf", "bear", "hippo", "mammoth"] and randf() < 0.35:
+		Zvuk.play(kind, -5.0)
+
+
+## Z každých deseti zvířat jde do horní řady tolik, kolik určí vlna, v náhodném pořadí.
+func _next_lane() -> int:
+	if waves.wave != _lane_wave:
+		_lane_wave = waves.wave
+		# Jiný poměr než minule.
+		var choices := [3, 4, 5, 6, 7]
+		choices.erase(_lane_share)
+		_lane_share = choices.pick_random()
+		_lanes.clear()
+	if _lanes.is_empty():
+		for i in 10:
+			_lanes.append(0 if i < _lane_share else 1)
+		_lanes.shuffle()
+	return _lanes.pop_back()
 
 
 func _add_enemy(enemy: Enemy) -> void:
@@ -805,6 +827,7 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 	_show_lives()
 	_heart.hit()
 	map.hit_camp()
+	Zvuk.play("swipe")
 	Zvuk.play("alarm")
 	if lives > 0:
 		_popup(-enemy.data.base_damage, map.camp.get_center())

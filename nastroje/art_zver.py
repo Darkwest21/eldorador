@@ -140,16 +140,46 @@ def wolf(s):
     mouth = s.line('M94 34 Q87 36.5 80 35', .9, O) + s.p('M87 35.6 l1.2 2.2 l1 -2.4 Z', '#fff', False)
     return shadow(s, 48) + far + sway(s, tail, 28, 36) + ear2 + near + s.body(d, c, inner) + ruff + head + nose + mouth + s.eye(80.5, 27.3, 1.3, '#e3a11d', True) + s.line('M57 38 q-4 7 0 13 M36 37 q7 4 2 13', .9, O, .5)
 
+def bear_shape(s, c, far_c, fur_dark, fur_light, muzzle, claw):
+    """Medvěd: těžké tlapy srostlé s tělem, hrb nad plecemi a hlava nesená nízko."""
+    keep, s.w = s.w, 1.35
+    nf, nh, ff, fh = GAIT[s.frame]
+
+    def fore(x, w, col, step, g=72.0):
+        pts = [(x-w*.75, 46), (x+w*.75, 46), (x+w*.52, g-10), (x+w*.5, g-4), (x+w*.98, g-2.2), (x+w*.9, g), (x-w*.5, g), (x-w*.58, g-7)]
+        out = s.p(smooth(bend(pts, 46, g, step), (0, 1)), col)
+        fx, fy = x + step[0], g - step[1]
+        return out + s.line(f'M{fx+w*.45:.1f} {fy-.2:.1f} l1.5 .7 M{fx+w*.72:.1f} {fy-.6:.1f} l1.6 .7', .8, claw)
+
+    def rear(x, w, col, step, g=72.0):
+        pts = [(x-w*1.0, 42), (x+w*.95, 45), (x+w*.62, g-13), (x+w*.42, g-4.5), (x+w*.95, g-2.2), (x+w*.85, g), (x-w*.62, g), (x-w*.68, g-6), (x-w*1.0, g-14)]
+        out = s.p(smooth(bend(pts, 42, g, step), (0, 1)), col)
+        fx, fy = x + step[0], g - step[1]
+        return out + s.line(f'M{fx+w*.42:.1f} {fy-.2:.1f} l1.5 .7 M{fx+w*.68:.1f} {fy-.6:.1f} l1.6 .7', .8, claw)
+
+    far = fore(74, 10.5, far_c, ff, 70.6) + rear(39, 11, far_c, fh, 70.6)
+    near = fore(63, 12, c, nf) + rear(28, 13, c, nh)
+    d = smooth([(97, 52), (93.5, 48.5), (87, 44), (83.5, 39.5), (78, 37), (72, 33), (64, 24.5), (56, 24), (46, 29), (35, 28), (24, 31), (17, 39), (15.5, 49), (20, 57), (31, 58.5), (45, 61), (58, 62), (69, 59.5), (76, 56), (84, 56), (91, 56.5), (96.5, 55.5)], ())
+    inner = s.p(smooth([(99, 50), (89, 47.5), (84, 51), (86, 58), (99, 58)]), muzzle, False)
+    inner += s.p(smooth([(14, 52), (30, 51), (48, 55), (66, 51), (76, 50), (72, 64), (20, 64)]), far_c, False, 'opacity=".55"')
+    inner += s.fur(scatter(18, 28, 72, 55, 110, 3), fur_dark, L=3.8, w=.55, ang=(-.9, .9), op=.8)
+    inner += s.fur(scatter(44, 26, 70, 40, 40, 4), fur_light, L=3.2, w=.55, ang=(-.9, .8), op=.8)
+    # Chlupy trčící přes obrys na břiše a na zádech.
+    tufts = ''.join(s.line(f'M{x} {y} l{dx} {dy}', 1.1, O, .8) for x, y, dx, dy in (
+        (30, 58.6, -1.8, 2.4), (37, 59.6, -1.8, 2.4), (45, 60.8, -1.9, 2.3), (53, 61.6, -1.9, 2.2), (61, 61.4, -1.9, 2.2),
+        (17, 42, -2.4, .4), (16, 49, -2.4, 1.0), (50, 26.6, -2.2, -1.4), (38, 28.2, -2.4, -1.0)))
+    ear2 = s.ell(83, 37, 2.8, 3.2, far_c, True)
+    ear = s.ell(77.5, 36.8, 3.2, 3.6, c, True) + s.ell(77.8, 37.3, 1.4, 1.8, fur_dark)
+    nose = s.p(smooth([(94.5, 49.5), (98.6, 50.6), (98.4, 53.4), (95.4, 53.6)]), '#150e09')
+    mouth = s.line('M97 55.3 Q92 57.4 86 55.2', .8, O)
+    out = (shadow(s, 50, 72.5, 37) + far + ear2 + tufts + near + s.body(d, c, inner) + ear + nose + mouth
+           + s.ell(87, 45.6, 1.15, .95, '#120b06') + s.ell(87.4, 45.2, .35, .35, '#fff')
+           + s.line('M83.5 43.4 Q87 42.4 90.5 45.2', .9, O, .8) + s.line('M70 40 q-8 9 -2 20 M33 36 q9 7 4 21', .9, O, .4))
+    s.w = keep
+    return out
+
 def bear(s):
-    c, dark = '#7b4e2d', '#4a2c18'
-    far, near = legs(s, (63, 72), (28, 39), 47, 42, 72, 11, 12, c, 'claw')
-    ear2 = s.ell(79, 27.5, 4.2, 4.6, shade(c, -.3), True)
-    d = smooth([(94, 43), (89, 39.5), (84, 36), (81, 30.5), (75, 28.5), (69, 30), (61, 22.5), (52, 23), (43, 28), (31, 26.5), (21, 31), (16, 40), (17, 50), (23, 56), (33, 55), (44, 57), (55, 56), (64, 58), (70, 54), (74, 49), (80, 49), (88, 48.5), (94, 46.5)], ())
-    inner = s.fur(scatter(18, 27, 74, 55, 90, 3), dark, L=3.4, w=.8, ang=(-.8, 1)) + s.fur(scatter(42, 26, 68, 38, 24, 4), '#b98457', L=2.6, ang=(-.8, 1))
-    inner += s.p(smooth([(96, 40), (86, 39), (81, 43), (83, 50), (96, 50)]), '#b98b62', False)
-    ear = s.ell(73, 28.5, 4.8, 5, s.grad(c), True) + s.ell(73.3, 29, 2.3, 2.5, '#3b2314')
-    nose = s.p(smooth([(90, 41), (95.5, 41.5), (96, 45), (92.5, 45.5)]), '#1b120b')
-    return shadow(s, 48, 72.5, 36) + far + ear2 + s.ell(17, 40, 3.5, 4.5, s.grad(c), True) + near + s.body(d, c, inner) + ear + nose + s.line('M94 46.5 Q89 49 84 47', .9, O) + s.eye(82.5, 36.5, 1.25, '#3a1d0a', True) + s.line('M62 34 q-9 10 -1 21 M33 34 q10 6 3 21', 1.0, O, .5)
+    return bear_shape(s, '#63401f', '#3f2813', '#2f1c0c', '#9a6c3c', '#8f6a45', '#b9ab90')
 
 def boar(s):
     c, dark = '#6d5038', '#33241a'
@@ -452,14 +482,7 @@ def serpent(s):
 
 
 def polar(s):
-    c, dim = '#eef0ea', '#8fa2b4'
-    far, near = legs(s, (64, 72), (28, 39), 47, 42, 72, 11, 11.6, c, 'claw', '#bcc6cc')
-    ear2 = s.ell(84, 28.5, 3.4, 3.8, '#c4ccd2', True)
-    d = smooth([(97, 41), (93, 37), (87, 34.5), (83, 30), (77, 29), (69, 32), (60, 28), (49, 29), (37, 25), (25, 26), (18, 35), (17, 48), (23, 56), (33, 54), (44, 57), (55, 55), (64, 58), (71, 53), (76, 46), (82, 45), (90, 45.5), (96.5, 44)], ())
-    inner = s.fur(scatter(20, 28, 72, 54, 46, 16), '#b7c2ca', L=3.4, w=.9, ang=(-.8, 1))
-    ear = s.ell(78.5, 28.5, 3.8, 4, c, True) + s.ell(78.8, 29, 1.8, 2, '#a9b2b8')
-    nose = s.p(smooth([(94, 39), (98.5, 40), (98.5, 43), (95, 43.5)]), '#1b120b')
-    return shadow(s, 48, 72.5, 36) + far + ear2 + sway(s, s.ell(17.5, 37, 3.4, 4.4, c, True), 19, 36, 10) + near + s.body(d, c, inner, dim) + ear + nose + s.line('M96.5 44 Q91 47 86 44.5', .9, O) + s.eye(86, 36.5, 1.2, '#1b120b', True) + s.line('M63 35 q-9 10 -1 20 M33 33 q10 7 3 22', 1.0, '#7c8a96', .7)
+    return bear_shape(s, '#e9ebe4', '#b9c3c8', '#aab6be', '#ffffff', '#d5d9d2', '#6f6a5e')
 
 
 # jméno -> (kresba, styl, kde je zem). Vlk má srst a stíny (A), ostatní výrazný styl (B) – vybral uživatel.

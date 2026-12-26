@@ -125,12 +125,13 @@ func _draw_roof() -> void:
 
 
 ## Trasa jednoho ze dvou pruhů cesty (lane 0 nebo 1) v lokálních pixelech.
-func lane_points(lane: int, route: String = "main") -> PackedVector2Array:
+## jitter = o kolik polí ke straně od středu řady, ať nejdou jako po šňůrce.
+func lane_points(lane: int, route: String = "main", jitter: float = 0.0) -> PackedVector2Array:
 	var list: Array = info["routes"].get(route, info["routes"]["main"])
 	var way: Array[Vector2] = []
 	for point: Array in list:
 		way.append(Vector2(point[0], point[1]))
-	var offset := -0.5 if lane == 0 else 0.5
+	var offset := (-0.5 if lane == 0 else 0.5) + jitter
 	var points := PackedVector2Array()
 	for i in way.size():
 		var shift := Vector2.ZERO

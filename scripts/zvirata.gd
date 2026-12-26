@@ -60,3 +60,7 @@ class Beast:
 	var hp: float = 0.0
 	## Koho honí (index v lidech se mění, proto přímo odkaz).
 	var victim: RefCounted
+	## Obcházení překážek: body cesty, kam vede a při jakých zdech vznikla.
+	var way := PackedVector2Array()
+	var way_to := Vector2.INF
+	var way_age := -1

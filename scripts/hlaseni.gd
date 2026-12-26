@@ -70,6 +70,8 @@ var _notes: ScrollContainer
 var _form: Control
 var _text: TextEdit
 var _said: Label
+var _preview: Label
+var _scroll: ScrollContainer
 
 
 static func listen() -> void:
@@ -97,6 +99,9 @@ func open(report: bool, paint: Callable) -> void:
 	_notes.scroll_vertical = 0
 	_form.visible = report
 	_said.text = ""
+	if report:
+		_preview.text = report_text()
+		_scroll.scroll_vertical = 0
 	visible = true
 
 
@@ -145,6 +150,23 @@ func _build(paint: Callable) -> void:
 		_said.text = "Zkopírováno. Teď ho vlož do chatu s Claudem.")
 	_said = _label(_form, 24, Color(0.55, 1.0, 0.4))
 	_said.position = Vector2(480, 362)
+	# Celé hlášení je vidět, ať si ho jde před odesláním projít.
+	var back := ColorRect.new()
+	back.color = Color(0.07, 0.085, 0.078)
+	back.position = Vector2(40, 430)
+	back.size = Vector2(1200, 270)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_form.add_child(back)
+	_scroll = ScrollContainer.new()
+	_scroll.position = Vector2(56, 440)
+	_scroll.size = Vector2(1176, 250)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_form.add_child(_scroll)
+	_preview = _label(_scroll, 20, CREAM)
+	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_preview.custom_minimum_size.x = 1150
+	_text.text_changed.connect(func() -> void: _preview.text = report_text())
 
 
 func report_text() -> String:

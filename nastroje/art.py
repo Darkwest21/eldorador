@@ -1093,6 +1093,26 @@ UP, DOWN = {'hip': (31, 33.4), 'lean': -3, 'nod': -16}, {'hip': (30, 35.4), 'lea
 gathering('picker', [(0.0, {**UP, 'hand': (41, 9), 'other': (39, 13)}), (0.22, {**UP, 'hand': (42, 6), 'other': (38, 12)}), (0.36, {**UP, 'hand': (41, 11), 'other': (38, 14)}),
                      (0.62, {**DOWN, 'hand': (47, 42), 'other': (41, 38)}), (0.74, {**DOWN, 'hand': (47, 43), 'other': (41, 38)})],
           carried=apple, held=(0.25, 0.66), under=on_ground)
+# Řezbář bez práce: v houpacím křesle si ořezává klacík.
+def rocking_chair(s):
+    wood, dark = '#9a6a3c', '#6f4a28'
+    return (form(s, 'M13 56.6 Q29 63.6 47 56.4 L47.6 58 Q29 66.4 12.4 58.2 Z', dark, 0.45)
+            + limb(s, [(21, 46), (19.5, 60)], [2.4, 2.4], dark) + limb(s, [(36, 46), (38.5, 59.6)], [2.4, 2.4], dark)
+            + limb(s, [(22, 47), (16.5, 24)], [3.0, 2.6], wood) + form(s, 'M14 24.5 Q16.4 21.4 19.6 23.4 L18.8 26 L14.8 26.4 Z', dark, 0.4)
+            + form(s, 'M19.6 45.6 L38.4 45.6 L38.4 48.4 L20 48.4 Z', wood, 0.45)
+            + limb(s, [(18.6, 37.5), (33, 39.5)], [1.8, 1.8], wood) + limb(s, [(33, 39.5), (34.5, 46)], [1.8, 1.8], wood))
+
+
+def whittle(s, x, y):
+    return (limb(s, [(x - 1, y + 1.6), (x + 9, y - 3.4)], [2.4, 1.6], '#b98a52')
+            + form(s, f'M{x + 0.5} {y - 1.2} L{x + 4.6} {y - 5.6} L{x + 5.6} {y - 4.4} L{x + 1.8} {y - 0.2} Z', '#c9cac2', 0.3))
+
+
+for i, hand in enumerate(((39.5, 36.5), (41.5, 37.5), (40.5, 39), (38.5, 37.5))):
+    figure(f'rocker_woodcarver_{i}', LOOKS['woodcarver'], hip=(28.5, 43.5), lean=-10, nod=10,
+           feet=((43, 55), (39.5, 55.5)), hands=(hand, (hand[0] + 1.5, hand[1] + 1.5)), tool=whittle, under=rocking_chair)
+
+
 # Sbírání z keře: v podřepu trhá bobule z nízkých větví a dává je do košíku na zemi.
 def berry(s, x, y):
     return dot(x + 0.4, y - 1, 1.5, 1.5, '#8e2b33', 0.35) + dot(x + 2, y + 0.2, 1.3, 1.3, '#8e2b33', 0.35) + dot(x, y - 1.4, 0.45, 0.4, '#e08890')

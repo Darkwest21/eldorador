@@ -1606,6 +1606,12 @@ func _draw_figure(person: Eko.Person) -> void:
 		tilt = side * person.born * 0.5
 	elif person.state == "fight":
 		at.x += maxf(sin(eko._clock * 11.0 + person.phase), 0.0) * 12.0 * person.look
+	if _rocking(person):
+		# Křeslo se i s řezbářem houpe kolem spodku.
+		var pivot := Vector2(0, 12)
+		draw_set_transform(at + pivot, sin(eko._clock * 2.3 + person.phase) * 0.075, Vector2(side, 1.0))
+		draw_texture_rect(_shot("rocker_woodcarver_", _phase(person, 1.8)), Rect2(PERSON.position - pivot, PERSON.size), false)
+		return
 	draw_set_transform(at, tilt, Vector2(side, breath))
 	draw_texture_rect(_figure(person), PERSON, false)
 	if person.state == "fight" and person.prey != null and person.tools.get("bow", 0) > 0:
@@ -1645,6 +1651,12 @@ func _draw_figure(person: Eko.Person) -> void:
 		Fx.dot(self, cross, 13.0, Color(0.95, 0.93, 0.88))
 		Fx.box(self, Rect2(cross - Vector2(3, 9), Vector2(6, 18)), Color(0.85, 0.2, 0.15))
 		Fx.box(self, Rect2(cross - Vector2(9, 3), Vector2(18, 6)), Color(0.85, 0.2, 0.15))
+
+
+## Řezbář bez práce sedí v houpacím křesle před svou dílnou.
+func _rocking(person: Eko.Person) -> bool:
+	return person.art == "carver" and person.state == "idle" and person != eko.selected and person.home != Eko.NONE \
+		and not eko.carving.has(person.home) and person.pos.distance_to(eko.center(person.home) + Vector2(64, 76)) <= 6.0
 
 
 ## Staré oblečení se prolne do nového a kolem poletují kousky látky.

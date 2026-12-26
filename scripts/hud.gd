@@ -552,7 +552,8 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_mine.pressed.connect(func() -> void: mine_pressed.emit())
 	_tip(_mine, "Důl", "Vylepšení kamenolomu. Chce výztuhy ze dřeva.", "%d dřeva a %d kamenů" % [EKO.MINE_PRICE["wood"], EKO.MINE_PRICE["stone"]])
 	_queue = _square(_recruit_row)
-	_queue.visible = false
+	# Místo pro frontu je v řadě pořád, ať ostatní tlačítka při verbování neuskočí pod prstem.
+	_hide_slot(_queue, true)
 	_queue_pictures = HBoxContainer.new()
 	_queue_pictures.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_queue_pictures.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -962,7 +963,7 @@ func _input(event: InputEvent) -> void:
 			return
 		for item: Array in _tips:
 			var control: Control = item[0]
-			if control.is_visible_in_tree() and control.get_global_rect().has_point(event.position):
+			if control.is_visible_in_tree() and control.modulate.a > 0.0 and control.get_global_rect().has_point(event.position):
 				_hold = control
 				_hold_what = item[1]
 				_hold_at = event.position
@@ -1942,7 +1943,7 @@ func set_queue(arts: Array) -> void:
 		var old := _queue.get_node("cross")
 		_queue.remove_child(old)
 		old.queue_free()
-	_queue.visible = not arts.is_empty()
+	_hide_slot(_queue, arts.is_empty())
 	if arts.is_empty():
 		return
 	# Kdo je na řadě, kolik jich čeká a křížek na zrušení posledního.
@@ -1957,6 +1958,13 @@ func set_queue(arts: Array) -> void:
 	cross.size = Vector2(26, 26)
 	_queue.add_child(cross)
 	cross.name = "cross"
+
+
+## Schované tlačítko, které si drží místo.
+func _hide_slot(button: Button, hidden: bool) -> void:
+	button.modulate.a = 0.0 if hidden else 1.0
+	button.disabled = hidden
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE if hidden else Control.MOUSE_FILTER_STOP
 
 
 func set_recruiting(part: float) -> void:
