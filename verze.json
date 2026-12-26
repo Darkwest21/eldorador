@@ -1,10 +1,10 @@
 {
- "build": 81,
- "name": "81",
- "file": "Vezar-81.pck",
- "news": "Lesníci chodí z hájovny, okno i se vejde na obrazovku, vykřičník po ztrátě, braní nářadí a nová animace řezbáře.",
- "sha256": "ec5c4468f544cad28af242327e46fc4a1ccef7d47597dd82c4dec862442fa8a5",
+ "build": 82,
+ "name": "82",
+ "file": "Vezar-82.pck",
+ "news": "Podrž prst na ikonce, budově nebo surovině a uvidíš, k čemu je.",
+ "sha256": "0b501bbe885844cddfd443b2a5f59bba2f73bc88e737e7f6c30bc4b914065c3a",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-81.apk",
- "apk_sha256": "351664ec89b1602c6fc9c38fb743a0dabbba27b9a37aab0b97943aa6add65093"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-82.apk",
+ "apk_sha256": "c93160aaf70bcde11ec586ae099f4192891ec388b3b3ea6526f536767b44b091"
 }
