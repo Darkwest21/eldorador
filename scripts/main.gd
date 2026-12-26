@@ -157,6 +157,8 @@ func _ready() -> void:
 	hud.tool_cancelled.connect(eko.unorder)
 	hud.map_pressed.connect(func() -> void: hud.open_map(eko))
 	hud.tool_pressed.connect(eko.order)
+	eko.party_asked.connect(hud.ask_party)
+	hud.party_chosen.connect(eko.set_party)
 	eko.larder_changed.connect(hud.set_larder)
 	eko.gained.connect(hud.gain)
 	eko.placing_changed.connect(hud.show_placing)

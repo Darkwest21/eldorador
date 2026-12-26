@@ -7,9 +7,10 @@
 script = ExtResource("1")
 display_name = "Prak"
 cost = 60
-damage = 12.0
+damage = 14.0
+damage_per_level = 0.15
 attack_range = 4.0
-cooldown = 1.4
+cooldown = 1.46
 projectile_speed = 9.0
 upgrade_cost = 50
 shot = "stone"

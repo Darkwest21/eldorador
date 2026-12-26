@@ -10,6 +10,8 @@ signal placing_changed(active: bool, fits: bool)
 ## Koho má hráč označeného: "", "man" nebo "woman".
 signal person_changed(kind: String)
 signal lasso_mode_changed(on: bool)
+## Kolik lidí s lukem má jít na zvíře (ptá se jen poprvé).
+signal party_asked(count: int)
 ## Něco se v knihovně změnilo (nález, výzkum, zbývající čas).
 signal library_changed(found: Dictionary, done: Dictionary, current: Dictionary)
 signal hint(text: String)
@@ -1589,7 +1591,10 @@ func _tap(point: Vector2) -> void:
 func _tap_beast(beast: Zvirata.Beast) -> void:
 	var info := species(beast)
 	if selected == null:
-		hint.emit("%s: %s. Ťukni na muže a pak na zvíře" % [info["name"], {"flee": "plaché", "attack": "útočí", "defend": "zblízka se brání"}[info["mode"]]])
+		if not _any_bow():
+			hint.emit("%s: %s. Ťukni na muže a pak na zvíře" % [info["name"], {"flee": "plaché", "attack": "útočí", "defend": "zblízka se brání"}[info["mode"]]])
+		else:
+			hunt_with_bows(beast)
 		return
 	if _is_woman(selected):
 		hint.emit("Loví jen muži")
@@ -1604,6 +1609,72 @@ func _tap_beast(beast: Zvirata.Beast) -> void:
 		_go_hunt(man, beast)
 	_given()
 	hint.emit(info["name"])
+
+
+# --- Lov lučištníků ---
+
+## Kolik lidí s lukem posílat na jedno zvíře (0 = ještě nevybráno).
+var bow_party := 0
+var _party_beast: Zvirata.Beast
+
+
+## Má vůbec někdo luk, nebo nějaký leží u řezbáře?
+func _any_bow() -> bool:
+	return stock.get("bow", 0) > 0 or people.any(func(p: Person) -> bool: return p.tools.get("bow", 0) > 0 and not _is_woman(p))
+
+
+## Volný muž, který může vyrazit na lov.
+func _free_hunter(person: Person) -> bool:
+	return not _is_woman(person) and not person.art in STAY and person.state == "idle" and person.mode == "" and person.born <= 0.0
+
+
+## Ťuknutí na zvíře bez označeného člověka. ask = vybrat počet znovu.
+func hunt_with_bows(beast: Zvirata.Beast, ask: bool = false) -> void:
+	_party_beast = beast
+	if bow_party == 0 or ask:
+		party_asked.emit(bow_party)
+		return
+	_send_party(beast)
+
+
+func set_party(count: int) -> void:
+	bow_party = clampi(count, 1, 5)
+	if _party_beast != null and _party_beast in beasts:
+		_send_party(_party_beast)
+
+
+func _send_party(beast: Zvirata.Beast) -> void:
+	var name: String = species(beast)["name"]
+	var already := people.filter(func(p: Person) -> bool: return p.prey == beast and p.state in ["to_tool", "taking", "charge", "fight"]).size()
+	var need := bow_party - already
+	if need <= 0:
+		hint.emit("%s: už ho loví %d. Počet změníš podržením na zvířeti" % [name, already])
+		return
+	var near := func(a: Person, b: Person) -> bool: return a.pos.distance_squared_to(beast.pos) < b.pos.distance_squared_to(beast.pos)
+	var free := people.filter(_free_hunter)
+	var armed := free.filter(func(p: Person) -> bool: return p.tools.get("bow", 0) > 0)
+	armed.sort_custom(near)
+	var sent := 0
+	for man: Person in armed.slice(0, need):
+		_go_hunt(man, beast)
+		sent += 1
+	# Ostatní si pro luk nejdřív dojdou k řezbáři.
+	var bare := free.filter(func(p: Person) -> bool: return p.tools.get("bow", 0) == 0 and p.state == "idle")
+	bare.sort_custom(near)
+	for man: Person in bare:
+		if sent >= need or not _fetch(man, "bow", func() -> void: _go_hunt(man, beast)):
+			break
+		man.prey = beast
+		sent += 1
+	if sent == 0:
+		hint.emit("Nikdo volný s lukem není")
+		return
+	mark_kind = "spear"
+	mark_beast = beast
+	mark = beast.pos
+	mark_left = MARK_TIME
+	var short := "" if sent == need else " (víc volných s lukem není)"
+	hint.emit("%s: vyrazilo %d%s. Počet změníš podržením na zvířeti" % [name, sent, short])
 
 
 ## Ťuknutí na farmu s označeným člověkem. Vrací false, když tam farma není.
@@ -4156,6 +4227,10 @@ func _explain(point: Vector2) -> bool:
 	var cell := Vector2i((point / TILE).floor())
 	if _person_at(point) != null:
 		return false
+	var animal := _beast_at(point)
+	if animal != null and selected == null and _any_bow():
+		hunt_with_bows(animal, true)
+		return true
 	var house := _building_at(point)
 	if house != NONE and is_seen(house):
 		var kind: String = buildings[house]
@@ -4273,7 +4348,7 @@ func to_save() -> Dictionary:
 		"beasts": beasts.map(func(b: Zvirata.Beast) -> Array: return [b.kind, b.pos.x, b.pos.y, b.home.x, b.home.y]),
 		"bushes": _to_rows(bushes, func(b: Dictionary) -> Array: return [b["done"], b["t"]]),
 		"found": found.keys(), "researched": researched.keys(), "research": research, "rare_misses": rare_misses, "rare_waiting": rare_waiting,
-		"stone": stone, "offcut": offcut, "stock": _stock_to_save(), "hides": hides, "pig_rounds": _pig_rounds, "ever": ever.keys(),
+		"stone": stone, "offcut": offcut, "bow_party": bow_party, "stock": _stock_to_save(), "hides": hides, "pig_rounds": _pig_rounds, "ever": ever.keys(),
 		"mine_dug": _to_rows(mine_dug, func(n: int) -> Array: return [n]),
 		"shore": _to_rows(shore_due, func(_on: bool) -> Array: return [1]),
 		"carving": _to_rows(carving, func(c: Dictionary) -> Array: return [c["left"]] + c["queue"]),
@@ -4376,6 +4451,7 @@ func from_save(state: Dictionary) -> void:
 	var saved_offcut: Variant = state.get("offcut")
 	for kind: String in offcut:
 		offcut[kind] = clampi(int(saved_offcut.get(kind, 0)), 0, 1) if saved_offcut is Dictionary else 0
+	bow_party = clampi(int(state.get("bow_party", 0)), 0, 5)
 	var saved_stock: Variant = state.get("stock")
 	if saved_stock is Dictionary:
 		for tool: String in saved_stock:

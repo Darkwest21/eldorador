@@ -1344,6 +1344,56 @@ func _show_fresh(on: bool) -> void:
 		_pick_fresh(0)
 
 
+## Výběr, kolik lidí s lukem půjde na zvíře. Ťuknutí mimo zavře.
+var _party: Control
+var _party_buttons: Array[Button] = []
+signal party_chosen(count: int)
+
+
+func ask_party(current: int) -> void:
+	if _party == null:
+		_build_party()
+	for i in _party_buttons.size():
+		_paint(_party_buttons[i], i + 1 == current)
+	_party.visible = true
+	_party.move_to_front()
+	_appear(_party)
+
+
+func _build_party() -> void:
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.35)
+	shade.size = Vector2(1280, 720)
+	shade.visible = false
+	shade.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			shade.visible = false)
+	add_child(shade)
+	_party = shade
+	var back := ColorRect.new()
+	back.color = PANEL
+	back.position = Vector2(290, 270)
+	back.size = Vector2(700, 180)
+	shade.add_child(back)
+	for i in 5:
+		var button := _button(back, "")
+		button.position = Vector2(20 + i * 134, 24)
+		button.custom_minimum_size = Vector2(124, 132)
+		button.size = Vector2(124, 132)
+		_put(button, "ico_bow", Rect2(30, 10, 64, 64))
+		var number := _label(button)
+		number.text = str(i + 1)
+		number.add_theme_font_size_override("font_size", 40)
+		number.position = Vector2(0, 74)
+		number.size = Vector2(124, 52)
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.pressed.connect(func() -> void:
+			shade.visible = false
+			party_chosen.emit(i + 1))
+		_party_buttons.append(button)
+
+
 ## saved = je co ztratit, over = hra skončila porážkou (zbývá jen nová).
 func show_menu(saved: bool, over: bool = false) -> void:
 	_has_save = saved

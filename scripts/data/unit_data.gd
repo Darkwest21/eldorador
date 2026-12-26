@@ -23,8 +23,9 @@ extends Resource
 @export var range_per_level: float = 0.17
 
 @export_group("Vývoj")
-## Další stupeň (UnitData), prázdné = konec řady. Po vývoji začíná jednotka na 1. úrovni, proto musí být
-## už tehdy aspoň tak silná jako předchozí stupeň vylepšený naplno.
+## Další stupeň (UnitData), prázdné = konec řady. Po vývoji začíná jednotka na 1. úrovni a má být už tehdy
+## asi o 20 % silnější za sekundu než předchozí stupeň vylepšený naplno (ať se vývoj vyplatí). Vyvinuté
+## stupně proto mají menší damage_per_level (0.15), aby konec řady neulítl.
 @export var evolves_to: Resource
 @export var evolve_cost: int = 0
 ## Od které vlny se dá vyvinout.

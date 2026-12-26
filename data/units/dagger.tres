@@ -7,9 +7,10 @@
 script = ExtResource("1")
 display_name = "Dýka"
 cost = 50
-damage = 37.0
+damage = 67.0
+damage_per_level = 0.15
 attack_range = 1.6
-cooldown = 0.55
+cooldown = 0.76
 projectile_speed = 0.0
 upgrade_cost = 40
 color = Color(0.6, 0.35, 0.15, 1)

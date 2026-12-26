@@ -7,9 +7,10 @@
 script = ExtResource("1")
 display_name = "Luk"
 cost = 60
-damage = 23.0
-attack_range = 4.8
-cooldown = 1.0
+damage = 45.0
+damage_per_level = 0.15
+attack_range = 5.0
+cooldown = 1.55
 projectile_speed = 12.0
 upgrade_cost = 50
 shot = "arrow"

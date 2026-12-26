@@ -309,3 +309,9 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Menu Nová hra (návrh A): tři karty, Zpět vlevo dole, Začít vpravo dole (scripts/nova_karta.gd).
 - U vybrané jednotky proužek zranění a dosah teď → po vylepšení, tečky úrovně (scripts/sila.gd).
 - Otevřené: luky pro více lidí (čeká na upřesnění), evoluce Kámen→Prak dává skoro nic.
+
+## Verze 91 (26. 12.)
+- Lov lučištníků bez označení: ťuknutí na zvíře, počet 1–5 se vybere jednou (bow_party se ukládá), podržením změna.
+- Evoluce se vyplatí: 1. úroveň dalšího stupně ≈ +20 % zranění za sekundu proti předchozímu na max, damage_per_level
+  vyvinutých 0.15, dosah u střelců neklesá. Síť → Katapult byl dřív velký propad, srovnáno.
+- Proužek u plně vylepšené jednotky ukazuje hodnoty po vývoji.
