@@ -33,6 +33,8 @@ static var battle_map: String = "udoli"
 static var switch_map: String = ""
 ## Nejvyšší vlna, kam se hráč kdy dostal (odemyká mapy).
 static var best_wave: int = 0
+## Vysvětlení hvězdy už hráč viděl.
+static var seen_star: bool = false
 
 
 static func load_all() -> void:
@@ -50,6 +52,7 @@ static func load_all() -> void:
 	known = file.get_value("hra", "known", [])
 	battle_map = str(file.get_value("hra", "battle_map", "udoli"))
 	best_wave = int(file.get_value("hra", "best_wave", 0))
+	seen_star = bool(file.get_value("hra", "seen_star", false))
 
 
 static func save_all() -> void:
@@ -65,6 +68,7 @@ static func save_all() -> void:
 	file.set_value("hra", "known", known)
 	file.set_value("hra", "battle_map", battle_map)
 	file.set_value("hra", "best_wave", best_wave)
+	file.set_value("hra", "seen_star", seen_star)
 	file.save(FILE)
 
 

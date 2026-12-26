@@ -232,6 +232,11 @@ var _line_row: HBoxContainer
 var _menu_settings: Button
 var _build_buttons: Array[Button] = []
 var _spacer: Control
+var _star_gap: Control
+## Otevřené okno o hvězdě (null = zavřené).
+var star_info: Control
+## Drží se zrovna tlačítko vývoje (čísla pak ukazují vývoj, ne hvězdu).
+var _peek_evolve := false
 ## Kdy naposledy přišlo tlačítko Zpět (ms).
 var _back_at: int = -1000
 ## Je co ztratit novou hrou.
@@ -359,6 +364,12 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_power.visible = false
 	bottom.add_child(_power)
 	# Prodej je úplně vpravo, ať se neťukne omylem.
+	# Mezera, která tlačítko s hvězdou odsune úplně doprava.
+	_star_gap = Control.new()
+	_star_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_star_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_star_gap.visible = false
+	bottom.add_child(_star_gap)
 	_tip(_upgrade, "Vylepšit", "Bude to silnější.")
 	_tip(_upgrade_all, "Vylepšit naplno", "Všechna vylepšení, na která máš jídlo.")
 	_tip(_evolve, "Vývoj", "Jednotka se změní na silnější.")
@@ -894,7 +905,7 @@ func _fit(button: Button) -> void:
 	button.custom_minimum_size.x = maxf(button.get_meta("least"), row.get_combined_minimum_size().x + 14.0)
 
 
-const POOR := Color(1.0, 0.58, 0.48)
+const POOR := Color(1.0, 0.36, 0.3)
 
 
 func _poor(button: Button) -> bool:
@@ -1100,6 +1111,7 @@ func _watch_hold() -> void:
 		if _hold in [_upgrade, _upgrade_all, _evolve] and _shown != null and is_instance_valid(_shown):
 			# Místo bubliny se ukážou čísla jednotky.
 			_peeking = true
+			_peek_evolve = _hold == _evolve
 			_show_power()
 			_power.visible = true
 		else:
@@ -1753,6 +1765,7 @@ func show_upgrade(unit: Node2D) -> void:
 	_shown = unit
 	var soldier := unit is Unit
 	_upgrade.visible = unit != null and unit.can_upgrade()
+	_place_upgrade(unit is Unit and unit.can_upgrade() and unit.star_next())
 	_move.visible = unit != null
 	_refresh_evolve()
 	for button in _build_buttons:
@@ -1875,10 +1888,71 @@ func set_build(base: Resource, now: Resource, price: int) -> void:
 				item[1] = [now.display_name, "", "", now] if now is UnitData else [now.display_name, "Past na cestu, ubere část zbývajícího života." if now.slow <= 0.0 else "Past na cestu, nepřítele zpomalí.", "%d jídla" % price]
 
 
+## Hvězda stojí úplně vpravo, ať se neplete s vývojem; šipka zůstává vlevo.
+func _place_upgrade(star: bool) -> void:
+	var row := _upgrade.get_parent()
+	if star:
+		row.move_child(_star_gap, -1)
+		row.move_child(_upgrade, -1)
+	elif _upgrade.get_index() > _upgrade_all.get_index():
+		row.move_child(_upgrade, _upgrade_all.get_index())
+	_star_gap.visible = star
+
+
+## Jednou na začátku: co dělá hvězda. Hra mezitím stojí.
+func explain_star(unit: Unit) -> void:
+	var was := get_tree().paused
+	get_tree().paused = true
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.65)
+	shade.size = Vector2(1280, 720)
+	shade.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(shade)
+	star_info = shade
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.border_color = GOLD
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(20)
+	style.set_content_margin_all(28)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.position = Vector2(290, 190)
+	panel.custom_minimum_size = Vector2(700, 0)
+	shade.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	panel.add_child(box)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	box.add_child(head)
+	var icon := Ikona.new()
+	icon.shape = "star"
+	icon.custom_minimum_size = Vector2(46, 46)
+	head.add_child(icon)
+	var title := _label(head)
+	title.text = "Hvězda"
+	title.add_theme_font_size_override("font_size", 34)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var close := _button(head, "✕")
+	close.custom_minimum_size = Vector2(72, 64)
+	var text := _label(box)
+	text.text = "Jednotka se nezmění, jen hodně zesílí. Potom sbíráš šipky znovu, nejvýš 3 hvězdy.\n\nS hvězdou už se nevyvine."
+	text.text += "\nSpeciální útok jí zůstane." if unit.data.skill != "" else "\n%s speciální útok nemá, vývoj se vyplatí víc." % unit.data.display_name
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_theme_font_size_override("font_size", 25)
+	close.pressed.connect(func() -> void:
+		Settings.seen_star = true
+		Settings.save_all()
+		star_info = null
+		shade.queue_free()
+		get_tree().paused = was)
+
+
 ## Čísla vybrané jednotky nebo pasti.
 func _show_power() -> void:
 	if _shown is Unit:
-		_power.show_unit(_shown)
+		_power.show_unit(_shown, _peeking and _peek_evolve)
 	else:
 		_power.show_trap(_shown)
 

@@ -69,11 +69,14 @@ func steps() -> int:
 	return stars * data.max_level + level - 1
 
 
-## Kolikrát silnější je po daném počtu vylepšení. Od první hvězdy přidá krok jen polovinu,
-## ať jednotka není moc silná, když cena dál roste.
+## Kolikrát silnější je po daném počtu vylepšení. Hvězda je velký skok: první zdvojnásobí
+## sílu jednotky se třemi šipkami (×2 → ×4), další šipky a hvězdy přidávají dál.
 static func power_of(unit_data: UnitData, count: int) -> float:
-	var full := unit_data.max_level - 1
-	return 1.0 + unit_data.damage_per_level * (mini(count, full) + 0.5 * maxi(count - full, 0))
+	var rank := count / unit_data.max_level
+	var arrows := count % unit_data.max_level
+	if rank == 0:
+		return 1.0 + unit_data.damage_per_level * arrows
+	return 1.0 + unit_data.damage_per_level * (12 * rank - 3 + 2 * arrows)
 
 
 ## Vylepšení z osady: jméno jednotky -> kolikrát delší dostřel.

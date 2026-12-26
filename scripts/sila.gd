@@ -74,7 +74,7 @@ static func icon(on: CanvasItem, kind: int, at: Vector2) -> void:
 			at + Vector2(-4, 15), at + Vector2(10, -4), at + Vector2(1, -4)]), GOLD)
 
 
-func show_unit(unit: Unit) -> void:
+func show_unit(unit: Unit, evolving: bool = false) -> void:
 	var data := unit.data
 	var next := data.evolves_to as UnitData
 	_level = unit.level
@@ -83,14 +83,14 @@ func show_unit(unit: Unit) -> void:
 	var now := stats(unit)
 	var damage := unit.damage() * salvo(data)
 	_groups = [[0, now[0], "", false], [1, now[1], "", false]]
-	if unit.can_upgrade():
+	if unit.can_upgrade() and not (evolving and next != null):
 		# Kolik to bude po dalším vylepšení (i s tím, co vyzkoumala knihovna).
 		var factor := damage / Unit.power_of(data, unit.steps())
 		_groups[0][2] = number(factor * Unit.power_of(data, unit.steps() + 1))
 		if unit.stars == 0 and not unit.star_next():
 			_groups[1][2] = reach_number(unit.attack_range() + data.range_per_level * Unit.boost_of(data))
 	elif next != null:
-		# Vylepšená naplno: tohle bude mít po vývoji. Co klesne, je červeně.
+		# Vývoj (nebo už není co vylepšit): tohle bude mít po něm. Co klesne, je červeně.
 		var bonus := unit.damage() / (data.damage * Unit.power_of(data, unit.steps()))
 		var after := next.damage * bonus * salvo(next)
 		var reach := next.attack_range * Unit.boost_of(next)

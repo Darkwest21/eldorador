@@ -398,3 +398,10 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 104 (27. 12.)
 - Zbraně na blízko: d <= dosah + e/2 (e = půl těla směrem k jednotce, EnemyData.body změřeno z obrázků). Střelci beze změny. Šipky dál přidávají i dosah (čeká na potvrzení).
 - Bahno: 10/20/30 %, jen po dobu dotyku (Enemy.muds), bez času. Ikona tlapy (ico_paw). Evoluce bahna později.
+
+## Verze 105 (27. 12.)
+- Oprava: podržení vývoje ukazovalo čísla hvězdy (chyba z 103).
+- Hvězda: 1. zdvojnásobí sílu jednotky se 3 šipkami (×2 → ×4), další šipka po hvězdě +2/3 základu, další hvězda ×8 a ×12.
+- Tlačítko hvězdy úplně vpravo; při prvním ťuknutí okno s vysvětlením (hra stojí, křížek, pak už nikdy).
+- POOR zpět na (1.0, 0.36, 0.3).
+- Tipy (9 návrhů) čekají na schválení; přepínač v nastavení, výchozí vypnuto.

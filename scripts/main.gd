@@ -670,6 +670,10 @@ func _pick(unit: Node2D) -> void:
 func _upgrade_picked() -> void:
 	if picked == null or not picked.can_upgrade():
 		return
+	# Před první hvězdou se jednou vysvětlí, co dělá. Koupí se až dalším ťuknutím.
+	if picked is Unit and picked.star_next() and not Settings.seen_star:
+		hud.explain_star(picked)
+		return
 	if not economy.spend(picked.upgrade_price()):
 		hud.no_food()
 		hud.set_hint("Málo masa")
