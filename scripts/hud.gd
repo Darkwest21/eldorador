@@ -64,6 +64,9 @@ var _hint: Label
 var _upgrade: Button
 ## Statistiky jednotky: jen při podržení tlačítka vylepšení (a chvíli po puštění).
 var _peeking := false
+## Poslední zmáčknuté tlačítko s cenou a do kdy bliká počítadlo.
+var _touched: Button
+var _blink := 0
 var _peek_until := 0
 var _upgrade_all: Button
 var _move: Button
@@ -321,6 +324,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		button.set_meta("price", data.cost)
 		button.set_meta("base", data)
 		_price_label(button).text = str(data.cost)
+		_fit(button)
 		_paint(button, false)
 		button.toggle_mode = true
 		_paint_chosen(button)
@@ -874,6 +878,43 @@ func _price_label(button: Button) -> Label:
 	return button.get_child(0).get_child(1)
 
 
+## Zapíše cenu na tlačítko: vejde se do něj, a když na ni není, je červená.
+func _show_price(button: Button, value: int) -> void:
+	_price_label(button).text = str(value)
+	button.set_meta("price", value)
+	_fit(button)
+	_paint_price(button)
+
+
+## Tlačítko je aspoň tak široké jako obrázek, cena a ikonka masa.
+func _fit(button: Button) -> void:
+	if not button.has_meta("least"):
+		button.set_meta("least", button.custom_minimum_size.x)
+	var row := button.get_child(0) as Control
+	button.custom_minimum_size.x = maxf(button.get_meta("least"), row.get_combined_minimum_size().x + 14.0)
+
+
+const POOR := Color(1.0, 0.58, 0.48)
+
+
+func _poor(button: Button) -> bool:
+	return not Settings.test_mode and button.has_meta("price") and _food_now < int(button.get_meta("price"))
+
+
+func _paint_price(button: Button) -> void:
+	var label: Label = button.get_meta("cost") if button.has_meta("cost") else _price_label(button)
+	# Na zvoleném (žlutém) tlačítku je vidět jen tmavá červená.
+	var red := Color(0.55, 0.05, 0.02) if button.toggle_mode and button.button_pressed else POOR
+	label.add_theme_color_override("font_color", red if not button.disabled and _poor(button) else CREAM)
+
+
+func _set_upgrade_icon(shape: String) -> void:
+	var icon := _upgrade.get_child(0).get_child(0) as Ikona
+	if icon.shape != shape:
+		icon.shape = shape
+		icon.queue_redraw()
+
+
 func set_lasso(on: bool) -> void:
 	_lasso_button.modulate = Color(1.5, 1.35, 0.6) if on else Color.WHITE
 
@@ -1001,6 +1042,9 @@ func _wood_price(parent: Node, kind: String) -> HBoxContainer:
 # --- Podržení prstu ---
 
 func _process(_delta: float) -> void:
+	if _blink > 0 and Time.get_ticks_msec() >= _blink:
+		_blink = 0
+		_paint_prices()
 	_watch_hold()
 	if _power != null and _power.visible and not _peeking and Time.get_ticks_msec() > _peek_until:
 		_power.visible = false
@@ -1718,14 +1762,17 @@ func show_upgrade(unit: Node2D) -> void:
 		return
 	if not soldier:
 		if unit.can_upgrade():
-			_price_label(_upgrade).text = str(unit.upgrade_price())
-		_price_label(_move).text = str(unit.move_price())
+			_show_price(_upgrade, unit.upgrade_price())
+			_set_upgrade_icon("up")
+		_show_price(_move, unit.move_price())
 		set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
 		return
 	if unit.can_upgrade():
-		_price_label(_upgrade).text = str(unit.upgrade_price())
-	_price_label(_move).text = str(unit.move_price())
-	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
+		_show_price(_upgrade, unit.upgrade_price())
+		_set_upgrade_icon("star" if unit.star_next() else "up")
+	_show_price(_move, unit.move_price())
+	var rank := "" if unit.stars == 0 else ", %s" % ["1 hvězda", "2 hvězdy", "3 hvězdy"][unit.stars - 1]
+	set_hint("%s, úroveň %d%s" % [unit.data.display_name, unit.level, rank])
 
 
 func set_selling(on: bool) -> void:
@@ -1788,6 +1835,9 @@ func show_lines(lines: Array) -> void:
 		cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if line["open"]:
 			cost.text = str(line["price"])
+			card.set_meta("price", line["price"])
+			card.set_meta("cost", cost)
+			card.button_down.connect(func() -> void: _touched = card)
 			row.add_child(_picture("ico_food", Vector2(20, 20)))
 			var armed := [false]
 			card.pressed.connect(func() -> void:
@@ -1803,6 +1853,7 @@ func show_lines(lines: Array) -> void:
 			card.disabled = true
 			next.modulate = Color(1, 1, 1, 0.45)
 	_line_row.visible = true
+	_paint_prices()
 	_battle_row.visible = false
 	_evolve_lines.modulate = Color(1.5, 1.35, 0.6)
 
@@ -1817,6 +1868,7 @@ func set_build(base: Resource, now: Resource, price: int) -> void:
 		(button.get_child(0).get_child(0) as TextureRect).texture = Art.named(now.resource_path.get_file().get_basename())
 		if not button.disabled:
 			_price_label(button).text = str(price)
+			_fit(button)
 		_paint_prices()
 		for item: Array in _tips:
 			if item[0] == button:
@@ -1847,13 +1899,24 @@ func _refresh_evolve() -> void:
 		_price_label(_upgrade_all).text = "%d×  %d" % [got.x, got.y]
 	# Vývoj se nabídne, až když je jednotka vylepšená naplno.
 	var next: Resource = _shown.data.evolves_to if _shown != null else null
-	_evolve.visible = next != null and not (_shown.can_upgrade() and not Settings.test_mode)
+	var ready := false
+	if _shown is Unit:
+		# S hvězdou už se jednotka nevyvíjí, nechává si svůj útok.
+		ready = _shown.level >= _shown.data.max_level and _shown.stars == 0
+	elif _shown != null:
+		ready = not _shown.can_upgrade()
+	_evolve.visible = next != null and (ready or Settings.test_mode)
 	if not _evolve.visible:
 		return
 	var open: bool = _shown.can_evolve(_wave_number)
 	_evolve.disabled = not open
 	(_evolve.get_child(0).get_child(0) as TextureRect).texture = Art.of(next)
-	_price_label(_evolve).text = str(_shown.data.evolve_cost) if open else "vlna %d" % _shown.data.evolve_wave
+	if open:
+		_show_price(_evolve, _shown.data.evolve_cost)
+	else:
+		_price_label(_evolve).text = "vlna %d" % _shown.data.evolve_wave
+		_evolve.remove_meta("price")
+		_fit(_evolve)
 	# U zamčeného vývoje ikonka masa nedává smysl.
 	(_evolve.get_child(0).get_child(2) as Control).visible = open
 
@@ -1880,6 +1943,7 @@ func _act_button(parent: Node, shape: String) -> Button:
 	var cost := _label(row)
 	cost.add_theme_font_size_override("font_size", 20)
 	row.add_child(_picture("ico_food", Vector2(20, 20)))
+	button.button_down.connect(func() -> void: _touched = button)
 	return button
 
 
@@ -2349,36 +2413,50 @@ func clear_build() -> void:
 	_paint_prices()
 
 
-## Na tohle není dost masa: počítadlo nahoře zčervená a zatřese se.
+## Na tohle není dost masa: cena i počítadlo se zavrtí, chrastí kosti.
 func no_food(button: Button = null) -> void:
-	Zvuk.play("thud", -6.0)
-	var box: Control = _food.get_parent()
-	for part: Control in [box, button]:
+	Zvuk.play("bones", -4.0)
+	if button == null:
+		for build in _build_buttons:
+			if build.button_pressed and build.is_visible_in_tree():
+				button = build
+		if button == null and is_instance_valid(_touched):
+			button = _touched
+	for part: Control in [_food.get_parent(), button]:
 		if part == null or not part.is_visible_in_tree():
 			continue
 		part.pivot_offset = part.size / 2.0
-		part.modulate = Color(2.4, 0.35, 0.3)
-		part.scale = Vector2.ONE * 1.3
 		part.rotation = 0.0
 		var tween := part.create_tween()
-		for turn: float in [0.14, -0.14, 0.09, -0.09, 0.0]:
-			tween.tween_property(part, "rotation", turn, 0.08)
-		tween.parallel().tween_property(part, "scale", Vector2.ONE, 0.5)
-		tween.tween_property(part, "modulate", Color.WHITE, 0.35)
+		for turn: float in [0.07, -0.07, 0.04, -0.04, 0.0]:
+			tween.tween_property(part, "rotation", turn, 0.07)
+	if _food.get_parent().is_visible_in_tree():
+		# Počítadlo na chvíli zrůžoví.
+		_blink = Time.get_ticks_msec() + 900
+		_paint_prices()
 
 
 ## Ceny, na které není maso, jsou červené.
 func _paint_prices() -> void:
 	for button in _build_buttons:
-		var poor := not button.disabled and not Settings.test_mode and _food_now < int(button.get_meta("price"))
-		_price_label(button).add_theme_color_override("font_color", Color(1.0, 0.36, 0.3) if poor else CREAM)
+		_paint_price(button)
+	for button: Button in [_upgrade, _move, _evolve]:
+		if button != null and button.has_meta("price"):
+			_paint_price(button)
+	if _line_row != null:
+		for card in _line_row.get_children():
+			if card is Button and card.has_meta("price"):
+				_paint_price(card)
 	# Dokud je vybraná stavba, na kterou není, svítí červeně i počítadlo.
-	var wanting := not Settings.test_mode and _build_buttons.any(func(b: Button) -> bool:
-		return b.button_pressed and _food_now < int(b.get_meta("price")))
-	_food.add_theme_color_override("font_color", Color(1.0, 0.36, 0.3) if wanting else CREAM)
+	var wanting := Time.get_ticks_msec() < _blink or _build_buttons.any(func(b: Button) -> bool:
+		return b.button_pressed and _poor(b))
+	_food.add_theme_color_override("font_color", POOR if wanting else CREAM)
 
 
 func set_food(value: int) -> void:
+	# Maso přibylo: varovné zrůžovění hned zmizí.
+	if value > _food_now:
+		_blink = 0
 	_food_now = value
 	if _shown != null and is_instance_valid(_shown) and _shown is Unit:
 		_refresh_evolve()

@@ -388,3 +388,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Kůl bere procento ze zbývajícího života (strop 50 / 70 % zůstal).
 - Speciální útoky bez nápisů, jemnější záře a čáry. Vír sekery beze změny.
 - Verze 101: tvrzení o opravě životů po restartu bylo mylné (hra to už uměla), zbytečný kód odstraněn.
+
+## Verze 103 (26. 12.)
+- Hodnosti A: 3 šipky → hvězda → znovu, až 3 hvězdy. Krok n stojí upgrade_cost*n, od první hvězdy přidá jen půl poškození. Dosah už neroste. Jednotka s hvězdou se nevyvíjí (ani vývojem řady).
+- Málo masa: jemná červená, zatřesení, i u vylepšit/přesunout/vývoj/karet řad; tlačítko se roztáhne podle ceny.
+- Zvuky: horn, die, build, place_stake, place_mud, bones.
+- Návrh dosahu (5 možností, doporučena 3) čeká na výběr.

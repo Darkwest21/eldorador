@@ -13,6 +13,7 @@ const SIZE := 30
 var _groups: Array = []
 var _level := 1
 var _max := 4
+var _stars := 0
 
 
 func _ready() -> void:
@@ -80,17 +81,19 @@ func show_unit(unit: Unit) -> void:
 	var next := data.evolves_to as UnitData
 	_level = unit.level
 	_max = data.max_level
+	_stars = unit.stars
 	var now := stats(unit)
 	var damage := unit.damage() * salvo(data)
 	_groups = [[0, now[0], "", false], [1, now[1], "", false]]
 	if unit.can_upgrade():
 		# Kolik to bude po dalším vylepšení (i s tím, co vyzkoumala knihovna).
-		var factor := damage / (1.0 + data.damage_per_level * (_level - 1))
-		_groups[0][2] = number(factor * (1.0 + data.damage_per_level * _level))
-		_groups[1][2] = reach_number(unit.attack_range() + data.range_per_level * Unit.boost_of(data))
+		var factor := damage / Unit.power_of(data, unit.steps())
+		_groups[0][2] = number(factor * Unit.power_of(data, unit.steps() + 1))
+		if unit.stars == 0 and not unit.star_next():
+			_groups[1][2] = reach_number(unit.attack_range() + data.range_per_level * Unit.boost_of(data))
 	elif next != null:
 		# Vylepšená naplno: tohle bude mít po vývoji. Co klesne, je červeně.
-		var bonus := unit.damage() / (data.damage * (1.0 + data.damage_per_level * (_level - 1)))
+		var bonus := unit.damage() / (data.damage * Unit.power_of(data, unit.steps()))
 		var after := next.damage * bonus * salvo(next)
 		var reach := next.attack_range * Unit.boost_of(next)
 		_groups[0][2] = number(after)
@@ -114,6 +117,7 @@ func show_trap(trap: Trap) -> void:
 	var values: Array = data.slow_times if slows else data.share
 	_level = trap.level
 	_max = Trap.MAX_LEVEL
+	_stars = 0
 	var kind := 3 if slows else 0
 	_groups = [[kind, _trap_number(slows, values[_level - 1]), "", false]]
 	if trap.can_upgrade():
@@ -152,7 +156,7 @@ func _lay_out(draw: bool) -> float:
 				draw_string(font, Vector2(x, mid + 11), group[2], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, color)
 			x += font.get_string_size(group[2], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
 		x += 24.0
-	return x + _max * 20.0 + 8.0
+	return x + (_max + _stars) * 20.0 + 8.0
 
 
 func _draw() -> void:
@@ -166,3 +170,9 @@ func _draw() -> void:
 	for i in _max:
 		var color := GOLD if i < _level else (GREEN if i == _level else Color(0.31, 0.33, 0.31))
 		draw_circle(Vector2(size.x - 20 - (_max - 1 - i) * 20, size.y / 2.0), 7, color)
+	for i in _stars:
+		var at := Vector2(size.x - 20 - (_max + i) * 20, size.y / 2.0)
+		var points := PackedVector2Array()
+		for k in 10:
+			points.append(at + Vector2.from_angle(-PI / 2.0 + k * PI / 5.0) * (10.0 if k % 2 == 0 else 4.5))
+		draw_colored_polygon(points, GOLD)

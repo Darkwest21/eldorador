@@ -173,7 +173,7 @@ func _unit_text(data: UnitData) -> String:
 	if data.skill != "":
 		text += " " + Schopnost.text(data)
 	if data.max_level > 1:
-		text += " Vylepšení (úroveň až %d): pokaždé +%d %% zranění a delší dosah." % [data.max_level, roundi(data.damage_per_level * 100)]
+		text += " Vylepšení (úroveň až %d): pokaždé +%d %% zranění a delší dosah. Potom hvězdy (až 3): místo vývoje si necháš speciální útok." % [data.max_level, roundi(data.damage_per_level * 100)]
 	return text + _next(data.evolves_to, "u", data)
 
 

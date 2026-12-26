@@ -165,7 +165,6 @@ def battle():
         x = low(saw(2 * np.pi * freq * s * (1 + 0.004 * np.sin(2 * np.pi * 5 * s))), 1100)
         return x * np.minimum(1, s / 0.07) * np.minimum(1, (seconds - s) / 0.12)
 
-    save("horn", mix((0, blow(196, 0.38)), (0.34, blow(294, 0.7)), (0.34, 0.4 * blow(147, 0.7))), 0.5)
     save("lose", mix((0, blow(220, 0.4)), (0.38, blow(175, 0.4)), (0.76, blow(131, 1.1))), 0.6)
     save("mud", mix((0, decay(low(noise(0.22), 600), 0.06, 0.02)), (0.03, 0.7 * decay(sweep(130, 320, 0.12), 0.05, 0.02))), 0.5)
     save("stake", mix((0, decay(band(noise(0.1), 250, 1400), 0.015)), (0.015, 0.5 * decay(band(noise(0.06), 400, 1800), 0.012)),
@@ -274,6 +273,64 @@ def village():
     save("bird2", mix((0, caw(380, 300, 0.13)), (0.19, caw(420, 290)), (0.31, caw(400, 260, 0.11))), 0.2)
 
 
+def themed():
+    """Vlna, smrt zvířete, stavění jednotek a pastí, chrastění kostí. Vlastní náhoda, ostatní zvuky se nemění."""
+    own = np.random.default_rng(31)
+
+    def air(seconds):
+        return own.uniform(-1, 1, int(RATE * seconds))
+
+    def skin(pitch, tau=0.2):
+        """Velký kožený buben."""
+        body = decay(sweep(pitch * 1.5, pitch, 0.6), tau, 0.004) + 0.45 * decay(sweep(pitch * 2.4, pitch * 1.6, 0.6), tau * 0.4, 0.004)
+        return body + 0.5 * decay(low(air(0.6), 900), 0.03, 0.002)
+
+    def horn_note(freq, seconds):
+        """Zvířecí roh: hluboký, s pozvolným náběhem, žádná trubka."""
+        s = t(seconds)
+        bend = 1.0 - 0.06 * np.exp(-s / 0.12) + 0.006 * np.sin(2 * np.pi * 4.5 * s)
+        phase = 2 * np.pi * np.cumsum(freq * bend) / RATE
+        x = low(0.55 * saw(phase) + 0.45 * np.sin(phase), 620) + 0.05 * band(air(seconds), 250, 900)
+        return x * np.minimum(1, s / 0.16) * np.minimum(1, (seconds - s) / 0.35)
+
+    # Začátek vlny: tři bubny a za nimi dlouhé zatroubení na roh.
+    save("horn", mix((0, skin(62)), (0.24, 0.7 * skin(62)), (0.48, 1.1 * skin(52, 0.3)),
+                     (0.5, 0.55 * horn_note(131, 1.1)), (0.5, 0.25 * horn_note(196, 1.1))), 0.55)
+    # Zvíře padne: krátké zabručení, tupé žuchnutí a zašustění.
+    groan = animal(150, 70, 0.24, rough=0.6, buzz=0.55, cut=600)
+    save("die", mix((0, 0.55 * groan), (0.14, decay(sweep(105, 45, 0.25), 0.07)),
+                    (0.14, 0.7 * decay(low(air(0.25), 420), 0.05)), (0.18, 0.18 * bell(band(air(0.2), 500, 1800), 0.3, 0.2))), 0.42)
+    # Jednotka přišla na místo: dva kroky, zavrzání kůže a ťuknutí holí o zem.
+    step = decay(low(air(0.09), 700), 0.018) + 0.8 * decay(sweep(130, 70, 0.09), 0.022)
+    creak = bell(low(saw(2 * np.pi * np.cumsum(np.linspace(70, 105, int(RATE * 0.12))) / RATE), 700), 0.5, 0.25)
+    save("build", mix((0, 0.8 * step), (0.11, step), (0.13, 0.22 * creak), (0.24, 0.7 * knock(190, 0.035, 0.14, 0.35))), 0.5)
+
+    # Kůl: dvě krátká říznutí nože do dřeva a zaražení do země.
+    def shave(seconds):
+        grain = 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(110, 190, int(RATE * seconds))) / RATE))
+        return bell(band(air(seconds), 450, 2100) * grain, 0.55, 0.22)
+
+    save("place_stake", mix((0, shave(0.11)), (0.13, 0.9 * shave(0.1)), (0.26, knock(150, 0.04, 0.16, 0.4)),
+                            (0.26, 0.9 * decay(sweep(120, 55, 0.16), 0.04))), 0.55)
+
+    # Bahno: čvachtnutí a pár bublin.
+    squelch = bell(low(air(0.3), 1100) * (0.5 + np.abs(low(air(0.3), 28)) * 9), 0.3, 0.22)
+
+    def bubble(freq):
+        return decay(sweep(freq, freq * 2.1, 0.07), 0.025, 0.006)
+
+    save("place_mud", mix((0, squelch), (0, 0.7 * decay(sweep(150, 60, 0.2), 0.05, 0.01)),
+                          (0.17, 0.45 * bubble(170)), (0.27, 0.3 * bubble(230)), (0.34, 0.2 * bubble(200))), 0.55)
+
+    # Málo masa: tři duté kosti klesajícím tónem.
+    def bone(freq):
+        s = t(0.16)
+        x = sum(a * np.sin(2 * np.pi * freq * k * s) * np.exp(-s / tau) for k, tau, a in ((1.0, .045, 1.0), (2.76, .018, .45), (5.4, .007, .15)))
+        return x * np.minimum(1.0, s / 0.001) + 0.35 * decay(band(air(0.16), 800, 2800), 0.005, 0.0008)
+
+    save("bones", mix((0, bone(520)), (0.085, 0.85 * bone(430)), (0.18, bone(310))), 0.5)
+
+
 def controls():
     # Trhání stanu, vrčení smečky a závěrečná rána.
     d = t(0.34)
@@ -287,7 +344,6 @@ def controls():
     smash = low(noise(0.8), 900) * np.exp(-d / 0.13) + np.sin(2 * np.pi * 58 * d) * np.exp(-d / 0.2) * 1.4
     save("smash", smash, 0.6)
     save("tap", soft(262, 0.03, 0.12), 0.2)
-    save("build", mix((0, soft(147, 0.05, 0.2)), (0.1, soft(196, 0.06, 0.24))), 0.42)
     save("upgrade", mix((0, soft(262, 0.1, 0.28)), (0.1, soft(330, 0.1, 0.28)), (0.2, soft(392, 0.22, 0.6))), 0.36)
 
 
@@ -296,5 +352,6 @@ if __name__ == "__main__":
     battle()
     village()
     controls()
+    themed()
     names = sorted(f for f in os.listdir(OUT) if f.endswith(".wav"))
     print(len(names), "zvuků,", sum(os.path.getsize(os.path.join(OUT, f)) for f in names) // 1024, "KB")

@@ -868,7 +868,7 @@ func _move_to(cell: Vector2i) -> void:
 	holder[cell] = unit
 	map.occupied[cell] = true
 	unit.drop_in()
-	Zvuk.play("build")
+	Zvuk.play(_place_sound(unit.data))
 	_pick(null)
 	preview.clear()
 	hud.set_hint("")
@@ -933,12 +933,19 @@ func _try_build(cell: Vector2i) -> void:
 		hud.set_hint("Málo masa")
 		return
 	_put(selected, cell).drop_in()
-	Zvuk.play("build")
+	Zvuk.play(_place_sound(selected))
 	# Po postavení se stavění samo zruší.
 	selected = null
 	hud.clear_build()
 	preview.clear()
 	hud.set_hint("")
+
+
+## Kůl zní dřevem, bahno čvachtne, jednotka dojde na místo.
+func _place_sound(data: Resource) -> String:
+	if data is TrapData:
+		return "place_mud" if data.slow > 0.0 else "place_stake"
+	return "build"
 
 
 ## Postaví jednotku nebo past (nově i při načítání hry).
@@ -1121,7 +1128,7 @@ func _save(aside: bool = false) -> void:
 	var placed: Array = []
 	for cell in units:
 		var unit: Unit = units[cell]
-		placed.append([cell.x, cell.y, unit.data.resource_path, unit.level, unit.paid])
+		placed.append([cell.x, cell.y, unit.data.resource_path, unit.level, unit.paid, unit.stars])
 	for cell in traps:
 		placed.append([cell.x, cell.y, traps[cell].data.resource_path, traps[cell].level, traps[cell].paid])
 	var state := {
@@ -1169,6 +1176,7 @@ func _load(state: Dictionary) -> void:
 			cell = map.free_near(cell)
 			var unit: Unit = _put(data, cell)
 			unit.level = clampi(int(item[3]), 1, data.max_level)
+			unit.stars = clampi(int(item[5]), 0, Unit.STARS) if item.size() > 5 else 0
 			unit.paid = int(item[4]) if item.size() > 4 else 0
 			if unit.paid <= 0:
 				unit.paid = unit.old_paid()

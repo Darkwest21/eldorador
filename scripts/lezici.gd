@@ -31,7 +31,7 @@ func _ready() -> void:
 	else:
 		Castice.in_battle("blood", position, 0.8)
 		Castice.in_battle("dust", position, 1.4)
-		Zvuk.play("splat")
+		Zvuk.play("die")
 
 
 func _exit_tree() -> void:

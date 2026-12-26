@@ -17,6 +17,9 @@ const LOAD_TIME := 0.5
 
 var data: UnitData
 var level: int = 1
+## Hodnost: po třech šipkách přijde hvězda a šipky se sbírají znovu.
+const STARS := 3
+var stars := 0
 
 ## Sekundy do další rány; pod nulu jde jen o zbytek snímku, aby kadence nezávisela na FPS.
 var _cooldown: float = 0.0
@@ -58,7 +61,19 @@ var _over_used := false
 
 func damage() -> float:
 	var bonus := 1.2 if data.projectile_speed <= 0.0 and Vylepseni.done.has("sharp") else 1.0
-	return data.damage * (1.0 + data.damage_per_level * (level - 1)) * bonus
+	return data.damage * power_of(data, steps()) * bonus
+
+
+## Kolik vylepšení (šipek i hvězd) už jednotka dostala.
+func steps() -> int:
+	return stars * data.max_level + level - 1
+
+
+## Kolikrát silnější je po daném počtu vylepšení. Od první hvězdy přidá krok jen polovinu,
+## ať jednotka není moc silná, když cena dál roste.
+static func power_of(unit_data: UnitData, count: int) -> float:
+	var full := unit_data.max_level - 1
+	return 1.0 + unit_data.damage_per_level * (mini(count, full) + 0.5 * maxi(count - full, 0))
 
 
 ## Vylepšení z osady: jméno jednotky -> kolikrát delší dostřel.
@@ -70,30 +85,36 @@ static func boost_of(unit_data: UnitData) -> float:
 
 
 func attack_range() -> float:
-	return (data.attack_range + data.range_per_level * (level - 1)) * boost_of(data)
+	# Dosah roste jen první tři šipky a s hvězdou už neklesne.
+	return (data.attack_range + data.range_per_level * ((data.max_level if stars > 0 else level) - 1)) * boost_of(data)
 
 
 func can_upgrade() -> bool:
-	return level < data.max_level
+	return data.max_level > 1 and stars < STARS
 
 
+## Šipky jsou plné a další vylepšení je hvězda.
+func star_next() -> bool:
+	return can_upgrade() and level >= data.max_level
+
+
+## Každé další vylepšení je dražší.
 func upgrade_price() -> int:
-	return data.upgrade_cost * level
+	return data.upgrade_cost * (steps() + 1)
 
 
-func upgrade_all_price() -> int:
-	var sum := 0
-	for i in range(level, data.max_level):
-		sum += data.upgrade_cost * i
-	return sum
+## Kolik stála všechna vylepšení dohromady.
+func upgrades_cost() -> int:
+	return data.upgrade_cost * (steps() * (steps() + 1) / 2)
 
 
 ## Kolik vylepšení si hráč za "budget" může dovolit: x = počet, y = cena dohromady.
 func affordable(budget: int) -> Vector2i:
 	var count := 0
 	var sum := 0
-	for i in range(level, data.max_level):
-		var price: int = data.upgrade_cost * i
+	# Jen šipky do další hvězdy; hvězda se kupuje zvlášť.
+	for i in range(level, data.max_level if can_upgrade() else level):
+		var price: int = data.upgrade_cost * (stars * data.max_level + i)
 		if sum + price > budget and not Settings.test_mode:
 			break
 		sum += price
@@ -143,22 +164,26 @@ func sell_price() -> int:
 
 ## Polovina ceny jednotky (i s vývojem) a polovina toho, co stála vylepšení.
 func move_price() -> int:
-	var sum := build_price(data)
-	for i in range(1, level):
-		sum += data.upgrade_cost * i
-	return sum / 2
+	return (build_price(data) + upgrades_cost()) / 2
 
 
 func upgrade() -> void:
 	if can_upgrade():
 		if paid > 0:
 			paid += upgrade_price()
-		level += 1
+		if level < data.max_level:
+			level += 1
+		else:
+			stars += 1
+			level = 1
 		cheer()
 
 
 ## Vývoj celé řady: jednotka přejde na daný stupeň zadarmo (platí se za celou řadu).
 func join_line(target: UnitData) -> void:
+	# Jednotka s hvězdou zůstává, jaká je (i se svým speciálním útokem).
+	if stars > 0:
+		return
 	var keep := paid if paid > 0 else old_paid()
 	while data != target and data.evolves_to != null:
 		evolve()
@@ -166,7 +191,7 @@ func join_line(target: UnitData) -> void:
 
 
 func can_evolve(wave: int) -> bool:
-	return data.evolves_to != null and ((wave >= data.evolve_wave and not can_upgrade()) or Settings.test_mode)
+	return data.evolves_to != null and ((wave >= data.evolve_wave and level >= data.max_level and stars == 0) or Settings.test_mode)
 
 
 func evolve() -> void:
@@ -177,6 +202,7 @@ func evolve() -> void:
 	data = data.evolves_to
 	# Nový druh začíná nevylepšený.
 	level = 1
+	stars = 0
 	_attacks = 0
 	_kills = 0
 	_frenzy = 0.0
@@ -211,7 +237,14 @@ func _ready() -> void:
 	_angle = PI / 2.0 if position.y < GameMap.ROWS * GameMap.TILE / 2.0 else -PI / 2.0
 
 
+## Kolik vylepšení je zrovna nakreslených značkami.
+var _marks := 0
+
+
 func _process(delta: float) -> void:
+	if _marks != steps():
+		_marks = steps()
+		_over.queue_redraw()
 	_since += delta
 	_smash = maxf(_smash - delta, 0.0)
 	_fresh = maxf(_fresh - delta * 3.0, 0.0)
@@ -616,12 +649,6 @@ func _draw() -> void:
 		_draw_whirl()
 	else:
 		Vojak.draw(self, _old if _old != null else data, Vector2.ZERO, _angle, _since * rate(), _cooldown * rate(), _seen != null, _loading > 0.0, _fresh)
-	# Zlaté „šipky" nahoru jako na uniformě = úroveň.
-	for i in level - 1:
-		var tip := Vector2(0, 24 + i * 8)
-		var stripe := PackedVector2Array([tip + Vector2(-9, 7), tip, tip + Vector2(9, 7)])
-		draw_polyline(stripe, Color(0.17, 0.11, 0.07), 6.0)
-		draw_polyline(stripe, Color(1, 0.85, 0.1), 3.0)
 	if _smash > 0.0:
 		var t := 1.0 - _smash / 0.35
 		Fx.ring(self, _smash_at, data.special_radius * GameMap.TILE * (0.5 + 0.5 * t), Color(1, 0.6, 0.1, 1.0 - t))
@@ -633,7 +660,31 @@ func _draw_whirl() -> void:
 	Vojak.draw(self, data, Vector2.ZERO, _angle + spin, 10.0, 10.0, false)
 
 
+## Vpravo nahoře: hvězdy = hodnost, zlaté šipky pod nimi = úroveň.
+func _draw_marks() -> void:
+	var y := -31.0
+	if stars > 0:
+		for i in stars:
+			_star(Vector2(24.0 - i * 12.0, y + 6.0), 6.5)
+		y += 14.0
+	for i in level - 1:
+		var tip := Vector2(22.0, y + 2.0 + i * 6.4)
+		var stripe := PackedVector2Array([tip + Vector2(-7.2, 5.6), tip, tip + Vector2(7.2, 5.6)])
+		_over.draw_polyline(stripe, Color(0.17, 0.11, 0.07), 4.8)
+		_over.draw_polyline(stripe, Color(1, 0.85, 0.1), 2.4)
+
+
+func _star(at: Vector2, radius: float) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(at + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (radius if i % 2 == 0 else radius * 0.45))
+	_over.draw_colored_polygon(points, Color(1, 0.85, 0.1))
+	points.append(points[0])
+	_over.draw_polyline(points, Color(0.17, 0.11, 0.07), 1.6)
+
+
 func _draw_over() -> void:
+	_draw_marks()
 	if _whirl > 0.0:
 		var spin := (Schopnost.WHIRL_TIME - _whirl) * 17.0
 		var reach := attack_range() * GameMap.TILE

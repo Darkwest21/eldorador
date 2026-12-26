@@ -9,6 +9,13 @@ func _draw() -> void:
 	match shape:
 		"up":
 			_arrow(c, 1.0)
+		"star":
+			var star := PackedVector2Array()
+			for i in 10:
+				star.append(c + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (21.0 if i % 2 == 0 else 9.5))
+			draw_colored_polygon(star, Color(1, 0.85, 0.1))
+			star.append(star[0])
+			draw_polyline(star, Color(0.1, 0.07, 0.05), 2.0)
 		"up3":
 			for dx: float in [-14.0, 0.0, 14.0]:
 				_arrow(c + Vector2(dx, 4.0 if dx != 0.0 else -4.0), 0.55)
