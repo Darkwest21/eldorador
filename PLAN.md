@@ -351,3 +351,13 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - damage_per_level 1/3 (naplno 2×), každý vývoj L1 = 1,5× předchozí naplno. Pozdní vlny budou lehčí.
 - Pasti 3 stupně: kůl 8/12/16 % života (strop 50 % na zvíře), bahno 1,8/2,5/3,2 s a tmavne. Kůly.tres zrušen.
 - Čeká na výběr: vzhled kůlů, tlačítko vývoje, nové menu nastavení.
+
+## Verze 98 (26. 12.)
+
+- Vývoj celé řady: tlačítko se dvěma šipkami nahoře, dole karta pro každou řadu, na dvě ťuknutí. Cena jako tři plně vylepšené jednotky. Vyvinou se i stojící jednotky (začínají nevylepšené) a stavění pak staví nový druh. Vývoj jedné jednotky zůstává.
+- Jednotka si pamatuje, kolik jídla do ní šlo; prodej vrací 70 % z toho.
+- Prodej: měšec vedle kolečka zapne režim, ťuknutí na jednotku a fajfka. Křížek režim zavře.
+- Nastavení: řádky s ikonkami, dole velké ikony (menu, restart obrany), místo na dvě další.
+- Kůl: 1. a 2. stupeň jeden velký (2. od krve), 3. jáma s hroty a kostmi.
+
+Nápad na později: po dinosaurech temný les (slimák s lebkou, vlk kostlivec, několik druhů pavouků, duch). Nejdřív ukázat návrhy.

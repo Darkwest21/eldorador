@@ -206,9 +206,85 @@ def pale(s, x, y, k=1.0):
     return out
 
 s = Svg()
-save('stakes', s, pale(s, 36, 34, 0.75) + pale(s, 55, 44, 0.75) + pale(s, 32, 56, 0.75))
+BLOOD, GORE = '#b0150d', '#6e0c08'
+
+
+def drips(seed, x, y, spread_x, spread_y, n, big=2.4):
+    """Kaluž a cákance krve."""
+    r = random.Random(seed)
+    out = ell(x, y, spread_x * 0.8, spread_y * 0.6, GORE, 'stroke="none" opacity="0.92"')
+    out += ell(x - spread_x * 0.2, y - 0.6, spread_x * 0.45, spread_y * 0.3, BLOOD, 'stroke="none"')
+    for _ in range(n):
+        out += ell(round(x + r.uniform(-spread_x, spread_x), 1), round(y + r.uniform(-spread_y, spread_y), 1),
+                   round(r.uniform(0.8, big), 1), round(r.uniform(0.7, big * 0.8), 1), r.choice((BLOOD, GORE)), 'stroke="none"')
+    return out
+
+
+def sharp(s, x, y, tx, ty, w, blood=0.0):
+    """Ořezaný kůl od paty (x, y) ke špičce (tx, ty); blood = jak velký kus od špičky je od krve (0 až 1)."""
+    a = math.atan2(ty - y, tx - x)
+    d, n = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+
+    def at(back, side):
+        return (round(tx - d[0] * back + n[0] * side, 1), round(ty - d[1] * back + n[1] * side, 1))
+
+    length = math.hypot(tx - x, ty - y)
+    cut = min(w * 1.8, length * 0.6)
+    out = poly([(round(x + n[0] * w / 2, 1), round(y + n[1] * w / 2, 1)), at(cut, w / 2), at(cut, -w / 2),
+                (round(x - n[0] * w / 2, 1), round(y - n[1] * w / 2, 1))], s.grad(WOOD))
+    out += poly([at(cut, w / 2), at(0, 0), at(cut, -w / 2), at(cut * 0.78, -w * 0.12)], '#f5dfae')
+    # léta dřeva a kůra
+    out += line(f'M{at(cut + 2, w * 0.2)[0]} {at(cut + 2, w * 0.2)[1]} L{at(length - 3, w * 0.2)[0]} {at(length - 3, w * 0.2)[1]}', w * 0.1, DARK)
+    out += line(f'M{at(cut + 5, -w * 0.22)[0]} {at(cut + 5, -w * 0.22)[1]} L{at(length * 0.7, -w * 0.22)[0]} {at(length * 0.7, -w * 0.22)[1]}', w * 0.08, '#c9985c')
+    if blood:
+        end = cut * (0.55 + 0.45 * blood) + length * 0.3 * blood
+        edge = min(end, cut)
+        half = w / 2 * edge / cut
+        pts = [at(0, 0), at(edge, half)]
+        if end > cut:
+            pts += [at(end * 0.95, w * 0.42), at(end * 0.72, w * 0.18), at(end, w * 0.02), at(end * 0.78, -w * 0.2), at(end * 0.92, -w * 0.45)]
+        else:
+            pts += [at(edge * 1.25, w * 0.08)]
+        pts += [at(edge, -half)]
+        out += path('M' + ' L'.join(f'{px} {py}' for px, py in pts) + ' Z', BLOOD, f'stroke="{O}" stroke-width="0.8"')
+        out += line(f'M{at(2, 0.3)[0]} {at(2, 0.3)[1]} L{at(edge * 0.8, half * 0.45)[0]} {at(edge * 0.8, half * 0.45)[1]}', 1.0, '#ff6a52')
+        # kapky stékající po dřevě
+        for back, side, size in ((end + 2.5, -w * 0.2, 1.7), (end * 0.9 + 6, w * 0.28, 1.3)):
+            if blood > 0.4 and back < length - 2:
+                px, py = at(back, side)
+                out += ell(px, py, size, size * 1.25, BLOOD, 'stroke="none"')
+    return out
+
+
+def stump(s, x, y, tx, ty, w, blood=0.0):
+    """Kůl s hlínou u paty a stínem."""
+    out = ell(x, y + 2, w * 0.95, w * 0.5, s.grad('#6b4a2f'))
+    out += sharp(s, x, y, tx, ty, w, blood)
+    out += ell(x - 1, y + 3, w * 0.62, w * 0.22, s.grad('#8a6a44'), 'stroke-width="1.2"')
+    return out
+
+
+# Kůl 1. a 2. stupně: jeden tlustý, velký přes celé pole; 2. je od krve.
 s = Svg()
-save('stake', s, pale(s, 46, 49, 1.15))
+save('stake', s, ell(30, 52, 21, 8, '#000000', 'stroke="none" opacity="0.3"') + stump(s, 45, 49, 9, 6, 15))
+s = Svg()
+save('stake_2', s, ell(30, 52, 21, 8, '#000000', 'stroke="none" opacity="0.3"') + drips(5, 22, 51, 17, 8, 12, 3.0)
+     + drips(9, 46, 26, 8, 9, 5, 2.0) + stump(s, 45, 49, 9, 6, 15, 0.75))
+# 3. stupeň: jáma plná hrotů, úplně od krve.
+s = Svg()
+body = ell(32, 36, 30, 25, '#000000', 'stroke="none" opacity="0.28"')
+body += ell(32, 33, 30, 25, s.grad('#8a6a43')) + ell(32, 35, 24, 19, '#2e1d10', 'stroke-width="1.4"')
+body += ''.join(ell(x, y, r, r * 0.8, '#a5845a', 'stroke-width="0.8"') for x, y, r in ((6, 27, 2.6), (57, 24, 2.2), (59, 42, 2.8), (9, 47, 2), (33, 9.5, 2.2), (47, 55, 1.8)))
+body += drips(3, 32, 41, 19, 11, 16, 2.8)
+for x, y, tx, ty, w in ((19, 35, 13, 13, 7), (33, 31, 31, 6, 7.5), (46, 35, 52, 13, 7), (24, 47, 18, 24, 7.5), (40, 47, 44, 23, 7.5), (32, 55, 31, 35, 7), (14, 46, 7, 32, 5.5), (50, 46, 57, 32, 5.5)):
+    body += sharp(s, x, y, tx, ty, w, 0.45 if ty > 20 else 0.62) + ell(x, y + 0.5, w * 0.6, w * 0.28, '#2e1d10', 'stroke="none"')
+# zbytky po předchozích návštěvnících: lebka, kosti a cár kůže
+body += rod('M41 56 L53 51', '#e9e0c6', 1.6) + ell(41, 56, 1.8, 1.8, '#e9e0c6', 'stroke-width="0.8"') + ell(53.5, 50.8, 1.8, 1.8, '#e9e0c6', 'stroke-width="0.8"')
+body += ell(22, 55, 5.5, 4.8, s.grad('#e9e0c6'), 'stroke-width="1.2"') + path('M19 58 L25 58 L24 61.5 L20 61.5 Z', '#d8ceb0', 'stroke-width="0.9"')
+body += ell(19.8, 54.5, 1.5, 1.7, '#2e1d10', 'stroke="none"') + ell(24.4, 54.5, 1.5, 1.7, '#2e1d10', 'stroke="none"')
+body += path('M50 30 L58 29 L56 36 L53 34 L51 37 Z', '#7a4a2c', 'stroke-width="0.9"')
+body += drips(11, 14, 55, 8, 4, 6, 2.2) + drips(17, 52, 53, 7, 4, 5, 2.0) + drips(23, 55, 18, 4, 4, 3, 1.6)
+save('stake_3', s, body)
 s = Svg()
 body = path('M10 22 Q16 6 32 10 Q46 4 54 18 Q64 30 55 42 Q56 58 38 55 Q26 64 15 52 Q2 46 8 34 Q4 26 10 22 Z', s.grad('#5f4326'), f'stroke="#3d2a16" stroke-width="1.5"')
 body += ''.join(ell(x, y, rx, ry, '#8a6b45', 'stroke="none" opacity="0.8"') for x, y, rx, ry in ((22, 20, 7, 3), (42, 36, 9, 4), (24, 44, 6, 2.5), (44, 17, 4, 2)))
@@ -1633,7 +1709,6 @@ save('ico_sell', s, '<g transform="scale(0.64)">'
      + line('M40 56 C36 66 40 76 50 78 M28 66 q2 8 8 12', 3.5)
      + ell(78, 84, 11, 11, '#f0c14b') + ell(88, 68, 8, 8, '#f0c14b') + '</g>', px=104, stroke=3.5)
 s = Svg()
-s = Svg()
 save('ico_hammer', s, f'<g transform="translate(32 32) rotate(38) scale(2.7) translate(-1.2 6)">{mallet(s, 0, 0)}</g>', px=96, stroke=0.6)
 s = Svg()
 s = Svg()
@@ -1739,3 +1814,28 @@ pathlib.Path('kresby/heap.svg').write_text(
     '<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="-36 -58 72 72">'
     '<ellipse cx="0" cy="0" rx="30" ry="6" fill="#2b1d12" opacity=".3"/><path d="M-27 0 Q-18 -24 -2 -22 Q17 -21 28 0 Q0 5 -27 0Z" fill="#8a603a" stroke="#2b1d12" stroke-width="2.5"/><circle cx="-14" cy="-8" r="2.4" fill="#a77a4c"/><circle cx="3" cy="-13" r="2.4" fill="#a77a4c"/><circle cx="13" cy="-6" r="2.4" fill="#a77a4c"/><circle cx="-3" cy="-4" r="2.4" fill="#a77a4c"/><path d="M9 -20 L21 -48" fill="none" stroke="#2b1d12" stroke-width="7" stroke-linecap="round"/><path d="M9 -20 L21 -48" fill="none" stroke="#a9743f" stroke-width="4" stroke-linecap="round"/><path d="M16 -51 L26 -46" fill="none" stroke="#2b1d12" stroke-width="7" stroke-linecap="round"/><path d="M16 -51 L26 -46" fill="none" stroke="#a9743f" stroke-width="4" stroke-linecap="round"/><path d="M3 -23 L15 -18 L12 -12 Q6 -12 1 -16Z" fill="#b9c0c4" stroke="#2b1d12" stroke-width="2.2" stroke-linejoin="round"/>'
     '</svg>')
+
+
+# ---------- ikonky nastavení ----------
+LIGHT_INK = '#f5ead0'
+
+
+def set_icon(name, body):
+    s = Svg()
+    save(name, s, body, px=96)
+
+
+def thick(d, w=5.0, color=LIGHT_INK):
+    return rod(d, color, w)
+
+
+set_icon('ico_set_menu', path('M14 30 L14 56 L50 56 L50 30 L32 14 Z', LIGHT_INK) + thick('M7 33 L32 10 L57 33') + path('M26 40 L38 40 L38 56 L26 56 Z', '#6b4a2f'))
+set_icon('ico_set_restart', path('M49 20 A21 21 0 1 0 53 36', 'none', f'stroke="{O}" stroke-width="11"') + line('M49 20 A21 21 0 1 0 53 36', 7, LIGHT_INK) + poly([(36, 23), (57, 28), (57, 6)], LIGHT_INK))
+set_icon('ico_set_sound', path('M8 24 L19 24 L34 11 L34 53 L19 40 L8 40 Z', LIGHT_INK) + thick('M43 22 Q51 32 43 42', 3.5) + thick('M50 14 Q64 32 50 50', 3.5))
+set_icon('ico_set_range', ell(32, 32, 25, 25, 'none', f'stroke="{LIGHT_INK}" stroke-width="4.5" stroke-dasharray="9 7"') + ell(32, 32, 9, 9, LIGHT_INK))
+set_icon('ico_set_test', path('M25 8 L39 8 L39 24 L53 50 Q56 57 48 57 L16 57 Q8 57 11 50 L25 24 Z', LIGHT_INK) + path('M19 40 L45 40 L51 52 L13 52 Z', '#8fd65a', 'stroke="none"'))
+set_icon('ico_set_gfx', path('M7 11 L57 11 L57 45 L7 45 Z', LIGHT_INK) + path('M12 16 L52 16 L52 40 L12 40 Z', '#5a9a3f') + path('M12 40 L26 24 L36 34 L42 29 L52 40 Z', '#3d6b2e') + path('M24 55 L40 55 L36 45 L28 45 Z', LIGHT_INK))
+set_icon('ico_set_speed', poly([(9, 14), (31, 32), (9, 50)], LIGHT_INK) + poly([(33, 14), (55, 32), (33, 50)], LIGHT_INK))
+set_icon('ico_close', thick('M16 16 L48 48', 7) + thick('M48 16 L16 48', 7))
+set_icon('ico_check', thick('M12 34 L26 48 L53 17', 7, '#8fd65a'))
+set_icon('ico_evolve', path('M10 34 L32 14 L54 34 L42 34 L32 26 L22 34 Z', '#8fd65a') + path('M10 52 L32 32 L54 52 L42 52 L32 44 L22 52 Z', '#ffcc45'))

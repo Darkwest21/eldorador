@@ -37,7 +37,7 @@ def sizes():
             out[f.stem + suffix] = size
         out[f.stem + '_skull'] = size * 0.75
     for f in pathlib.Path('data/traps').glob('*.tres'):
-        out[f.stem] = 64
+        out[f.stem] = out[f.stem + '_2'] = out[f.stem + '_3'] = 64
     out.update({'camp': 96, 'rock': 70, 'berry': 58, 'stump': 56, 'sapling': 86,
                 'log': 72, 'branches': 70, 'trunk': 156, 'sawmill': 190, 'house': 190, 'lodge': 190, 'townhall': 270, 'farm': 225,
                 'pig': 45, 'cow': 58, 'cow_graze': 58, 'hen_white': 30, 'hen_brown': 30, 'hen_black': 30, 'chick': 18})

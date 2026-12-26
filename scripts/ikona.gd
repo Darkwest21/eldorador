@@ -20,6 +20,13 @@ func _draw() -> void:
 				draw_colored_polygon(PackedVector2Array([c + d * 21.0, c + d * 12.0 + side * 8.0, c + d * 12.0 - side * 8.0]), Color(0.93, 0.87, 0.74))
 		"wreck":
 			_broken_wall(c)
+		"next":
+			var points := PackedVector2Array()
+			for p: Vector2 in [Vector2(-14, -6), Vector2(0, -6), Vector2(0, -15), Vector2(15, 0), Vector2(0, 15), Vector2(0, 6), Vector2(-14, 6)]:
+				points.append(c + p)
+			draw_colored_polygon(points, Color(0.55, 0.9, 0.35))
+			points.append(points[0])
+			draw_polyline(points, Color(0.1, 0.07, 0.05), 2.0)
 
 
 ## Rozebraná zeď, hromádka cihel a palice.

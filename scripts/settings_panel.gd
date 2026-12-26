@@ -11,6 +11,7 @@ signal menu_pressed
 signal report_pressed(bug: bool)
 
 const Zvuk := preload("res://scripts/zvuk.gd")
+const Art := preload("res://scripts/art.gd")
 
 var _updater: Updater
 var _back: Button
@@ -18,6 +19,8 @@ var _again: Button
 var _menu_button: Button
 var _game_row: HBoxContainer
 var _defence_again: Button
+var _defence_note: Label
+var _sure := false
 var _speed_buttons: Array[Button] = []
 var _graphics: PanelContainer
 var _fps_free: Button
@@ -65,42 +68,52 @@ func setup(updater: Updater) -> void:
 			round_button.add_theme_stylebox_override(state, style)
 		var bug: bool = item[1]
 		round_button.pressed.connect(func() -> void: report_pressed.emit(bug))
-	_back = _button(head, "Zpět do hry")
+	_back = _icon_button(head, "ico_close", Vector2(64, 56), 32)
 	_back.pressed.connect(close)
 
-	var speeds := _row(box)
-	_label(speeds, "Rychlost hry", 26).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var speeds := _line(box, "ico_set_speed", "Rychlost")
 	for value in [1, 2, 3]:
-		var button := _button(speeds, "%d×" % value)
+		var button := _button(speeds.get_child(0), "%d×" % value)
 		button.toggle_mode = true
+		button.custom_minimum_size = Vector2(88, 46)
 		button.pressed.connect(_set_speed.bind(value))
 		_speed_buttons.append(button)
 	_set_speed(Settings.speed)
-
-	_switch(box, "Zvuky", Settings.sound,
+	_switch_line(box, "ico_set_sound", "Zvuky", Settings.sound,
 		func(on: bool) -> void: Settings.sound = on)
-	# Hlavní menu hned pod zvuky, velké a oranžové, ať se nehledá. Vedle něj grafika.
-	var middle := _row(box)
-	var menu := _button(middle, "Hlavní menu")
-	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var graphics := _button(middle, "Grafika")
-	graphics.custom_minimum_size = Vector2(180, 54)
+	_switch_line(box, "ico_set_range", "Dosah jednotek", Settings.show_ranges,
+		func(on: bool) -> void: Settings.show_ranges = on)
+	_switch_line(box, "ico_set_test", "Testovací režim", Settings.test_mode,
+		func(on: bool) -> void: Settings.test_mode = on)
+	var graphics := _line(box, "ico_set_gfx", "Grafika")
+	var arrow := _label(graphics.get_child(0), "›", 40)
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	graphics.pressed.connect(func() -> void: _graphics.visible = true)
-	menu.custom_minimum_size.y = 54
-	menu.add_theme_font_size_override("font_size", 30)
+
+	# Dole velké ikony. Vedle nich je místo na další dvě.
+	var icons := _row(box)
+	_menu_button = _icon_button(icons, "ico_set_menu", Vector2(102, 86), 58)
 	for state: String in ["normal", "hover", "pressed"]:
-		var style := _flat(Color(0.8, 0.5, 0.15) if state == "normal" else Color(0.9, 0.6, 0.22))
-		style.set_border_width_all(3)
-		style.border_color = Color(0.98, 0.9, 0.68)
-		menu.add_theme_stylebox_override(state, style)
-	menu.pressed.connect(func() -> void:
+		_menu_button.add_theme_stylebox_override(state, _flat(Color(0.8, 0.5, 0.15) if state == "normal" else Color(0.9, 0.6, 0.22)))
+	_menu_button.pressed.connect(func() -> void:
 		close()
 		menu_pressed.emit())
-	_menu_button = menu
-	_switch(box, "Ukazovat dosah všech jednotek", Settings.show_ranges,
-		func(on: bool) -> void: Settings.show_ranges = on)
-	_switch(box, "Testovací režim (vše odemčené, neukládá se)", Settings.test_mode,
-		func(on: bool) -> void: Settings.test_mode = on)
+	_defence_again = _icon_button(icons, "ico_set_restart", Vector2(102, 86), 58)
+	for state: String in ["normal", "hover", "pressed"]:
+		_defence_again.add_theme_stylebox_override(state, _flat(Color(0.59, 0.29, 0.22) if state == "normal" else Color(0.7, 0.36, 0.26)))
+	_defence_again.pressed.connect(func() -> void:
+		# Na dvě ťuknutí, ať se rozehraný boj nesmaže omylem.
+		if not _sure:
+			_sure = true
+			_defence_again.icon = Art.named("ico_check")
+			_defence_note.text = "Ťukni znovu: obrana od začátku"
+		else:
+			close()
+			defence_restart.emit())
+	_defence_note = _label(icons, "", 22)
+	_defence_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	# Nová hra se zakládá jen z hlavního menu, tady zůstává skrytá.
 	_game_row = _row(box)
 	var again := _button(_game_row, "Začít hru znovu")
 	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -111,15 +124,6 @@ func setup(updater: Updater) -> void:
 			again.text = "Opravdu smazat?"
 		else:
 			restart_pressed.emit())
-
-	_defence_again = _button(box, "Restart obrany")
-	_defence_again.pressed.connect(func() -> void:
-		# Na dvě ťuknutí, ať se rozehraný boj nesmaže omylem.
-		if _defence_again.text == "Restart obrany":
-			_defence_again.text = "Opravdu začít znovu?"
-		else:
-			close()
-			defence_restart.emit())
 
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -141,6 +145,64 @@ func setup(updater: Updater) -> void:
 	_updater.changed.connect(_show_update)
 	_show_update()
 	_build_graphics()
+
+
+func _icon_button(parent: Node, art: String, size_: Vector2, picture: int) -> Button:
+	var button := _button(parent, "")
+	button.icon = Art.named(art)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", picture)
+	button.custom_minimum_size = size_
+	return button
+
+
+## Řádek nastavení: ikonka, název a vpravo ovládání (v get_child(0)).
+func _line(parent: Node, art: String, text: String) -> Button:
+	var button := _button(parent, "")
+	button.custom_minimum_size = Vector2(0, 58)
+	button.add_theme_stylebox_override("normal", _flat(Color(0.2, 0.235, 0.19)))
+	button.add_theme_stylebox_override("hover", _flat(Color(0.23, 0.27, 0.22)))
+	button.add_theme_stylebox_override("pressed", _flat(Color(0.26, 0.3, 0.24)))
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 14
+	row.offset_right = -14
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(row)
+	var picture := TextureRect.new()
+	picture.texture = Art.named(art)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.custom_minimum_size = Vector2(42, 42)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(picture)
+	var label := _label(row, text, 26)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return button
+
+
+func _switch_line(parent: Node, art: String, text: String, on: bool, action: Callable) -> void:
+	var button := _line(parent, art, text)
+	button.toggle_mode = true
+	button.set_pressed_no_signal(on)
+	var knob := Control.new()
+	knob.custom_minimum_size = Vector2(68, 32)
+	knob.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.get_child(0).add_child(knob)
+	knob.draw.connect(func() -> void:
+		var track := StyleBoxFlat.new()
+		track.bg_color = Color(0.56, 0.84, 0.35) if button.button_pressed else Color(0.36, 0.39, 0.34)
+		track.set_corner_radius_all(16)
+		knob.draw_style_box(track, Rect2(0, 0, 68, 32))
+		knob.draw_circle(Vector2(52 if button.button_pressed else 16, 16), 13.0, Color(0.96, 0.92, 0.82)))
+	button.toggled.connect(func(value: bool) -> void:
+		knob.queue_redraw()
+		action.call(value))
 
 
 ## Podstránka s grafikou přes celé nastavení.
@@ -219,10 +281,11 @@ func _set_picture(light: bool) -> void:
 
 
 func open(from_menu: bool = false, village: bool = false) -> void:
-	_defence_again.text = "Restart obrany"
+	_sure = false
+	_defence_again.icon = Art.named("ico_set_restart")
+	_defence_note.text = ""
 	_defence_again.visible = not from_menu and not village
 	_again.text = "Začít hru znovu"
-	_back.text = "Zpět" if from_menu else "Zpět do hry"
 	# Nová hra se zakládá jen z hlavního menu.
 	_game_row.visible = false
 	_menu_button.visible = not from_menu

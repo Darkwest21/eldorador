@@ -5,7 +5,10 @@ signal build_selected(data: Resource)
 signal next_wave_pressed
 signal upgrade_pressed
 signal upgrade_all_pressed
-signal sell_pressed
+signal sell_toggled
+signal sell_confirmed
+signal lines_toggled
+signal line_chosen(base: UnitData)
 signal move_pressed
 signal demolish_pressed
 signal evolve_pressed
@@ -216,8 +219,11 @@ var _fresh_note: Label
 var _fresh_pick := 0
 ## Zranění a dosah vybrané jednotky.
 var _power: Control
-var _sell: Button
-var _sell_gap: Control
+## Měšec vedle kolečka, fajfka u prodávané jednotky a karty vývoje řad.
+var _pouch: Button
+var _confirm: Button
+var _evolve_lines: Button
+var _line_row: HBoxContainer
 var _menu_settings: Button
 var _build_buttons: Array[Button] = []
 var _spacer: Control
@@ -291,6 +297,10 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_pick_button.custom_minimum_size = Vector2(62, 56)
 	_pick_button.add_theme_constant_override("icon_max_width", 44)
 	_pick_button.pressed.connect(func() -> void: pick_toggled.emit(not _marking))
+	_evolve_lines = _icon_square(top, "evolve")
+	_evolve_lines.custom_minimum_size = Vector2(62, 56)
+	_evolve_lines.add_theme_constant_override("icon_max_width", 44)
+	_evolve_lines.pressed.connect(func() -> void: lines_toggled.emit())
 
 	var bottom := _row(Vector2(16, 656))
 	_battle_row = bottom
@@ -305,11 +315,14 @@ func setup(config: GameConfig, updater: Updater) -> void:
 			_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			bottom.add_child(_spacer)
 		var button := _picture_button(bottom, data.resource_path.get_file().get_basename(), "food", Vector2(104, 64))
+		button.set_meta("data", data)
+		button.set_meta("price", data.cost)
+		button.set_meta("base", data)
 		_price_label(button).text = str(data.cost)
 		_paint(button, false)
 		button.toggle_mode = true
 		_paint_chosen(button)
-		button.pressed.connect(_on_build_pressed.bind(button, data))
+		button.pressed.connect(func() -> void: _on_build_pressed(button, button.get_meta("data")))
 		var about := "Past na cestu, ubere část života."
 		if data is UnitData:
 			about = ""
@@ -340,17 +353,6 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_power.visible = false
 	bottom.add_child(_power)
 	# Prodej je úplně vpravo, ať se neťukne omylem.
-	_sell_gap = Control.new()
-	_sell_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sell_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sell_gap.visible = false
-	bottom.add_child(_sell_gap)
-	_sell = _act_button(bottom, "")
-	(_sell.get_child(0).get_child(0) as TextureRect).texture = Art.named("ico_sell")
-	_sell.toggle_mode = true
-	_paint_chosen(_sell)
-	_sell.pressed.connect(func() -> void: sell_pressed.emit())
-	_tip(_sell, "Prodat", "Vrátí 70 % toho, co jednotka stála.")
 	_tip(_upgrade, "Vylepšit", "Bude to silnější.")
 	_tip(_upgrade_all, "Vylepšit naplno", "Všechna vylepšení, na která máš jídlo.")
 	_tip(_evolve, "Vývoj", "Jednotka se změní na silnější.")
@@ -630,6 +632,34 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_gear.pressed.connect(_open_settings)
 	_paint(_gear, false)
 	_stage.add_child(_gear)
+	_pouch = _icon_square(_stage, "sell")
+	_pouch.position = Vector2(1112, 8)
+	_pouch.custom_minimum_size = Vector2(64, 56)
+	_pouch.size = Vector2(64, 56)
+	_pouch.add_theme_constant_override("icon_max_width", 46)
+	_pouch.pressed.connect(func() -> void: sell_toggled.emit())
+	_confirm = _button(_stage, "")
+	_confirm.custom_minimum_size = Vector2(150, 64)
+	_confirm.size = Vector2(150, 64)
+	_confirm.visible = false
+	_paint(_confirm, true)
+	var sale := HBoxContainer.new()
+	sale.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sale.alignment = BoxContainer.ALIGNMENT_CENTER
+	sale.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_confirm.add_child(sale)
+	sale.add_child(_picture("ico_check", Vector2(36, 48)))
+	var amount := _label(sale)
+	amount.add_theme_font_size_override("font_size", 22)
+	sale.add_child(_picture("ico_food", Vector2(20, 20)))
+	_confirm.pressed.connect(func() -> void: sell_confirmed.emit())
+	_line_row = _row(Vector2(16, 652))
+	_line_row.custom_minimum_size.x = 1248
+	_line_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_line_row.add_theme_constant_override("separation", 12)
+	_line_row.visible = false
+	_tip(_pouch, "Prodej", "Ťukni na jednotku a potvrď. Vrátí 70 % toho, co stála.")
+	_tip(_evolve_lines, "Vývoj řady", "Vyvine všechny jednotky jedné řady, na bojišti i ve stavění.")
 
 	# Osada: kolik je lidí a kolik z nich nic nedělá (vedle ozubeného kolečka).
 	_people_box = HBoxContainer.new()
@@ -1647,6 +1677,10 @@ func _notification(what: int) -> void:
 		building_closed.emit()
 	elif _in_village and _person != "":
 		person_command.emit("back")
+	elif not _in_village and lines_open():
+		close_lines()
+	elif not _in_village and _pouch.icon == Art.named("ico_close"):
+		sell_toggled.emit()
 	elif not _in_village and (_shown != null or _build_buttons.any(func(b: Button) -> bool: return b.button_pressed)):
 		clear_build()
 		build_selected.emit(null)
@@ -1660,7 +1694,6 @@ func set_hint(text: String) -> void:
 
 ## Tlačítka pro vybranou jednotku nebo past, null = schovat.
 func show_upgrade(unit: Node2D) -> void:
-	arm_sell(false)
 	# U vybrané jednotky je dole jen vylepšení, stavění se vrátí po ťuknutí vedle.
 	if unit != _shown:
 		_peeking = false
@@ -1686,9 +1719,98 @@ func show_upgrade(unit: Node2D) -> void:
 	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
 
 
-## Prodej je na dvě ťuknutí: po prvním tlačítko zůstane zvýrazněné.
-func arm_sell(on: bool) -> void:
-	_sell.set_pressed_no_signal(on)
+func set_selling(on: bool) -> void:
+	_pouch.icon = Art.named("ico_close" if on else "ico_sell")
+	_paint(_pouch, on)
+
+
+func show_confirm(price: int, at: Vector2) -> void:
+	_price_label(_confirm).text = "+%d" % price
+	_confirm.visible = true
+	# Nad jednotkou, u horního okraje pod ní.
+	var y := at.y - 108.0 if at.y > 190.0 else at.y + 40.0
+	_confirm.position = Vector2(clampf(at.x - _confirm.size.x / 2.0, 8.0, 1272.0 - _confirm.size.x), clampf(y, 72.0, 580.0))
+	_appear(_confirm)
+
+
+func hide_confirm() -> void:
+	_confirm.visible = false
+
+
+func lines_open() -> bool:
+	return _line_row.visible
+
+
+func close_lines() -> void:
+	if not _line_row.visible:
+		return
+	_line_row.visible = false
+	_evolve_lines.modulate = Color.WHITE
+	_battle_row.visible = not _in_village
+
+
+## Karty řad: co je teď, co z toho bude a za kolik. Na dvě ťuknutí.
+func show_lines(lines: Array) -> void:
+	for child in _line_row.get_children():
+		_line_row.remove_child(child)
+		child.queue_free()
+	for line: Dictionary in lines:
+		var card := _button(_line_row, "")
+		card.custom_minimum_size = Vector2(280, 64)
+		_paint(card, false)
+		var row := HBoxContainer.new()
+		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 4)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(row)
+		var base: UnitData = line["base"]
+		row.add_child(_picture(line["now"].resource_path.get_file().get_basename(), Vector2(58, 60)))
+		var arrow := Ikona.new()
+		arrow.shape = "next"
+		arrow.custom_minimum_size = Vector2(30, 56)
+		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(arrow)
+		var next := _picture(line["next"].resource_path.get_file().get_basename(), Vector2(58, 60))
+		row.add_child(next)
+		var cost := _label(row)
+		cost.add_theme_font_size_override("font_size", 20)
+		cost.custom_minimum_size.x = 74
+		cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if line["open"]:
+			cost.text = str(line["price"])
+			row.add_child(_picture("ico_food", Vector2(20, 20)))
+			var armed := [false]
+			card.pressed.connect(func() -> void:
+				if not armed[0]:
+					for other in _line_row.get_children():
+						_paint(other, other == card)
+					armed[0] = true
+					set_hint("Ťukni znovu a vyvine se celá řada: %s" % line["next"].display_name)
+				else:
+					line_chosen.emit(base))
+		else:
+			cost.text = "vlna %d" % line["wave"]
+			card.disabled = true
+			next.modulate = Color(1, 1, 1, 0.45)
+	_line_row.visible = true
+	_battle_row.visible = false
+	_evolve_lines.modulate = Color(1.5, 1.35, 0.6)
+
+
+## Stavební tlačítko po vývoji řady ukazuje novou jednotku.
+func set_build(base: UnitData, now: UnitData, price: int) -> void:
+	for button in _build_buttons:
+		if button.get_meta("base") != base:
+			continue
+		button.set_meta("data", now)
+		button.set_meta("price", price)
+		(button.get_child(0).get_child(0) as TextureRect).texture = Art.named(now.resource_path.get_file().get_basename())
+		if not button.disabled:
+			_price_label(button).text = str(price)
+		for item: Array in _tips:
+			if item[0] == button:
+				item[1] = [now.display_name, "", "", now]
 
 
 func _refresh_evolve() -> void:
@@ -1697,10 +1819,6 @@ func _refresh_evolve() -> void:
 		_shown = null
 		soldier = false
 	_power.visible = soldier and (_peeking or Time.get_ticks_msec() < _peek_until)
-	_sell.visible = soldier
-	_sell_gap.visible = soldier
-	if soldier:
-		_price_label(_sell).text = "+%d" % _shown.sell_price()
 	if soldier:
 		_power.show_unit(_shown)
 	# Tři šipky jen tehdy, když zvládnou aspoň dvě vylepšení (jedno udělá obyčejná šipka za stejnou cenu).
@@ -1756,7 +1874,10 @@ func show_eko(on: bool) -> void:
 		if is_instance_valid(gain_row[0]):
 			gain_row[0].queue_free()
 	_gains.clear()
-	for node in [_food.get_parent(), _wave, _next, _pick_button, _battle_row, _hint] + _bars:
+	if on:
+		close_lines()
+		hide_confirm()
+	for node in [_food.get_parent(), _wave, _next, _pick_button, _evolve_lines, _pouch, _battle_row, _hint] + _bars:
 		node.visible = not on
 	_tray.visible = on
 	_people_box.visible = on
@@ -2248,7 +2369,7 @@ func _refresh_locks(wave: int) -> void:
 		button.disabled = shut
 		# Co ještě není odemčené, vůbec není vidět.
 		button.visible = not shut and _shown == null
-		_price_label(button).text = "vlna %d" % data.unlock_wave if shut else str(data.cost)
+		_price_label(button).text = "vlna %d" % data.unlock_wave if shut else str(button.get_meta("price"))
 
 
 func show_lost() -> void:

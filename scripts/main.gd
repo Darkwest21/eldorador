@@ -123,7 +123,17 @@ func _ready() -> void:
 		_restart())
 	hud.upgrade_pressed.connect(_upgrade_picked)
 	hud.upgrade_all_pressed.connect(_upgrade_all_picked)
-	hud.sell_pressed.connect(_sell_picked)
+	hud.sell_toggled.connect(func() -> void: _set_selling(not selling))
+	hud.sell_confirmed.connect(_sell_armed_unit)
+	hud.lines_toggled.connect(func() -> void:
+		if hud.lines_open():
+			hud.close_lines()
+		else:
+			_open_lines())
+	hud.line_chosen.connect(_evolve_line)
+	waves.wave_started.connect(func(_number: int) -> void:
+		if hud.lines_open():
+			_open_lines())
 	hud.move_pressed.connect(_move_picked)
 	hud.demolish_pressed.connect(func() -> void: eko.toggle_demolish())
 	hud.evolve_pressed.connect(_evolve_picked)
@@ -249,6 +259,9 @@ func _use_map() -> void:
 
 
 func _set_marking(on: bool) -> void:
+	if on:
+		_set_selling(false)
+		hud.close_lines()
 	map.marking = on
 	hud.set_marking(on)
 	if on:
@@ -452,6 +465,7 @@ func _notification(what: int) -> void:
 
 ## V osadě bojiště stojí, osada běží i během boje a posílá do něj jídlo.
 func _show_side(to_village: bool) -> void:
+	_set_selling(false)
 	if to_village:
 		_pick(null)
 		preview.clear()
@@ -580,6 +594,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if map.marking:
 		_tap_obstacle(cell)
 		return
+	if selling:
+		if units.has(cell):
+			_arm_sale(units[cell])
+		else:
+			_sell_armed = null
+			hud.hide_confirm()
+			preview.clear()
+			hud.set_hint("Pasti prodat nejdou" if traps.has(cell) else "Ťukni na jednotku, kterou chceš prodat")
+		return
+	hud.close_lines()
 	if moving and picked is Unit:
 		_move_to(cell)
 		return
@@ -610,7 +634,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _pick(unit: Node2D) -> void:
-	_sell_armed = null
 	picked = unit
 	moving = false
 	if unit != null:
@@ -653,21 +676,43 @@ func _move_picked() -> void:
 		hud.set_hint("Ťukni na nové místo" if moving else "")
 
 
-## Jednotka, u které už bylo první ťuknutí na prodej.
+# --- Prodej: měšec zapne režim, ťuknutí na jednotku a potvrzení ---
+
+var selling := false
+## Jednotka, která čeká na potvrzení prodeje.
 var _sell_armed: Node2D
 
 
-func _sell_picked() -> void:
-	if not picked is Unit:
+func _set_selling(on: bool) -> void:
+	if on == selling:
 		return
-	var unit: Unit = picked
+	selling = on
+	_sell_armed = null
+	hud.hide_confirm()
+	hud.set_selling(on)
+	preview.clear()
+	if on:
+		if map.marking:
+			_set_marking(false)
+		hud.close_lines()
+		selected = null
+		hud.clear_build()
+		_pick(null)
+	hud.set_hint("Ťukni na jednotku, kterou chceš prodat" if on else "")
+
+
+func _arm_sale(unit: Unit) -> void:
+	_sell_armed = unit
+	preview.inspect(unit)
+	hud.show_confirm(unit.sell_price(), unit.get_global_transform_with_canvas().origin)
+	hud.set_hint("Potvrď prodej fajfkou")
+
+
+func _sell_armed_unit() -> void:
+	if not selling or not is_instance_valid(_sell_armed):
+		return
+	var unit: Unit = _sell_armed
 	var price := unit.sell_price()
-	if _sell_armed != unit:
-		_sell_armed = unit
-		moving = false
-		hud.arm_sell(true)
-		hud.set_hint("Ťukni znovu a prodáš za %d jídla" % price)
-		return
 	var cell: Vector2i = units.find_key(unit)
 	units.erase(cell)
 	map.occupied.erase(cell)
@@ -676,9 +721,87 @@ func _sell_picked() -> void:
 	economy.add(price)
 	hud.gain("food", price)
 	Zvuk.play("upgrade")
+	# Režim prodeje zůstává, dokud ho hráč nezavře křížkem.
+	_sell_armed = null
+	hud.hide_confirm()
+	preview.clear()
+	hud.set_hint("Ťukni na další, nebo zavři křížkem")
+
+
+# --- Vývoj celé řady ---
+
+## Kolikrát se která řada vyvinula (klíč = jméno první jednotky).
+var line_steps: Dictionary = {}
+
+
+func _line_unit(base: UnitData) -> UnitData:
+	var data := base
+	for i in int(line_steps.get(base.resource_path.get_file().get_basename(), 0)):
+		if data.evolves_to != null:
+			data = data.evolves_to as UnitData
+	return data
+
+
+## Cena vývoje: jako tři plně vylepšené jednotky.
+func _line_price(now: UnitData) -> int:
+	return 3 * (Unit.build_price(now) + now.upgrade_cost * (now.max_level * (now.max_level - 1) / 2) + now.evolve_cost)
+
+
+func _lines() -> Array:
+	var lines: Array = []
+	for base: UnitData in CONFIG.units:
+		var now := _line_unit(base)
+		# Řada, která ještě není odemčená nebo už nemá kam, se neukazuje.
+		if now.evolves_to == null or (waves.wave < base.unlock_wave and not Settings.test_mode):
+			continue
+		lines.append({"base": base, "now": now, "next": now.evolves_to, "price": _line_price(now),
+			"wave": now.evolve_wave, "open": waves.wave >= now.evolve_wave or Settings.test_mode})
+	return lines
+
+
+func _open_lines() -> void:
+	_set_selling(false)
+	if map.marking:
+		_set_marking(false)
+	selected = null
+	moving = false
+	hud.clear_build()
 	_pick(null)
 	preview.clear()
 	hud.set_hint("")
+	hud.show_lines(_lines())
+
+
+func _evolve_line(base: UnitData) -> void:
+	for line: Dictionary in _lines():
+		if line["base"] != base or not line["open"]:
+			continue
+		if not economy.spend(line["price"]):
+			hud.set_hint("Málo jídla")
+			return
+		var key := base.resource_path.get_file().get_basename()
+		line_steps[key] = int(line_steps.get(key, 0)) + 1
+		_apply_line(base)
+		# Vyvinou se i ti, kdo už stojí na bojišti.
+		var target: UnitData = line["next"]
+		for cell in units:
+			var unit: Unit = units[cell]
+			var step := base
+			while step != null and step != target:
+				if unit.data == step:
+					unit.join_line(target)
+					break
+				step = step.evolves_to as UnitData
+		Zvuk.play("upgrade")
+		hud.show_lines(_lines())
+		hud.set_hint("Celá řada se vyvinula: %s" % target.display_name)
+		return
+
+
+## Stavební tlačítko řady ukazuje a staví to, na co se řada vyvinula.
+func _apply_line(base: UnitData) -> void:
+	var now := _line_unit(base)
+	hud.set_build(base, now, Unit.build_price(now))
 
 
 func _move_to(cell: Vector2i) -> void:
@@ -755,7 +878,8 @@ func _try_build(cell: Vector2i) -> void:
 		_show_preview(cell)
 		hud.set_hint("Sem to postavit nejde")
 		return
-	if not economy.spend(selected.cost):
+	var price: int = Unit.build_price(selected) if selected is UnitData else selected.cost
+	if not economy.spend(price):
 		hud.set_hint("Málo jídla")
 		return
 	_put(selected, cell).drop_in()
@@ -776,6 +900,7 @@ func _put(data: Resource, cell: Vector2i) -> Node2D:
 	entities.add_child(node)
 	if data is UnitData:
 		node.add_to_group("units")
+		node.paid = Unit.build_price(data)
 		units[cell] = node
 	else:
 		traps[cell] = node
@@ -839,6 +964,8 @@ func _on_gear(stock: Dictionary, _queue: Array) -> void:
 
 
 func _on_build_selected(data: Resource) -> void:
+	if data != null:
+		_set_selling(false)
 	selected = data
 	_pick(null)
 	preview.clear()
@@ -942,13 +1069,13 @@ func _save(aside: bool = false) -> void:
 	var placed: Array = []
 	for cell in units:
 		var unit: Unit = units[cell]
-		placed.append([cell.x, cell.y, unit.data.resource_path, unit.level])
+		placed.append([cell.x, cell.y, unit.data.resource_path, unit.level, unit.paid])
 	for cell in traps:
 		placed.append([cell.x, cell.y, traps[cell].data.resource_path, traps[cell].level])
 	var state := {
 		"food": economy.food, "lives": lives, "placed": placed,
 		"enemies": Enemy.all.map(func(enemy: Enemy) -> Dictionary: return enemy.to_save()),
-		"waves": waves.to_save(), "eko": eko.to_save(), "battle": map.to_save(),
+		"waves": waves.to_save(), "eko": eko.to_save(), "battle": map.to_save(), "lines": line_steps,
 	}
 	if aside:
 		Save.write_aside(state)
@@ -978,6 +1105,9 @@ func _load(state: Dictionary) -> void:
 	economy.food_changed.emit(economy.food)
 	waves.from_save(state["waves"])
 	economy.running = waves.wave > 0
+	line_steps = state["lines"].duplicate() if state.get("lines") is Dictionary else {}
+	for base: UnitData in CONFIG.units:
+		_apply_line(base)
 	for item in state["placed"]:
 		var cell := Vector2i(int(item[0]), int(item[1]))
 		var path := str(item[2])
@@ -989,7 +1119,11 @@ func _load(state: Dictionary) -> void:
 		var data: Resource = load(path) if ResourceLoader.exists(path) else null
 		if data is UnitData and map.can_place_unit(cell, true):
 			cell = map.free_near(cell)
-			_put(data, cell).level = clampi(int(item[3]), 1, data.max_level)
+			var unit: Unit = _put(data, cell)
+			unit.level = clampi(int(item[3]), 1, data.max_level)
+			unit.paid = int(item[4]) if item.size() > 4 else 0
+			if unit.paid <= 0:
+				unit.paid = unit.old_paid()
 		elif data is TrapData and map.can_place_trap(cell):
 			_put(data, cell).level = clampi(level, 1, 3)
 	for item in state["enemies"]:

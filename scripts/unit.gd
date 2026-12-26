@@ -101,46 +101,68 @@ func affordable(budget: int) -> Vector2i:
 	return Vector2i(count, sum)
 
 
-## Za kolik jde jednotka prodat: 70 % ze všeho, co do ní šlo (koupě, vylepšení i vývoj, bez přesunů).
-func sell_price() -> int:
+## Kolik jídla do jednotky opravdu šlo (bez přesunů). Ukládá se s hrou.
+var paid := 0
+
+
+## Cena nové jednotky: první stupeň řady plus všechny vývoje po cestě.
+static func build_price(unit_data: UnitData) -> int:
 	var config: Resource = load("res://data/game.tres")
-	var paid := data.cost
 	for first: UnitData in config.units:
 		var step := first
 		var sum := first.cost
+		while step != null:
+			if step == unit_data:
+				return sum
+			sum += step.evolve_cost
+			step = step.evolves_to as UnitData
+	return unit_data.cost
+
+
+## Odhad pro starší uloženou hru, která si zaplacené jídlo nepamatovala.
+func old_paid() -> int:
+	var sum := build_price(data) + data.upgrade_cost * (level * (level - 1) / 2)
+	var config: Resource = load("res://data/game.tres")
+	for first: UnitData in config.units:
+		var chain: Array[UnitData] = []
+		var step := first
 		while step != null and step != data:
-			# Před vývojem musela být vylepšená naplno.
-			sum += step.upgrade_cost * (step.max_level * (step.max_level - 1) / 2) + step.evolve_cost
+			chain.append(step)
 			step = step.evolves_to as UnitData
 		if step == data:
-			paid = sum
-			break
-	paid += data.upgrade_cost * (level * (level - 1) / 2)
-	return paid * 7 / 10
+			# Před vývojem musela být vylepšená naplno.
+			for earlier in chain:
+				sum += earlier.upgrade_cost * (earlier.max_level * (earlier.max_level - 1) / 2)
+	return sum
+
+
+## Za kolik jde jednotka prodat: 70 % ze všeho, co do ní šlo.
+func sell_price() -> int:
+	return (paid if paid > 0 else old_paid()) * 7 / 10
 
 
 ## Polovina ceny jednotky (i s vývojem) a polovina toho, co stála vylepšení.
 func move_price() -> int:
-	var paid := data.cost
-	var config: Resource = load("res://data/game.tres")
-	for first: UnitData in config.units:
-		var step := first
-		var sum := first.cost
-		while step != null and step != data:
-			sum += step.evolve_cost
-			step = step.evolves_to as UnitData
-		if step == data:
-			paid = sum
-			break
+	var sum := build_price(data)
 	for i in range(1, level):
-		paid += data.upgrade_cost * i
-	return paid / 2
+		sum += data.upgrade_cost * i
+	return sum / 2
 
 
 func upgrade() -> void:
 	if can_upgrade():
+		if paid > 0:
+			paid += upgrade_price()
 		level += 1
 		cheer()
+
+
+## Vývoj celé řady: jednotka přejde na daný stupeň zadarmo (platí se za celou řadu).
+func join_line(target: UnitData) -> void:
+	var keep := paid if paid > 0 else old_paid()
+	while data != target and data.evolves_to != null:
+		evolve()
+	paid = keep
 
 
 func can_evolve(wave: int) -> bool:
@@ -150,6 +172,8 @@ func can_evolve(wave: int) -> bool:
 func evolve() -> void:
 	_old = data
 	_change = 1.0
+	if paid > 0:
+		paid += data.evolve_cost
 	data = data.evolves_to
 	# Nový druh začíná nevylepšený.
 	level = 1

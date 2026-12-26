@@ -92,8 +92,8 @@ func _draw() -> void:
 	if data.slow > 0.0:
 		shade = MUD_SHADE[level - 1]
 	elif level > 1:
-		# Kůly: nový vzhled po stupních se teprve vybírá z návrhů.
-		picture = Art.named("stakes")
+		# Kůl od krve, na třetím stupni jáma plná hrotů.
+		picture = Art.named("stake_%d" % level)
 	draw_texture_rect(picture, Rect2(-half, -half, half * 2.0, half * 2.0), false, shade)
 	if not data.share.is_empty() and Vylepseni.done.has("poison"):
 		for at: Vector2 in [Vector2(-12, -10), Vector2(2, -16), Vector2(14, -6)]:
