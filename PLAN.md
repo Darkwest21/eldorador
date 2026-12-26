@@ -279,3 +279,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 ## Verze 84 (26. 12.)
 
 - Mapu jde posouvat prstem a přibližovat dvěma prsty nebo tlačítky + a − přímo v ní. Ze samotné hry tlačítka + a − zmizela. „+1“ za surovinu už přes mapu neprosvítá.
+
+## Verze 85 (26. 12.)
+
+- Mapa má vpravo nahoře křížek, kterým se zavře.

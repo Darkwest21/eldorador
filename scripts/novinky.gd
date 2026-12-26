@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[85, "Mapa má vpravo nahoře křížek, kterým se zavře."],
 	[84, "Mapu jde posouvat prstem a přibližovat dvěma prsty nebo tlačítky + a − přímo v ní. Ze samotné hry tlačítka + a − zmizela. „+1“ za surovinu už přes mapu neprosvítá."],
 	[83, "V osadě jsou vpravo tlačítka + a −. Oddálit jde víc než dřív, ať je vidět velká část krajiny. Dva prsty fungují dál."],
 	[82, "Podrž prst na ikonce, postavené budově nebo surovině a ukáže se bublina, co to je a k čemu to je. Po puštění zůstane 3,5 s. Podržení nic nepostaví ani nevyrobí."],

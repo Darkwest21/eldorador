@@ -45,7 +45,7 @@ func _ready() -> void:
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.draw.connect(_draw_sheet)
 	add_child(_sheet)
-	for step: Array in [["+", 1.5, 512.0], ["−", 1.0 / 1.5, 584.0]]:
+	for step: Array in [["×", 0.0, 62.0], ["+", 1.5, 512.0], ["−", 1.0 / 1.5, 584.0]]:
 		var button := Button.new()
 		button.text = step[0]
 		button.focus_mode = Control.FOCUS_NONE
@@ -60,7 +60,11 @@ func _ready() -> void:
 		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			button.add_theme_stylebox_override(state, style)
 		var factor: float = step[1]
-		button.pressed.connect(func() -> void: zoom_by(factor, AREA.get_center()))
+		if factor == 0.0:
+			# Křížek mapu zavře.
+			button.pressed.connect(func() -> void: visible = false)
+		else:
+			button.pressed.connect(func() -> void: zoom_by(factor, AREA.get_center()))
 		add_child(button)
 
 
