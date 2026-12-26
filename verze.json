@@ -1,10 +1,10 @@
 {
- "build": 84,
- "name": "84",
- "file": "Vezar-84.pck",
- "news": "Mapu jde posouvat a přibližovat prsty i tlačítky + a −.",
- "sha256": "ef10d819b7f54f9eb5294f43db76283e5501e3018743d7400cda8714c633b104",
+ "build": 85,
+ "name": "85",
+ "file": "Vezar-85.pck",
+ "news": "Mapa má křížek na zavření.",
+ "sha256": "1a013554c27aecca27eb0c46a58c60b7cf0ee9f23e37a2b75d0e00d0bfbe1921",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-84.apk",
- "apk_sha256": "e3c0ede8c239eb5b9d44dcc3c4f34aadede4517fbf1b07245142181bffed3414"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-85.apk",
+ "apk_sha256": "b898970d4db7ff2060d8f860bff190cdb5f871c2396237e90850fd7160afacc4"
 }
