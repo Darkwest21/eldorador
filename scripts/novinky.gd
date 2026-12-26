@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[99, "Jáma s hroty (kůl 3. stupně) je podrobnější: víc dřeva, kosti a lebka."],
 	[98, "Vývoj celé řady tlačítkem se dvěma šipkami. Prodej přes měšec vedle kolečka. Nové menu. Nové kůly."],
 	[97, "Oprava: Další vlna nejde mačkat, dokud zvířata ještě vybíhají. Restart obrany v nastavení. Prodej je úplně vpravo. Plně vylepšená jednotka je dvakrát silnější a vývoj přidá dalších 50 %. Kůl i bahno jdou dvakrát vylepšit."],
 	[96, "Jednotku jde prodat (měšec): dvě ťuknutí a vrátí se 70 % toho, co stála. Dosah a rychlost útoku zase s desetinnými čísly, poškození celé (od 0,4 nahoru)."],

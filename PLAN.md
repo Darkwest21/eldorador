@@ -361,3 +361,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 - Kůl: 1. a 2. stupeň jeden velký (2. od krve), 3. jáma s hroty a kostmi.
 
 Nápad na později: po dinosaurech temný les (slimák s lebkou, vlk kostlivec, několik druhů pavouků, duch). Nejdřív ukázat návrhy.
+
+## Verze 99 (26. 12.)
+
+- Jáma s hroty: 98 vyšla se starší kresbou jámy, teď s kostmi, lebkou a viditelným dřevem.
