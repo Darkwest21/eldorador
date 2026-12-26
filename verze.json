@@ -1,10 +1,10 @@
 {
- "build": 82,
- "name": "82",
- "file": "Vezar-82.pck",
- "news": "Podrž prst na ikonce, budově nebo surovině a uvidíš, k čemu je.",
- "sha256": "0b501bbe885844cddfd443b2a5f59bba2f73bc88e737e7f6c30bc4b914065c3a",
+ "build": 83,
+ "name": "83",
+ "file": "Vezar-83.pck",
+ "news": "Tlačítka + a − na přiblížení a oddálení osady.",
+ "sha256": "24b0bdea52af4030499fb73f8862a87b8dc590da5c13fcba16514ee5337f4318",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-82.apk",
- "apk_sha256": "c93160aaf70bcde11ec586ae099f4192891ec388b3b3ea6526f536767b44b091"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-83.apk",
+ "apk_sha256": "2480277d864e63c49dba3edd47185e0f3b5b2133ec1df13e6e673bb870094e80"
 }
