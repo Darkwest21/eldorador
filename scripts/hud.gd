@@ -145,6 +145,14 @@ const EFFECTS := {"sawmill": ["2×", ["ico_axe"]], "farm": ["+", ["ico_food"]], 
 const COMMANDS := {"mallet": ["ico_mallet"], "build": ["house", "ico_hammer"], "chop": ["tree", "ico_axe"],
 	"farm": ["ico_farm"], "explore": ["ico_explore"], "collect": ["ico_collect"], "stop": ["ico_hand"]}
 var _info_button: Button
+const Bublina := preload("res://scripts/bublina.gd")
+## Podržení prstu: [ovládací prvek, [název, popis, cena]].
+var _tips: Array = []
+var _bubble: Bublina
+var _hold: Control
+var _hold_what: Array = []
+var _hold_at := Vector2.ZERO
+var _hold_since := 0
 var _lib_row: HBoxContainer
 var _lib_open := false
 ## Výzkum -> {"button", "cost", "state"}.
@@ -286,6 +294,15 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		_paint(button, false)
 		button.toggle_mode = true
 		button.pressed.connect(_on_build_pressed.bind(button, data))
+		var about := "Past na cestu."
+		if data is UnitData:
+			about = "Obranná jednotka, dosah %.1f políčka." % data.attack_range
+		elif data.slow > 0.0:
+			about = "Past na cestu, nepřítele zpomalí."
+		var price := "%d jídla" % data.cost
+		if data is UnitData and data.unlock_wave > 0:
+			price += ", od vlny %d" % data.unlock_wave
+		_tip(button, data.display_name, about, price)
 		_build_buttons.append(button)
 		if data is UnitData and data.unlock_wave > 0:
 			_locked[button] = data
@@ -297,6 +314,10 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_evolve.pressed.connect(func() -> void: evolve_pressed.emit())
 	_move = _act_button(bottom, "move")
 	_move.pressed.connect(func() -> void: move_pressed.emit())
+	_tip(_upgrade, "Vylepšit", "Silnější útok a delší dosah.")
+	_tip(_upgrade_all, "Vylepšit naplno", "Všechna vylepšení, na která máš jídlo.")
+	_tip(_evolve, "Vývoj", "Jednotka se změní na silnější.")
+	_tip(_move, "Přesunout", "Jednotku postavíš jinam.")
 	_hint = _hint_label()
 
 	_eko_row = _row(Vector2(16, ROW_Y))
@@ -314,6 +335,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 				_put(tile, "ico_axe", Rect2(8, 16, 44, 60))
 				_put(tile, "ico_mallet", Rect2(40, 16, 44, 60))
 		var title: String = item[0]
+		_tip(tile, title, {"Lidé": "Budovy, kde přibývají lidé.", "Suroviny": "Budovy na jídlo, dřevo a kámen.", "Nářadí": "Řezbář a knihovna."}[title])
 		tile.pressed.connect(func() -> void: _open_category(title))
 		_category_tiles.append(tile)
 	for item in BUILDINGS:
@@ -325,9 +347,17 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		else:
 			button.pressed.connect(func() -> void: eko_build.emit(kind))
 		_eko_buttons[kind] = button
+		var price := "Stojí %d dřeva, staví se %d s" % [EKO.COSTS[kind], int(EKO.BUILD_TIMES[kind])]
+		if kind == "library":
+			price = "Stojí %d dřeva a %d kamenů, staví se %d s" % [EKO.COSTS[kind], EKO.LIBRARY_STONE, int(EKO.BUILD_TIMES[kind])]
+		_tip(button, EKO.NAMES[kind], item[2], price)
 	for item: Array in [["farm", "ico_wheat"], ["farm_herd", "ico_pig"]]:
 		var choice := _square(_eko_row)
 		_put(choice, item[1], Rect2(12, 5, 68, 56))
+		if item[0] == "farm":
+			_tip(choice, "Obilí a slepice", "Sad, pšenice, kukuřice nebo slepice. Sklízí žena.", "Stojí %d dřeva" % EKO.COSTS["farm"])
+		else:
+			_tip(choice, "Zvířata", "Prasata nebo krávy. Pracuje muž, dávají i kůži.", "Stojí %d dřeva" % EKO.COSTS["farm"])
 		_farm_prices.append(_cost(choice, [[EKO.COSTS["farm"], "ico_wood"]]).get_child(0))
 		var sent: String = item[0]
 		choice.pressed.connect(func() -> void: eko_build.emit(sent))
@@ -354,6 +384,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_lasso_button.size = Vector2(SIDE, SIDE)
 	_lasso_button.visible = false
 	_lasso_button.pressed.connect(func() -> void: lasso_pressed.emit())
+	_tip(_lasso_button, "Obkroužit", "Prstem obkroužíš víc lidí najednou.")
 
 	_place_row = _row(Vector2(16, ROW_Y))
 	_place_row.visible = false
@@ -374,6 +405,10 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		_put(tile, group[1], Rect2(14, 14, 64, 64))
 		var key: String = group[0]
 		tile.pressed.connect(func() -> void: _open_person(key))
+		if key == "craft":
+			_tip(tile, "Vyrobit", "Člověk si vyrobí jednoduché nářadí.")
+		else:
+			_tip(tile, "Poslat", "Vybereš, kam má jít pracovat.")
 		_person_groups[key] = tile
 	for what: String in COMMANDS:
 		var craft: bool = what in CRAFT_BUTTONS
@@ -390,6 +425,11 @@ func setup(config: GameConfig, updater: Updater) -> void:
 			_put(button, art[0], Rect2(14, 14, 64, 64))
 		button.pressed.connect(func() -> void: person_command.emit(what))
 		_person_buttons[what] = button
+		var about: Array = {"mallet": ["Kladivo", "Vyrobí si prosté kladivo na kácení i stavění.", "1 kámen a 1 větev"],
+			"build": ["Stavět", "Vybereš stavbu a člověk ji jde stavět."], "chop": ["Kácet", "Ťukni na strom, bude kácet v okolí."],
+			"farm": ["Na farmu", "Ťukni na farmu, bude tam pracovat."], "explore": ["Průzkum", "Chodí v kruzích a odkrývá mapu."],
+			"collect": ["Sbírat", "Sbírá kameny a větve ze země a nosí je domů."], "stop": ["Zastavit", "Nechá práce a počká."]}.get(what, [what, ""])
+		_tip(button, about[0], about[1], about[2] if about.size() > 2 else "")
 	# Stavění je hned vedle „vyrobit“ a „poslat“, ne schované pod posíláním.
 	_person_row.move_child(_person_buttons["build"], 1)
 	_person_back = _icon_square(_person_row, "back")
@@ -425,6 +465,12 @@ func setup(config: GameConfig, updater: Updater) -> void:
 			makes.add_theme_font_size_override("font_size", 18)
 			makes.add_theme_color_override("font_color", Color(1.0, 0.86, 0.5))
 		button.pressed.connect(func() -> void: tool_pressed.emit(tool))
+		var words := {"wood": "dřeva", "stone": "kamene", "branch": "větví", "hide": "kůže"}
+		var costs: Array = []
+		for kind: String in EKO.CARVE[tool]["cost"]:
+			costs.append("%d %s" % [EKO.CARVE[tool]["cost"][kind] / 2, words[kind]])
+		var made := " (vyrobí %d)" % EKO.CARVE[tool]["makes"] if EKO.CARVE[tool].has("makes") else ""
+		_tip(button, EKO.CARVE[tool]["name"], {"axe": "Rychlejší kácení.", "hoe": "O 1 jídlo víc z farmy.", "hammer": "Rychlejší stavění.", "bow": "Lovec střílí z dálky."}[tool], " a ".join(PackedStringArray(costs)) + made)
 		_tool_buttons[tool] = have
 	# Fronta: vlastní řada nad tlačítky, ťuknutím se věc zruší.
 	_craft_queue = HBoxContainer.new()
@@ -438,6 +484,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	shop_pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shop_wreck.add_child(shop_pick)
 	shop_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
+	_tip(shop_wreck, "Zbourat", "Lidé budovu rozeberou a část surovin se vrátí.")
 	var shop_back := _icon_square(_craft_row, "back")
 	shop_back.pressed.connect(func() -> void:
 		set_recruit("")
@@ -463,6 +510,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		state.add_theme_constant_override("outline_size", 6)
 		button.visible = false
 		button.pressed.connect(func() -> void: research_pressed.emit(what))
+		_tip(button, EKO.RESEARCH[what]["name"], {"fire": "Vylepší obranu. Nejdřív najdi dehet.", "poison": "Vylepší obranu. Nejdřív najdi jedovaté borůvky.", "sharp": "Vylepší obranu. Nejdřív najdi pískovec."}[what], "Výzkum trvá %d s" % int(EKO.RESEARCH[what]["time"]))
 		_lib_buttons[what] = {"button": button, "cost": cost, "state": state}
 	var lib_wreck := _square(_lib_row)
 	var lib_pick := Ikona.new()
@@ -471,6 +519,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	lib_pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lib_wreck.add_child(lib_pick)
 	lib_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
+	_tip(lib_wreck, "Zbourat", "Lidé budovu rozeberou a část surovin se vrátí.")
 	var lib_back := _icon_square(_lib_row, "back")
 	lib_back.pressed.connect(func() -> void:
 		set_recruit("")
@@ -489,12 +538,14 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		plus.add_theme_color_override("font_color", GOLD)
 		_recruit_prices.append(_cost(button, [[0, "ico_food"]]).get_child(0))
 		button.pressed.connect(func() -> void: recruit_pressed.emit(art))
+		_tip(button, "Naverbovat muže" if art == "worker" else "Naverbovat ženu", "Zaplatíš jídlem a za chvíli přijde.")
 		_recruit_buttons.append(button)
 	_mine = _square(_recruit_row)
 	_mine.visible = false
 	_put(_mine, "mine", Rect2(12, 7, 68, 56))
 	_cost(_mine, [[EKO.MINE_PRICE["wood"], "ico_wood"], [EKO.MINE_PRICE["stone"], "ico_stone"]])
 	_mine.pressed.connect(func() -> void: mine_pressed.emit())
+	_tip(_mine, "Důl", "Vylepšení kamenolomu. Chce výztuhy ze dřeva.", "%d dřeva a %d kamenů" % [EKO.MINE_PRICE["wood"], EKO.MINE_PRICE["stone"]])
 	_queue = _square(_recruit_row)
 	_queue.visible = false
 	_queue_pictures = HBoxContainer.new()
@@ -504,6 +555,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_queue_pictures.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_queue.add_child(_queue_pictures)
 	_queue.pressed.connect(func() -> void: recruit_cancelled.emit())
+	_tip(_queue, "Fronta", "Kdo čeká na příchod. Ťuknutím posledního zrušíš.")
 	_out = _square(_recruit_row)
 	_out.visible = false
 	_out_count = HBoxContainer.new()
@@ -513,6 +565,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_out_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_out.add_child(_out_count)
 	_out.pressed.connect(func() -> void: out_pressed.emit())
+	_tip(_out, "Vyjít ven", "Lidé schovaní v domě vylezou.")
 	_wreck = _square(_recruit_row)
 	var pick := Ikona.new()
 	pick.shape = "wreck"
@@ -520,6 +573,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wreck.add_child(pick)
 	_wreck.pressed.connect(func() -> void: demolish_pressed.emit())
+	_tip(_wreck, "Zbourat", "Lidé budovu rozeberou a část surovin se vrátí.")
 	var back := _icon_square(_recruit_row, "back")
 	back.pressed.connect(func() -> void:
 		set_recruit("")
@@ -587,8 +641,19 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_map = MapaOsady.new()
 	_stage.add_child(_map)
 	_idle.pressed.connect(func() -> void: idle_pressed.emit())
+	_tip(all, "Lidé", "Kolik jich máš a kolik jich osada unese.")
+	_tip(_idle, "Nečinní", "Kdo nic nedělá. Ťuknutím ho najdeš.")
+	_tip(chart, "Mapa", "Celá osada. Klepnutím se tam přesuneš.")
+	_tip(_gear, "Nastavení", "Zvuk, menu, novinky a hlášení chyby.")
+	_tip(_pick_button, "Krumpáč", "Odstraní překážku, která zavazí ve stavění.")
+	for pair: Array in [[_wood, "Dřevo", "Na stavění. Kácej stromy."], [_larder, "Jídlo", "Na verbování a do obrany."],
+			[_branches, "Větve", "Na nářadí. Sbírej je ze země."], [_stone, "Kámen", "Na nářadí a stavby."],
+			[_hides, "Kůže", "Z farem se zvířaty a z lovu. Na luk."], [_food, "Jídlo", "Za jídlo stavíš jednotky a pasti."]]:
+		_tip((pair[0] as Label).get_parent(), pair[1], pair[2])
 
 	_build_info()
+	_bubble = Bublina.new()
+	add_child(_bubble)
 
 	_over = ColorRect.new()
 	(_over as ColorRect).color = Color(0, 0, 0, 0.75)
@@ -843,6 +908,59 @@ func _wood_price(parent: Node, kind: String) -> HBoxContainer:
 	cost.add_theme_font_size_override("font_size", 22)
 	row.add_child(_picture("ico_wood", Vector2(26, 26)))
 	return row
+
+
+# --- Podržení prstu ---
+
+func _process(_delta: float) -> void:
+	_watch_hold()
+
+
+func _tip(control: Control, title: String, about: String, price: String = "") -> void:
+	_tips.append([control, [title, about, price]])
+
+
+## Věc na mapě (budova, surovina): bublinu si vyžádá osada.
+func tip_at(what: Array, around: Rect2) -> void:
+	_bubble.open(what, around)
+
+
+func _covered() -> bool:
+	return menu_open() or pause_open() or _info.visible or _over.visible or (_maps != null and _maps.visible)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if not event.pressed:
+			_hold = null
+			_bubble.release()
+			return
+		_bubble.close()
+		if _covered():
+			return
+		for item: Array in _tips:
+			var control: Control = item[0]
+			if control.is_visible_in_tree() and control.get_global_rect().has_point(event.position):
+				_hold = control
+				_hold_what = item[1]
+				_hold_at = event.position
+				_hold_since = Time.get_ticks_msec()
+				return
+	elif event is InputEventMouseMotion and _hold != null and event.position.distance_to(_hold_at) > 24.0:
+		_hold = null
+
+
+func _watch_hold() -> void:
+	if _hold == null or Time.get_ticks_msec() - _hold_since < Bublina.HOLD_MS:
+		return
+	if _hold.is_visible_in_tree() and not _covered():
+		_bubble.open(_hold_what, _hold.get_global_rect())
+		# Po přečtení nesmí puštění prstu tlačítko zmáčknout.
+		var button := _hold as BaseButton
+		if button != null and not button.disabled:
+			button.disabled = true
+			button.disabled = false
+	_hold = null
 
 
 ## Okno pod "i": co která budova dělá. Zavře se tlačítkem i ťuknutím vedle.

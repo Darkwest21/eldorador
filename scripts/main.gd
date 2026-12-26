@@ -167,6 +167,10 @@ func _ready() -> void:
 	hud.set_eko_hint("Ťukni na muže a na kámen, pak na větev. Vyrobí si kladivo")
 	hud.eko_build.connect(eko.choose)
 	eko.building_picked.connect(hud.set_recruit)
+	eko.held.connect(func(what: Array, at: Vector2, tall: float) -> void:
+		var place := eko.get_global_transform_with_canvas()
+		var zoom := place.get_scale().x
+		hud.tip_at(what, Rect2(place * (at - Vector2(0, tall)), Vector2(0, (tall + 30.0)) * zoom)))
 	hud.recruit_pressed.connect(eko.recruit)
 	hud.recruit_cancelled.connect(eko.cancel_recruit)
 	hud.building_closed.connect(func() -> void: eko.picked = EKO.NONE)

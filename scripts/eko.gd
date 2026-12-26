@@ -28,6 +28,8 @@ signal recruiting(part: float)
 signal region_found
 ## Někdo zahynul: kde (pro vykřičník, na který se dá klepnout).
 signal died_at(at: Vector2)
+## Podržený prst na budově nebo surovině: [název, popis, cena] a místo na mapě.
+signal held(what: Array, at: Vector2, tall: float)
 signal stone_changed(count: int)
 signal hides_changed(count: int)
 ## Které budovy jdou stavět; fresh = právě odemčené.
@@ -3381,7 +3383,10 @@ func _process(delta: float) -> void:
 	# Podržený prst bez posunu začne obkružovat.
 	if _pressed and not _dragged and not _lassoing and placing == "" and not _drag_ghost:
 		_press_clock += delta
-		if _press_clock >= HOLD_TIME:
+		if _press_clock >= HOLD_TIME and flag_from == NONE and _explain(_press_local):
+			# Vysvětlení místo ťuknutí i obkružování.
+			_dragged = true
+		elif _press_clock >= HOLD_TIME:
 			_lassoing = true
 			lasso = PackedVector2Array([_press_local])
 			sound(_press_local, "tap")
@@ -3965,6 +3970,50 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_scroll_to(position + event.relative)
 				_glide = _glide.lerp(event.velocity.limit_length(2600.0), 0.5)
+
+
+# --- Vysvětlení po podržení ---
+
+const ABOUT_PLACES := {"tent": "Sem se nosí nasbírané plody.", "sawmill": "Nosí se sem dřevo. Kácení je 2× rychlejší.",
+	"farm": "Dává jídlo.", "house": "Tady přicházejí noví lidé.", "townhall": "Levnější a rychlejší verbování, víc lidí.",
+	"lodge": "Lesník tu sází a ošetřuje stromy.", "quarry": "Kameník tu opracovává kámen.", "mine": "Horníci těží hodně kamene.",
+	"carver": "Řezbář tu vyrábí nářadí.", "library": "Zkoumá vylepšení do obrany."}
+const ABOUT_THINGS := {"tree": ["Strom", "Pokácej ho a máš dřevo."], "fallen": ["Kmen", "Spadlý strom, ještě se rozřeže."],
+	"sapling": ["Stromek", "Ještě roste."], "rock": ["Skála", "Z ní se těží kámen."], "redrock": ["Skála", "Z ní se těží kámen."],
+	"ore": ["Skála", "Z ní se těží kámen."], "berry": ["Keř s plody", "Žena z něj sbírá jídlo."],
+	"pebbles": ["Kamínky", "Seber je, hodí se na nářadí."], "stick": ["Větev", "Seber ji, hodí se na nářadí."],
+	"tar": ["Dehet", "Na ohnivé šípy."], "poison": ["Jedovaté borůvky", "Na jedovaté ostny."],
+	"sandstone": ["Pískovec", "Na ostření zbraní."], "cactus": ["Kaktus", "Jen překáží."], "water": ["Voda", "Tudy se nedá."],
+	"mountain": ["Hora", "Tudy se nedá."]}
+
+
+## Ukáže bublinu k tomu, co je pod prstem. false = není co vysvětlit.
+func _explain(point: Vector2) -> bool:
+	if lasso_ready:
+		return false
+	var cell := Vector2i((point / TILE).floor())
+	if _person_at(point) != null:
+		return false
+	var house := _building_at(point)
+	if house.x >= 0 and is_seen(house):
+		var kind: String = buildings[house]
+		var price := ""
+		if RECRUIT.has(kind):
+			price = "%d jídla, trvá %d s" % [RECRUIT[kind]["cost"], int(RECRUIT[kind]["time"])]
+		held.emit([NAMES[kind], ABOUT_PLACES.get(kind, ""), price], center(house), 100.0)
+		return true
+	var site := _site_at(point)
+	if site.x >= 0:
+		held.emit(["Staveniště", "Rozestavěná budova. Pošli sem člověka."], center(site), 80.0)
+		return true
+	# Strom je vyšší než dlaždice.
+	for y in [0, 1, 2]:
+		var at := cell + Vector2i(0, y)
+		var thing: String = things.get(at, "")
+		if ABOUT_THINGS.has(thing) and is_seen(at) and (y == 0 or thing == "tree"):
+			held.emit(ABOUT_THINGS[thing], center(at), 90.0 if thing == "tree" else 34.0)
+			return true
+	return false
 
 
 # --- Praporek kácení ---

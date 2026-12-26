@@ -267,3 +267,7 @@ Návrhy poslané (navrh-domecek.png, navrh-pole.png), čeká se na výběr a fin
 
 - Lesníci už nezůstávají zavření v hájovně, chodí ošetřovat i velké stromy. Okno „i“ se vejde na obrazovku. Když někdo zahyne, 3,5 s bliká vykřičník a klepnutím tě přenese na místo. Člověk si bere nářadí ze skládku a nosí ho na zádech, staré prosté nářadí odloží a řezbář ho rozebere. Řezbář má novou animaci. Hlášení chyby si pamatuje poslední události i po vypnutí hry.
 - Zaseknutí po útoku pižmoně (hlášeno na verzi 79) se nepodařilo zopakovat. Doplněna stopa na disku (user://stopa.json), přiloží se do dalšího hlášení.
+
+## Verze 82 (26. 12.)
+
+- Podrž prst na ikonce, postavené budově nebo surovině a ukáže se bublina, co to je a k čemu to je. Po puštění zůstane 3,5 s. Podržení nic nepostaví ani nevyrobí.
