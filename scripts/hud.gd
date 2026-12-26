@@ -325,7 +325,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		button.toggle_mode = true
 		_paint_chosen(button)
 		button.pressed.connect(func() -> void: _on_build_pressed(button, button.get_meta("data")))
-		var about := "Past na cestu, ubere část života."
+		var about := "Past na cestu, ubere část zbývajícího života."
 		if data is UnitData:
 			about = ""
 		elif data.slow > 0.0:
@@ -1053,10 +1053,10 @@ func _watch_hold() -> void:
 	if _hold == null or Time.get_ticks_msec() - _hold_since < Bublina.HOLD_MS:
 		return
 	if _hold.is_visible_in_tree() and not _covered():
-		if _hold in [_upgrade, _upgrade_all, _evolve] and _shown is Unit and is_instance_valid(_shown):
+		if _hold in [_upgrade, _upgrade_all, _evolve] and _shown != null and is_instance_valid(_shown):
 			# Místo bubliny se ukážou čísla jednotky.
 			_peeking = true
-			_power.show_unit(_shown)
+			_show_power()
 			_power.visible = true
 		else:
 			var what := _hold_what
@@ -1494,7 +1494,11 @@ func show_menu(saved: bool, over: bool = false) -> void:
 
 func _enter(to_village: bool) -> void:
 	if not _has_save:
-		open_chooser(to_village)
+		if to_village:
+			open_chooser(true)
+		else:
+			# Obrana se ptát nemá: začne hned, osada dostane les.
+			new_game_chosen.emit("les", 1 + randi() % 1000000, _pick_level, false)
 		return
 	hide_menu()
 	game_requested.emit(to_village)
@@ -1705,7 +1709,7 @@ func show_upgrade(unit: Node2D) -> void:
 	_shown = unit
 	var soldier := unit is Unit
 	_upgrade.visible = unit != null and unit.can_upgrade()
-	_move.visible = soldier
+	_move.visible = unit != null
 	_refresh_evolve()
 	for button in _build_buttons:
 		button.visible = unit == null and not (_locked.has(button) and button.disabled)
@@ -1715,7 +1719,8 @@ func show_upgrade(unit: Node2D) -> void:
 	if not soldier:
 		if unit.can_upgrade():
 			_price_label(_upgrade).text = str(unit.upgrade_price())
-		set_hint("%s, stupeň %d" % [unit.data.display_name, unit.level])
+		_price_label(_move).text = str(unit.move_price())
+		set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
 		return
 	if unit.can_upgrade():
 		_price_label(_upgrade).text = str(unit.upgrade_price())
@@ -1815,7 +1820,15 @@ func set_build(base: Resource, now: Resource, price: int) -> void:
 		_paint_prices()
 		for item: Array in _tips:
 			if item[0] == button:
-				item[1] = [now.display_name, "", "", now] if now is UnitData else [now.display_name, "Past na cestu, ubere část života." if now.slow <= 0.0 else "Past na cestu, nepřítele zpomalí.", "%d jídla" % price]
+				item[1] = [now.display_name, "", "", now] if now is UnitData else [now.display_name, "Past na cestu, ubere část zbývajícího života." if now.slow <= 0.0 else "Past na cestu, nepřítele zpomalí.", "%d jídla" % price]
+
+
+## Čísla vybrané jednotky nebo pasti.
+func _show_power() -> void:
+	if _shown is Unit:
+		_power.show_unit(_shown)
+	else:
+		_power.show_trap(_shown)
 
 
 func _refresh_evolve() -> void:
@@ -1823,11 +1836,11 @@ func _refresh_evolve() -> void:
 	if _shown != null and not is_instance_valid(_shown):
 		_shown = null
 		soldier = false
-	_power.visible = soldier and (_peeking or Time.get_ticks_msec() < _peek_until)
-	if soldier:
-		_power.show_unit(_shown)
+	_power.visible = _shown != null and (_peeking or Time.get_ticks_msec() < _peek_until)
+	if _shown != null:
+		_show_power()
 	# Tři šipky jen tehdy, když zvládnou aspoň dvě vylepšení (jedno udělá obyčejná šipka za stejnou cenu).
-	var got: Vector2i = _shown.affordable(_food_now) if soldier else Vector2i.ZERO
+	var got: Vector2i = _shown.affordable(_food_now) if _shown != null else Vector2i.ZERO
 	_upgrade_all.visible = got.x >= 2 and (_wave_number >= 6 or Settings.test_mode)
 	if _upgrade_all.visible:
 		_upgrade_all.disabled = false

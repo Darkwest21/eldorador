@@ -380,3 +380,11 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Restart obrany: životy a maso podle obtížnosti.
 - Hlášení chyby: záznam menu, stran a stavění (kvůli nahlášenému "obrana nefunguje", zatím nevyvoláno).
 - Návrh hodností poslán, čeká na výběr.
+
+## Verze 102 (26. 12.)
+- Prohra už nemaže osadu (dřív Save.delete celé hry). "Hrát znovu" = stejná mapa, menu dál nabízí Obranu i Osadu.
+- Obrana bez uložené hry začne hned (osada dostane les), bez výběru krajiny.
+- Pasti: zlatý obrys, 1 i 3 šipky, čísla po podržení, přesun, prodej.
+- Kůl bere procento ze zbývajícího života (strop 50 / 70 % zůstal).
+- Speciální útoky bez nápisů, jemnější záře a čáry. Vír sekery beze změny.
+- Verze 101: tvrzení o opravě životů po restartu bylo mylné (hra to už uměla), zbytečný kód odstraněn.

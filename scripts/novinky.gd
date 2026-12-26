@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[102, "Po prohře zůstane osada a obrana jde hned znovu. Obrana z menu vede rovnou do obrany. Pasti se dají vylepšit, přesunout a prodat jako jednotky. Kůl bere ze zbývajícího života. Speciální útoky bez nápisů."],
 	[101, "Když chybí maso, zčervená a zatřese se. Restart obrany dá správné životy. Hlášení chyby zapisuje, co jsi mačkal."],
 	[100, "Kůl má 3 stupně a dá se vyvinout na tři kůly. Jednotky dosáhnou na tělo velkého zvířete. Spojené rohy cesty. Restart obrany zůstane na mapě."],
 	[99, "Jáma s hroty (kůl 3. stupně) je podrobnější: víc dřeva, kosti a lebka."],

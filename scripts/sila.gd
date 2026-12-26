@@ -64,6 +64,12 @@ static func icon(on: CanvasItem, kind: int, at: Vector2) -> void:
 	elif kind == 1:
 		on.draw_arc(at, 13, 0, TAU, 32, CREAM, 3.0, true)
 		on.draw_circle(at, 4, CREAM)
+	elif kind == 3:
+		# Přesýpací hodiny: jak dlouho bahno drží.
+		on.draw_colored_polygon(PackedVector2Array([at + Vector2(-10, -13), at + Vector2(10, -13), at]), GOLD)
+		on.draw_colored_polygon(PackedVector2Array([at, at + Vector2(10, 13), at + Vector2(-10, 13)]), GOLD)
+		on.draw_line(at + Vector2(-12, -14), at + Vector2(12, -14), CREAM, 3.0, true)
+		on.draw_line(at + Vector2(-12, 14), at + Vector2(12, 14), CREAM, 3.0, true)
 	else:
 		on.draw_colored_polygon(PackedVector2Array([at + Vector2(3, -15), at + Vector2(-10, 3), at + Vector2(-1, 3),
 			at + Vector2(-4, 15), at + Vector2(10, -4), at + Vector2(1, -4)]), GOLD)
@@ -99,6 +105,28 @@ func show_unit(unit: Unit) -> void:
 			group[2] = ""
 	custom_minimum_size.x = _lay_out(false)
 	queue_redraw()
+
+
+## Past: kůl ukazuje, kolik života ubere, bahno, jak dlouho zpomalí.
+func show_trap(trap: Trap) -> void:
+	var data := trap.data
+	var slows := data.slow > 0.0
+	var values: Array = data.slow_times if slows else data.share
+	_level = trap.level
+	_max = Trap.MAX_LEVEL
+	var kind := 3 if slows else 0
+	_groups = [[kind, _trap_number(slows, values[_level - 1]), "", false]]
+	if trap.can_upgrade():
+		_groups[0][2] = _trap_number(slows, values[_level])
+	elif data.evolves_to != null:
+		var next := data.evolves_to as TrapData
+		_groups[0][2] = _trap_number(slows, next.share[0])
+	custom_minimum_size.x = _lay_out(false)
+	queue_redraw()
+
+
+static func _trap_number(slows: bool, value: float) -> String:
+	return reach_number(value) + " s" if slows else "%d %%" % roundi(value * 100.0)
 
 
 ## Poskládá skupiny za sebe (nic se nepřekrývá) a vrátí šířku; draw = i nakreslit.

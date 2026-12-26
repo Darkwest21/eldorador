@@ -362,6 +362,11 @@ func _new_village(biome: String, seed_: int) -> void:
 	get_tree().reload_current_scene()
 
 
+## Uložená hra s nedotčenou obranou a danou osadou.
+func _fresh_battle(village_state: Dictionary) -> Dictionary:
+	return {"eko": village_state, "placed": [], "enemies": [], "waves": {}, "battle": {"map": map.id}}
+
+
 ## Obrana od začátku, osada zůstane, jak je. choose = nabídnout výběr mapy.
 func _new_defence(choose: bool = true) -> void:
 	Settings.village = false
@@ -371,7 +376,7 @@ func _new_defence(choose: bool = true) -> void:
 		return
 	_save()
 	var state := Save.read()
-	Save.write({"eko": state["eko"], "placed": [], "enemies": [], "waves": {}, "battle": {"map": map.id}})
+	Save.write(_fresh_battle(state["eko"]))
 	_started = false
 	Settings.resume = true
 	Settings.offer_maps = choose
@@ -427,6 +432,13 @@ func _learn() -> void:
 
 ## Hrát znovu: stejná krajina a obtížnost, nová mapa.
 func _again() -> void:
+	# Po prohrané obraně "Hrát znovu" spustí rovnou stejnou mapu, osada zůstane.
+	if game_over and not _testing:
+		Settings.village = false
+		Settings.resume = true
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+		return
 	Settings.new_biome = eko.biome
 	Settings.new_difficulty = eko.difficulty
 	Settings.new_seed = 0
@@ -491,6 +503,11 @@ func _show_side(to_village: bool) -> void:
 
 func _show_menu() -> void:
 	Hlaseni.note("Menu")
+	# Po prohře se obrana načte čistá, v menu tak zůstane Obrana i Osada.
+	if game_over and not _testing:
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+		return
 	Settings.resume = false
 	_save()
 	# Menu je přes celou obrazovku, hra se pod ním nekreslí.
@@ -601,16 +618,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_tap_obstacle(cell)
 		return
 	if selling:
-		if units.has(cell):
-			_arm_sale(units[cell])
+		if units.has(cell) or traps.has(cell):
+			_arm_sale(units[cell] if units.has(cell) else traps[cell])
 		else:
 			_sell_armed = null
 			hud.hide_confirm()
 			preview.clear()
-			hud.set_hint("Pasti prodat nejdou" if traps.has(cell) else "Ťukni na jednotku, kterou chceš prodat")
+			hud.set_hint("Ťukni na jednotku nebo past, kterou chceš prodat")
 		return
 	hud.close_lines()
-	if moving and picked is Unit:
+	if moving and picked != null:
 		_move_to(cell)
 		return
 	if units.has(cell) or traps.has(cell):
@@ -646,10 +663,8 @@ func _pick(unit: Node2D) -> void:
 		selected = null
 		hud.clear_build()
 	hud.show_upgrade(unit)
-	if unit is Unit:
+	if unit != null:
 		preview.inspect(unit)
-	elif unit != null:
-		preview.clear()
 
 
 func _upgrade_picked() -> void:
@@ -665,7 +680,7 @@ func _upgrade_picked() -> void:
 
 
 func _upgrade_all_picked() -> void:
-	if not picked is Unit or not picked.can_upgrade():
+	if picked == null or not picked.can_upgrade():
 		return
 	var got: Vector2i = picked.affordable(economy.food)
 	if got.x == 0 or not economy.spend(got.y):
@@ -679,7 +694,7 @@ func _upgrade_all_picked() -> void:
 
 
 func _move_picked() -> void:
-	if picked is Unit:
+	if picked != null:
 		moving = not moving
 		hud.set_hint("Ťukni na nové místo" if moving else "")
 
@@ -706,10 +721,10 @@ func _set_selling(on: bool) -> void:
 		selected = null
 		hud.clear_build()
 		_pick(null)
-	hud.set_hint("Ťukni na jednotku, kterou chceš prodat" if on else "")
+	hud.set_hint("Ťukni na jednotku nebo past, kterou chceš prodat" if on else "")
 
 
-func _arm_sale(unit: Unit) -> void:
+func _arm_sale(unit: Node2D) -> void:
 	_sell_armed = unit
 	preview.inspect(unit)
 	hud.show_confirm(unit.sell_price(), unit.get_global_transform_with_canvas().origin)
@@ -719,12 +734,14 @@ func _arm_sale(unit: Unit) -> void:
 func _sell_armed_unit() -> void:
 	if not selling or not is_instance_valid(_sell_armed):
 		return
-	var unit: Unit = _sell_armed
-	var price := unit.sell_price()
-	var cell: Vector2i = units.find_key(unit)
-	units.erase(cell)
+	var unit: Node2D = _sell_armed
+	var price: int = unit.sell_price()
+	var holder: Dictionary = traps if unit is Trap else units
+	var cell: Vector2i = holder.find_key(unit)
+	holder.erase(cell)
 	map.occupied.erase(cell)
-	unit.remove_from_group("units")
+	if unit is Unit:
+		unit.remove_from_group("units")
 	unit.queue_free()
 	economy.add(price)
 	hud.gain("food", price)
@@ -816,7 +833,7 @@ func _evolve_line(base: Resource) -> void:
 					if node is Unit:
 						node.join_line(target)
 					else:
-						node.evolve()
+						node.evolve(true)
 					break
 				step = step.evolves_to
 		Zvuk.play("upgrade")
@@ -833,8 +850,9 @@ func _apply_line(base: Resource) -> void:
 
 func _move_to(cell: Vector2i) -> void:
 	moving = false
-	var unit: Unit = picked
-	if not map.can_place_unit(cell):
+	var unit: Node2D = picked
+	var trap := unit is Trap
+	if not (map.can_place_trap(cell) if trap else map.can_place_unit(cell)):
 		_pick(unit)
 		hud.set_hint("Sem to přesunout nejde")
 		return
@@ -842,11 +860,12 @@ func _move_to(cell: Vector2i) -> void:
 		hud.no_food()
 		hud.set_hint("Málo masa")
 		return
-	var old: Vector2i = units.find_key(unit)
-	units.erase(old)
+	var holder: Dictionary = traps if trap else units
+	var old: Vector2i = holder.find_key(unit)
+	holder.erase(old)
 	map.occupied.erase(old)
 	unit.position = map.cell_center(cell)
-	units[cell] = unit
+	holder[cell] = unit
 	map.occupied[cell] = true
 	unit.drop_in()
 	Zvuk.play("build")
@@ -870,7 +889,7 @@ func _evolve_picked() -> void:
 ## Když je vybraná stavba nebo se přesouvá, ukážou se volná políčka a tlačítko svítí.
 func _show_spots() -> void:
 	var what: Resource = selected
-	if moving and picked is Unit:
+	if moving and picked != null:
 		what = picked.data
 	var key := [what, units.size() + traps.size(), moving, map.obstacles.size()]
 	if key == _spots_key:
@@ -1053,7 +1072,8 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 		game_over = true
 		_started = false
 		if not _testing:
-			Save.delete()
+			# Smaže se jen obrana: osada zůstane a obrana začne na stejné mapě znovu.
+			Save.write(_fresh_battle(eko.to_save()))
 		# Srdce vybouchne, smečka rozcupuje tábor a teprve pak se ukáže konec hry.
 		Engine.time_scale = 1.0
 		map.scale = Vector2.ONE
@@ -1103,7 +1123,7 @@ func _save(aside: bool = false) -> void:
 		var unit: Unit = units[cell]
 		placed.append([cell.x, cell.y, unit.data.resource_path, unit.level, unit.paid])
 	for cell in traps:
-		placed.append([cell.x, cell.y, traps[cell].data.resource_path, traps[cell].level])
+		placed.append([cell.x, cell.y, traps[cell].data.resource_path, traps[cell].level, traps[cell].paid])
 	var state := {
 		"food": economy.food, "lives": lives, "placed": placed,
 		"enemies": Enemy.all.map(func(enemy: Enemy) -> Dictionary: return enemy.to_save()),
@@ -1131,11 +1151,6 @@ func _load(state: Dictionary) -> void:
 	# Starší uložená hra mapu nezná: hrálo se v Údolí.
 	map.load_map(str(battle.get("map", "udoli")))
 	map.restore(battle.get("cleared", []) if battle.get("cleared") is Array else [], battle.get("digging", []) if battle.get("digging") is Array else [])
-	# Po restartu obrany nic uložené není: životy a maso podle obtížnosti.
-	if not state.has("food"):
-		var level := str(state["eko"].get("difficulty", Settings.new_difficulty))
-		lives = _max_lives(level)
-		economy.food = roundi(CONFIG.start_food * float(Zvirata.DIFFICULTY.get(level, Zvirata.DIFFICULTY["stredni"])["food"]))
 	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(str(state["eko"].get("difficulty", Settings.new_difficulty))))
 	_show_lives()
 	economy.food = maxi(int(state.get("food", economy.food)), 0)
@@ -1158,7 +1173,9 @@ func _load(state: Dictionary) -> void:
 			if unit.paid <= 0:
 				unit.paid = unit.old_paid()
 		elif data is TrapData and map.can_place_trap(cell):
-			_put(data, cell).level = clampi(level, 1, 3)
+			var trap: Trap = _put(data, cell)
+			trap.level = clampi(level, 1, 3)
+			trap.paid = int(item[4]) if item.size() > 4 else 0
 	for item in state["enemies"]:
 		if ResourceLoader.exists(item["data"]) and load(item["data"]) is EnemyData:
 			var enemy: Enemy = ENEMY.instantiate()

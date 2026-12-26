@@ -22,6 +22,36 @@ const MAX_LEVEL := 3
 const MUD_SHADE: Array[Color] = [Color(1.45, 1.4, 1.3), Color.WHITE, Color(0.58, 0.52, 0.48)]
 
 var level := 1
+## Kolik masa do pasti opravdu šlo. 0 = dopočítat (starší uložená hra).
+var paid := 0
+
+
+## Základní cena a vylepšení, která past teď má.
+func _spent() -> int:
+	var sum := data.cost
+	for i in level - 1:
+		sum += data.upgrade_costs[i]
+	return sum
+
+
+func sell_price() -> int:
+	return (paid if paid > 0 else _spent()) * 7 / 10
+
+
+func move_price() -> int:
+	return _spent() / 2
+
+
+## Kolik vylepšení si hráč může najednou dovolit: (počet, cena).
+func affordable(budget: int) -> Vector2i:
+	var count := 0
+	var sum := 0
+	for i in range(level - 1, mini(data.upgrade_costs.size(), MAX_LEVEL - 1)):
+		if sum + data.upgrade_costs[i] > budget and not Settings.test_mode:
+			break
+		sum += data.upgrade_costs[i]
+		count += 1
+	return Vector2i(count, sum)
 
 
 func can_upgrade() -> bool:
@@ -35,6 +65,7 @@ func upgrade_price() -> int:
 func upgrade() -> void:
 	if not can_upgrade():
 		return
+	paid = (paid if paid > 0 else _spent()) + upgrade_price()
 	level += 1
 	_snap = 1.0
 	Castice.in_battle("dust", position, 1.4)
@@ -46,7 +77,9 @@ func can_evolve(wave: int) -> bool:
 	return data.evolves_to != null and ((wave >= data.evolve_wave and not can_upgrade()) or Settings.test_mode)
 
 
-func evolve() -> void:
+## free = vývoj celé řady, ten se platí zvlášť.
+func evolve(free: bool = false) -> void:
+	paid = (paid if paid > 0 else _spent()) + (0 if free else data.evolve_cost)
 	data = data.evolves_to
 	level = 1
 	_snap = 1.0
@@ -69,7 +102,8 @@ func affect(enemy: Enemy) -> void:
 		Castice.in_battle("chips", position, 0.8)
 		Zvuk.play("stake")
 		var left := enemy.max_hp * data.most - enemy.trap_taken
-		var hit := minf(enemy.max_hp * data.share[level - 1], left)
+		# Podíl ze zbývajícího života: další kůl ubere vždy méně a sám nikdy nezabije.
+		var hit := minf(enemy.hp * data.share[level - 1], left)
 		if hit <= 0.0:
 			return
 		enemy.trap_taken += hit

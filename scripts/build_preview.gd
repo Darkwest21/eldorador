@@ -12,7 +12,7 @@ var cell := Vector2i(-1, -1)
 var data: Resource
 var valid: bool = false
 ## Postavená jednotka, na kterou hráč ťuknul.
-var inspected: Unit
+var inspected: Node2D
 ## Kam se dá právě stavět.
 var spots: Array[Vector2i] = []
 
@@ -30,7 +30,7 @@ func show_build(at: Vector2i, what: Resource, is_valid: bool) -> void:
 	queue_redraw()
 
 
-func inspect(unit: Unit) -> void:
+func inspect(unit: Node2D) -> void:
 	clear()
 	inspected = unit
 
@@ -51,9 +51,11 @@ func _draw() -> void:
 		draw_rect(square, Color(1, 1, 0.85, 0.09))
 		draw_rect(square, Color(1, 1, 0.85, 0.28), false, 2.0)
 	if inspected != null:
-		_range(inspected.position, inspected.attack_range(), OK_COLOR, 0.2)
-		# Vybraná jednotka má zlatý rámeček.
-		Fx.frame(self, Rect2(inspected.position - Vector2.ONE * GameMap.TILE / 2.0, Vector2.ONE * GameMap.TILE), Color(1.0, 0.82, 0.25), 5.0)
+		if inspected is Unit:
+			_range(inspected.position, (inspected as Unit).attack_range(), OK_COLOR, 0.2)
+		# Vybraná jednotka i past mají zlatý rámeček, past o kousek větší, ať ji nezakryje.
+		var frame := Rect2(inspected.position - Vector2.ONE * GameMap.TILE / 2.0, Vector2.ONE * GameMap.TILE)
+		Fx.frame(self, frame.grow(3.0) if inspected is Trap else frame, Color(1.0, 0.82, 0.25), 5.0)
 	if data == null:
 		return
 	var color := OK_COLOR if valid else BAD_COLOR

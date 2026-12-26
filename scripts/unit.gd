@@ -313,7 +313,6 @@ func on_kill() -> void:
 	if _frenzy <= 0.0:
 		_cooldown /= Schopnost.FRENZY_RATE
 	_frenzy = Schopnost.FRENZY_TIME
-	_shout(Schopnost.NAMES["frenzy"])
 	Zvuk.play("upgrade", -8.0)
 
 
@@ -366,7 +365,6 @@ func _attack(target: Enemy) -> void:
 		_whirl = Schopnost.WHIRL_TIME
 		_whirl_hits = 0
 		_cooldown = Schopnost.WHIRL_TIME + 0.2
-		_shout(Schopnost.NAMES[skill])
 		return
 	var special := randf() < data.special_chance
 	var hit := damage() * (data.special_damage if special else 1.0)
@@ -375,8 +373,6 @@ func _attack(target: Enemy) -> void:
 		Zvuk.play("boom", -8.0)
 	elif special and data.special_slow > 0.0:
 		Zvuk.play("splat")
-	if skill != "":
-		_shout(Schopnost.NAMES[skill])
 	if data.projectile_speed > 0.0:
 		_shoot(target, hit, special, skill)
 	elif skill == "thrust":
@@ -398,8 +394,6 @@ func _attack(target: Enemy) -> void:
 			Castice.in_battle("blood", target.position, 0.45)
 		Castice.in_battle("hit", target.position, 0.8)
 		target.take_damage(hit)
-	if special:
-		_shout(data.special_name)
 	queue_redraw()
 
 
@@ -487,7 +481,6 @@ func _canister(target: Enemy) -> void:
 	Castice.in_battle("gun", shot.position, data.smoke * 0.55, Vector2.from_angle(_angle))
 	Zvuk.play("cannon")
 	Zvuk.play("musket")
-	_shout(Schopnost.NAMES["canister"])
 	queue_redraw()
 
 
@@ -590,23 +583,6 @@ func _can_hit(enemy: Enemy) -> bool:
 	return data.projectile_speed > 0.0 or not enemy.data.flying
 
 
-## Krátký nápis nad jednotkou, ať je zvláštní útok vidět.
-func _shout(text: String) -> void:
-	var label := Label.new()
-	label.text = text
-	label.position = position + Vector2(-60, -52)
-	label.custom_minimum_size = Vector2(120, 0)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", 22)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 6)
-	get_parent().add_child(label)
-	var tween := label.create_tween()
-	tween.tween_property(label, "position:y", label.position.y - 24.0, 0.7)
-	tween.tween_callback(label.queue_free)
-
-
 ## Vybere nepřítele v dosahu, který je nejblíž základně.
 func _find_target() -> Enemy:
 	var best: Enemy = null
@@ -635,7 +611,7 @@ func _draw() -> void:
 		Fx.ring(self, Vector2.ZERO, 26.0 + (1.0 - _change) * 46.0, Color(1.0, 0.9, 0.4, _change))
 	if _frenzy > 0.0:
 		var pulse := 0.5 + 0.5 * sin(_frenzy * 14.0)
-		Fx.soft(self, Vector2.ZERO, 40.0 + 5.0 * pulse, Color(0.75, 1.0, 0.25, 0.55))
+		Fx.soft(self, Vector2.ZERO, 34.0 + 3.0 * pulse, Color(0.75, 1.0, 0.25, 0.3))
 	if _whirl > 0.0:
 		_draw_whirl()
 	else:
@@ -673,8 +649,8 @@ func _draw_over() -> void:
 			Fx.line(_over, way * (reach - 26.0), way.rotated(0.28) * (reach - 14.0), Color(0.95, 0.9, 0.75, 0.6 * strength), 3.0)
 	if _frenzy > 0.0:
 		# Šipky stoupající po stranách.
-		for i in 4:
-			var t := fposmod((Schopnost.FRENZY_TIME - _frenzy) * 1.8 + i * 0.25, 1.0)
+		for i in 2:
+			var t := fposmod((Schopnost.FRENZY_TIME - _frenzy) * 1.8 + i * 0.5, 1.0)
 			var at := Vector2((-32.0 if i % 2 == 0 else 32.0), 20.0 - t * 46.0)
 			_over.draw_polyline(PackedVector2Array([at + Vector2(-7, 6), at, at + Vector2(7, 6)]), Color(0.15, 0.2, 0.02, 1.0 - t), 6.0)
 			_over.draw_polyline(PackedVector2Array([at + Vector2(-7, 6), at, at + Vector2(7, 6)]), Color(1.0, 0.95, 0.35, 1.0 - t), 3.0)
@@ -700,6 +676,7 @@ func _draw_thrust() -> void:
 	var way := _thrust_way
 	var side := way.orthogonal()
 	var tip := way * length
+	Fx.line(_over, way * 30.0, tip, Color(1.0, 0.95, 0.7, 0.35 * out), 10.0)
 	for k: float in [-1.0, 1.0]:
 		Fx.line(_over, way * 34.0 + side * 9.0 * k, way * (length - 8.0) + side * 4.0 * k, Color(1.0, 0.97, 0.86, 0.6 * out), 3.0)
 	Fx.line(_over, way * 18.0, tip - way * 14.0, Color(0.2, 0.12, 0.06), 8.0)
@@ -719,5 +696,5 @@ func _draw_cross() -> void:
 		var way := Vector2.from_angle(-PI / 4.0 + i * PI / 2.0) * 34.0
 		var from := _cross_at - way
 		var to := from + way * 2.0 * grow
-		Fx.line(_over, from, to, Color(1.0, 0.72, 0.15, 0.85 * fade), 10.0)
-		Fx.line(_over, from, to, Color(1.0, 0.98, 0.9, fade), 4.0)
+		Fx.line(_over, from, to, Color(1.0, 0.72, 0.15, 0.6 * fade), 7.0)
+		Fx.line(_over, from, to, Color(1.0, 0.98, 0.9, 0.85 * fade), 3.0)
