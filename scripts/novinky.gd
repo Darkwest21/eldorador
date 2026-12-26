@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[101, "Když chybí maso, zčervená a zatřese se. Restart obrany dá správné životy. Hlášení chyby zapisuje, co jsi mačkal."],
 	[100, "Kůl má 3 stupně a dá se vyvinout na tři kůly. Jednotky dosáhnou na tělo velkého zvířete. Spojené rohy cesty. Restart obrany zůstane na mapě."],
 	[99, "Jáma s hroty (kůl 3. stupně) je podrobnější: víc dřeva, kosti a lebka."],
 	[98, "Vývoj celé řady tlačítkem se dvěma šipkami. Prodej přes měšec vedle kolečka. Nové menu. Nové kůly."],

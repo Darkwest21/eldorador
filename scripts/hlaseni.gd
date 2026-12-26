@@ -39,7 +39,7 @@ static func note(text: String) -> void:
 	if text == "":
 		return
 	_trail.append("%s %s" % [Time.get_time_string_from_system(), text])
-	if _trail.size() > 15:
+	if _trail.size() > 30:
 		_trail.remove_at(0)
 	_store()
 

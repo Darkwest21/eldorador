@@ -374,3 +374,9 @@ Nápad na později: po dinosaurech temný les (slimák s lebkou, vlk kostlivec, 
 - Restart obrany z nastavení zůstává na stejné mapě (z hlavního menu se mapa vybírá dál).
 
 Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, třetí hvězda = vyšší hodnost. Speciální útoky bez nápisů, výraznější efekty.
+
+## Verze 101 (26. 12.)
+- Málo masa: červené ceny, počítadlo a tlačítko se zatřesou, zvuk.
+- Restart obrany: životy a maso podle obtížnosti.
+- Hlášení chyby: záznam menu, stran a stavění (kvůli nahlášenému "obrana nefunguje", zatím nevyvoláno).
+- Návrh hodností poslán, čeká na výběr.

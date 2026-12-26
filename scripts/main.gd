@@ -244,6 +244,7 @@ func _ready() -> void:
 ## Mapa se vybírá jen u nového boje; rozehraný se rovnou otevře.
 func _offer_maps() -> void:
 	if not game_over and waves.wave == 0 and units.is_empty() and traps.is_empty():
+		Hlaseni.note("Výběr mapy obrany")
 		hud.open_maps()
 
 
@@ -284,7 +285,8 @@ func _tap_obstacle(cell: Vector2i) -> void:
 		return
 	var work := map.clearing_of(cell)
 	if not economy.spend(work["cost"]):
-		hud.set_hint("Málo jídla")
+		hud.no_food()
+		hud.set_hint("Málo masa")
 		return
 	map.start_clearing(cell)
 	Zvuk.play("tap")
@@ -305,6 +307,7 @@ func _on_erupted(at: Vector2, reach: float) -> void:
 
 ## Jiná mapa znamená nový boj; osada se nemění.
 func _change_map(id: String) -> void:
+	Hlaseni.note("Mapa obrany: " + id)
 	Settings.battle_map = id
 	Settings.save_all()
 	if _testing:
@@ -466,6 +469,7 @@ func _notification(what: int) -> void:
 
 ## V osadě bojiště stojí, osada běží i během boje a posílá do něj jídlo.
 func _show_side(to_village: bool) -> void:
+	Hlaseni.note("Otevřena osada" if to_village else "Otevřena obrana")
 	_set_selling(false)
 	if to_village:
 		_pick(null)
@@ -486,6 +490,7 @@ func _show_side(to_village: bool) -> void:
 
 
 func _show_menu() -> void:
+	Hlaseni.note("Menu")
 	Settings.resume = false
 	_save()
 	# Menu je přes celou obrazovku, hra se pod ním nekreslí.
@@ -651,7 +656,8 @@ func _upgrade_picked() -> void:
 	if picked == null or not picked.can_upgrade():
 		return
 	if not economy.spend(picked.upgrade_price()):
-		hud.set_hint("Málo jídla")
+		hud.no_food()
+		hud.set_hint("Málo masa")
 		return
 	picked.upgrade()
 	Zvuk.play("upgrade")
@@ -663,7 +669,8 @@ func _upgrade_all_picked() -> void:
 		return
 	var got: Vector2i = picked.affordable(economy.food)
 	if got.x == 0 or not economy.spend(got.y):
-		hud.set_hint("Málo jídla")
+		hud.no_food()
+		hud.set_hint("Málo masa")
 		return
 	for i in got.x:
 		picked.upgrade()
@@ -794,7 +801,8 @@ func _evolve_line(base: Resource) -> void:
 		if line["base"] != base or not line["open"]:
 			continue
 		if not economy.spend(line["price"]):
-			hud.set_hint("Málo jídla")
+			hud.no_food()
+			hud.set_hint("Málo masa")
 			return
 		var key := base.resource_path.get_file().get_basename()
 		line_steps[key] = int(line_steps.get(key, 0)) + 1
@@ -831,7 +839,8 @@ func _move_to(cell: Vector2i) -> void:
 		hud.set_hint("Sem to přesunout nejde")
 		return
 	if not economy.spend(unit.move_price()):
-		hud.set_hint("Málo jídla")
+		hud.no_food()
+		hud.set_hint("Málo masa")
 		return
 	var old: Vector2i = units.find_key(unit)
 	units.erase(old)
@@ -850,7 +859,8 @@ func _evolve_picked() -> void:
 	if picked == null or not picked.can_evolve(waves.wave):
 		return
 	if not economy.spend(picked.data.evolve_cost):
-		hud.set_hint("Málo jídla")
+		hud.no_food()
+		hud.set_hint("Málo masa")
 		return
 	picked.evolve()
 	Zvuk.play("upgrade")
@@ -893,13 +903,15 @@ func _show_preview(cell: Vector2i) -> void:
 
 
 func _try_build(cell: Vector2i) -> void:
+	Hlaseni.note("Stavím %s na %s, maso %d, %s" % [selected.display_name, cell, economy.food, "jde to" if _can_place(cell) else "tady to nejde"])
 	if not _can_place(cell):
 		_show_preview(cell)
 		hud.set_hint("Sem to postavit nejde")
 		return
 	var price: int = Unit.build_price(selected) if selected is UnitData else selected.cost
 	if not economy.spend(price):
-		hud.set_hint("Málo jídla")
+		hud.no_food()
+		hud.set_hint("Málo masa")
 		return
 	_put(selected, cell).drop_in()
 	Zvuk.play("build")
@@ -1068,6 +1080,7 @@ func _on_settings_closed() -> void:
 
 
 func _restart() -> void:
+	Hlaseni.note("Nová hra, start v: %s" % ("osada" if Settings.village else "obrana"))
 	_started = false
 	if not _testing:
 		Save.delete()
@@ -1118,6 +1131,11 @@ func _load(state: Dictionary) -> void:
 	# Starší uložená hra mapu nezná: hrálo se v Údolí.
 	map.load_map(str(battle.get("map", "udoli")))
 	map.restore(battle.get("cleared", []) if battle.get("cleared") is Array else [], battle.get("digging", []) if battle.get("digging") is Array else [])
+	# Po restartu obrany nic uložené není: životy a maso podle obtížnosti.
+	if not state.has("food"):
+		var level := str(state["eko"].get("difficulty", Settings.new_difficulty))
+		lives = _max_lives(level)
+		economy.food = roundi(CONFIG.start_food * float(Zvirata.DIFFICULTY.get(level, Zvirata.DIFFICULTY["stredni"])["food"]))
 	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(str(state["eko"].get("difficulty", Settings.new_difficulty))))
 	_show_lives()
 	economy.food = maxi(int(state.get("food", economy.food)), 0)

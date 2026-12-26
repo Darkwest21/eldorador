@@ -1211,6 +1211,7 @@ func _select_map(id: String) -> void:
 
 
 func close_maps() -> void:
+	Hlaseni.note("Výběr mapy zavřen")
 	_maps.visible = false
 	maps_closed.emit()
 
@@ -1595,6 +1596,7 @@ func _build_chooser() -> void:
 
 
 func open_chooser(to_village: bool, village_only: bool = false) -> void:
+	Hlaseni.note("Výběr krajiny, potom: %s" % ("osada" if to_village else "obrana"))
 	_village_only = village_only
 	_chooser_title.text = "Nová osada – vyber krajinu" if village_only else "Nová hra – vyber krajinu"
 	_level_row.visible = not village_only
@@ -1810,6 +1812,7 @@ func set_build(base: Resource, now: Resource, price: int) -> void:
 		(button.get_child(0).get_child(0) as TextureRect).texture = Art.named(now.resource_path.get_file().get_basename())
 		if not button.disabled:
 			_price_label(button).text = str(price)
+		_paint_prices()
 		for item: Array in _tips:
 			if item[0] == button:
 				item[1] = [now.display_name, "", "", now] if now is UnitData else [now.display_name, "Past na cestu, ubere část života." if now.slow <= 0.0 else "Past na cestu, nepřítele zpomalí.", "%d jídla" % price]
@@ -2330,6 +2333,36 @@ func set_eko_hint(text: String) -> void:
 func clear_build() -> void:
 	for button in _build_buttons:
 		button.button_pressed = false
+	_paint_prices()
+
+
+## Na tohle není dost masa: počítadlo nahoře zčervená a zatřese se.
+func no_food(button: Button = null) -> void:
+	Zvuk.play("thud", -6.0)
+	var box: Control = _food.get_parent()
+	for part: Control in [box, button]:
+		if part == null or not part.is_visible_in_tree():
+			continue
+		part.pivot_offset = part.size / 2.0
+		part.modulate = Color(2.4, 0.35, 0.3)
+		part.scale = Vector2.ONE * 1.3
+		part.rotation = 0.0
+		var tween := part.create_tween()
+		for turn: float in [0.14, -0.14, 0.09, -0.09, 0.0]:
+			tween.tween_property(part, "rotation", turn, 0.08)
+		tween.parallel().tween_property(part, "scale", Vector2.ONE, 0.5)
+		tween.tween_property(part, "modulate", Color.WHITE, 0.35)
+
+
+## Ceny, na které není maso, jsou červené.
+func _paint_prices() -> void:
+	for button in _build_buttons:
+		var poor := not button.disabled and not Settings.test_mode and _food_now < int(button.get_meta("price"))
+		_price_label(button).add_theme_color_override("font_color", Color(1.0, 0.36, 0.3) if poor else CREAM)
+	# Dokud je vybraná stavba, na kterou není, svítí červeně i počítadlo.
+	var wanting := not Settings.test_mode and _build_buttons.any(func(b: Button) -> bool:
+		return b.button_pressed and _food_now < int(b.get_meta("price")))
+	_food.add_theme_color_override("font_color", Color(1.0, 0.36, 0.3) if wanting else CREAM)
 
 
 func set_food(value: int) -> void:
@@ -2337,6 +2370,7 @@ func set_food(value: int) -> void:
 	if _shown != null and is_instance_valid(_shown) and _shown is Unit:
 		_refresh_evolve()
 	_food.text = "∞" if Settings.test_mode else str(value)
+	_paint_prices()
 
 
 ## Údaj nahoře na chvilku poskočí a zabarví se.
@@ -2372,6 +2406,7 @@ func _refresh_locks(wave: int) -> void:
 		# Co ještě není odemčené, vůbec není vidět.
 		button.visible = not shut and _shown == null
 		_price_label(button).text = "vlna %d" % data.unlock_wave if shut else str(button.get_meta("price"))
+		_paint_prices()
 
 
 func show_lost() -> void:
@@ -2399,6 +2434,9 @@ func _on_build_pressed(button: Button, data: Resource) -> void:
 		if other != button:
 			other.button_pressed = false
 	build_selected.emit(data if button.button_pressed else null)
+	_paint_prices()
+	if button.button_pressed and not Settings.test_mode and _food_now < int(button.get_meta("price")):
+		no_food(button)
 
 
 ## Nápověda leží nad spodní lištou, ať se do ní vejdou všechna tlačítka.
