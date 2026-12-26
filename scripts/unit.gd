@@ -378,8 +378,16 @@ func _fight(delta: float) -> void:
 
 
 func _in_reach(enemy: Enemy) -> bool:
-	# Stačí, když do dosahu zasahuje tělo zvířete, ne až jeho střed.
-	return enemy.alive and not enemy.covered and _can_hit(enemy) and position.distance_to(enemy.position) <= attack_range() * GameMap.TILE + enemy.data.radius
+	return enemy.alive and not enemy.covered and _can_hit(enemy) and position.distance_to(enemy.position) <= _reach_to(enemy)
+
+
+## Jak daleko smí být střed zvířete. Zbraň na blízko zasáhne, až je v kruhu čtvrtina těla,
+## střele stačí, když do dosahu zasáhne okraj.
+func _reach_to(enemy: Enemy) -> float:
+	var reach := attack_range() * GameMap.TILE
+	if data.projectile_speed > 0.0:
+		return reach + enemy.data.radius
+	return reach + enemy.body_toward(position) / 2.0
 
 
 func _attack(target: Enemy) -> void:
@@ -619,11 +627,10 @@ func _can_hit(enemy: Enemy) -> bool:
 ## Vybere nepřítele v dosahu, který je nejblíž základně.
 func _find_target() -> Enemy:
 	var best: Enemy = null
-	var reach := attack_range() * GameMap.TILE
 	var shooter := data.projectile_speed > 0.0
 	var best_flies := false
 	for enemy in Enemy.all:
-		if not enemy.alive or enemy.covered or not _can_hit(enemy) or position.distance_squared_to(enemy.position) > (reach + enemy.data.radius) ** 2:
+		if not enemy.alive or enemy.covered or not _can_hit(enemy) or position.distance_to(enemy.position) > _reach_to(enemy):
 			continue
 		# Nejdřív letci, teprve pak pozemní; mezi stejnými ten nejdál na cestě.
 		var flies: bool = shooter and enemy.data.flying

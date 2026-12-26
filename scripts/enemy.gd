@@ -25,6 +25,9 @@ static var stinkers: Array[Enemy] = []
 ## Balvany na cestě a ti, kdo před nimi stojí ve frontě.
 static var stones: Array[Node2D] = []
 static var held: Array[Enemy] = []
+## Zpomalující pasti na bojišti a o kolik zrovna tohle zvíře brzdí.
+static var muds: Array[Node2D] = []
+var _mud: float = 0.0
 ## Kolik pixelů ještě odletí zpátky a jak dlouho ho nejde odhodit znovu.
 var _shove: float = 0.0
 var _shove_rest: float = 0.0
@@ -164,11 +167,43 @@ func _calls(delta: float) -> bool:
 	return true
 
 
+## Polovina těla (délka, šířka); bez změřených rozměrů se odhadne z poloměru.
+func _half_body() -> Vector2:
+	return data.body / 2.0 if data.body != Vector2.ZERO else Vector2(data.radius * 1.5, data.radius)
+
+
+## Kolik pixelů těla je od středu zvířete směrem k místu "from".
+func body_toward(from: Vector2) -> float:
+	var way := (from - position).rotated(-_angle).normalized()
+	var half := _half_body()
+	return Vector2(half.x * way.x, half.y * way.y).length()
+
+
+## Nejsilnější bahno, kterého se zrovna dotýká (ptáci nad ním letí).
+func _mud_here() -> float:
+	var best := 0.0
+	if data.flying:
+		return best
+	# Ocas a špičky hlavy se do dotyku nepočítají.
+	var half := _half_body() * 0.8
+	for mud in muds:
+		var spot := Vector2(clampf(position.x, mud.position.x - GameMap.TILE / 2.0, mud.position.x + GameMap.TILE / 2.0),
+			clampf(position.y, mud.position.y - GameMap.TILE / 2.0, mud.position.y + GameMap.TILE / 2.0))
+		var near := (spot - position).rotated(-_angle)
+		if (near / half).length_squared() <= 1.0:
+			best = maxf(best, mud.strength())
+	return best
+
+
 ## O kolik se teď posune.
 func _step(delta: float) -> float:
 	var step := data.speed * GameMap.TILE * delta * pace
+	_mud = _mud_here()
+	var brake := _mud
 	if _slow_left > 0.0:
-		step *= 1.0 - _slow
+		brake = maxf(brake, _slow)
+	step *= 1.0 - brake
+	if _slow_left > 0.0:
 		_slow_left -= delta
 		if _slow_left <= 0.0:
 			stinkers.erase(self)
@@ -321,7 +356,7 @@ func slow(amount: float, time: float, thrown: bool = true) -> void:
 
 
 func is_slowed() -> bool:
-	return _slow_left > 0.0
+	return _slow_left > 0.0 or _mud > 0.0
 
 
 func take_damage(amount: float) -> void:
@@ -354,7 +389,7 @@ func _draw() -> void:
 			Fx.ring(self, Vector2.ZERO, data.radius * (0.8 + k * 1.6), Color(0.95, 0.15, 0.1, 1.0 - k))
 	# Na místě mává dál.
 	Animal.draw(self, data, Vector2.ZERO, _angle, travelled + _calling * 90.0, _hurt)
-	if _slow_left > 0.0:
+	if is_slowed():
 		_draw_slowed()
 	var r := data.radius
 	if _burn.x > 0.0:
@@ -374,10 +409,10 @@ func _draw_slowed() -> void:
 	if _sickly:
 		return
 	var r := data.radius
-	if _muddy:
+	if _muddy or _mud > 0.0:
 		# Cákance bahna od nohou.
 		for i in 3:
-			var hop := absf(sin(_slow_left * 9.0 + i * 2.0))
+			var hop := absf(sin(travelled * 0.2 + i * 2.0))
 			Fx.dot(self, Vector2(-0.8 + i * 0.8, 0.75 + (i % 2) * 0.2 - hop * 0.35) * r, r * 0.17, Color(0.37, 0.26, 0.15))
 		return
 	# Smrad se vlní nahoru a kolem krouží mouchy.

@@ -10,6 +10,7 @@ speed = 1.0
 reward = 8
 base_damage = 2
 radius = 22.0
+body = Vector2(76, 43)
 color = Color(0.4, 0.25, 0.2, 1)
 first_wave = 2
 base_count = 2

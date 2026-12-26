@@ -10,6 +10,8 @@ extends Resource
 @export var reward: int = 1
 @export var base_damage: int = 1
 @export var radius: float = 16.0
+## Viditelná délka a šířka těla v pixelech (změřené z obrázku). Zbraně na blízko a bahno míří na tělo.
+@export var body: Vector2 = Vector2.ZERO
 @export var color: Color = Color.WHITE
 ## Letí: nezastaví ho pasti a zblízka na něj nedosáhnou.
 @export var flying: bool = false

@@ -394,3 +394,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Málo masa: jemná červená, zatřesení, i u vylepšit/přesunout/vývoj/karet řad; tlačítko se roztáhne podle ceny.
 - Zvuky: horn, die, build, place_stake, place_mud, bones.
 - Návrh dosahu (5 možností, doporučena 3) čeká na výběr.
+
+## Verze 104 (27. 12.)
+- Zbraně na blízko: d <= dosah + e/2 (e = půl těla směrem k jednotce, EnemyData.body změřeno z obrázků). Střelci beze změny. Šipky dál přidávají i dosah (čeká na potvrzení).
+- Bahno: 10/20/30 %, jen po dobu dotyku (Enemy.muds), bez času. Ikona tlapy (ico_paw). Evoluce bahna později.

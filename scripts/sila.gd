@@ -2,6 +2,7 @@ extends Control
 ## Proužek vedle tlačítek: poškození a dosah teď a po vylepšení, tečky = úroveň.
 ## Rychlost útoku se ukáže, jen když se mění (po vývoji).
 
+const Art := preload("res://scripts/art.gd")
 const CREAM := Color(0.96, 0.93, 0.84)
 const GREEN := Color(0.55, 0.9, 0.35)
 const GOLD := Color(1.0, 0.8, 0.27)
@@ -66,11 +67,8 @@ static func icon(on: CanvasItem, kind: int, at: Vector2) -> void:
 		on.draw_arc(at, 13, 0, TAU, 32, CREAM, 3.0, true)
 		on.draw_circle(at, 4, CREAM)
 	elif kind == 3:
-		# Přesýpací hodiny: jak dlouho bahno drží.
-		on.draw_colored_polygon(PackedVector2Array([at + Vector2(-10, -13), at + Vector2(10, -13), at]), GOLD)
-		on.draw_colored_polygon(PackedVector2Array([at, at + Vector2(10, 13), at + Vector2(-10, 13)]), GOLD)
-		on.draw_line(at + Vector2(-12, -14), at + Vector2(12, -14), CREAM, 3.0, true)
-		on.draw_line(at + Vector2(-12, 14), at + Vector2(12, 14), CREAM, 3.0, true)
+		# Tlapa v bahně: o kolik zvíře zpomalí.
+		on.draw_texture_rect(Art.named("ico_paw"), Rect2(at - Vector2(21, 21), Vector2(42, 42)), false)
 	else:
 		on.draw_colored_polygon(PackedVector2Array([at + Vector2(3, -15), at + Vector2(-10, 3), at + Vector2(-1, 3),
 			at + Vector2(-4, 15), at + Vector2(10, -4), at + Vector2(1, -4)]), GOLD)
@@ -114,7 +112,7 @@ func show_unit(unit: Unit) -> void:
 func show_trap(trap: Trap) -> void:
 	var data := trap.data
 	var slows := data.slow > 0.0
-	var values: Array = data.slow_times if slows else data.share
+	var values: Array = data.slows if slows else data.share
 	_level = trap.level
 	_max = Trap.MAX_LEVEL
 	_stars = 0
@@ -130,7 +128,7 @@ func show_trap(trap: Trap) -> void:
 
 
 static func _trap_number(slows: bool, value: float) -> String:
-	return reach_number(value) + " s" if slows else "%d %%" % roundi(value * 100.0)
+	return ("−%d %%" if slows else "%d %%") % roundi(value * 100.0)
 
 
 ## Poskládá skupiny za sebe (nic se nepřekrývá) a vrátí šířku; draw = i nakreslit.
@@ -141,7 +139,8 @@ func _lay_out(draw: bool) -> float:
 	for group: Array in _groups:
 		if draw:
 			icon(self, group[0], Vector2(x + 13, mid))
-		x += 36.0
+		# Tlapa je širší než ostatní ikonky.
+		x += 44.0 if group[0] == 3 else 36.0
 		if draw:
 			draw_string(font, Vector2(x, mid + 11), group[1], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, CREAM)
 		x += font.get_string_size(group[1], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x

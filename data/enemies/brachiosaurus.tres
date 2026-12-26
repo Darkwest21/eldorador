@@ -10,6 +10,7 @@ speed = 0.45
 reward = 150
 base_damage = 15
 radius = 95.0
+body = Vector2(345, 111)
 first_wave = 25
 base_count = 1
 count_per_wave = 0.0

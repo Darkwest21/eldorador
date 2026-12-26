@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[104, "Zbraně na blízko zasáhnou, až je v dosahu čtvrtina těla. Bahno zpomaluje o 10, 20 a 30 %, dokud je v něm zvíře, a má ikonu tlapy."],
 	[103, "Hodnosti: po třech šipkách hvězda, značky jsou vpravo nahoře. Jemnější varování o mase i u vylepšení. Nové zvuky vlny, pádu zvířete, stavění, pastí a chrastící kosti."],
 	[102, "Po prohře zůstane osada a obrana jde hned znovu. Obrana z menu vede rovnou do obrany. Pasti se dají vylepšit, přesunout a prodat jako jednotky. Kůl bere ze zbývajícího života. Speciální útoky bez nápisů."],
 	[101, "Když chybí maso, zčervená a zatřese se. Restart obrany dá správné životy. Hlášení chyby zapisuje, co jsi mačkal."],

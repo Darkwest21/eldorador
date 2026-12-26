@@ -87,6 +87,20 @@ func evolve(free: bool = false) -> void:
 	queue_redraw()
 
 
+## O kolik zpomaluje na svém stupni.
+func strength() -> float:
+	return data.slows[level - 1] if data.slow > 0.0 else 0.0
+
+
+func _enter_tree() -> void:
+	if data != null and data.slow > 0.0:
+		Enemy.muds.append(self)
+
+
+func _exit_tree() -> void:
+	Enemy.muds.erase(self)
+
+
 func drop_in() -> void:
 	_snap = 1.0
 	Castice.in_battle("dust", position)
@@ -95,7 +109,6 @@ func drop_in() -> void:
 func affect(enemy: Enemy) -> void:
 	_snap = 1.0
 	if data.slow > 0.0:
-		enemy.slow(data.slow, data.slow_times[level - 1], false)
 		Castice.in_battle("splash", position, 1.2)
 		Zvuk.play("mud")
 	if not data.share.is_empty():
