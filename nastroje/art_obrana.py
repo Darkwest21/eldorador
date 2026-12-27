@@ -114,37 +114,48 @@ def tunnel(s):
     return b
 
 
-# ---------- dělník shora (kouká doprava): 0 nápřah, 1 v půli, 2 rána ----------
-def digger(s, frame, tool):
-    skin, hair, tunic = '#e8bd90', '#5a3a1e', '#8a6a3c'
-    angle = [-135, -65, -4][frame]
-    a = math.radians(angle)
-    hx, hy = 34 + math.cos(a) * 3, 32 + math.sin(a) * 6
-    ex, ey = hx + math.cos(a) * 20, hy + math.sin(a) * 20
-    b = shadow(27, 36, 14, 14)
-    b += ell(25, 32, 9, 15, s.grad(tunic))
-    b += rod(f'M24 19 L{hx - 3} {hy - 2}', skin, 3.6) + rod(f'M24 45 L{hx} {hy + 1}', skin, 3.6)
-    b += rod(f'M{hx - math.cos(a) * 4} {hy - math.sin(a) * 4} L{ex} {ey}', '#9a6a34', 2.6)
-    nx, ny = -math.sin(a), math.cos(a)
+# ---------- nářadí, které samo seká do překážky: 0 nápřah, 1 v půli, 2 rána ----------
+def swing_tool(s, frame, tool):
+    angle = math.radians([-104, -58, -14][frame])
+    px, py = 17, 49
+    ux, uy = math.cos(angle), math.sin(angle)
+    nx, ny = -uy, ux
+    at = lambda along, side=0.0: (px + ux * along + nx * side, py + uy * along + ny * side)
+    P = lambda p: f'{p[0]:.1f} {p[1]:.1f}'
+    b = ''
+    if frame == 1:
+        b += line(f'M{P(at(27, -17))} Q{P(at(35, -10))} {P(at(33, -1))}', 2.0, '#f4efdc') + line(f'M{P(at(20, -15))} Q{P(at(27, -9))} {P(at(26, -3))}', 1.4, '#f4efdc')
+    b += rod(f'M{P(at(0))} L{P(at(28))}', '#9a6a34', 3.4) + line(f'M{P(at(3, -1.6))} L{P(at(3, 1.6))} M{P(at(7, -1.6))} L{P(at(7, 1.6))}', 1.4, '#3a2412')
     if tool == 'axe':
-        b += path(f'M{ex - math.cos(a) * 5} {ey - math.sin(a) * 5} L{ex + nx * 9 - math.cos(a) * 6} {ey + ny * 9 - math.sin(a) * 6} '
-                  f'Q{ex + nx * 12} {ey + ny * 12} {ex + nx * 9 + math.cos(a) * 5} {ey + ny * 9 + math.sin(a) * 5} L{ex + math.cos(a) * 2} {ey + math.sin(a) * 2} Z', s.grad('#b9bec4'))
+        b += path(f'M{P(at(20, -1))} L{P(at(18, 10))} Q{P(at(26, 15))} {P(at(33, 9))} L{P(at(29, -1))} L{P(at(28, -4))} L{P(at(21, -4))} Z', s.grad('#b9bec4'))
+        b += line(f'M{P(at(19.5, 9.6))} Q{P(at(26, 13.6))} {P(at(32, 8.6))}', 1.2, '#eef2f6')
     else:
-        b += path(f'M{ex + nx * 12 - math.cos(a) * 6} {ey + ny * 12 - math.sin(a) * 6} Q{ex + math.cos(a) * 6} {ey + math.sin(a) * 6} {ex - nx * 12 - math.cos(a) * 6} {ey - ny * 12 - math.sin(a) * 6} '
-                  f'Q{ex - math.cos(a)} {ey - math.sin(a)} {ex + nx * 12 - math.cos(a) * 6} {ey + ny * 12 - math.sin(a) * 6} Z', s.grad('#9aa0a8'))
-    b += ell(hx - 3, hy - 2, 2.8, 2.8, skin) + ell(hx, hy + 1, 2.8, 2.8, skin)
-    b += ell(27, 32, 7.5, 7.5, s.grad(hair)) + ell(32.5, 32, 2.6, 3.2, skin, 'stroke="none"')
+        b += path(f'M{P(at(20, -13))} Q{P(at(33, -6))} {P(at(31, 0))} Q{P(at(33, 6))} {P(at(20, 14))} Q{P(at(27, 4))} {P(at(25, 0))} Q{P(at(27, -4))} {P(at(20, -13))} Z', s.grad('#aab0b8'))
+    b += ell(*at(26), 2.4, 2.4, '#6b4a26')
+    if frame == 2:
+        hx, hy = at(31, 9 if tool == 'axe' else 13)
+        for k, (dx, dy) in enumerate(((7, -3), (8, 4), (2, 8), (5, -9), (-3, 9))):
+            b += line(f'M{hx + dx * .45:.1f} {hy + dy * .45:.1f} l{dx * .6:.1f} {dy * .6:.1f}', 2.2 - k * .2, '#ffe9a0')
     return b
 
 
 for tool in ('axe', 'pick'):
     for frame in range(3):
         s = Svg()
-        save(f'dig_{tool}_{frame}', s, digger(s, frame, tool), px=256, stroke=1.4)
+        save(f'dig_{tool}_{frame}', s, swing_tool(s, frame, tool), px=256, stroke=1.4)
 
 
 def pickaxe_icon(s):
-    return rod('M14 55 L42 22', '#b07a32', 5) + path('M20 10 Q46 4 58 34 Q50 24 41 22 Q32 17 20 10 Z', s.grad('#b4bac2')) + ell(42, 22, 3.2, 3.2, '#6b4a26')
+    """Velký krumpáč: zahnutá ocelová hlava se světlým ostřím, omotaná rukojeť a odletující kamínky."""
+    b = rod('M16 58 L42 24', '#b47c34', 7.5)
+    b += line('M17.5 50.5 l8 6 M22 45 l8 6 M26.5 39 l8 6', 2.2, '#4a2e16')
+    b += path('M6 17 Q22 2 42 9 Q58 16 60 40 Q51 28 46 27 L37 20 Q28 12 6 17 Z', s.grad('#c6ccd4'))
+    b += line('M9 15.6 Q26 6.5 42 11.6 Q55 18 58.4 33', 2.0, '#ffffff')
+    b += path('M35 17 L42 9.5 L53 18 L46 27 Z', s.grad('#7d848e'))
+    b += ell(44, 18.5, 2.8, 2.8, '#e8c25a')
+    for x, y, r in ((52, 48, 4.2), (58, 57, 2.8), (45, 57, 2.4)):
+        b += path(f'M{x - r} {y} L{x - r * .2} {y - r} L{x + r} {y - r * .2} L{x + r * .4} {y + r} Z', s.grad('#b3ab9c'), 'stroke-width="1.6"')
+    return b
 
 
 def map_icon(s):

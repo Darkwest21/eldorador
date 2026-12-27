@@ -37,19 +37,15 @@ const MAPS := {
 		"camp": [18.6, 2.2],
 		"ground": "4d8040", "blot": ["6b9e4d", "2e5c29"], "path": "b89966", "worn": "d1b580", "edge": "80633d",
 		"tufts": true, "seed": 5,
-		"waves": {"jelen": 3, "los": 9, "larva": 6},
+		"waves": {"jelen": 3, "los": 9, "larva": 6, "sob": 0},
 		# Jak se může mapa pokaždé trochu lišit: překlopit, posunout ohyby, přidat překážky.
 		"flip": true, "bends": {6: [5, 6, 7], 13: [12, 13, 14]},
-		"extra": ["rock", "stump", "log", "rock", "berry"],
+		"extra": ["rock", "stump", "log"],
 		## Výzdoba v koutech daleko od cesty: [obrázek, sloupec, řádek, velikost]. Stojí uprostřed políčka a nestaví se na ni.
 		"pond": [[1.1, 8.05, 140, 96], [1.95, 8.25, 110, 80], [1.8, 7.7, 100, 70]],
 		"pond_cells": [[0, 7], [1, 7], [2, 7], [0, 8], [1, 8], [2, 8]],
-		"scenery": [["tree", 0, 0, 64], ["tree2", 1, 0, 62], ["tree2", 8, 0, 62], ["tree", 9, 0, 64], ["birch", 10, 0, 62],
-			["birch", 8, 8, 62], ["tree", 9, 8, 64], ["tree", 16, 7, 64], ["tree2", 18, 8, 62], ["birch", 19, 7, 62],
-			["rock", 19, 0, 52], ["rock", 12, 8, 48], ["berry", 3, 0, 46], ["berry", 15, 8, 46],
-			["deco_log", 4, 8, 58], ["stump", 17, 0, 38], ["log", 16, 0, 54],
-			["deco_reed", 0, 7, 40], ["deco_reed", 2, 8, 40], ["deco_lily", 1, 8, 30], ["deco_lily", 2, 7, 24],
-			["deco_tall", 4, 0, 38], ["deco_tall", 12, 0, 40], ["deco_tall", 7, 8, 40], ["deco_fern", 7, 0, 42], ["deco_fern", 19, 8, 40]],
+		"scenery": [["tree", 0, 0, 64], ["tree2", 1, 0, 62], ["tree", 9, 0, 64], ["birch", 8, 8, 62], ["tree", 16, 7, 64], ["birch", 19, 7, 62],
+			["deco_reed", 0, 7, 40], ["deco_reed", 2, 8, 40], ["deco_lily", 1, 8, 30], ["deco_lily", 2, 7, 24]],
 	},
 	"brod": {
 		"name": "Brod", "info": "Brod zpomaluje. Každou 4. vlnu je povodeň a jdou přes most. Od 10. vlny lezou z jeskyně.",

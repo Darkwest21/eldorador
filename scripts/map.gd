@@ -424,9 +424,8 @@ func _draw_obstacles() -> void:
 			var work: Dictionary = clearing_of(cell)
 			var step := fposmod(1.0 - float(digging[cell]) / SWING, 1.0)
 			var frame := 0 if step < 0.45 else 1 if step < 0.65 else 2
-			# U levého kraje stojí dělník vpravo od překážky (záporná šířka kresbu otočí).
-			var spot := Rect2(at + Vector2(-72, -30), Vector2(76, 76)) if cell.x > 0 else Rect2(at + Vector2(-4, -30), Vector2(-76, 76))
-			draw_texture_rect(Art.named("dig_%s_%d" % [work["tool"], frame]), spot, false)
+			# Seká jen nářadí a celé se vejde do políčka, ať neleze do jednotky vedle.
+			draw_texture_rect(Art.named("dig_%s_%d" % [work["tool"], frame]), Rect2(at - Vector2(32, 32), Vector2(64, 64)), false)
 		elif marking:
 			var work: Dictionary = clearing_of(cell)
 			draw_circle(at + Vector2(17, -17), 13.0, Color(0.08, 0.09, 0.08, 0.9))

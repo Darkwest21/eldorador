@@ -1313,8 +1313,7 @@ func _select_map(id: String) -> void:
 	_picked_map = id
 	for other: String in _map_cards:
 		_paint(_map_cards[other], other == id)
-	_map_note.text = "Ťukni na mapu" if id == "" else "%s\n%s" % [Mapy.MAPS[id]["info"],
-		"Dohráno." if id in Settings.won else "Vyhraješ po %d. vlně." % Mapy.MAPS[id]["goal"]]
+	_map_note.text = "Ťukni na mapu" if id == "" else str(Mapy.MAPS[id]["info"])
 	_map_play.visible = id != ""
 
 
