@@ -17,7 +17,7 @@ const LOAD_TIME := 0.5
 
 var data: UnitData
 var level: int = 1
-## Hodnost: po třech šipkách přijde hvězda a šipky se sbírají znovu.
+## Hodnost: po třech šipkách se jednotka vylepšuje už jen hvězdami.
 const STARS := 3
 var stars := 0
 
@@ -66,17 +66,66 @@ func damage() -> float:
 
 ## Kolik vylepšení (šipek i hvězd) už jednotka dostala.
 func steps() -> int:
-	return stars * data.max_level + level - 1
+	return data.max_level - 1 + stars if stars > 0 else level - 1
 
 
-## Kolikrát silnější je po daném počtu vylepšení. Hvězda je velký skok: první zdvojnásobí
-## sílu jednotky se třemi šipkami (×2 → ×4), další šipky a hvězdy přidávají dál.
+## Hvězda je cesta bez vývoje: k-tá hvězda má 80 % síly, kterou by měl k-tý další stupeň řady
+## naplno vylepšený, a stojí 80 % toho, co by ten stupeň stál.
+const STAR_SHARE := 0.8
+## Kde už není do čeho se vyvinout, počítá se pomyslný další stupeň: o tolik silnější a dražší.
+const BEYOND_POWER := 2.5
+const BEYOND_PRICE := 1.5
+
+
+## Kolik střel letí najednou v průměru (síť, rakety).
+static func salvo_of(unit_data: UnitData) -> float:
+	var count := float(unit_data.volley_min)
+	for i in unit_data.volley_chances.size():
+		count += i * unit_data.volley_chances[i]
+	return count
+
+
+## Zranění za sekundu při násobku síly 1, i s tím, co v průměru přidá schopnost.
+static func _output(unit_data: UnitData, at_stars: int) -> float:
+	var haste := haste_of(unit_data, unit_data.max_level, at_stars)
+	return unit_data.damage * salvo_of(unit_data) / unit_data.cooldown * haste * Schopnost.worth(unit_data)
+
+
+## [výkon naplno vylepšeného k-tého dalšího stupně, cena toho stupně].
+static func _stage(unit_data: UnitData, rank: int) -> Array:
+	var step := unit_data
+	var full := 1.0 + step.damage_per_level * (step.max_level - 1)
+	var power := _output(step, 0) * full
+	var price := unit_data.upgrade_cost * 10.0
+	for i in rank:
+		var next := step.evolves_to as UnitData
+		if next != null:
+			price = next_price(step)
+			step = next
+			power = _output(step, 0) * (1.0 + step.damage_per_level * (step.max_level - 1))
+		else:
+			power *= BEYOND_POWER
+			if i > 0:
+				price *= BEYOND_PRICE
+	return [power, price]
+
+
+## Co stojí další stupeň řady: vývoj a všechny jeho šipky.
+static func next_price(unit_data: UnitData) -> float:
+	var next := unit_data.evolves_to as UnitData
+	var sum := float(unit_data.evolve_cost)
+	for arrow in next.max_level - 1:
+		sum += arrow_price(next, arrow)
+	return sum
+
+
+## Kolikrát silnější je po daném počtu vylepšení (šipky, po nich hvězdy).
 static func power_of(unit_data: UnitData, count: int) -> float:
-	var rank := count / unit_data.max_level
-	var arrows := count % unit_data.max_level
-	if rank == 0:
-		return 1.0 + unit_data.damage_per_level * arrows
-	return 1.0 + unit_data.damage_per_level * (12 * rank - 3 + 2 * arrows)
+	var arrows := unit_data.max_level - 1
+	if count <= arrows:
+		return 1.0 + unit_data.damage_per_level * count
+	var rank := count - arrows
+	return STAR_SHARE * float(_stage(unit_data, rank)[0]) / _output(unit_data, rank)
 
 
 ## Vylepšení z osady: jméno jednotky -> kolikrát delší dostřel.
@@ -91,6 +140,8 @@ static func boost_of(unit_data: UnitData) -> float:
 
 ## Zblízka bojující dosáhnou pořád jen na sousední pole, šipky jim místo dosahu zrychlují útok.
 const MELEE_HASTE := 0.1
+## Nepatrně delší dosah za každou hvězdu, jen zblízka.
+const STAR_REACH := 0.1
 
 
 static func _arrows_of(unit_data: UnitData, at_level: int, at_stars: int) -> int:
@@ -99,7 +150,7 @@ static func _arrows_of(unit_data: UnitData, at_level: int, at_stars: int) -> int
 
 
 static func reach_of(unit_data: UnitData, at_level: int, at_stars: int) -> float:
-	var extra := 0.0 if unit_data.projectile_speed <= 0.0 else unit_data.range_per_level * _arrows_of(unit_data, at_level, at_stars)
+	var extra := STAR_REACH * at_stars if unit_data.projectile_speed <= 0.0 else unit_data.range_per_level * _arrows_of(unit_data, at_level, at_stars)
 	return (unit_data.attack_range + extra) * boost_of(unit_data)
 
 
@@ -107,9 +158,8 @@ static func reach_of(unit_data: UnitData, at_level: int, at_stars: int) -> float
 static func haste_of(unit_data: UnitData, at_level: int, at_stars: int) -> float:
 	if unit_data.projectile_speed > 0.0:
 		return 1.0
-	# První tři šipky a každá hvězda po 10 %, šipky po hvězdě po 5 %.
-	var after := at_level - 1 if at_stars > 0 else 0
-	return 1.0 + MELEE_HASTE * (_arrows_of(unit_data, at_level, at_stars) + at_stars) + MELEE_HASTE / 2.0 * after
+	# První tři šipky a každá hvězda po 10 %.
+	return 1.0 + MELEE_HASTE * (_arrows_of(unit_data, at_level, at_stars) + at_stars)
 
 
 func attack_range() -> float:
@@ -121,9 +171,9 @@ func can_upgrade() -> bool:
 	return data.max_level > 1 and stars < STARS
 
 
-## Šipky jsou plné a další vylepšení je hvězda.
+## Šipky jsou plné a další vylepšení je hvězda. S hvězdou už jdou jen hvězdy.
 func star_next() -> bool:
-	return can_upgrade() and level >= data.max_level
+	return can_upgrade() and (stars > 0 or level >= data.max_level)
 
 
 ## Jakou část ceny jednotky stojí první šipka.
@@ -135,19 +185,17 @@ func upgrade_price() -> int:
 	return price_of(data, steps())
 
 
-## Cena vylepšení, když už jich jednotka má "count". Šipka stojí asi pětinu ceny jednotky,
-## ať se vylepšování vyplatí víc než kupovat další. Po hvězdě jsou šipky dražší (i přidávají víc).
-## Hvězda stojí aspoň dvojnásobek vývoje, jinak by se vývoj nevyplatil. Kdo se už vyvinout
-## nemůže, platí za hvězdu dvojnásobek.
+## Šipka stojí asi třetinu ceny jednotky, ať se vylepšování vyplatí víc než kupovat další.
+static func arrow_price(unit_data: UnitData, arrow: int) -> int:
+	return ceili(build_price(unit_data) * ARROW_SHARE * (1.0 + 0.25 * arrow) / 5.0 - 0.001) * 5
+
+
+## Cena vylepšení, když už jich jednotka má "count".
 static func price_of(unit_data: UnitData, count: int) -> int:
-	var arrow := count % unit_data.max_level
-	if arrow != unit_data.max_level - 1:
-		var rank := count / unit_data.max_level
-		return ceili(build_price(unit_data) * ARROW_SHARE * (1.0 + 0.25 * arrow) * (1 + 2 * rank) / 5.0 - 0.001) * 5
-	var price := unit_data.upgrade_cost * (count + 1)
-	if unit_data.evolves_to == null:
-		return price * 2
-	return maxi(price, 2 * unit_data.evolve_cost * ((count + 1) / unit_data.max_level))
+	var arrows := unit_data.max_level - 1
+	if count < arrows:
+		return arrow_price(unit_data, count)
+	return ceili(STAR_SHARE * float(_stage(unit_data, count - arrows + 1)[1]) / 5.0 - 0.001) * 5
 
 
 ## Kolik stála všechna vylepšení dohromady.
@@ -175,8 +223,8 @@ func plan(budget: int, wave: int) -> Dictionary:
 			if wave < kind.evolve_wave and not Settings.test_mode:
 				break
 			price = kind.evolve_cost
-		elif arrows < kind.max_level:
-			price = price_of(kind, rank * kind.max_level + arrows - 1)
+		elif rank == 0 and arrows < kind.max_level:
+			price = price_of(kind, arrows - 1)
 		else:
 			break
 		if sum + price > budget and not Settings.test_mode:
@@ -231,16 +279,16 @@ func sell_price() -> int:
 	return (paid if paid > 0 else old_paid()) * 7 / 10
 
 
-## Desetina ze všeho, co do jednotky šlo (zaokrouhleno nahoru).
+## 15 % ze všeho, co do jednotky šlo (zaokrouhleno nahoru).
 func move_price() -> int:
-	return ((paid if paid > 0 else old_paid()) + 9) / 10
+	return ((paid if paid > 0 else old_paid()) * 15 + 99) / 100
 
 
 func upgrade() -> void:
 	if can_upgrade():
 		if paid > 0:
 			paid += upgrade_price()
-		if level < data.max_level:
+		if stars == 0 and level < data.max_level:
 			level += 1
 		else:
 			stars += 1

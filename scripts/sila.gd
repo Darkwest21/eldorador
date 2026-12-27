@@ -28,10 +28,7 @@ func _ready() -> void:
 
 ## Kolik střel letí najednou v průměru (síť, rakety).
 static func salvo(data: UnitData) -> float:
-	var count := float(data.volley_min)
-	for i in data.volley_chances.size():
-		count += i * data.volley_chances[i]
-	return count
+	return Unit.salvo_of(data)
 
 
 ## Poškození celým číslem, od 0,4 se zaokrouhluje nahoru.
@@ -98,9 +95,11 @@ func show_unit(unit: Unit, evolving: bool = false) -> void:
 			var level := 1 if unit.star_next() else unit.level + 1
 			var rank := unit.stars + 1 if unit.star_next() else unit.stars
 			_groups.append([2, now[2], speed_number(data.cooldown / Unit.haste_of(data, level, rank)), false])
+			if unit.star_next():
+				_groups[1][2] = reach_number(unit.attack_range() + Unit.STAR_REACH * Unit.boost_of(data))
 		elif unit.stars == 0 and not unit.star_next():
 			_groups[1][2] = reach_number(unit.attack_range() + data.range_per_level * Unit.boost_of(data))
-	elif next != null:
+	elif next != null and unit.stars == 0:
 		# Vývoj (nebo už není co vylepšit): tohle bude mít po něm. Co klesne, je červeně.
 		var bonus := unit.damage() / (data.damage * Unit.power_of(data, unit.steps()))
 		var after := next.damage * bonus * salvo(next)
@@ -209,7 +208,7 @@ func _lay_out(draw: bool) -> float:
 				draw_string(font, Vector2(x, mid + 11), group[2], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, color)
 			x += font.get_string_size(group[2], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
 		x += 24.0
-	return x + (_max + _stars) * 20.0 + 8.0
+	return x + (Unit.STARS if _stars > 0 else _max) * 20.0 + 8.0
 
 
 func _draw() -> void:
@@ -220,12 +219,16 @@ func _draw() -> void:
 	style.set_corner_radius_all(14)
 	draw_style_box(style, Rect2(Vector2.ZERO, size))
 	_lay_out(true)
-	for i in _max:
-		var color := GOLD if i < _level else (GREEN if i < _green else Color(0.31, 0.33, 0.31))
-		draw_circle(Vector2(size.x - 20 - (_max - 1 - i) * 20, size.y / 2.0), 7, color)
-	for i in _stars:
-		var at := Vector2(size.x - 20 - (_max + i) * 20, size.y / 2.0)
+	var dark := Color(0.31, 0.33, 0.31)
+	if _stars == 0:
+		for i in _max:
+			var color := GOLD if i < _level else (GREEN if i < _green else dark)
+			draw_circle(Vector2(size.x - 20 - (_max - 1 - i) * 20, size.y / 2.0), 7, color)
+		return
+	# S hvězdou už se sbírají jen hvězdy: tři místa, další v pořadí zeleně.
+	for i in Unit.STARS:
+		var at := Vector2(size.x - 20 - (Unit.STARS - 1 - i) * 20, size.y / 2.0)
 		var points := PackedVector2Array()
 		for k in 10:
 			points.append(at + Vector2.from_angle(-PI / 2.0 + k * PI / 5.0) * (10.0 if k % 2 == 0 else 4.5))
-		draw_colored_polygon(points, GOLD)
+		draw_colored_polygon(points, GOLD if i < _stars else (GREEN if i == _stars else dark))

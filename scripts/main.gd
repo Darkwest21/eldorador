@@ -1355,6 +1355,14 @@ func _load(state: Dictionary) -> void:
 			unit.paid = int(item[4]) if item.size() > 4 else 0
 			if unit.paid <= 0:
 				unit.paid = unit.old_paid()
+			# Starší uložená hra: šipky koupené po hvězdě už nejsou, maso za ně se vrátí.
+			if unit.stars > 0 and unit.level > 1:
+				var back := 0
+				for i in unit.level - 1:
+					back += ceili(Unit.build_price(data) * Unit.ARROW_SHARE * (1.0 + 0.25 * i) * (1 + 2 * unit.stars) / 5.0 - 0.001) * 5
+				unit.level = 1
+				unit.paid = maxi(unit.paid - back, 0)
+				economy.add(back)
 		elif data is TrapData and map.can_place_trap(cell):
 			var trap: Trap = _put(data, cell)
 			trap.level = clampi(level, 1, 3)

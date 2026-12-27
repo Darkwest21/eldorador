@@ -1904,7 +1904,8 @@ func show_upgrade(unit: Node2D) -> void:
 		_set_upgrade_icon("star" if unit.star_next() else "up")
 	_show_price(_move, unit.move_price())
 	var rank := "" if unit.stars == 0 else ", %s" % ["1 hvězda", "2 hvězdy", "3 hvězdy"][unit.stars - 1]
-	set_hint("%s, úroveň %d%s" % [unit.data.display_name, unit.level, rank])
+	# S hvězdou už úroveň nic neříká.
+	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level] if rank == "" else unit.data.display_name + rank)
 
 
 func set_selling(on: bool) -> void:
@@ -2069,9 +2070,9 @@ func explain_star(unit: Unit) -> void:
 	var close := _button(head, "✕")
 	close.custom_minimum_size = Vector2(72, 64)
 	var text := _label(box)
-	text.text = "Jednotka se nezmění, jen hodně zesílí. Potom sbíráš šipky znovu, nejvýš 3 hvězdy.\n\nS hvězdou už se nevyvine."
+	text.text = "Jednotka se nezmění, jen hodně zesílí. Dál už ji vylepšuješ jen hvězdami, nejvýš 3.\n\nS hvězdou už se nevyvine."
 	if unit.data.projectile_speed <= 0.0:
-		text.text += "\nHvězda přidá i rychlost útoku."
+		text.text += "\nHvězda přidá i rychlost útoku a trochu dosah."
 	text.text += "\nSpeciální útok jí zůstane."
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_theme_font_size_override("font_size", 25)

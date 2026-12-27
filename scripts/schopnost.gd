@@ -69,6 +69,11 @@ static func text(data: UnitData) -> String:
 	return ""
 
 
+## Kolikrát víc zranění v průměru přidá schopnost (pro výpočet hvězd; plošné účinky se nepočítají).
+static func worth(data: UnitData) -> float:
+	return {"twin": 1.33, "double": 1.25, "blast": 1.2, "frenzy": 1.2, "boulder": 1.17, "backstab": 1.15}.get(data.skill, 1.0)
+
+
 ## Stručně do encyklopedie: kdy a kolik procent běžného útoku.
 static func short(data: UnitData) -> String:
 	var when := ""

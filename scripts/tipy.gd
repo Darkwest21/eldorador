@@ -9,7 +9,7 @@ const MENU := [
 	"Bahno zpomaluje, dokud v něm zvíře stojí.",
 	"Podrž tlačítko vylepšení a uvidíš, o kolik jednotka zesílí.",
 	"Krumpáčem odstraníš strom nebo kámen a uvolníš místo.",
-	"Šipky prodlužují i dosah. Po vývoji jednotka začíná s krátkým.",
+	"Šipky střelcům prodlužují dosah, jednotkám nablízko zrychlují útok.",
 	"Ptáci přeletí bahno i kůly.",
 	"Luk po třech zabitích chvíli střílí dvakrát rychleji.",
 ]

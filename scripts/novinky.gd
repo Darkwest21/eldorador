@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[125, "Po hvězdě se jednotka vylepšuje už jen hvězdami. Každá hvězda je mnohem silnější (asi 80 % toho, co by dal další vývoj). Zblízka přidá i trochu dosah. Přesun stojí 15 % z utracené částky."],
 	[124, "Životy se uberou, až zvíře odejde z mapy. Začíná se s 200 masa. Čísla dole zůstanou 3,5 s po puštění. Nápověda u hvězdy jen jednou. Vlci od 12. a kanci od 16. vlny nechodí (odměny dostanou ostatní). Kůly jsou dražší."],
 	[123, "Zvíře ubere životy, hned jak dojde ke stanu. V poslední vlně už nejde poslat další. Po restartu je maso 187. Čísla dole jen při držení prstu, hvězda zblízka přidá i rychlost útoku, stručnější encyklopedie."],
 	[122, "Jednotky nablízko dosáhnou jen na sousední pole, šipky jim zrychlují útok. Obrana má pro všechny jednu obtížnost (Těžká), výběr obtížnosti platí jen pro osadu."],

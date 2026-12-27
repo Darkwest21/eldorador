@@ -486,3 +486,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 124 (27. 12.)
 - Trasa protažená za okraj (enemy._past_edge). start_food 200. Hvězda: tip jednou za hru. wave_manager.RETIRE. Kůly o 50 % dražší.
+
+## Verze 125 (27. 12.)
+- Hvězda: po ní jen další hvězdy. k-tá hvězda = 80 % výkonu a ceny k-tého dalšího stupně řady (unit.gd STAR_SHARE, _stage); za koncem řady ×2.5 výkon, ×1.5 cena. Zblízka +0.1 dosahu za hvězdu. Šipky koupené po hvězdě se při nahrání vrátí. Přesun 15 % (i pasti). Bot na Údolí: stejné výsledky jako 124, bez výhry.
