@@ -243,6 +243,7 @@ var _menu_settings: Button
 var _build_buttons: Array[Button] = []
 var _spacer: Control
 var _star_gap: Control
+var _move_gap: Control
 ## Otevřené okno o hvězdě (null = zavřené).
 var star_info: Control
 ## Drží se zrovna tlačítko vývoje (čísla pak ukazují vývoj, ne hvězdu).
@@ -358,6 +359,12 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_upgrade_all.pressed.connect(func() -> void: upgrade_all_pressed.emit())
 	_evolve = _act_button(bottom, "")
 	_evolve.pressed.connect(func() -> void: evolve_pressed.emit())
+	# Přesun má jedno stálé místo úplně vpravo.
+	_move_gap = Control.new()
+	_move_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_move_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_move_gap.visible = false
+	bottom.add_child(_move_gap)
 	_move = _act_button(bottom, "move")
 	_move.toggle_mode = true
 	_paint_chosen(_move)
@@ -2002,7 +2009,11 @@ func _place_upgrade(star: bool) -> void:
 		row.move_child(_upgrade, -1)
 	elif _upgrade.get_index() > _upgrade_all.get_index():
 		row.move_child(_upgrade, _upgrade_all.get_index())
+	row.move_child(_move_gap, -1)
+	row.move_child(_move, -1)
 	_star_gap.visible = star
+	# S hvězdou už mezera před ní odsunula obě tlačítka doprava.
+	_move_gap.visible = _shown != null and not star
 
 
 func offer_tip(id: String) -> void:

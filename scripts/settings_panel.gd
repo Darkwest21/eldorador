@@ -335,7 +335,9 @@ func _set_speed(value: int) -> void:
 func _show_update() -> void:
 	var text := _updater.message
 	if _updater.has_offer() and text == "":
-		text = "Je tu nová verze %d. %s" % [int(_updater.offer["build"]), _updater.offer.get("news", "")]
+		var mb := _updater.offer_mb()
+		var size_text := "" if mb <= 0.0 else " (%s MB)" % ("%.1f" % mb).replace(".", ",")
+		text = "Je tu nová verze %d%s. %s" % [int(_updater.offer["build"]), size_text, _updater.offer.get("news", "")]
 	_update_text.text = text
 	_update_text.visible = text != ""
 	_update_button.visible = _updater.has_offer() and not _updater.busy

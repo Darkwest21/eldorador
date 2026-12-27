@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[118, "Přesun má stálé místo úplně vpravo a stojí desetinu toho, co do jednotky šlo. U nové aktualizace je vidět, kolik MB se stáhne."],
 	[117, "Vylepšování se teď vyplatí: šipka stojí asi pětinu ceny jednotky. Silnější kámen, prak a oštěp, pozdní vlny jsou tvrdší. Kůl 10–35 %. Restart obrany si zřetelně řekne o druhé ťuknutí a při načítání je vidět závoj."],
 	[116, "Tři šipky teď vylepší až na maximum, i s vývojem; po podržení ukážou konečné hodnoty. V Soutěsce a Brodu se jen vzácně objeví malý dinosaurus."],
 	[115, "Výběr mapy: jedna velká, pak dvě vedle sebe, pak tři a čtyři; Temný les je na druhé stránce za šipkou. Nový zvuk prohry."],

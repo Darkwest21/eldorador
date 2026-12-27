@@ -212,9 +212,9 @@ func sell_price() -> int:
 	return (paid if paid > 0 else old_paid()) * 7 / 10
 
 
-## Polovina ceny jednotky (i s vývojem) a polovina toho, co stála vylepšení.
+## Desetina ze všeho, co do jednotky šlo (zaokrouhleno nahoru).
 func move_price() -> int:
-	return (build_price(data) + upgrades_cost()) / 2
+	return ((paid if paid > 0 else old_paid()) + 9) / 10
 
 
 func upgrade() -> void:

@@ -23,6 +23,7 @@ APK_MIN=${APK_MIN:-23} NEWS=${NEWS:-} python3 - "$OUT" "$BUILD" "$NAME" <<'P'
 import hashlib,json,os,sys
 out,build,name=sys.argv[1:]; f=f"Vezar-{build}.pck"
 json.dump({"build":int(build),"name":name,"file":f,"news":os.environ["NEWS"],
+  "size":os.path.getsize(f"{out}/{f}"),"apk_size":os.path.getsize(f"{out}/Vezar-{name}.apk"),
   "sha256":hashlib.sha256(open(f"{out}/{f}","rb").read()).hexdigest(),
   "apk_min":int(os.environ["APK_MIN"]),"apk_url":f"https://github.com/Darkwest21/eldorador/raw/apk/Vezar-{name}.apk",
   "apk_sha256":hashlib.sha256(open(f"{out}/Vezar-{name}.apk","rb").read()).hexdigest()},open(f"{out}/verze.json","w"),ensure_ascii=False,indent=1)

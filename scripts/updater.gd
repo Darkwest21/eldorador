@@ -47,6 +47,13 @@ func has_offer() -> bool:
 	return not offer.is_empty()
 
 
+## Kolik se bude stahovat v MB (0 = server velikost neuvádí).
+func offer_mb() -> float:
+	if offer.is_empty():
+		return 0.0
+	return float(offer.get("apk_size" if _needs_apk(offer) else "size", 0)) / 1048576.0
+
+
 func check() -> void:
 	if busy:
 		return

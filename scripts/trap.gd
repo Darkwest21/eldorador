@@ -38,8 +38,9 @@ func sell_price() -> int:
 	return (paid if paid > 0 else _spent()) * 7 / 10
 
 
+## Desetina ze všeho, co do pasti šlo (zaokrouhleno nahoru).
 func move_price() -> int:
-	return _spent() / 2
+	return ((paid if paid > 0 else _spent()) + 9) / 10
 
 
 ## Velké vylepšení pasti: stupně i vývoj, kam až to za "budget" dojde.

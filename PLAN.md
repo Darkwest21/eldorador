@@ -462,3 +462,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Kámen 50 masa / 12 poškození, prak 26, oštěp 100. Vlny: late_wave 8, hp_late_growth 0,03 (dřív 5 a 0,015). Kůl 10/15/20, Kůly 25/30/35 %.
 - Odhad z bota (test hry bez hráče): Údolí a Soutěska jdou dohrát, Temný les padá už ve 3.–5. vlně (před změnou i po ní), neupravován.
 - scripts/nacitam.gd: závoj při znovunačtení; restart obrany po prvním ťuknutí zlatý a pulzuje.
+
+## Verze 118 (27. 12.)
+- Přesun jednotek a pastí: stále úplně vpravo, cena 10 % z paid (nahoru). Evoluce celé řady se do paid nepočítá.
+- verze.json má size a apk_size, nastavení je ukazuje u nabídky aktualizace.
