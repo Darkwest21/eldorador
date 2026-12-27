@@ -42,16 +42,32 @@ func move_price() -> int:
 	return _spent() / 2
 
 
-## Kolik vylepšení si hráč může najednou dovolit: (počet, cena).
-func affordable(budget: int) -> Vector2i:
-	var count := 0
+## Velké vylepšení pasti: stupně i vývoj, kam až to za "budget" dojde.
+func plan(budget: int, wave: int) -> Dictionary:
+	var kind := data
+	var grade := level
+	var moves: Array[bool] = []
 	var sum := 0
-	for i in range(level - 1, mini(data.upgrade_costs.size(), MAX_LEVEL - 1)):
-		if sum + data.upgrade_costs[i] > budget and not Settings.test_mode:
+	while true:
+		var next := kind.evolves_to as TrapData
+		var up := grade <= kind.upgrade_costs.size() and grade < MAX_LEVEL
+		var price := 0
+		if up:
+			price = kind.upgrade_costs[grade - 1]
+		elif next != null and (wave >= kind.evolve_wave or Settings.test_mode):
+			price = kind.evolve_cost
+		else:
 			break
-		sum += data.upgrade_costs[i]
-		count += 1
-	return Vector2i(count, sum)
+		if sum + price > budget and not Settings.test_mode:
+			break
+		sum += price
+		moves.append(not up)
+		if up:
+			grade += 1
+		else:
+			kind = next
+			grade = 1
+	return {"moves": moves, "price": sum, "data": kind, "level": grade, "stars": 0}
 
 
 func can_upgrade() -> bool:

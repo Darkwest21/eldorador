@@ -452,3 +452,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 115 (27. 12.)
 - Výběr mapy: karty se zmenšují podle počtu (1, 2, 2+1, 2x2), pátá mapa (Temný les) na druhé stránce za šipkou. Náhledy jsou fotky v art/mapy (po změně mapy znovu vyfotit: nastroje/nahledy.gd a oříznout y 72-648).
 - Nový zvuk prohry sladěný s animací.
+
+## Verze 116 (27. 12.)
+- Tři šipky: nové plan() u jednotek a pastí, kroky až na maximum včetně vývoje (hvězdy jen u těch, co se už nevyvíjí). Po podržení panel ukáže konečné hodnoty a obrázek výsledné jednotky.
+- Soutěska a Brod: velcí dinosauři nechodí, compsognathus (od 10. vlny, 5 %) a velociraptor (od 16., 3 %) jen po jednom.

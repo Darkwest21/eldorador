@@ -128,18 +128,40 @@ func upgrades_cost() -> int:
 	return sum
 
 
-## Kolik vylepšení si hráč za "budget" může dovolit: x = počet, y = cena dohromady.
-func affordable(budget: int) -> Vector2i:
-	var count := 0
+## Velké vylepšení: kam až to za "budget" dojde — šipky, vývoj, zase šipky.
+## Hvězdy dostane jen ten, kdo už se vyvinout nemůže (s hvězdou by o vývoj přišel).
+## Vrací kroky (true = vývoj), cenu dohromady a jak jednotka skončí.
+func plan(budget: int, wave: int) -> Dictionary:
+	var kind := data
+	var arrows := level
+	var rank := stars
+	var moves: Array[bool] = []
 	var sum := 0
-	# Jen šipky do další hvězdy; hvězda se kupuje zvlášť.
-	for i in range(level, data.max_level if can_upgrade() else level):
-		var price: int = data.upgrade_cost * (stars * data.max_level + i)
+	while true:
+		var next := kind.evolves_to as UnitData
+		var evolving := arrows >= kind.max_level and next != null and rank == 0
+		var price := 0
+		if evolving:
+			if wave < kind.evolve_wave and not Settings.test_mode:
+				break
+			price = kind.evolve_cost
+		elif kind.max_level > 1 and (arrows < kind.max_level or rank < STARS):
+			price = price_of(kind, rank * kind.max_level + arrows - 1)
+		else:
+			break
 		if sum + price > budget and not Settings.test_mode:
 			break
 		sum += price
-		count += 1
-	return Vector2i(count, sum)
+		moves.append(evolving)
+		if evolving:
+			kind = next
+			arrows = 1
+		elif arrows < kind.max_level:
+			arrows += 1
+		else:
+			rank += 1
+			arrows = 1
+	return {"moves": moves, "price": sum, "data": kind, "level": arrows, "stars": rank}
 
 
 ## Kolik jídla do jednotky opravdu šlo (bez přesunů). Ukládá se s hrou.

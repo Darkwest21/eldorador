@@ -247,6 +247,7 @@ var _star_gap: Control
 var star_info: Control
 ## Drží se zrovna tlačítko vývoje (čísla pak ukazují vývoj, ne hvězdu).
 var _peek_evolve := false
+var _peek_all := false
 ## Kdy naposledy přišlo tlačítko Zpět (ms).
 var _back_at: int = -1000
 ## Je co ztratit novou hrou.
@@ -1156,6 +1157,7 @@ func _watch_hold() -> void:
 			# Místo bubliny se ukážou čísla jednotky.
 			_peeking = true
 			_peek_evolve = _hold == _evolve
+			_peek_all = _hold == _upgrade_all
 			_show_power()
 			_power.visible = true
 		else:
@@ -1862,6 +1864,7 @@ func set_hint(text: String) -> void:
 func show_upgrade(unit: Node2D) -> void:
 	# U vybrané jednotky je dole jen vylepšení, stavění se vrátí po ťuknutí vedle.
 	if unit != _shown:
+		_peek_all = false
 		_peeking = false
 		_peek_until = 0
 	_shown = unit
@@ -2062,6 +2065,12 @@ func explain_star(unit: Unit) -> void:
 
 ## Čísla vybrané jednotky nebo pasti.
 func _show_power() -> void:
+	# Po podržení tří šipek se ukazuje konečný výsledek velkého vylepšení.
+	if _peek_all:
+		var plan: Dictionary = _shown.plan(_food_now, _wave_number)
+		if not plan["moves"].is_empty():
+			_power.show_plan(_shown, plan)
+			return
 	if _shown is Unit:
 		_power.show_unit(_shown, _peeking and _peek_evolve)
 	else:
@@ -2076,12 +2085,18 @@ func _refresh_evolve() -> void:
 	_power.visible = _shown != null and (_peeking or Time.get_ticks_msec() < _peek_until)
 	if _shown != null:
 		_show_power()
-	# Tři šipky jen tehdy, když zvládnou aspoň dvě vylepšení (jedno udělá obyčejná šipka za stejnou cenu).
-	var got: Vector2i = _shown.affordable(_food_now) if _shown != null else Vector2i.ZERO
-	_upgrade_all.visible = got.x >= 2 and (_wave_number >= 6 or Settings.test_mode)
+	# Tři šipky jen tehdy, když zvládnou aspoň dva kroky (jeden udělá obyčejné tlačítko za stejnou cenu).
+	var moves := 0
+	var price := 0
+	if _shown != null:
+		var plan: Dictionary = _shown.plan(_food_now, _wave_number)
+		moves = plan["moves"].size()
+		price = plan["price"]
+	_upgrade_all.visible = moves >= 2 and (_wave_number >= 6 or Settings.test_mode)
 	if _upgrade_all.visible:
 		_upgrade_all.disabled = false
-		_price_label(_upgrade_all).text = "%d×  %d" % [got.x, got.y]
+		_price_label(_upgrade_all).text = "%d×  %d" % [moves, price]
+		_fit(_upgrade_all)
 	# Vývoj se nabídne, až když je jednotka vylepšená naplno.
 	var next: Resource = _shown.data.evolves_to if _shown != null else null
 	var ready := false

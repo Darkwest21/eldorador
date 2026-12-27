@@ -297,6 +297,7 @@ func _note_wave(number: int) -> void:
 func _use_map() -> void:
 	waves.shift = map.info.get("waves", {})
 	waves.only = map.info.get("only", false)
+	waves.rare = map.info.get("rare", {})
 	map.flood(waves.wave)
 
 
@@ -730,15 +731,22 @@ func _upgrade_picked() -> void:
 
 
 func _upgrade_all_picked() -> void:
-	if picked == null or not picked.can_upgrade():
+	if picked == null:
 		return
-	var got: Vector2i = picked.affordable(economy.food)
-	if got.x == 0 or not economy.spend(got.y):
+	var plan: Dictionary = picked.plan(economy.food, waves.wave)
+	# Před první hvězdou se jednou vysvětlí, co dělá, stejně jako u obyčejné šipky.
+	if picked is Unit and plan["stars"] > 0 and not Settings.seen_star:
+		hud.explain_star(picked)
+		return
+	if plan["moves"].is_empty() or not economy.spend(plan["price"]):
 		hud.no_food()
 		hud.set_hint("Málo masa")
 		return
-	for i in got.x:
-		picked.upgrade()
+	for evolving: bool in plan["moves"]:
+		if evolving:
+			picked.evolve()
+		else:
+			picked.upgrade()
 	Zvuk.play("upgrade")
 	_pick(picked)
 

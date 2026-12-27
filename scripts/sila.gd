@@ -15,6 +15,10 @@ var _groups: Array = []
 var _level := 1
 var _max := 4
 var _stars := 0
+## Do které tečky je zeleně (kolik přibude).
+var _green := 0
+## Obrázek toho, na co se jednotka nebo past změní (null = zůstane).
+var _becomes: Texture2D
 
 
 func _ready() -> void:
@@ -80,6 +84,8 @@ func show_unit(unit: Unit, evolving: bool = false) -> void:
 	_level = unit.level
 	_max = data.max_level
 	_stars = unit.stars
+	_green = unit.level + 1
+	_becomes = null
 	var now := stats(unit)
 	var damage := unit.damage() * salvo(data)
 	_groups = [[0, now[0], "", false], [1, now[1], "", false]]
@@ -108,6 +114,41 @@ func show_unit(unit: Unit, evolving: bool = false) -> void:
 	queue_redraw()
 
 
+## Po velkém vylepšení: čísla teď a na konci všech kroků, obrázek toho, co z jednotky bude.
+func show_plan(who: Node2D, plan: Dictionary) -> void:
+	var kind: Resource = plan["data"]
+	var same: bool = kind == who.data
+	_becomes = null if same else Art.of(kind)
+	# Zlaté tečky jsou ty, které už má; zelené přibudou.
+	_level = who.level if same and (not who is Unit or plan["stars"] == who.stars) else 0
+	_green = plan["level"]
+	_stars = plan["stars"]
+	if who is Trap:
+		_max = Trap.MAX_LEVEL
+		var slows: bool = who.data.slow > 0.0
+		var before: Array = who.data.slows if slows else who.data.share
+		var after: Array = kind.slows if slows else kind.share
+		_groups = [[3 if slows else 0, _trap_number(slows, before[who.level - 1]), _trap_number(slows, after[plan["level"] - 1]), false]]
+	else:
+		_max = kind.max_level
+		var end := Unit.new()
+		end.data = kind
+		end.level = plan["level"]
+		end.stars = plan["stars"]
+		var now := stats(who)
+		var then := stats(end)
+		_groups = [[0, now[0], then[0], end.damage() * salvo(kind) < who.damage() * salvo(who.data) - 0.05],
+			[1, now[1], then[1], end.attack_range() < who.attack_range() - 0.05]]
+		if not is_equal_approx(kind.cooldown, who.data.cooldown):
+			_groups.append([2, now[2], then[2], kind.cooldown > who.data.cooldown])
+		end.free()
+	for group: Array in _groups:
+		if group[2] == group[1]:
+			group[2] = ""
+	custom_minimum_size.x = _lay_out(false)
+	queue_redraw()
+
+
 ## Past: kůl ukazuje, kolik života ubere, bahno, jak dlouho zpomalí.
 func show_trap(trap: Trap) -> void:
 	var data := trap.data
@@ -116,6 +157,8 @@ func show_trap(trap: Trap) -> void:
 	_level = trap.level
 	_max = Trap.MAX_LEVEL
 	_stars = 0
+	_green = trap.level + 1
+	_becomes = null
 	var kind := 3 if slows else 0
 	_groups = [[kind, _trap_number(slows, values[_level - 1]), "", false]]
 	if trap.can_upgrade():
@@ -136,6 +179,10 @@ func _lay_out(draw: bool) -> float:
 	var font := ThemeDB.fallback_font
 	var mid := size.y / 2.0
 	var x := 16.0
+	if _becomes != null:
+		if draw:
+			draw_texture_rect(_becomes, Rect2(x - 4, mid - 28, 56, 56), false)
+		x += 68.0
 	for group: Array in _groups:
 		if draw:
 			icon(self, group[0], Vector2(x + 13, mid))
@@ -167,7 +214,7 @@ func _draw() -> void:
 	draw_style_box(style, Rect2(Vector2.ZERO, size))
 	_lay_out(true)
 	for i in _max:
-		var color := GOLD if i < _level else (GREEN if i == _level else Color(0.31, 0.33, 0.31))
+		var color := GOLD if i < _level else (GREEN if i < _green else Color(0.31, 0.33, 0.31))
 		draw_circle(Vector2(size.x - 20 - (_max - 1 - i) * 20, size.y / 2.0), 7, color)
 	for i in _stars:
 		var at := Vector2(size.x - 20 - (_max + i) * 20, size.y / 2.0)

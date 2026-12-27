@@ -58,7 +58,9 @@ const MAPS := {
 		"camp": [18.6, 5.2],
 		"ground": "b89a4a", "blot": ["cdb05c", "97863a"], "path": "d6b67e", "worn": "e8cf9c", "edge": "8d6c42",
 		"tufts": true, "seed": 12,
-		"waves": {"zebra": 3, "krokodyl": 5, "lev": 9, "turtle_a": 0, "turtle_b": 8, "larva": 7, "lisaj": 12},
+		"waves": {"zebra": 3, "krokodyl": 5, "lev": 9, "turtle_a": 0, "turtle_b": 8, "larva": 7, "lisaj": 12, "stegosaurus": 0, "triceratops": 0, "brachiosaurus": 0, "tyrannosaurus": 0, "compsognathus": 0, "velociraptor": 0},
+		# Ochutnávka Pravěku: jen ti malí a jen málokdy (od které vlny, šance na vlnu).
+		"rare": {"compsognathus": [10, 0.05], "velociraptor": [16, 0.03]},
 		"bends": {4: [3, 4, 5], 13: [12, 13, 14]},
 		"water": [[9, 0], [10, 0], [8, 3], [9, 3], [8, 4], [9, 4], [9, 5], [10, 5], [9, 8], [10, 8], [0, 7], [1, 7], [0, 8], [1, 8], [0, 6]],
 		"ford": [[9, 1], [10, 1], [9, 2], [10, 2]],
@@ -76,7 +78,9 @@ const MAPS := {
 		"camp": [18.6, 5.2],
 		"ground": "a9764c", "blot": ["bd8a5c", "87593a"], "path": "d2ad7a", "worn": "e2c394", "edge": "7b5434",
 		"tufts": false, "seed": 21,
-		"waves": {"bizon": 5, "tygr": 8, "turtle_a": 0, "turtle_c": 8, "lisaj": 11},
+		"waves": {"bizon": 5, "tygr": 8, "turtle_a": 0, "turtle_c": 8, "lisaj": 11, "stegosaurus": 0, "triceratops": 0, "brachiosaurus": 0, "tyrannosaurus": 0, "compsognathus": 0, "velociraptor": 0},
+		# Ochutnávka Pravěku: jen ti malí a jen málokdy (od které vlny, šance na vlnu).
+		"rare": {"compsognathus": [10, 0.05], "velociraptor": [16, 0.03]},
 		"flip": true, "bends": {5: [4, 5], 15: [15, 16]},
 		"tunnel": [[6, 6], [7, 6], [8, 6], [6, 7], [7, 7], [8, 7]],
 		"blocked": [[1, 4], [2, 4], [1, 5], [2, 5], [7, 3], [8, 3], [7, 4], [8, 4], [6, 5], [7, 5], [8, 5],

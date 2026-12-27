@@ -25,6 +25,8 @@ const ESCORT_GAP := 0.45
 var shift: Dictionary = {}
 ## Na mapě chodí jen ti, kdo jsou v "shift".
 var only := false
+## Vzácní hosté mapy: jméno -> [od které vlny, šance na vlnu]. Přijde vždy jen jeden.
+var rare: Dictionary = {}
 
 
 func setup(config: GameConfig) -> void:
@@ -73,6 +75,9 @@ func start_next_wave() -> void:
 			queue.append(rare if rare != null and wave > first and randf() < data.rare_chance else data)
 			for j in data.escort_count:
 				queue.append(data.escort as EnemyData)
+	for guest: String in rare:
+		if wave >= int(rare[guest][0]) and randf() < float(rare[guest][1]):
+			queue.insert(randi() % (queue.size() + 1), load("res://data/enemies/%s.tres" % guest))
 	if not queue.is_empty():
 		_streams.append({"queue": queue, "timer": 0.0, "wave": wave})
 	wave_started.emit(wave)

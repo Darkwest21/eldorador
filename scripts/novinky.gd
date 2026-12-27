@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[116, "Tři šipky teď vylepší až na maximum, i s vývojem; po podržení ukážou konečné hodnoty. V Soutěsce a Brodu se jen vzácně objeví malý dinosaurus."],
 	[115, "Výběr mapy: jedna velká, pak dvě vedle sebe, pak tři a čtyři; Temný les je na druhé stránce za šipkou. Nový zvuk prohry."],
 	[114, "Při odstraňování překážky seká jen nářadí, žádný dělník. Nový krumpáč nahoře. Údolí má jen pár překážek, sobi v něm neběhají a ve výběru map se nepíše nic o výhře."],
 	[113, "Brod je teď až za Soutěskou a je těžší. Temný les je přehlednější. Každá 5. vlna je v něm úplněk: potvory jsou rychlejší a z hrobů lezou zombie. Na 3., 8., 13. vlně padne tma a střelci dohlédnou jen na půl."],
