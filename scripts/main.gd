@@ -302,6 +302,8 @@ func _use_map() -> void:
 	waves.shift = map.info.get("waves", {})
 	waves.only = map.info.get("only", false)
 	waves.rare = map.info.get("rare", {})
+	waves.growth = float(map.info.get("growth", -1.0))
+	waves.late_growth = float(map.info.get("late_growth", -1.0))
 	map.flood(waves.wave)
 
 

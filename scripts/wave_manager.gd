@@ -26,6 +26,9 @@ var shift: Dictionary = {}
 ## Na mapě chodí jen ti, kdo jsou v "shift".
 var only := false
 ## Vzácní hosté mapy: jméno -> [od které vlny, šance na vlnu]. Přijde vždy jen jeden.
+## Mapa může mít vlny tvrdší než obecné nastavení (-1 = podle game.tres).
+var growth := -1.0
+var late_growth := -1.0
 var rare: Dictionary = {}
 
 
@@ -122,7 +125,9 @@ func _run_streams(delta: float) -> void:
 ## Kolikrát víc životů mají nepřátelé v dané vlně. Od pozdních vln roste čím dál rychleji.
 func hp_multiplier(number: int) -> float:
 	var late := maxi(number - _config.late_wave, 0)
-	return 1.0 + _config.hp_growth_per_wave * (number - 1) + _config.hp_late_growth * late * late
+	var each := growth if growth >= 0.0 else _config.hp_growth_per_wave
+	var more := late_growth if late_growth >= 0.0 else _config.hp_late_growth
+	return 1.0 + each * (number - 1) + more * late * late
 
 
 func to_save() -> Dictionary:

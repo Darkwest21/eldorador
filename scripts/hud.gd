@@ -380,7 +380,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_star_gap.visible = false
 	bottom.add_child(_star_gap)
 	_tip(_upgrade, "Vylepšit", "Bude to silnější.")
-	_tip(_upgrade_all, "Vylepšit naplno", "Všechna vylepšení, na která máš maso.")
+	_tip(_upgrade_all, "Vylepšit naplno", "Šipky a vývoj, na které máš maso. Hvězdu kupuješ zvlášť.")
 	_tip(_evolve, "Vývoj", "Jednotka se změní na silnější.")
 	_tip(_move, "Přesunout", "Jednotku postavíš jinam.")
 	_hint = _hint_label()

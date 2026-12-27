@@ -105,7 +105,7 @@ func star_next() -> bool:
 
 
 ## Jakou část ceny jednotky stojí první šipka.
-const ARROW_SHARE := 0.2
+const ARROW_SHARE := 0.3
 
 
 ## Každé další vylepšení je dražší.
@@ -137,7 +137,7 @@ func upgrades_cost() -> int:
 
 
 ## Velké vylepšení: kam až to za "budget" dojde — šipky, vývoj, zase šipky.
-## Hvězdy dostane jen ten, kdo už se vyvinout nemůže (s hvězdou by o vývoj přišel).
+## Hvězdy se sem nepočítají: každou si hráč kupuje sám tlačítkem s hvězdou.
 ## Vrací kroky (true = vývoj), cenu dohromady a jak jednotka skončí.
 func plan(budget: int, wave: int) -> Dictionary:
 	var kind := data
@@ -153,7 +153,7 @@ func plan(budget: int, wave: int) -> Dictionary:
 			if wave < kind.evolve_wave and not Settings.test_mode:
 				break
 			price = kind.evolve_cost
-		elif kind.max_level > 1 and (arrows < kind.max_level or rank < STARS):
+		elif arrows < kind.max_level:
 			price = price_of(kind, rank * kind.max_level + arrows - 1)
 		else:
 			break
@@ -164,11 +164,8 @@ func plan(budget: int, wave: int) -> Dictionary:
 		if evolving:
 			kind = next
 			arrows = 1
-		elif arrows < kind.max_level:
-			arrows += 1
 		else:
-			rank += 1
-			arrows = 1
+			arrows += 1
 	return {"moves": moves, "price": sum, "data": kind, "level": arrows, "stars": rank}
 
 

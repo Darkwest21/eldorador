@@ -32,7 +32,7 @@ const MAPS := {
 	"udoli": {
 		"name": "Údolí", "info": "Klidná louka s rybníkem. Jen pár překážek, které jdou rozbít, dobré na začátek.",
 		## Po které vlně je dohráno a kolikrát víc životů tu zvířata mají.
-		"goal": 20, "hp": 1.0,
+		"goal": 20, "hp": 1.0, "growth": 0.085, "late_growth": 0.05,
 		"routes": {"main": [[0, 3], [6, 3], [6, 6], [13, 6], [13, 3], [20, 3]]},
 		"camp": [18.6, 2.2],
 		"ground": "4d8040", "blot": ["6b9e4d", "2e5c29"], "path": "b89966", "worn": "d1b580", "edge": "80633d",
@@ -73,7 +73,7 @@ const MAPS := {
 	},
 	"soutez": {
 		"name": "Soutěska", "info": "Dlouhá klikatá cesta. V tunelu na zvířata nedosáhneš.",
-		"goal": 25, "hp": 1.15,
+		"goal": 25, "hp": 1.15, "growth": 0.083, "late_growth": 0.042,
 		"routes": {"main": [[0, 2], [5, 2], [5, 7], [10, 7], [10, 2], [15, 2], [15, 6], [20, 6]]},
 		"camp": [18.6, 5.2],
 		"ground": "a9764c", "blot": ["bd8a5c", "87593a"], "path": "d2ad7a", "worn": "e2c394", "edge": "7b5434",

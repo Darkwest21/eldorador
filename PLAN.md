@@ -466,3 +466,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 118 (27. 12.)
 - Přesun jednotek a pastí: stále úplně vpravo, cena 10 % z paid (nahoru). Evoluce celé řady se do paid nepočítá.
 - verze.json má size a apk_size, nastavení je ukazuje u nabídky aktualizace.
+
+## Verze 119 (27. 12.)
+- Balanc po 16 zkušebních hrách (/tmp bot): ARROW_SHARE 0,3; vlastní růst vln Údolí 0,085/0,05, Soutěska 0,083/0,042. Vyhrají jen 2 ze 16 taktik. Brod je pro bota moc těžký už dřív (padá 9.–14. vlna), neupraven.
+- Trojitá šipka nekupuje hvězdy; tlačítko s hvězdou stojí vpravo hned vlevo od přesunu.
