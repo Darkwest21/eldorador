@@ -64,7 +64,7 @@
 script = ExtResource("1")
 start_food = 200
 food_per_second = 1.2
-base_lives = 20
+base_lives = 22
 wave_pause = 20.0
 hp_growth_per_wave = 0.07
 late_wave = 8

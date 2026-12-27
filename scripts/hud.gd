@@ -207,6 +207,9 @@ const BUILDINGS := [
 var _evolve: Button
 var _shown: Node2D
 var _wave_number: int = 0
+## Do kdy je „Další vlna“ po ťuknutí zamčená, ať se omylem nepošlou dvě.
+const NEXT_GAP := 1000
+var _next_until := 0
 var _gear: GearButton
 var _panel: SettingsPanel
 var _over: Control
@@ -299,7 +302,12 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_wave = _label(top)
 	_next = _button(top, "Další vlna")
 	_paint(_next, false)
-	_next.pressed.connect(func() -> void: next_wave_pressed.emit())
+	_next.pressed.connect(func() -> void:
+		if Time.get_ticks_msec() < _next_until:
+			return
+		_next_until = Time.get_ticks_msec() + NEXT_GAP
+		_next.disabled = true
+		next_wave_pressed.emit())
 
 	_wood = _counter(top, "wood")
 	_wood.get_parent().visible = false
@@ -2756,7 +2764,7 @@ func set_wave(number: int, countdown: float, full: bool, goal: int = 0) -> void:
 		_wave_number = number
 		_refresh_evolve()
 	_refresh_locks(number)
-	_next.disabled = full
+	_next.disabled = full or Time.get_ticks_msec() < _next_until
 	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 else "Další vlna" if number > 0 else "Spustit 1. vlnu"
 
 

@@ -294,7 +294,7 @@ func click(at: Vector2) -> void:
 
 func battle_rules() -> void:
 	rule("jídlo v boji není záporné", main.economy.food >= 0, str(main.economy.food))
-	rule("životy základny 0-20", main.lives >= 0 and main.lives <= main.CONFIG.base_lives, str(main.lives))
+	rule("životy základny 0-22", main.lives >= 0 and main.lives <= main.CONFIG.base_lives, str(main.lives))
 	rule("konec hry právě při nule životů", main.game_over == (main.lives == 0))
 	var cells: Array = main.units.keys() + main.traps.keys()
 	rule("obsazená pole sedí s tím, co stojí", cells.size() == main.map.occupied.size() and cells.all(func(c: Vector2i) -> bool: return main.map.occupied.has(c)))

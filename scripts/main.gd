@@ -380,19 +380,19 @@ const DEFENCE := "tezka"
 
 ## Životy základny a jídlo na začátku podle obtížnosti (jen u nové hry).
 func _apply_difficulty() -> void:
-	lives = _max_lives(DEFENCE)
+	lives = _max_lives()
 	_show_lives()
 	economy.food = CONFIG.start_food
 	economy.food_changed.emit(economy.food)
 
 
 func _show_lives() -> void:
-	_heart.set_lives(lives, _max_lives(DEFENCE))
+	_heart.set_lives(lives, _max_lives())
 
 
-func _max_lives(level: String) -> int:
-	var info: Dictionary = Zvirata.DIFFICULTY.get(level, Zvirata.DIFFICULTY["stredni"])
-	return maxi(roundi(CONFIG.base_lives * float(info["lives"])), 1)
+## Životy stanu jsou v obraně vždycky stejné.
+func _max_lives() -> int:
+	return CONFIG.base_lives
 
 
 ## Osada zanikla a hráč chce novou: boj zůstane, jak je.
@@ -1325,7 +1325,7 @@ func _load(state: Dictionary) -> void:
 	map.load_map(saved_map, variant)
 	_won = bool(state.get("won", false))
 	map.restore(battle.get("cleared", []) if battle.get("cleared") is Array else [], battle.get("digging", []) if battle.get("digging") is Array else [])
-	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(DEFENCE))
+	lives = clampi(int(state.get("lives", lives)), 1, _max_lives())
 	_show_lives()
 	economy.food = maxi(int(state.get("food", economy.food)), 0)
 	economy.food_changed.emit(economy.food)

@@ -489,3 +489,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 125 (27. 12.)
 - Hvězda: po ní jen další hvězdy. k-tá hvězda = 80 % výkonu a ceny k-tého dalšího stupně řady (unit.gd STAR_SHARE, _stage); za koncem řady ×2.5 výkon, ×1.5 cena. Zblízka +0.1 dosahu za hvězdu. Šipky koupené po hvězdě se při nahrání vrátí. Přesun 15 % (i pasti). Bot na Údolí: stejné výsledky jako 124, bez výhry.
+
+## Verze 126 (27. 12.)
+- base_lives 22 (bez násobku obtížnosti), 1 s zámek tlačítka Další vlna (hud.NEXT_GAP), kámen 1.5 s, prak 1.36 s. Velké změny balancu a mechanik jen po schválení. Otevřené návrhy: hvězdná cesta po krocích (ťuknutí: hvězda + 3 šipky na stupeň), želva −20 % života.
