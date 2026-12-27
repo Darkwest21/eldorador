@@ -1133,6 +1133,7 @@ func _on_raise(ghost: Enemy) -> void:
 		body.queue_free()
 		raised += 1
 	if raised > 0:
+		ghost.spend_raise()
 		Zvuk.play("roar", -6.0)
 
 

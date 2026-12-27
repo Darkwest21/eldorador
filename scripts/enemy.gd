@@ -44,7 +44,7 @@ var bounty := 0
 var _guard := 0.0
 ## Smrťák: za jak dlouho zase někoho zvedne a kolikrát ještě.
 var _raise_in := 4.0
-var _raise_left := 3
+var _raise_left := 2
 const RAISE_EVERY := 6.0
 ## Zpomalující pasti na bojišti a o kolik zrovna tohle zvíře brzdí.
 static var muds: Array[Node2D] = []
@@ -442,6 +442,11 @@ func take_damage(amount: float) -> void:
 		Zvuk.play("hiss" if kind == "smrtak" else "bird1" if data.flying else kind)
 		died.emit(self)
 		queue_free()
+
+
+## Smrťák jedno oživení spotřeboval.
+func spend_raise() -> void:
+	_raise_left -= 1
 
 
 ## Vyleze z krunýře (nebo z masa): stejné místo na cestě, jiné tělo a nové životy.

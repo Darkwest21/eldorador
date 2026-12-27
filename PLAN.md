@@ -435,3 +435,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Údolí: pár překážek na rozbití.
 - Lišaj (Brod, Soutěska), larva (Údolí, Brod), sršeň (Pravěk).
 - Čeká na rozhodnutí: čím bude Temný les zvláštní (mechanika mapy).
+
+## Verze 112 (27. 12.)
+- Oprava: duch oživoval padlé pořád dokola, teď nejvýš dvakrát (po třech).
