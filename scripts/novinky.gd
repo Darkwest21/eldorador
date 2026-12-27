@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[107, "Bahno zpomaluje víc: 25, 35 a 45 %."],
 	[106, "Tipy pro nováčky (zapneš v nastavení). Podržení kůlu a bahna ukáže, kolik uberou a zpomalí."],
 	[105, "Hvězda je úplně vpravo, jednou vysvětlí, co dělá, a hodně zesílí. Podržení vývoje zase ukazuje čísla nové jednotky. Cena bez masa je zase červená."],
 	[104, "Zbraně na blízko zasáhnou, až je v dosahu čtvrtina těla. Bahno zpomaluje o 10, 20 a 30 %, dokud je v něm zvíře, a má ikonu tlapy."],

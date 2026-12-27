@@ -410,3 +410,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Tipy (scripts/tipy.gd): přepínač v nastavení, výchozí vypnuto; 9 herních (jednou), 7 v menu (15 s / ťuknutí). Zapnutí je ukáže znovu.
 - Oprava textu u hvězdy: všechny jednotky mají speciální útok (kyj ránu do okolí, kámen hovno).
 - Bublina po podržení kůlu/bahna (tlačítko i past na mapě) ukazuje číslo s ikonkou.
+
+## Verze 107 (27. 12.)
+- Bahno: 25 / 35 / 45 %.

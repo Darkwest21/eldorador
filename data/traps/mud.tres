@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Bahno"
 cost = 30
-slow = 0.1
-slows = Array[float]([0.1, 0.2, 0.3])
+slow = 0.25
+slows = Array[float]([0.25, 0.35, 0.45])
 upgrade_costs = Array[int]([40, 60])
 color = Color(0.37, 0.26, 0.15, 1)
