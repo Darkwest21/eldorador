@@ -428,3 +428,10 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - 8 zvířat z osady do obrany po mapách; kanec sprint, hroch brnění.
 - Výhra mapy (20/25/30/35), životy +0/15/30/50 %, mapy se odemykají postupně, pak nekonečně.
 - Temný les: jen návrhy, čeká se na výběr.
+
+## Verze 111 (27. 12.)
+- Temný les (mapa 5, po výhře v Pravěku): dva vchody, 40 vln, vlastní potvory, obří had jako poslední boss.
+- Mapy se při každé nové obraně trochu liší (posunuté ohyby, překlopení, jiné překážky); podoba se ukládá s obranou.
+- Údolí: pár překážek na rozbití.
+- Lišaj (Brod, Soutěska), larva (Údolí, Brod), sršeň (Pravěk).
+- Čeká na rozhodnutí: čím bude Temný les zvláštní (mechanika mapy).

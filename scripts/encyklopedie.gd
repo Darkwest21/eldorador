@@ -23,6 +23,13 @@ const BUILDING_INFO := {
 }
 ## Co zvíře umí navíc (klíč je začátek jména souboru).
 const ENEMY_INFO := {
+	"zombivlk": "Když ho dorazíš, opadá z něj maso a vydrží ještě jednu ránu.",
+	"vdova": "Vodí s sebou malé černé pavouky.",
+	"snek": "Pomalý a tvrdý, jednotky mu uberou o pětinu méně.",
+	"netopyr": "Chodí hlavně ze začátku, později ho střídá upírský.",
+	"smrtak": "Velmi vzácný. Zvedá padlé, za ty už jídlo není.",
+	"smrtihlav": "Boss. Přiletí každou desátou vlnu od patnácté.",
+	"had": "Boss. Plazí se každou desátou vlnu od dvacáté.",
 	"boar": "Zraněný vyrazí sprintem, bahno ho zastaví.",
 	"hippo": "Tlustá kůže: jednotky mu uberou o třetinu méně, pasti stejně jako jiným.",
 	"sob": "Přibíhá s družinou a žene ji dopředu. Kdo projde bahnem, už nezrychlí.",

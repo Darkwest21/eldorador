@@ -5,6 +5,8 @@ signal died(enemy: Enemy)
 signal reached_base(enemy: Enemy)
 signal entered_cell(enemy: Enemy, cell: Vector2i)
 signal summoned(enemy: Enemy)
+## Smrťák zvedá padlé.
+signal raising(enemy: Enemy)
 
 ## Jak dlouho se vrána vznáší na místě, než přiletí posily.
 const CALL_TIME := 1.5
@@ -36,6 +38,14 @@ var _sprinted := false
 var _mired := false
 var _boosted := false
 var _multiplier := 1.0
+## Kolik jídla za něj bude (oživení nedávají nic).
+var bounty := 0
+## Po opadání masa chvilku nejde zranit, ať ho stejná salva rovnou nedorazí.
+var _guard := 0.0
+## Smrťák: za jak dlouho zase někoho zvedne a kolikrát ještě.
+var _raise_in := 4.0
+var _raise_left := 3
+const RAISE_EVERY := 6.0
 ## Zpomalující pasti na bojišti a o kolik zrovna tohle zvíře brzdí.
 static var muds: Array[Node2D] = []
 var _mud: float = 0.0
@@ -75,6 +85,7 @@ func setup(enemy_data: EnemyData, points: PackedVector2Array, hp_multiplier: flo
 	max_hp = data.max_hp * hp_multiplier
 	hp = max_hp
 	_multiplier = hp_multiplier
+	bounty = data.reward
 	_points = points
 	position = points[0]
 	if data.flying:
@@ -119,6 +130,12 @@ func _process(delta: float) -> void:
 		if absf(angle_difference(_angle, wanted)) > 0.01:
 			_angle = lerp_angle(_angle, wanted, minf(delta * 10.0, 1.0))
 	_hurt = maxf(_hurt - delta, 0.0)
+	_guard = maxf(_guard - delta, 0.0)
+	if data.raises > 0 and _raise_left > 0:
+		_raise_in -= delta
+		if _raise_in <= 0.0:
+			_raise_in = RAISE_EVERY
+			raising.emit(self)
 	_suffer(delta)
 	if not alive:
 		return
@@ -357,7 +374,7 @@ func to_save() -> Dictionary:
 		route.append([point.x, point.y])
 	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": position.x, "y": position.y,
 		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken,
-		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier}
+		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier, "bounty": bounty, "raises": _raise_left}
 
 
 func from_save(state: Dictionary) -> void:
@@ -369,6 +386,8 @@ func from_save(state: Dictionary) -> void:
 	_multiplier = float(state.get("multiplier", max_hp / data.max_hp))
 	_mired = bool(state.get("mired", false))
 	_sprinted = bool(state.get("sprinted", false))
+	bounty = int(state.get("bounty", data.reward))
+	_raise_left = int(state.get("raises", _raise_left))
 	trap_taken = float(state.get("trap_taken", 0.0))
 	hp = state["hp"]
 	position = Vector2(state["x"], state["y"])
@@ -399,7 +418,7 @@ func is_slowed() -> bool:
 
 
 func take_damage(amount: float) -> void:
-	if not alive or covered:
+	if not alive or covered or _guard > 0.0:
 		return
 	amount *= 1.0 - data.armor
 	hp -= amount
@@ -418,19 +437,24 @@ func take_damage(amount: float) -> void:
 		var kind := data.resource_path.get_file().get_basename()
 		# Dinosauři a novější zvířata vlastní zvuk nemají, půjčují si zvířecí.
 		kind = {"compsognathus": "boar", "velociraptor": "wolf", "stegosaurus": "hippo", "triceratops": "bear", "brachiosaurus": "mammoth", "tyrannosaurus": "mammoth",
-			"jelen": "boar", "zebra": "boar", "los": "hippo", "krokodyl": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "sob": "mammoth"}.get(kind, "hippo" if kind.begins_with("turtle") else kind)
-		Zvuk.play("bird1" if data.flying else kind)
+			"jelen": "boar", "zebra": "boar", "los": "hippo", "krokodyl": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "sob": "mammoth", "kostlivec": "bones", "zombivlk": "bones", "had": "hiss", "snek": "splat", "cerv": "splat", "larva": "splat",
+			"svab": "splat", "vdova": "splat", "sklipkan": "splat", "pavoucek": "splat"}.get(kind, "hippo" if kind.begins_with("turtle") else kind)
+		Zvuk.play("hiss" if kind == "smrtak" else "bird1" if data.flying else kind)
 		died.emit(self)
 		queue_free()
 
 
-## Vyleze z krunýře: stejné místo na cestě, jiné tělo a nové životy.
+## Vyleze z krunýře (nebo z masa): stejné místo na cestě, jiné tělo a nové životy.
 func _shed() -> void:
+	var one_hit := data.one_more_hit
 	data = data.becomes
 	max_hp = data.max_hp * _multiplier
-	hp = max_hp
+	# Vlk bez masa drží už jen na jednu ránu.
+	hp = 1.0 if one_hit else max_hp
 	trap_taken = 0.0
-	Zvuk.play("splat")
+	bounty = data.reward
+	_guard = 0.35
+	Zvuk.play("bones" if one_hit else "splat")
 
 
 func facing() -> float:

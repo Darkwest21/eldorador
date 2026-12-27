@@ -23,6 +23,8 @@ const GAP := 0.3
 const ESCORT_GAP := 0.45
 ## Mapa může posunout, od které vlny kdo chodí (0 = vůbec).
 var shift: Dictionary = {}
+## Na mapě chodí jen ti, kdo jsou v "shift".
+var only := false
 
 
 func setup(config: GameConfig) -> void:
@@ -59,10 +61,12 @@ func start_next_wave() -> void:
 	var queue: Array[EnemyData] = []
 	for resource in _config.enemies:
 		var data := resource as EnemyData
-		var first: int = shift.get(data.resource_path.get_file().get_basename(), data.first_wave)
+		var first: int = shift.get(data.resource_path.get_file().get_basename(), 0 if only else data.first_wave)
 		if first == 0 or wave < first or (wave - first) % maxi(data.every, 1) != 0:
 			continue
 		var count := data.base_count + int(data.count_per_wave * (wave - first))
+		if data.appear < 1.0 and randf() > data.appear:
+			continue
 		var rare := data.rare as EnemyData
 		for i in count:
 			# Napoprvé přijde vždycky ta obyčejná.

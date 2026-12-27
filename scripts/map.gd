@@ -24,6 +24,8 @@ signal cleared_obstacle(kind: String, at: Vector2)
 signal erupted(at: Vector2, reach: float)
 
 var id: String = "udoli"
+## Podoba mapy pro tuhle obranu (0 = základní).
+var variant: int = 0
 var info: Dictionary = Mapy.MAPS["udoli"]
 var camp := Rect2()
 ## Při prohře kreslí stan animace porážky.
@@ -65,9 +67,10 @@ func _init() -> void:
 	load_map("udoli")
 
 
-func load_map(map_id: String) -> void:
+func load_map(map_id: String, seed_: int = 0) -> void:
 	id = map_id if Mapy.MAPS.has(map_id) else "udoli"
-	info = Mapy.get_map(id)
+	variant = seed_
+	info = Mapy.variant(id, seed_)
 	camp = Rect2(info["camp"][0] * TILE, info["camp"][1] * TILE, 1.5 * TILE, 1.5 * TILE)
 	path_tiles.clear()
 	for route: Array in info["routes"].values():
@@ -85,6 +88,7 @@ func load_map(map_id: String) -> void:
 	_tunnel = Mapy.cells(info, "tunnel")
 	_tar = Mapy.cells(info, "tar")
 	_blocked = Mapy.cells(info, "blocked")
+	_blocked.merge(Mapy.cells(info, "swamp"))
 	_scenery = Mapy.cells(info, "pond_cells")
 	for item: Array in info.get("scenery", []):
 		_scenery[Vector2i(item[1], item[2])] = true
@@ -156,6 +160,9 @@ func lane_points(lane: int, route: String = "main", jitter: float = 0.0) -> Pack
 ## Kudy půjde další zvíře.
 func pick_route(wave: int, flying: bool) -> String:
 	var routes: Dictionary = info["routes"]
+	# Dva vchody: zvířata se rozdělí.
+	if routes.has("second"):
+		return "second" if randf() < 0.5 else "main"
 	if routes.has("cave") and wave >= 10 and not flying and randf() < 0.2:
 		return "cave"
 	if routes.has("bridge") and (flooded or randf() < 0.3):
@@ -229,7 +236,7 @@ func to_save() -> Dictionary:
 	var running: Array = []
 	for cell: Vector2i in digging:
 		running.append([cell.x, cell.y, digging[cell]])
-	return {"map": id, "cleared": removed.map(func(c: Vector2i) -> Array: return [c.x, c.y]), "digging": running}
+	return {"map": id, "seed": variant, "cleared": removed.map(func(c: Vector2i) -> Array: return [c.x, c.y]), "digging": running}
 
 
 func _tick_clearing(delta: float) -> void:
@@ -314,6 +321,30 @@ func _draw() -> void:
 			Fx.dot(self, at + Vector2((i - 2) * 6.0, -t * 24.0 * k), 3.0, Color(0.85, 0.96, 1.0, 1.0 - t))
 	_draw_scenery()
 	_draw_obstacles()
+	if info.get("dark", false):
+		_draw_gloom()
+
+
+## Temný les: plíživá mlha a oči, které ve tmě mrkají.
+func _draw_gloom() -> void:
+	for i in 10:
+		var t := fposmod(_clock * (0.012 + i % 3 * 0.004) + i * 0.37, 1.0)
+		var at := Vector2(-200.0 + t * (COLS * TILE + 400.0), 50.0 + (i * 223) % (ROWS * TILE - 100) + sin(_clock * 0.3 + i) * 18.0)
+		draw_texture_rect(Art.named("fx_soft"), Rect2(at - Vector2(150, 46), Vector2(300, 92)), false, Color(0.62, 0.72, 0.78, 0.17 * sin(PI * t)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = info["seed"]
+	for i in 14:
+		var cell := Vector2i(rng.randi() % COLS, rng.randi() % ROWS)
+		if path_tiles.has(cell) or obstacles.has(cell) or obstacles.has(cell + Vector2i.DOWN) or occupied.has(cell):
+			continue
+		var beat := fposmod(_clock * 0.16 + rng.randf(), 1.0)
+		if beat > 0.45 or (beat > 0.2 and beat < 0.23):
+			continue
+		var at := cell_center(cell) + Vector2(rng.randf_range(-14, 14), rng.randf_range(-14, 14))
+		var color := Color(1.0, 0.25, 0.18) if i % 3 else Color(0.55, 1.0, 0.45)
+		for side in [-1, 1]:
+			Fx.soft(self, at + Vector2(side * 5.0, 0), 6.0, Color(color, 0.55))
+			Fx.dot(self, at + Vector2(side * 5.0, 0), 2.0, color)
 
 
 ## Stromy a drobnosti v koutech, každá uprostřed svého políčka.
@@ -372,6 +403,10 @@ func _draw_obstacles() -> void:
 		var art: String = obstacles[cell]
 		var planted := _planted.has(cell)
 		var size: float = _planted[cell] if planted else Mapy.SIZE[art]
+		# U kraje mapy menší, ať koruna nezmizí pod lištou ani za okrajem.
+		var edge := cell.x == 0 or cell.x == COLS - 1 or cell.y == 0 or cell.y == ROWS - 1
+		if edge:
+			size = minf(size, 70.0)
 		var at := cell_center(cell)
 		var busy := digging.has(cell)
 		var shake := 0.0
@@ -382,6 +417,8 @@ func _draw_obstacles() -> void:
 		# Spodek kresby sedí u spodku pole, koruny stromů přesahují nahoru.
 		# Stromy z výzdoby zůstávají uprostřed políčka, ať nepřečnívají přes okraj.
 		var corner := Vector2(-size / 2.0 + shake, -size / 2.0 if planted else 30.0 - size * 0.88)
+		if edge and cell.y == ROWS - 1:
+			corner.y = minf(corner.y, 34.0 - size)
 		draw_texture_rect(Art.named(art if planted else Art.varied(art, cell)), Rect2(at + corner, Vector2(size, size)), false)
 		if busy:
 			var work: Dictionary = clearing_of(cell)
@@ -478,6 +515,14 @@ func _build_land() -> ArrayMesh:
 	if not _tunnel.is_empty():
 		for cell: Vector2i in _tunnel:
 			zem.box(Rect2(Vector2(cell) * TILE, square), Color(0.08, 0.06, 0.05, 0.55))
+	for cell: Vector2i in Mapy.cells(info, "swamp"):
+		var middle := cell_center(cell)
+		zem.put("fx_soft", middle, Vector2(116, 116), Color(0.05, 0.13, 0.11, 0.95))
+		zem.put("fx_dot", middle + Vector2(2, 3), Vector2(54, 44), Color(0.07, 0.17, 0.13))
+		for i in 3:
+			var at := middle + Vector2(rng.randf_range(-18, 18), rng.randf_range(-14, 14))
+			var size := rng.randf_range(5, 10)
+			zem.put("fx_dot", at, Vector2(size, size * 0.8), Color(0.36, 0.55, 0.3, 0.8))
 	if info.has("pond"):
 		for pass_: Array in [[1.22, Color(0.82, 0.72, 0.46)], [1.06, Color(0.5, 0.7, 0.72)], [0.92, Color(0.27, 0.56, 0.75)]]:
 			for blob: Array in info["pond"]:
@@ -497,6 +542,20 @@ func _build_land() -> ArrayMesh:
 				zem.put("fx_dot", at + Vector2(0, 3), Vector2(3, 6), Color(0.2, 0.36, 0.14))
 				zem.put("fx_dot", at, Vector2(8, 7), color)
 				zem.put("fx_dot", at, Vector2(3, 3), Color(0.85, 0.6, 0.15))
+	if info.get("dark", false):
+		# Zatržené pavučiny a kořeny přímo na cestě (pod zvířaty).
+		var road: Array = path_tiles.keys()
+		for i in 7:
+			var cell: Vector2i = road[rng.randi() % road.size()]
+			var size := rng.randf_range(62, 88)
+			zem.put("pavucina_%d" % (i % 3 + 1), cell_center(cell), Vector2(size, size), Color(1, 1, 1, 0.42))
+		# Ztemnělé okraje.
+		for x in 11:
+			for y in [-20.0, full.size.y + 20.0]:
+				zem.put("fx_soft", Vector2(x * full.size.x / 10.0, y), Vector2(280, 190), Color(0.02, 0.01, 0.04, 0.75))
+		for y in 5:
+			for x in [-20.0, full.size.x + 20.0]:
+				zem.put("fx_soft", Vector2(x, y * full.size.y / 4.0), Vector2(190, 280), Color(0.02, 0.01, 0.04, 0.75))
 	# Slabá mřížka, ať je vidět, kam se staví.
 	for x in range(1, COLS):
 		zem.box(Rect2(x * TILE - 0.5, 0, 1, full.size.y), Color(0, 0, 0, 0.07))
@@ -517,5 +576,7 @@ func _build_land() -> ArrayMesh:
 			if i % 6 == 0 and not wet.call(at + Vector2(28, 14)):
 				zem.put("fx_flower%d" % (i % 3), at + Vector2(16, 4), Vector2(15, 14))
 	# Odkud zvířata přicházejí: tma na kraji.
-	zem.put("fx_soft", Vector2(-6, info["routes"]["main"][0][1] * TILE), Vector2(90, 210), Color(0.05, 0.05, 0.04, 0.95))
+	for route: Array in info["routes"].values():
+		if route[0][0] == 0:
+			zem.put("fx_soft", Vector2(-6, route[0][1] * TILE), Vector2(90, 210), Color(0.05, 0.05, 0.04, 0.95))
 	return zem.mesh()

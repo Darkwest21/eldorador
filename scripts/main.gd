@@ -45,6 +45,8 @@ var game_over: bool = false
 var village: bool = false
 ## V téhle obraně už se výhra ukázala.
 var _won := false
+## Nedávno poražení (pro smrťáka).
+var _fallen: Array = []
 ## Testovací hra: drží se od startu scény, aby nikdy nepřepsala opravdové uložení.
 var _testing: bool = false
 var eko: EKO
@@ -81,7 +83,7 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.11, 0.129, 0.118))
 	Castice.battle = Castice.new()
 	map.add_child(Castice.battle)
-	map.load_map(Settings.battle_map if Mapy.unlocked(Settings.battle_map) else "udoli")
+	map.load_map(Settings.battle_map if Mapy.unlocked(Settings.battle_map) else "udoli", _new_variant())
 	map.cleared_obstacle.connect(_on_cleared)
 	map.erupted.connect(_on_erupted)
 	_testing = Settings.test_mode
@@ -250,6 +252,10 @@ func _offer_maps() -> void:
 		hud.open_maps()
 
 
+func _new_variant() -> int:
+	return randi_range(1, 1000000000)
+
+
 ## Poslední vlna mapy je pryč: dohráno. Potom jde bránit dál donekonečna.
 func _check_victory() -> void:
 	if _won or game_over or lives <= 0 or village or not _started or hud.menu_open() or get_tree().paused:
@@ -278,6 +284,7 @@ func _note_wave(number: int) -> void:
 ## Podle mapy chodí zvířata v jiných vlnách a mění se volná místa.
 func _use_map() -> void:
 	waves.shift = map.info.get("waves", {})
+	waves.only = map.info.get("only", false)
 	map.flood(waves.wave)
 
 
@@ -1015,10 +1022,11 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	# Velká zvířata se ohlásí hned, jak vyběhnou.
 	var kind := data.resource_path.get_file().get_basename()
 	var call: String = {"wolf": "wolf", "bear": "bear", "hippo": "hippo", "mammoth": "mammoth",
+		"had": "hiss", "smrtihlav": "roar", "smrtak": "roar",
 		"los": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "krokodyl": "hippo"}.get(kind, "")
 	# Vůdce se ohlásí vždycky.
-	if kind == "sob":
-		Zvuk.play("horn")
+	if kind in ["sob", "had", "smrtihlav"]:
+		Zvuk.play("horn" if kind == "sob" else "roar")
 	elif call != "" and randf() < 0.35:
 		Zvuk.play(call, -5.0)
 
@@ -1044,6 +1052,7 @@ func _add_enemy(enemy: Enemy) -> void:
 	enemy.reached_base.connect(_on_enemy_reached_base)
 	enemy.entered_cell.connect(_on_enemy_entered_cell)
 	enemy.summoned.connect(_on_summon)
+	enemy.raising.connect(_on_raise)
 	entities.add_child(enemy)
 
 
@@ -1089,8 +1098,9 @@ func _offer_tips() -> void:
 
 func _on_enemy_died(enemy: Enemy) -> void:
 	hud.offer_tip("maso")
-	economy.add(enemy.data.reward)
-	hud.gain("food", enemy.data.reward)
+	economy.add(enemy.bounty)
+	if enemy.bounty > 0:
+		hud.gain("food", enemy.bounty)
 	var body := FALLEN.new()
 	body.data = enemy.data
 	body.angle = enemy.facing()
@@ -1098,7 +1108,32 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	entities.add_child(body)
 	# Ležící zvíře je pod všemi živými, ale na pasti.
 	entities.move_child(body, traps.size())
-	_popup(enemy.data.reward, enemy.position)
+	# Obyčejné padlé může smrťák zvednout; bosse, jiné smrťáky a už jednou zvednuté ne.
+	if enemy.data.every <= 1 and enemy.data.raises == 0 and enemy.bounty > 0:
+		_fallen.append(body)
+		if _fallen.size() > 8:
+			_fallen.pop_front()
+	if enemy.bounty > 0:
+		_popup(enemy.bounty, enemy.position)
+
+
+## Smrťák zvedne poslední padlé: vstanou u něj s polovinou životů.
+func _on_raise(ghost: Enemy) -> void:
+	_fallen = _fallen.filter(func(body: Variant) -> bool: return is_instance_valid(body) and not body.is_queued_for_deletion())
+	var raised := 0
+	while raised < ghost.data.raises and not _fallen.is_empty():
+		var body: Node = _fallen.pop_back()
+		var enemy: Enemy = ENEMY.instantiate()
+		enemy.setup(body.data, ghost.route(), waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
+		enemy.hp = enemy.max_hp * 0.5
+		enemy.bounty = 0
+		_add_enemy(enemy)
+		enemy.join(ghost, raised)
+		Castice.in_battle("smoke", body.position, 1.2)
+		body.queue_free()
+		raised += 1
+	if raised > 0:
+		Zvuk.play("roar", -6.0)
 
 
 func _popup(amount: int, at: Vector2) -> void:
@@ -1203,7 +1238,7 @@ func _save(aside: bool = false) -> void:
 func _load(state: Dictionary) -> void:
 	if Settings.switch_map != "":
 		# Nová mapa: boj od začátku, osada tak, jak byla.
-		map.load_map(Settings.switch_map)
+		map.load_map(Settings.switch_map, _new_variant())
 		eko.from_save(state["eko"])
 		_on_gear(eko.stock, [])
 		_apply_difficulty()
@@ -1218,7 +1253,12 @@ func _load(state: Dictionary) -> void:
 	# Nezačatá obrana na mapě, která je teď zamčená, se přesune do Údolí.
 	if int(state.get("waves", {}).get("wave", 0)) == 0 and state["placed"].is_empty() and not Mapy.unlocked(saved_map):
 		saved_map = "udoli"
-	map.load_map(saved_map)
+	# Podoba mapy patří k rozehrané obraně; nová obrana dostane novou.
+	var variant := int(battle.get("seed", 0))
+	var untouched: bool = int(state.get("waves", {}).get("wave", 0)) == 0 and state["placed"].is_empty()
+	if not battle.has("seed") and untouched:
+		variant = _new_variant()
+	map.load_map(saved_map, variant)
 	_won = bool(state.get("won", false))
 	map.restore(battle.get("cleared", []) if battle.get("cleared") is Array else [], battle.get("digging", []) if battle.get("digging") is Array else [])
 	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(str(state["eko"].get("difficulty", Settings.new_difficulty))))

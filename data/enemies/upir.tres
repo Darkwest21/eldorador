@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Upírský netopýr"
+max_hp = 90.0
+speed = 2.2
+reward = 8
+base_damage = 2
+radius = 20.0
+body = Vector2(48, 44)
+first_wave = 0
+base_count = 1
+count_per_wave = 0.5
+spawn_interval = 0.7
+every = 1
+home = "Temný les"
+flying = true

@@ -20,6 +20,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(pair[0], pair[1]) * tile, tile), Color(0.45, 0.68, 0.78))
 	for pair: Array in info.get("bridge", []):
 		draw_rect(Rect2(Vector2(pair[0], pair[1]) * tile + Vector2(0, 2), tile - Vector2(1, 4)), Color(0.55, 0.37, 0.2))
+	for pair: Array in info.get("swamp", []):
+		draw_rect(Rect2(Vector2(pair[0], pair[1]) * tile, tile), Color(0.07, 0.17, 0.13))
 	for pair: Array in info.get("tar", []):
 		draw_rect(Rect2(Vector2(pair[0], pair[1]) * tile, tile), Color(0.09, 0.07, 0.06))
 	for blob: Array in info.get("pond", []):
@@ -29,11 +31,11 @@ func _draw() -> void:
 			draw_circle((Vector2(item[1], item[2]) + Vector2(0.5, 0.5)) * tile, tile.y * 0.4, Color(0.75, 0.74, 0.7) if item[0] == "rock" else Color(0.16, 0.35, 0.14))
 	for item: Array in info.get("obstacles", []):
 		var color := Color(0.16, 0.35, 0.14)
-		if item[0] in ["rock", "redrock", "bones"]:
+		if item[0] in ["rock", "redrock", "bones", "lebky", "hrob_1", "hrob_2"]:
 			color = Color(0.75, 0.74, 0.7)
 		elif item[0] == "ore":
 			color = Color(0.85, 0.5, 0.25)
-		elif item[0] in ["log", "stump", "drytree"]:
+		elif item[0] in ["log", "stump", "drytree", "strasidlo_1", "strasidlo_2", "strasidlo_3"]:
 			color = Color(0.4, 0.26, 0.13)
 		draw_circle((Vector2(item[1], item[2]) + Vector2(0.5, 0.5)) * tile, tile.y * 0.36, color)
 	for item: Array in info.get("decor", []):

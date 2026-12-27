@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Netopýr"
+max_hp = 30.0
+speed = 2.0
+reward = 3
+base_damage = 1
+radius = 18.0
+body = Vector2(42, 40)
+first_wave = 0
+base_count = 8
+count_per_wave = -0.35
+spawn_interval = 0.45
+every = 1
+home = "Temný les"
+flying = true

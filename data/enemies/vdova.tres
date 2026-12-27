@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/pavoucek.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Vdova"
+max_hp = 220.0
+speed = 1.0
+reward = 18
+base_damage = 4
+radius = 22.0
+body = Vector2(58, 52)
+first_wave = 0
+base_count = 1
+count_per_wave = 0.2
+spawn_interval = 1.6
+every = 1
+home = "Temný les"
+escort_count = 5
+escort = ExtResource("2")

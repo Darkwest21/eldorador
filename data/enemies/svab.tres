@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Šváb s lebkou"
+max_hp = 40.0
+speed = 2.1
+reward = 3
+base_damage = 1
+radius = 14.0
+body = Vector2(40, 28)
+first_wave = 0
+base_count = 5
+count_per_wave = 0.8
+spawn_interval = 0.45
+every = 1
+home = "Temný les"

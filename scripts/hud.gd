@@ -1284,13 +1284,23 @@ func open_maps() -> void:
 	if _maps == null:
 		_build_maps()
 	var shown: Array = Mapy.ORDER.filter(func(id: String) -> bool: return Mapy.unlocked(id) or id == Settings.battle_map)
+	# Do čtyř map dva sloupce, pak tři menší.
+	var columns := 3 if shown.size() > 4 else 2
+	var width := 400.0 if columns == 3 else 460.0
 	for id: String in _map_cards:
 		var card: Button = _map_cards[id]
 		card.visible = shown.has(id)
+		if not card.visible:
+			continue
 		var i := shown.find(id)
-		# Lichá poslední karta stojí uprostřed.
-		var x := 410.0 if i == shown.size() - 1 and shown.size() % 2 == 1 else 170.0 + (i % 2) * 480.0
-		card.position = Vector2(x, 90 + (i / 2) * 238)
+		var in_row := mini(shown.size() - (i / columns) * columns, columns)
+		var left := 640.0 - (in_row * width + (in_row - 1) * 20.0) / 2.0
+		card.size = Vector2(width, 222)
+		card.position = Vector2(left + (i % columns) * (width + 20.0), 90 + (i / columns) * 238)
+		var picture: Control = card.get_child(0)
+		picture.position.x = (width - picture.size.x) / 2.0
+		var name_label: Control = card.get_child(1)
+		name_label.size.x = width
 	_select_map("")
 	_maps.visible = true
 	_maps.move_to_front()

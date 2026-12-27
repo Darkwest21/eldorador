@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Kostlivý vlk"
+max_hp = 45.0
+speed = 1.7
+reward = 4
+base_damage = 1
+radius = 18.0
+body = Vector2(52, 26)
+first_wave = 0
+base_count = 4
+count_per_wave = 0.6
+spawn_interval = 0.8
+every = 1
+home = "Temný les"

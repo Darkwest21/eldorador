@@ -21,6 +21,12 @@ extends Resource
 @export var escort_count: int = 0
 ## Kolikrát rychleji běží zvířata poblíž, dokud žije. Kdo projde bahnem, už nezrychlí.
 @export var herd_boost: float = 0.0
+## Po poslední ráně z něj opadne maso a vydrží ještě jednu.
+@export var one_more_hit: bool = false
+## Kolik padlých najednou oživí (0 = neumí to).
+@export var raises: int = 0
+## S jakou pravděpodobností se ve vlně vůbec objeví.
+@export var appear: float = 1.0
 ## Kde ho hráč potká (do encyklopedie), když nechodí všude.
 @export var home: String = ""
 ## Viditelná délka a šířka těla v pixelech (změřené z obrázku). Zbraně na blízko a bahno míří na tělo.

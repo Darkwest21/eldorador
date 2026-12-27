@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Komár"
+max_hp = 55.0
+speed = 1.8
+reward = 5
+base_damage = 1
+radius = 17.0
+body = Vector2(48, 36)
+first_wave = 0
+base_count = 3
+count_per_wave = 0.55
+spawn_interval = 0.6
+every = 1
+home = "Temný les"
+flying = true

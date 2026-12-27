@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[111, "Nová mapa Temný les (po dohrání Pravěku): dva vchody, pavučiny, netopýři, pavouci, červi, švábi, duch, lišaj smrtihlav a obří had. Mapy jsou při každé nové obraně trochu jiné. Údolí má pár překážek na rozbití. Do Brodu a Soutěsky přibyl lišaj, do Údolí a Brodu larvy a do Pravěku sršeň."],
 	[110, "Bossové: želva (když praskne krunýř, zrychlí) a sob vůdce, který žene družinu.\nNová zvířata podle mapy: jelen, los, zebra, krokodýl, lev, bizon, tygr, pižmoň.\nZraněný kanec sprintuje, bahno ho zastaví. Hroch má tlustou kůži.\nMapy se dají dohrát (20, 25, 30 a 35 vln) a dohráním se otevře další."],
 	[109, "Vývoj řad: menší karty, všechny se vejdou na obrazovku."],
 	[108, "Vyvinuté jednotky a hvězdy jsou dražší, vlny od 6. sílí rychleji. Další vlnu pošleš i během boje (až 2 navíc). Dýka má bonus jen zezadu."],

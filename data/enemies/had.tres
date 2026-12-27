@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Obří had"
+max_hp = 2200.0
+speed = 0.45
+reward = 300
+base_damage = 15
+radius = 48.0
+body = Vector2(150, 44)
+first_wave = 0
+base_count = 1
+count_per_wave = 0.0
+spawn_interval = 4.0
+every = 10
+home = "Temný les"
