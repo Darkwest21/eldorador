@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/turtle_a_bare.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Želva"
+max_hp = 1500.0
+speed = 0.4
+reward = 60
+base_damage = 10
+radius = 31.0
+body = Vector2(84, 72)
+first_wave = 8
+base_count = 1
+count_per_wave = 0.0
+spawn_interval = 3.0
+every = 8
+home = "Údolí"
+becomes = ExtResource("2")

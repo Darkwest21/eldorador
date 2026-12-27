@@ -13,6 +13,7 @@ radius = 29.0
 body = Vector2(98, 68)
 color = Color(0.55, 0.47, 0.5, 1)
 first_wave = 7
+armor = 0.33
 base_count = 1
 count_per_wave = 0.34
 spawn_interval = 2.6

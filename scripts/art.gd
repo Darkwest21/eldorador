@@ -10,6 +10,8 @@ const SHEET2: Texture2D = preload("res://art/list2.png")
 const SHEET3: Texture2D = preload("res://art/list3.png")
 ## Čtvrtý list: šaty profesí.
 const SHEET4: Texture2D = preload("res://art/list4.png")
+## Pátý list: zvířata z osady na bojišti a bossové.
+const SHEET5: Texture2D = preload("res://art/list5.png")
 const Listy := preload("res://scripts/listy.gd")
 ## Stromy, keře a kameny, od každého jsou tři podoby.
 const VARIED := ["tree", "tree2", "birch", "palm", "jungle", "acacia", "baobab", "pine_snow", "drytree",
@@ -63,7 +65,7 @@ static func region(file: String) -> Rect2:
 
 
 static func _sheet(spot: Array) -> Texture2D:
-	return [SHEET, SHEET2, SHEET3, SHEET4][spot[8] if spot.size() > 8 else 0]
+	return [SHEET, SHEET2, SHEET3, SHEET4, SHEET5][spot[8] if spot.size() > 8 else 0]
 
 
 static func _cut(file: String) -> Texture2D:

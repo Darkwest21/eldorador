@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[110, "Bossové: želva (když praskne krunýř, zrychlí) a sob vůdce, který žene družinu.\nNová zvířata podle mapy: jelen, los, zebra, krokodýl, lev, bizon, tygr, pižmoň.\nZraněný kanec sprintuje, bahno ho zastaví. Hroch má tlustou kůži.\nMapy se dají dohrát (20, 25, 30 a 35 vln) a dohráním se otevře další."],
 	[109, "Vývoj řad: menší karty, všechny se vejdou na obrazovku."],
 	[108, "Vyvinuté jednotky a hvězdy jsou dražší, vlny od 6. sílí rychleji. Další vlnu pošleš i během boje (až 2 navíc). Dýka má bonus jen zezadu."],
 	[107, "Bahno zpomaluje víc: 25, 35 a 45 %."],

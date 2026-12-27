@@ -43,6 +43,8 @@ var picked: Node2D = null
 var game_over: bool = false
 ## Hráč je v osadě (jinak v obraně).
 var village: bool = false
+## V téhle obraně už se výhra ukázala.
+var _won := false
 ## Testovací hra: drží se od startu scény, aby nikdy nepřepsala opravdové uložení.
 var _testing: bool = false
 var eko: EKO
@@ -246,6 +248,25 @@ func _offer_maps() -> void:
 	if not game_over and waves.wave == 0 and units.is_empty() and traps.is_empty():
 		Hlaseni.note("Výběr mapy obrany")
 		hud.open_maps()
+
+
+## Poslední vlna mapy je pryč: dohráno. Potom jde bránit dál donekonečna.
+func _check_victory() -> void:
+	if _won or game_over or lives <= 0 or village or not _started or hud.menu_open() or get_tree().paused:
+		return
+	if waves.wave < int(map.info["goal"]) or waves.is_spawning() or not Enemy.all.is_empty():
+		return
+	_won = true
+	var fresh := ""
+	if not _testing and not map.id in Settings.won:
+		Settings.won.append(map.id)
+		Settings.save_all()
+		fresh = Mapy.after(map.id)
+	Hlaseni.note("Mapa dohraná: " + map.id)
+	_save()
+	get_tree().paused = true
+	Zvuk.play("horn")
+	hud.show_victory(map.info["name"], Mapy.MAPS[fresh]["name"] if fresh != "" else "")
 
 
 func _note_wave(number: int) -> void:
@@ -531,7 +552,8 @@ func _process(delta: float) -> void:
 		hud.show_lost()
 	if _unsaved >= AUTOSAVE:
 		_save(true)
-	hud.set_wave(waves.wave, waves.countdown, not waves.can_send())
+	hud.set_wave(waves.wave, waves.countdown, not waves.can_send(), int(map.info["goal"]))
+	_check_victory()
 	_show_spots()
 
 
@@ -987,13 +1009,18 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var enemy: Enemy = ENEMY.instantiate()
 	var route := map.pick_route(waves.wave, data.flying)
 	var points := map.lane_points(_next_lane(), route, randf_range(-0.18, 0.18))
-	var multiplier := hp_multiplier * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]) if data.scales else 1.0
+	var multiplier := hp_multiplier * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]) if data.scales else 1.0
 	enemy.setup(data, points, multiplier)
 	_add_enemy(enemy)
 	# Velká zvířata se ohlásí hned, jak vyběhnou.
 	var kind := data.resource_path.get_file().get_basename()
-	if kind in ["wolf", "bear", "hippo", "mammoth"] and randf() < 0.35:
-		Zvuk.play(kind, -5.0)
+	var call: String = {"wolf": "wolf", "bear": "bear", "hippo": "hippo", "mammoth": "mammoth",
+		"los": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "krokodyl": "hippo"}.get(kind, "")
+	# Vůdce se ohlásí vždycky.
+	if kind == "sob":
+		Zvuk.play("horn")
+	elif call != "" and randf() < 0.35:
+		Zvuk.play(call, -5.0)
 
 
 ## Z každých deseti zvířat jde do horní řady tolik, kolik určí vlna, v náhodném pořadí.
@@ -1085,7 +1112,7 @@ func _popup(amount: int, at: Vector2) -> void:
 func _on_summon(leader: Enemy) -> void:
 	for i in leader.data.summon_count:
 		var enemy: Enemy = ENEMY.instantiate()
-		enemy.setup(leader.data.summons, leader.route(), waves.hp_multiplier(waves.wave) * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
+		enemy.setup(leader.data.summons, leader.route(), waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
 		_add_enemy(enemy)
 		enemy.join(leader, i)
 
@@ -1165,7 +1192,7 @@ func _save(aside: bool = false) -> void:
 	var state := {
 		"food": economy.food, "lives": lives, "placed": placed,
 		"enemies": Enemy.all.map(func(enemy: Enemy) -> Dictionary: return enemy.to_save()),
-		"waves": waves.to_save(), "eko": eko.to_save(), "battle": map.to_save(), "lines": line_steps,
+		"waves": waves.to_save(), "eko": eko.to_save(), "battle": map.to_save(), "lines": line_steps, "won": _won,
 	}
 	if aside:
 		Save.write_aside(state)
@@ -1187,7 +1214,12 @@ func _load(state: Dictionary) -> void:
 		return
 	var battle: Dictionary = state["battle"] if state.get("battle") is Dictionary else {}
 	# Starší uložená hra mapu nezná: hrálo se v Údolí.
-	map.load_map(str(battle.get("map", "udoli")))
+	var saved_map := str(battle.get("map", "udoli"))
+	# Nezačatá obrana na mapě, která je teď zamčená, se přesune do Údolí.
+	if int(state.get("waves", {}).get("wave", 0)) == 0 and state["placed"].is_empty() and not Mapy.unlocked(saved_map):
+		saved_map = "udoli"
+	map.load_map(saved_map)
+	_won = bool(state.get("won", false))
 	map.restore(battle.get("cleared", []) if battle.get("cleared") is Array else [], battle.get("digging", []) if battle.get("digging") is Array else [])
 	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(str(state["eko"].get("difficulty", Settings.new_difficulty))))
 	_show_lives()

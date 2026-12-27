@@ -422,3 +422,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 109 (27. 12.)
 - Karty vývoje řad zmenšené (232 px), pět se jich vejde vedle sebe.
+
+## Verze 110 (27. 12. 2026)
+- Bossové želva (3 vzhledy podle mapy, dvě fáze) a sob vůdce (družina 8 kanců, +50 %, bahno ruší).
+- 8 zvířat z osady do obrany po mapách; kanec sprint, hroch brnění.
+- Výhra mapy (20/25/30/35), životy +0/15/30/50 %, mapy se odemykají postupně, pak nekonečně.
+- Temný les: jen návrhy, čeká se na výběr.

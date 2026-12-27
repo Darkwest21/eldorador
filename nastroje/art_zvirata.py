@@ -565,9 +565,10 @@ ANIMALS = {
     'hippo': (hippo_top, hippo_dead, hippo_skull, 320),
     'mammoth': (mammoth_top, mammoth_dead, mammoth_skull, 384),
 }
-for name, (top, dead, skull, px) in ANIMALS.items():
-    write(name, *top(None), px=px)
-    for i in range(10):
-        write(f'{name}_{i}', *top(i / 10), px=px)
-    write(name + '_dead', *dead(), px=px)
-    write(name + '_skull', *skull(), px=192)
+if __name__ == '__main__':
+    for name, (top, dead, skull, px) in ANIMALS.items():
+        write(name, *top(None), px=px)
+        for i in range(10):
+            write(f'{name}_{i}', *top(i / 10), px=px)
+        write(name + '_dead', *dead(), px=px)
+        write(name + '_skull', *skull(), px=192)

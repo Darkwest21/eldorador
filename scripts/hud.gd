@@ -211,6 +211,9 @@ var _wave_number: int = 0
 var _gear: GearButton
 var _panel: SettingsPanel
 var _over: Control
+var _victory: ColorRect
+var _victory_title: Label
+var _victory_text: Label
 var _over_text: Label
 var _menu: Control
 var _defence: Button
@@ -753,6 +756,33 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_paint(leave, false)
 	leave.pressed.connect(func() -> void: menu_pressed.emit())
 
+	_victory = ColorRect.new()
+	_victory.color = Color(0, 0, 0, 0.75)
+	_victory.size = Vector2(1280, 720)
+	_victory.visible = false
+	add_child(_victory)
+	var cheer := VBoxContainer.new()
+	cheer.position = Vector2(390, 210)
+	cheer.custom_minimum_size = Vector2(500, 0)
+	cheer.add_theme_constant_override("separation", 20)
+	_victory.add_child(cheer)
+	_victory_title = _label(cheer)
+	_victory_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_title.add_theme_font_size_override("font_size", 56)
+	_victory_title.add_theme_color_override("font_color", GOLD)
+	_victory_text = _label(cheer)
+	_victory_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var choose := _button(cheer, "Vybrat mapu")
+	_paint(choose, true)
+	choose.pressed.connect(func() -> void:
+		_victory.visible = false
+		open_maps())
+	var on := _button(cheer, "Bránit dál")
+	_paint(on, false)
+	on.pressed.connect(func() -> void:
+		_victory.visible = false
+		resume_pressed.emit())
+
 	_lost = ColorRect.new()
 	_lost.color = Color(0, 0, 0, 0.8)
 	_lost.size = Vector2(1280, 720)
@@ -1087,7 +1117,7 @@ func tip_at(what: Array, around: Rect2) -> void:
 
 
 func _covered() -> bool:
-	return menu_open() or pause_open() or _info.visible or _over.visible or (_maps != null and _maps.visible)
+	return menu_open() or pause_open() or _info.visible or _over.visible or _victory.visible or (_maps != null and _maps.visible)
 
 
 func _input(event: InputEvent) -> void:
@@ -1273,7 +1303,8 @@ func _select_map(id: String) -> void:
 	_picked_map = id
 	for other: String in _map_cards:
 		_paint(_map_cards[other], other == id)
-	_map_note.text = "Ťukni na mapu" if id == "" else Mapy.MAPS[id]["info"]
+	_map_note.text = "Ťukni na mapu" if id == "" else "%s\n%s" % [Mapy.MAPS[id]["info"],
+		"Dohráno." if id in Settings.won else "Vyhraješ po %d. vlně." % Mapy.MAPS[id]["goal"]]
 	_map_play.visible = id != ""
 
 
@@ -1322,8 +1353,8 @@ func _build_maps() -> void:
 	_map_note.custom_minimum_size = Vector2(620, 0)
 	_map_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_map_note.add_theme_font_size_override("font_size", 22)
-	_map_note.position = Vector2(330, 620)
-	_map_note.size = Vector2(620, 90)
+	_map_note.position = Vector2(330, 580)
+	_map_note.size = Vector2(620, 126)
 	_map_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_map_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var back := _button(_maps, "Zpět")
@@ -1551,6 +1582,7 @@ func show_menu(saved: bool, over: bool = false) -> void:
 	_paint(_village, true)
 	_paint(_new_game, over)
 	_over.visible = false
+	_victory.visible = false
 	_pause.visible = false
 	_lost.visible = false
 	_book.visible = false
@@ -1734,6 +1766,9 @@ func _notification(what: int) -> void:
 		_book.visible = false
 	elif _maps != null and _maps.visible:
 		close_maps()
+	elif _victory.visible:
+		_victory.visible = false
+		resume_pressed.emit()
 	elif _lost.visible:
 		menu_pressed.emit()
 	elif _menu.visible and _fresh_box.visible:
@@ -2571,8 +2606,9 @@ func _flash(label: Label, color: Color) -> void:
 	tween.parallel().tween_property(label, "modulate", Color.WHITE, 0.6)
 
 
-func set_wave(number: int, countdown: float, full: bool) -> void:
-	_wave.text = "Vlna: %d" % number
+func set_wave(number: int, countdown: float, full: bool, goal: int = 0) -> void:
+	# Dokud mapa není dohraná, je vidět, kolik vln zbývá.
+	_wave.text = "Vlna: %d/%d" % [number, goal] if number <= goal else "Vlna: %d" % number
 	if number != _wave_number:
 		_flash(_wave, GOLD)
 		_wave_number = number
@@ -2602,6 +2638,15 @@ func show_lost() -> void:
 
 func lost_shown() -> bool:
 	return _lost.visible or _chooser.visible
+
+
+## fresh = jméno mapy, která se právě otevřela ("" = žádná).
+func show_victory(map_name: String, fresh: String) -> void:
+	_victory_title.text = "Vyhráno!"
+	_victory_text.text = "%s je ubráněné." % map_name if fresh == "" else "%s je ubráněné.\nOtevřela se mapa %s." % [map_name, fresh]
+	_victory.visible = true
+	_victory.move_to_front()
+	_appear(_victory)
 
 
 func show_game_over(wave: int) -> void:

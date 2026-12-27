@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Bizon"
+max_hp = 300.0
+speed = 0.95
+reward = 24
+base_damage = 4
+radius = 27.0
+body = Vector2(82, 48)
+first_wave = 0
+base_count = 1
+count_per_wave = 0.35
+spawn_interval = 1.8
+every = 1
+home = "Soutěska"

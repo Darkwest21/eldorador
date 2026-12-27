@@ -125,7 +125,7 @@ func affect(enemy: Enemy) -> void:
 			if sting > 0.0:
 				enemy.trap_taken += sting
 				enemy.afflict("poison", sting, 4.0)
-		enemy.take_damage(hit)
+		enemy.take_damage(hit / (1.0 - enemy.data.armor))
 
 
 func _process(delta: float) -> void:

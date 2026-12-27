@@ -8,6 +8,21 @@ const Fx := preload("res://scripts/fx.gd")
 const SIZE := 3.7
 ## Délka kroku v pixelech, kolébání a natahování v trysku.
 const GAIT := {
+	"jelen": {"stride": 66.0, "sway": 0.02, "stretch": 0.07},
+	"los": {"stride": 92.0, "sway": 0.03, "stretch": 0.02},
+	"sob": {"stride": 84.0, "sway": 0.03, "stretch": 0.04},
+	"zebra": {"stride": 68.0, "sway": 0.02, "stretch": 0.07},
+	"lev": {"stride": 74.0, "sway": 0.02, "stretch": 0.07},
+	"tygr": {"stride": 72.0, "sway": 0.02, "stretch": 0.08},
+	"bizon": {"stride": 70.0, "sway": 0.04, "stretch": 0.03},
+	"pizmon": {"stride": 64.0, "sway": 0.04, "stretch": 0.02},
+	"krokodyl": {"stride": 58.0, "sway": 0.08, "stretch": 0.0},
+	"turtle_a": {"stride": 46.0, "sway": 0.05, "stretch": 0.0},
+	"turtle_b": {"stride": 46.0, "sway": 0.05, "stretch": 0.0},
+	"turtle_c": {"stride": 46.0, "sway": 0.05, "stretch": 0.0},
+	"turtle_a_bare": {"stride": 50.0, "sway": 0.06, "stretch": 0.04},
+	"turtle_b_bare": {"stride": 50.0, "sway": 0.06, "stretch": 0.04},
+	"turtle_c_bare": {"stride": 50.0, "sway": 0.06, "stretch": 0.04},
 	"wolf": {"stride": 62.0, "sway": 0.0, "stretch": 0.08},
 	"boar": {"stride": 46.0, "sway": 0.07, "stretch": 0.0},
 	"bear": {"stride": 74.0, "sway": 0.06, "stretch": 0.03},

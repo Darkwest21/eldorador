@@ -21,6 +21,13 @@ const BUILDING_INFO := {
 	"mine": "Až 3 horníci kopou kámen. Každých 25 kamenů chce 5 dřeva na výztuhy.",
 	"carver": "Řezbář vyrábí sekyru, motyku, kladivo a luk. Sekyry a motyky vyrobí vždy dvě. Luk potřebuje kůži od prasat nebo krav.",
 }
+## Co zvíře umí navíc (klíč je začátek jména souboru).
+const ENEMY_INFO := {
+	"boar": "Zraněný vyrazí sprintem, bahno ho zastaví.",
+	"hippo": "Tlustá kůže: jednotky mu uberou o třetinu méně, pasti stejně jako jiným.",
+	"sob": "Přibíhá s družinou a žene ji dopředu. Kdo projde bahnem, už nezrychlí.",
+	"turtle_": "Pomalá a tvrdá. Když praskne krunýř, běží mnohem rychleji.",
+}
 const TRAP_INFO := {"stake": "Jde dvakrát vylepšit. Ubere díl ze zbývajícího života, dohromady nejvýš polovinu.", "stakes": "Vyvinutý kůl: tři hroty, ubere mnohem víc. S nimi pasti vezmou zvířeti až 70 % života.", "mud": "Jde dvakrát vylepšit, čím tmavší, tím víc zpomaluje."}
 
 var _list: VBoxContainer
@@ -143,6 +150,11 @@ func _data_rows(folder: String, known: Array) -> int:
 			_entry(item[0], data.display_name, text + TRAP_INFO.get(item[0], ""))
 		elif data is EnemyData:
 			var when := "Od %d. vlny." % data.first_wave
+			if data.home != "":
+				when = "Mapa: %s." % data.home
+			for key: String in ENEMY_INFO:
+				if item[0].begins_with(key):
+					when += " " + ENEMY_INFO[key]
 			if item[0] == "vrana_prokleta":
 				when = "Vzácně přiletí místo Černé královny. Zastavuje se a přivolává malé vrány."
 			elif item[0] == "vranka":

@@ -20,6 +20,7 @@ var _extra := 0
 var _gap := 0.0
 const EXTRA := 2
 const GAP := 0.3
+const ESCORT_GAP := 0.45
 ## Mapa může posunout, od které vlny kdo chodí (0 = vůbec).
 var shift: Dictionary = {}
 
@@ -66,6 +67,8 @@ func start_next_wave() -> void:
 		for i in count:
 			# Napoprvé přijde vždycky ta obyčejná.
 			queue.append(rare if rare != null and wave > first and randf() < data.rare_chance else data)
+			for j in data.escort_count:
+				queue.append(data.escort as EnemyData)
 	if not queue.is_empty():
 		_streams.append({"queue": queue, "timer": 0.0, "wave": wave})
 	wave_started.emit(wave)
@@ -97,7 +100,10 @@ func _run_streams(delta: float) -> void:
 	if due.is_empty() or _gap > 0.0:
 		return
 	var data: EnemyData = due["queue"].pop_front()
-	due["timer"] = data.spawn_interval
+	# Družina vůdce vybíhá hned za ním, ať se drží pohromadě.
+	var quick := int(due.get("quick", 0))
+	due["quick"] = data.escort_count if data.escort_count > 0 else maxi(quick - 1, 0)
+	due["timer"] = ESCORT_GAP if int(due["quick"]) > 0 else data.spawn_interval
 	_gap = GAP
 	if due["queue"].is_empty():
 		_streams.erase(due)
@@ -113,7 +119,7 @@ func hp_multiplier(number: int) -> float:
 func to_save() -> Dictionary:
 	return {"wave": wave, "countdown": countdown, "extra": _extra,
 		"streams": _streams.map(func(stream: Dictionary) -> Dictionary: return {
-			"wave": stream["wave"], "timer": stream["timer"],
+			"wave": stream["wave"], "timer": stream["timer"], "quick": stream.get("quick", 0),
 			"queue": stream["queue"].map(func(data: EnemyData) -> String: return data.resource_path)})}
 
 
@@ -135,7 +141,7 @@ func from_save(state: Dictionary) -> void:
 				queue.append(load(path))
 		if not queue.is_empty():
 			_streams.append({"queue": queue, "timer": _number(stream, "timer", 0.0),
-				"wave": int(stream.get("wave", wave))})
+				"wave": int(stream.get("wave", wave)), "quick": int(stream.get("quick", 0))})
 
 
 func _number(state: Dictionary, key: String, otherwise: float) -> float:

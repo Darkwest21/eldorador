@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Pižmoň"
+max_hp = 400.0
+speed = 0.8
+reward = 30
+base_damage = 5
+radius = 28.0
+body = Vector2(80, 52)
+first_wave = 0
+base_count = 1
+count_per_wave = 0.3
+spawn_interval = 2.2
+every = 1
+home = "Pravěk"

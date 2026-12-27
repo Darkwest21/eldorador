@@ -2,12 +2,16 @@ extends RefCounted
 ## Mapy do obrany. Souřadnice jsou v polích mřížky 20×9; trasa vede středem cesty široké 2 pole.
 
 const ORDER := ["udoli", "brod", "soutez", "pravek"]
-## Skryté mapy: od které dosažené vlny se ukážou.
-const UNLOCK := {"pravek": 20}
-
-
+## Mapa se otevře, až je dohraná ta před ní.
 static func unlocked(id: String) -> bool:
-	return Settings.test_mode or Settings.best_wave >= int(UNLOCK.get(id, 0))
+	var i := ORDER.find(id)
+	return Settings.test_mode or i <= 0 or ORDER[i - 1] in Settings.won
+
+
+## Mapa, která se otevře dohráním téhle ("" = žádná další).
+static func after(id: String) -> String:
+	var i := ORDER.find(id)
+	return ORDER[i + 1] if i >= 0 and i + 1 < ORDER.size() else ""
 
 ## Překážky: druh podle obrázku. time = kolik sekund se odstraňuje, cost = kolik jídla stojí.
 const CLEARING := {
@@ -26,10 +30,13 @@ const SIZE := {"tree": 104.0, "tree2": 104.0, "drytree": 100.0, "acacia": 112.0,
 const MAPS := {
 	"udoli": {
 		"name": "Údolí", "info": "Klidná louka s rybníkem a háji. Cesta je bez překážek, dobré na začátek.",
+		## Po které vlně je dohráno a kolikrát víc životů tu zvířata mají.
+		"goal": 20, "hp": 1.0,
 		"routes": {"main": [[0, 3], [6, 3], [6, 6], [13, 6], [13, 3], [20, 3]]},
 		"camp": [18.6, 2.2],
 		"ground": "4d8040", "blot": ["6b9e4d", "2e5c29"], "path": "b89966", "worn": "d1b580", "edge": "80633d",
 		"tufts": true, "seed": 5,
+		"waves": {"jelen": 3, "los": 9},
 		## Výzdoba v koutech daleko od cesty: [obrázek, sloupec, řádek, velikost]. Stojí uprostřed políčka a nestaví se na ni.
 		"pond": [[1.1, 8.05, 140, 96], [1.95, 8.25, 110, 80], [1.8, 7.7, 100, 70]],
 		"pond_cells": [[0, 7], [1, 7], [2, 7], [0, 8], [1, 8], [2, 8]],
@@ -42,6 +49,7 @@ const MAPS := {
 	},
 	"brod": {
 		"name": "Brod", "info": "Brod zpomaluje. Každou 4. vlnu je povodeň a jdou přes most. Od 10. vlny lezou z jeskyně.",
+		"goal": 25, "hp": 1.15,
 		"routes": {
 			"main": [[0, 4], [4, 4], [4, 2], [13, 2], [13, 4], [17, 4], [17, 6], [20, 6]],
 			"bridge": [[0, 4], [4, 4], [4, 7], [13, 7], [13, 4], [17, 4], [17, 6], [20, 6]],
@@ -50,6 +58,7 @@ const MAPS := {
 		"camp": [18.6, 5.2],
 		"ground": "b89a4a", "blot": ["cdb05c", "97863a"], "path": "d6b67e", "worn": "e8cf9c", "edge": "8d6c42",
 		"tufts": true, "seed": 12,
+		"waves": {"zebra": 3, "krokodyl": 5, "lev": 9, "turtle_a": 0, "turtle_b": 8},
 		"water": [[9, 0], [10, 0], [8, 3], [9, 3], [8, 4], [9, 4], [9, 5], [10, 5], [9, 8], [10, 8], [0, 7], [1, 7], [0, 8], [1, 8], [0, 6]],
 		"ford": [[9, 1], [10, 1], [9, 2], [10, 2]],
 		"bridge": [[8, 6], [9, 6], [10, 6], [8, 7], [9, 7], [10, 7]],
@@ -61,10 +70,12 @@ const MAPS := {
 	},
 	"soutez": {
 		"name": "Soutěska", "info": "Dlouhá klikatá cesta. V tunelu na zvířata nedosáhneš.",
+		"goal": 30, "hp": 1.3,
 		"routes": {"main": [[0, 2], [5, 2], [5, 7], [10, 7], [10, 2], [15, 2], [15, 6], [20, 6]]},
 		"camp": [18.6, 5.2],
 		"ground": "a9764c", "blot": ["bd8a5c", "87593a"], "path": "d2ad7a", "worn": "e2c394", "edge": "7b5434",
 		"tufts": false, "seed": 21,
+		"waves": {"bizon": 5, "tygr": 8, "turtle_a": 0, "turtle_c": 8},
 		"tunnel": [[6, 6], [7, 6], [8, 6], [6, 7], [7, 7], [8, 7]],
 		"blocked": [[1, 4], [2, 4], [1, 5], [2, 5], [7, 3], [8, 3], [7, 4], [8, 4], [6, 5], [7, 5], [8, 5],
 			[12, 4], [13, 4], [12, 5], [13, 5], [17, 1], [18, 1], [17, 2], [18, 2]],
@@ -75,6 +86,7 @@ const MAPS := {
 	},
 	"pravek": {
 		"name": "Pravěk", "info": "Dinosauři už od 3. vlny. Dehtová jáma zpomaluje, gejzír zraňuje.",
+		"goal": 35, "hp": 1.5,
 		"routes": {"main": [[0, 7], [6, 7], [6, 2], [11, 2], [11, 7], [16, 7], [16, 3], [20, 3]]},
 		"camp": [18.6, 2.2],
 		"ground": "5d6b3a", "blot": ["768447", "3b3f2c"], "path": "9c8266", "worn": "b39a7c", "edge": "57432f",
@@ -88,7 +100,7 @@ const MAPS := {
 			["cycad", 13, 0], ["fern", 19, 0], ["rock", 18, 5], ["bones", 18, 6], ["cycad", 17, 8], ["log", 9, 8], ["fern", 3, 8]],
 		## Kdy kdo přijde (0 = vůbec), ostatní jako jinde.
 		"waves": {"compsognathus": 3, "velociraptor": 7, "stegosaurus": 11, "triceratops": 14, "brachiosaurus": 18,
-			"tyrannosaurus": 22, "bear": 0, "hippo": 0},
+			"tyrannosaurus": 22, "bear": 0, "hippo": 0, "pizmon": 5, "turtle_a": 0, "turtle_b": 8},
 	},
 }
 

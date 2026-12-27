@@ -10,6 +10,19 @@ extends Resource
 @export var reward: int = 1
 @export var base_damage: int = 1
 @export var radius: float = 16.0
+## Kolik z poškození od jednotek kůže pohltí (pasti berou pořád stejně).
+@export var armor: float = 0.0
+## Po zranění jednou vyrazí sprintem (kolikrát rychleji, 0 = nikdy). Bahno sprint zastaví.
+@export var sprint: float = 0.0
+## Kdo ho nahradí, když přijde o životy (želva vyleze z krunýře).
+@export var becomes: Resource
+## S kým přibíhá a kolik jich je.
+@export var escort: Resource
+@export var escort_count: int = 0
+## Kolikrát rychleji běží zvířata poblíž, dokud žije. Kdo projde bahnem, už nezrychlí.
+@export var herd_boost: float = 0.0
+## Kde ho hráč potká (do encyklopedie), když nechodí všude.
+@export var home: String = ""
 ## Viditelná délka a šířka těla v pixelech (změřené z obrázku). Zbraně na blízko a bahno míří na tělo.
 @export var body: Vector2 = Vector2.ZERO
 @export var color: Color = Color.WHITE

@@ -25,6 +25,17 @@ static var stinkers: Array[Enemy] = []
 ## Balvany na cestě a ti, kdo před nimi stojí ve frontě.
 static var stones: Array[Node2D] = []
 static var held: Array[Enemy] = []
+## Vůdci, u kterých ostatní zrychlují.
+static var leaders: Array[Enemy] = []
+const HERD_REACH := 6.0 * 64.0
+const SPRINT_TIME := 2.5
+## Sprint zraněného kance: zbývá sekund; každý vyrazí jen jednou.
+var _sprint := 0.0
+var _sprinted := false
+## Prošel bahnem: vůdce už ho nezrychlí.
+var _mired := false
+var _boosted := false
+var _multiplier := 1.0
 ## Zpomalující pasti na bojišti a o kolik zrovna tohle zvíře brzdí.
 static var muds: Array[Node2D] = []
 var _mud: float = 0.0
@@ -63,6 +74,7 @@ func setup(enemy_data: EnemyData, points: PackedVector2Array, hp_multiplier: flo
 	data = enemy_data
 	max_hp = data.max_hp * hp_multiplier
 	hp = max_hp
+	_multiplier = hp_multiplier
 	_points = points
 	position = points[0]
 	if data.flying:
@@ -83,6 +95,8 @@ func join(leader: Enemy, number: int) -> void:
 
 func _enter_tree() -> void:
 	all.append(self)
+	if data != null and data.herd_boost > 0.0:
+		leaders.append(self)
 
 
 func _exit_tree() -> void:
@@ -91,6 +105,7 @@ func _exit_tree() -> void:
 
 func _leave() -> void:
 	all.erase(self)
+	leaders.erase(self)
 	stinkers.erase(self)
 	held.erase(self)
 
@@ -199,6 +214,10 @@ func _mud_here() -> float:
 func _step(delta: float) -> float:
 	var step := data.speed * GameMap.TILE * delta * pace
 	_mud = _mud_here()
+	if _mud > 0.0:
+		_mired = true
+		_sprint = 0.0
+	step *= _hurry(delta)
 	var brake := _mud
 	if _slow_left > 0.0:
 		brake = maxf(brake, _slow)
@@ -214,6 +233,22 @@ func _step(delta: float) -> float:
 	if not data.flying and (not stones.is_empty() or not held.is_empty()):
 		step = _behind_stone(step)
 	return step
+
+
+## Sprint a povzbuzení od vůdce (co z toho je rychlejší).
+func _hurry(delta: float) -> float:
+	var faster := 1.0
+	if _sprint > 0.0:
+		_sprint -= delta
+		faster = data.sprint
+	_boosted = false
+	if not _mired and not data.flying and data.herd_boost <= 0.0:
+		for leader in leaders:
+			if leader != self and position.distance_to(leader.position) <= HERD_REACH:
+				_boosted = true
+				faster = maxf(faster, leader.data.herd_boost)
+				break
+	return faster
 
 
 ## Balvan v tomhle pruhu zastaví; další se řadí za sebe, ne přes sebe.
@@ -321,7 +356,8 @@ func to_save() -> Dictionary:
 	for point in _points:
 		route.append([point.x, point.y])
 	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": position.x, "y": position.y,
-		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken}
+		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken,
+		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier}
 
 
 func from_save(state: Dictionary) -> void:
@@ -330,6 +366,9 @@ func from_save(state: Dictionary) -> void:
 		route.append(Vector2(point[0], point[1]))
 	setup(load(state["data"]), route, 1.0)
 	max_hp = state["max_hp"]
+	_multiplier = float(state.get("multiplier", max_hp / data.max_hp))
+	_mired = bool(state.get("mired", false))
+	_sprinted = bool(state.get("sprinted", false))
 	trap_taken = float(state.get("trap_taken", 0.0))
 	hp = state["hp"]
 	position = Vector2(state["x"], state["y"])
@@ -362,18 +401,36 @@ func is_slowed() -> bool:
 func take_damage(amount: float) -> void:
 	if not alive or covered:
 		return
+	amount *= 1.0 - data.armor
 	hp -= amount
 	_hurt = 0.15
+	if data.sprint > 0.0 and not _sprinted and hp > 0.0 and hp < max_hp * 0.6 and _mud_here() <= 0.0:
+		_sprinted = true
+		_sprint = SPRINT_TIME
+		Zvuk.play("boar")
+	if hp <= 0.0 and data.becomes != null:
+		_shed()
+		return
 	if hp <= 0.0:
 		alive = false
 		_leave()
 		# wolf, boar, bear, hippo, mammoth: zvuk se jmenuje stejně jako zvíře.
 		var kind := data.resource_path.get_file().get_basename()
-		# Dinosauři vlastní zvuk nemají, půjčují si zvířecí.
-		kind = {"compsognathus": "boar", "velociraptor": "wolf", "stegosaurus": "hippo", "triceratops": "bear", "brachiosaurus": "mammoth", "tyrannosaurus": "mammoth"}.get(kind, kind)
+		# Dinosauři a novější zvířata vlastní zvuk nemají, půjčují si zvířecí.
+		kind = {"compsognathus": "boar", "velociraptor": "wolf", "stegosaurus": "hippo", "triceratops": "bear", "brachiosaurus": "mammoth", "tyrannosaurus": "mammoth",
+			"jelen": "boar", "zebra": "boar", "los": "hippo", "krokodyl": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "sob": "mammoth"}.get(kind, "hippo" if kind.begins_with("turtle") else kind)
 		Zvuk.play("bird1" if data.flying else kind)
 		died.emit(self)
 		queue_free()
+
+
+## Vyleze z krunýře: stejné místo na cestě, jiné tělo a nové životy.
+func _shed() -> void:
+	data = data.becomes
+	max_hp = data.max_hp * _multiplier
+	hp = max_hp
+	trap_taken = 0.0
+	Zvuk.play("splat")
 
 
 func facing() -> float:
@@ -388,6 +445,8 @@ func _draw() -> void:
 			var k := fposmod(t * 2.0 + i * 0.5, 1.0)
 			Fx.ring(self, Vector2.ZERO, data.radius * (0.8 + k * 1.6), Color(0.95, 0.15, 0.1, 1.0 - k))
 	# Na místě mává dál.
+	if _sprint > 0.0 or _boosted:
+		_draw_wind()
 	Animal.draw(self, data, Vector2.ZERO, _angle, travelled + _calling * 90.0, _hurt)
 	if is_slowed():
 		_draw_slowed()
@@ -403,6 +462,17 @@ func _draw() -> void:
 			var t := fposmod(_poison.x * 1.1 + i / 3.0, 1.0)
 			Fx.dot(self, Vector2((i - 1) * r * 0.55, -(1.0 - t) * r * 1.3), 2.0 + 2.5 * t, Color(0.72, 0.25, 0.85, 0.9 * t))
 	Animal.bar(self, data, Vector2.ZERO, hp / max_hp)
+
+
+## Čáry za zadkem: zrovna běží rychleji.
+func _draw_wind() -> void:
+	var back := Vector2.from_angle(_angle + PI)
+	var side := Vector2(-back.y, back.x)
+	var r := data.radius
+	for i in 3:
+		var age := fposmod(travelled / 30.0 + i / 3.0, 1.0)
+		var from := back * (r * 1.3 + age * 10.0) + side * (i - 1) * r * 0.6
+		draw_line(from, from + back * (10.0 + r * 0.4), Color(1, 1, 1, 0.75 * (1.0 - age * 0.6)), 2.5, true)
 
 
 func _draw_slowed() -> void:

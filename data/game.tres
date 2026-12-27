@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=24 format=3]
+[gd_resource type="Resource" load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/game_config.gd" id="1"]
 [ext_resource type="Resource" path="res://data/units/club.tres" id="2"]
@@ -24,6 +24,19 @@
 [ext_resource type="Resource" path="res://data/enemies/velociraptor.tres" id="31"]
 [ext_resource type="Resource" path="res://data/enemies/compsognathus.tres" id="30"]
 
+[ext_resource type="Resource" path="res://data/enemies/jelen.tres" id="40"]
+[ext_resource type="Resource" path="res://data/enemies/los.tres" id="41"]
+[ext_resource type="Resource" path="res://data/enemies/zebra.tres" id="42"]
+[ext_resource type="Resource" path="res://data/enemies/krokodyl.tres" id="43"]
+[ext_resource type="Resource" path="res://data/enemies/lev.tres" id="44"]
+[ext_resource type="Resource" path="res://data/enemies/bizon.tres" id="45"]
+[ext_resource type="Resource" path="res://data/enemies/tygr.tres" id="46"]
+[ext_resource type="Resource" path="res://data/enemies/pizmon.tres" id="47"]
+[ext_resource type="Resource" path="res://data/enemies/sob.tres" id="48"]
+[ext_resource type="Resource" path="res://data/enemies/turtle_a.tres" id="49"]
+[ext_resource type="Resource" path="res://data/enemies/turtle_b.tres" id="50"]
+[ext_resource type="Resource" path="res://data/enemies/turtle_c.tres" id="51"]
+
 [resource]
 script = ExtResource("1")
 start_food = 220
@@ -35,4 +48,4 @@ late_wave = 5
 hp_late_growth = 0.015
 units = Array[Resource]([ExtResource("2"), ExtResource("3"), ExtResource("7"), ExtResource("9")])
 traps = Array[Resource]([ExtResource("4"), ExtResource("10")])
-enemies = Array[Resource]([ExtResource("5"), ExtResource("6"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35")])
+enemies = Array[Resource]([ExtResource("5"), ExtResource("6"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("46"), ExtResource("47"), ExtResource("48"), ExtResource("49"), ExtResource("50"), ExtResource("51")])

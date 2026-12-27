@@ -13,6 +13,7 @@ radius = 22.0
 body = Vector2(76, 43)
 color = Color(0.4, 0.25, 0.2, 1)
 first_wave = 2
+sprint = 1.9
 base_count = 2
 count_per_wave = 0.75
 spawn_interval = 1.4
