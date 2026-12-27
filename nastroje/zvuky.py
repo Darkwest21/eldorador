@@ -389,11 +389,22 @@ def controls():
     save("upgrade", mix((0, soft(262, 0.1, 0.28)), (0.1, soft(330, 0.1, 0.28)), (0.2, soft(392, 0.22, 0.6))), 0.36)
 
 
+def trumpet():
+    """Zatroubení parasaurolopha: dva duté tóny. Bez šumu, ať se nezmění ostatní zvuky."""
+    def note(freq, seconds):
+        s = t(seconds)
+        phase = 2 * np.pi * np.cumsum(freq * (1.0 + 0.012 * np.sin(2 * np.pi * 6 * s))) / RATE
+        x = low(0.5 * saw(phase) + 0.8 * np.sin(phase), 900)
+        return x * np.minimum(1, s / 0.07) * np.minimum(1, (seconds - s) / 0.2)
+    save("trumpet", mix((0, note(196, 0.4)), (0.34, note(262, 0.65))), 0.45)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     battle()
     village()
     controls()
     themed()
+    trumpet()
     names = sorted(f for f in os.listdir(OUT) if f.endswith(".wav"))
     print(len(names), "zvuků,", sum(os.path.getsize(os.path.join(OUT, f)) for f in names) // 1024, "KB")

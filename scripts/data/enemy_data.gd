@@ -39,6 +39,11 @@ extends Resource
 @export var summon_count: int = 3
 @export var summon_every: float = 7.0
 
+## Jak často zatroubí a zrychlí zvířata kolem (sekundy, 0 = netroubí).
+@export var trumpet_every: float = 0.0
+## Jak často plivne jed na jednotku, která pak chvíli nebojuje (0 = neplive).
+@export var spit_every: float = 0.0
+
 @export_group("Ve vlnách")
 @export var first_wave: int = 1
 @export var base_count: int = 5

@@ -106,7 +106,7 @@ const MAPS := {
 			["cycad", 13, 0], ["fern", 19, 0], ["rock", 18, 5], ["bones", 18, 6], ["cycad", 17, 8], ["log", 9, 8], ["fern", 3, 8]],
 		## Kdy kdo přijde (0 = vůbec), ostatní jako jinde.
 		"waves": {"compsognathus": 3, "velociraptor": 7, "stegosaurus": 11, "triceratops": 14, "brachiosaurus": 18,
-			"tyrannosaurus": 22, "bear": 0, "hippo": 0, "pizmon": 5, "turtle_a": 0, "turtle_b": 8, "srsen": 6},
+			"tyrannosaurus": 22, "pterodaktyl": 9, "parasaurolophus": 13, "dilophosaurus": 16, "bear": 0, "hippo": 0, "pizmon": 5, "turtle_a": 0, "turtle_b": 8, "srsen": 6},
 		"flip": true, "bends": {16: [15, 16, 17]},
 	},
 	"les": {

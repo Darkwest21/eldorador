@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Pterodaktyl"
+max_hp = 130.0
+speed = 1.6
+reward = 11
+base_damage = 3
+radius = 34.0
+body = Vector2(96, 110)
+flying = true
+base_count = 3
+count_per_wave = 0.3
+spawn_interval = 0.9
+first_wave = 0
+home = "Pravěk"

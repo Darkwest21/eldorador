@@ -366,6 +366,80 @@ def trex(ph=0.0, c='#4d4a45', dark='#1f1b18', head_c='#5a524a', crest='#b3341f',
             a.add(path(f'M{x-6} {y} L{x} {y-s*7} L{x+7} {y} L{x} {y+s*4} Z', lt(head_c, .18), O, 1.3))
     return a
 
+# ---------------- PTERODAKTYL, PARASAUROLOPHUS, DILOPHOSAURUS ----------------
+Y = 200
+
+def P(pts, fill, sw=3.0, extra=''):
+    return path(smooth(pts), fill, O, sw, extra)
+
+def ptero(ph=0.0):
+    f = 0.81 + 0.19*math.cos(ph)
+    a = Art(3); c = '#a9714a'; skin = '#c9925f'
+    for s in (-1, 1):
+        S = lambda q: [(x, Y + s*(y if y < 40 else 40 + (y-40)*f)) for x, y in q]
+        F = lambda y: y if y < 40 else 40 + (y-40)*f
+        wing = S([(318, 16), (352, 92), (372, 150), (318, 232), (262, 290), (262, 210), (232, 228), (228, 160), (188, 162), (210, 96), (176, 74), (214, 18)])
+        a.volume(smooth(wing), skin, (170, Y-295, 380, Y+295), 90, 3.0, edge=22)
+        for x, y in ((262, 284), (232, 224), (190, 160), (178, 76)):
+            a.add(stroke(f'M340 {Y+s*F(96)} Q{(340+x)/2+14} {Y+s*F((96+y)/2)} {x} {Y+s*F(y)}', dk(skin, .4), 2.6, .7))
+        a.limb([(310, Y+s*14, 14), (362, Y+s*F(92), 9), (372, Y+s*F(150), 7), (264, Y+s*F(286), 2.5)], dk(c, .05), 10)
+        for d in (-30, 6, 40):
+            a.claw(372, Y+s*F(150), d*s, 20, 3.6)
+        a.limb([(232, Y+s*12, 10), (180, Y+s*34, 6), (146, Y+s*40, 4)], dk(c, .12), 6)
+        for d in (160, 190):
+            a.claw(146, Y+s*40, d*s, 14, 2.6)
+    body = [(196, Y, 4), (222, Y, 20), (262, Y, 30), (308, Y, 32), (346, Y, 20), (380, Y, 12), (408, Y, 14)]
+    a.volume(outline(body), c, (194, Y-36, 412, Y+36), 110, 3.4, stroke(f'M210 {Y} L400 {Y}', '#6a3f24', 9, .6), edge=14)
+    a.add(P([(418, Y-9), (366, Y-6), (318, Y), (366, Y+6), (418, Y+9)], '#c8402a', 2.6))
+    head = [(402, Y-18), (428, Y-22), (452, Y-13), (540, Y-4), (562, Y), (540, Y+4), (452, Y+13), (428, Y+22), (402, Y+18)]
+    a.volume(smooth(head), '#d9a24a', (400, Y-24, 564, Y+24), 26, 2.6, stroke(f'M446 {Y} L556 {Y}', '#8a5a1e', 3, .8), edge=8)
+    a.eye(424, Y-13, 4.6, '#ffd21f'); a.eye(424, Y+13, 4.6, '#ffd21f')
+    return a
+
+def para(ph=0.0):
+    k = math.sin(ph)
+    a = Art(14); c = '#7f9a4c'; dark = '#3d5220'
+    for s in (-1, 1):
+        a.limb([(234, Y+s*34, 32), (268+s*20+s*k*16, Y+s*88, 19), (240+s*22+s*k*26, Y+s*112, 12), (270+s*22+s*k*28, Y+s*116, 11)], c, 70, toes=3, tang=s*8, L=18, W=5)
+        a.limb([(354, Y+s*28, 13), (380-s*k*10, Y+s*66, 9), (404-s*k*20, Y+s*70, 7)], c, 16)
+        a.claw(408-s*k*20, Y+s*70, s*8, 14, 5)
+    body = [(6, Y+40, 2), (60, Y+24, 14), (126, Y+6, 26), (192, Y, 44), (258, Y, 58), (324, Y, 48), (372, Y, 26), (410, Y, 17), (442, Y, 20)]
+    a.volume(outline(body), c, (4, Y-62, 446, Y+62), 340, 4.6, stroke(smooth([(q[0], q[1]) for q in body], False), '#d9b84a', 16, .9)
+             + ''.join(a.stripe(body, i, dark, 9, -12) for i in (2, 3, 4, 5)), edge=28)
+    head = [(428, Y-25), (464, Y-27), (492, Y-14), (526, Y-17), (548, Y-9), (548, Y+9), (526, Y+17), (492, Y+14), (464, Y+27), (428, Y+25)]
+    a.volume(smooth(head), lt(c, .08), (426, Y-29, 552, Y+29), 40, 3.2, edge=10)
+    a.add(P([(518, Y-15), (546, Y-10), (550, Y), (546, Y+10), (518, Y+15), (526, Y)], '#d9a24a', 2.4))
+    crest = [(480, Y-10), (430, Y-14), (376, Y-24), (322, Y-44), (306, Y-34), (316, Y-20), (368, Y-4), (428, Y+9), (480, Y+10)]
+    a.add(P(crest, '#e0642c', 3.6))
+    a.add(stroke(f'M478 {Y-2} Q396 {Y-4} 318 {Y-34}', '#f6b060', 6, .95) + stroke(f'M470 {Y+6} Q392 {Y+2} 326 {Y-24}', '#8a2c10', 3, .8))
+    for s in (-1, 1):
+        a.eye(476, Y+s*19, 4.8, '#ffd21f')
+        a.add(ell(536, Y+s*7, 3, 2, '#1a0c07'))
+    return a
+
+def dilo(ph=0.0):
+    k = math.sin(ph)
+    a = Art(16); c = '#c9a93c'; dark = '#3a2a10'
+    for s in (-1, 1):
+        a.limb([(250, Y+s*24, 24), (288+s*18+s*k*16, Y+s*72, 14), (258+s*20+s*k*26, Y+s*96, 8), (290+s*20+s*k*28, Y+s*102, 8)], c, 50, toes=3, tang=s*10, L=22, W=5)
+        a.limb([(330, Y+s*20, 10), (348-s*k*8, Y+s*48, 7), (376-s*k*16, Y+s*50, 5)], c, 10)
+        for d in (-18, 24):
+            a.claw(377-s*k*16, Y+s*50, s*d, 17, 3.6)
+    body = [(8, Y-46, 2), (58, Y-22, 8), (120, Y+4, 13), (184, Y, 24), (244, Y, 36), (300, Y, 30), (342, Y, 16), (382, Y, 13), (420, Y, 16)]
+    spots = ''.join(ell(a.rng.uniform(60, 330), a.rng.uniform(Y-32, Y+32), a.rng.uniform(5, 9), a.rng.uniform(4, 7), dark, .85) for _ in range(46))
+    a.volume(outline(body), c, (6, Y-52, 424, Y+40), 220, 3.8, spots, edge=20)
+    frill = [(418, Y-18), (396, Y-72), (426, Y-58), (444, Y-84), (458, Y-54), (492, Y-66), (466, Y-16), (466, Y+16), (492, Y+66), (458, Y+54), (444, Y+84), (426, Y+58), (396, Y+72), (418, Y+18)]
+    a.add(path('M' + ' L'.join(f'{x} {y}' for x, y in frill) + ' Z', '#d8402a', O, 3.4))
+    for s in (-1, 1):
+        for x, y in ((398, 68), (444, 78), (489, 62)):
+            a.add(stroke(f'M440 {Y+s*16} L{x} {Y+s*y}', '#f6b03a', 4, .95))
+    head = [(424, Y-24), (458, Y-28), (492, Y-16), (530, Y-10), (548, Y), (530, Y+10), (492, Y+16), (458, Y+28), (424, Y+24)]
+    a.volume(smooth(head), lt(c, .1), (420, Y-30, 552, Y+30), 40, 3.0, edge=10)
+    for s in (-1, 1):
+        a.add(P([(444, Y+s*9), (466, Y+s*21), (494, Y+s*16), (520, Y+s*5), (482, Y+s*6)], '#e8582a', 2.6))
+        a.eye(470, Y+s*24, 4.6, '#ffd21f')
+    return a
+
 # ---------- zápis ----------
 def wrap(x0, y0, side, defs, body):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{side:.0f}" height="{side:.0f}" viewBox="{x0:.1f} {y0:.1f} {side:.1f} {side:.1f}">'
@@ -413,6 +487,9 @@ write('compsognathus', [parts(compy(p)) for p in PHASES], (13, -70, 540), [(480,
 write('velociraptor', [parts(raptor(p)) for p in PHASES], (10, -80, 560), [(446, 180, 8), (446, 204, 8)], 118)
 write('tyrannosaurus', [parts(trex(p)) for p in PHASES], (0, -70, 670), [(512, 227, 9), (512, 293, 9)], 270)
 write('brachiosaurus', [parts(brachio(p)) for p in PHASES], (-4, -150, 700), [(650, 186, 6), (648, 208, 6)], 352)
+write('pterodaktyl', [parts(ptero(p)) for p in PHASES], (110, -110, 620), [(424, 187, 6), (424, 213, 6)], 126)
+write('parasaurolophus', [parts(para(p)) for p in PHASES], (-4, -80, 560), [(476, 181, 7), (476, 219, 7)], 170)
+write('dilophosaurus', [parts(dilo(p)) for p in PHASES], (-20, -112, 624), [(470, 176, 7), (470, 224, 7)], 141)
 four = four_legged()
 for name, fn, eyes, horns in (('triceratops', four['triceratops'], [(50.6, 27.4, 1.6), (50.6, 36.6, 1.6)], True),
                               ('stegosaurus', four['stego'], [(52, 29.6, 1.4), (52, 34.4, 1.4)], False)):

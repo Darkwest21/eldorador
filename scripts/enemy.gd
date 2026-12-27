@@ -11,6 +11,14 @@ signal raising(enemy: Enemy)
 ## Jak dlouho se vrána vznáší na místě, než přiletí posily.
 const Art := preload("res://scripts/art.gd")
 const Krunyr := preload("res://scripts/efekt_krunyr.gd")
+const Plivanec := preload("res://scripts/efekt_plivanec.gd")
+## Parasaurolophus: jak dlouho troubí, o kolik a jak dlouho potom ostatní běží rychleji.
+const TOOT_TIME := 1.1
+const RUSH := 1.5
+const RUSH_TIME := 3.0
+## Dilophosaurus: jak daleko doplivne (px) a jak dlouho se napřahuje.
+const SPIT_REACH := 2.6 * 64.0
+const SPIT_WIND := 0.45
 const CALL_TIME := 1.5
 
 const Zvuk := preload("res://scripts/zvuk.gd")
@@ -62,6 +70,12 @@ var _shove: float = 0.0
 const HATCH_TIME := 1.5
 var _hatch := 0.0
 var _dizzy := 0.0
+var _toot_in := 3.0
+var _toot := 0.0
+var _rush := 0.0
+var _spit_in := 2.0
+var _spit := 0.0
+var _spit_at: Node2D
 var _shove_rest: float = 0.0
 ## Zpomalení od mršiny: nic se nekreslí (jed bublá sám).
 var _sickly := false
@@ -151,6 +165,10 @@ func _process(delta: float) -> void:
 	_suffer(delta)
 	if not alive:
 		return
+	_toot = maxf(_toot - delta, 0.0)
+	_rush = maxf(_rush - delta, 0.0)
+	if data.trumpet_every > 0.0:
+		_trumpet(delta)
 	if _rising > 0.0:
 		_rising -= delta
 		scale = Vector2.ONE * lerpf(1.0, 0.3, clampf(_rising / RISE_TIME, 0.0, 1.0))
@@ -165,6 +183,9 @@ func _process(delta: float) -> void:
 		var back := minf(_shove, 260.0 * delta)
 		_shove -= back
 		_walk_back(back)
+		queue_redraw()
+		return
+	if data.spit_every > 0.0 and _spits(delta):
 		queue_redraw()
 		return
 	if data.summons != null and _calls(delta):
@@ -280,7 +301,9 @@ func _hurry(delta: float) -> float:
 	if _sprint > 0.0:
 		_sprint -= delta
 		faster = data.sprint
-	_boosted = false
+	if _rush > 0.0 and not _mired:
+		faster = maxf(faster, RUSH)
+	_boosted = _rush > 0.0 and not _mired
 	if not _mired and not data.flying and data.herd_boost <= 0.0:
 		for leader in leaders:
 			if leader != self and position.distance_to(leader.position) <= HERD_REACH:
@@ -459,7 +482,7 @@ func take_damage(amount: float) -> void:
 		# wolf, boar, bear, hippo, mammoth: zvuk se jmenuje stejně jako zvíře.
 		var kind := data.resource_path.get_file().get_basename()
 		# Dinosauři a novější zvířata vlastní zvuk nemají, půjčují si zvířecí.
-		kind = {"compsognathus": "boar", "velociraptor": "wolf", "stegosaurus": "hippo", "triceratops": "bear", "brachiosaurus": "mammoth", "tyrannosaurus": "mammoth",
+		kind = {"compsognathus": "boar", "velociraptor": "wolf", "stegosaurus": "hippo", "triceratops": "bear", "brachiosaurus": "mammoth", "tyrannosaurus": "mammoth", "parasaurolophus": "hippo", "dilophosaurus": "wolf",
 			"jelen": "boar", "zebra": "boar", "los": "hippo", "krokodyl": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "sob": "mammoth", "kostlivec": "bones", "zombivlk": "bones", "had": "hiss", "snek": "splat", "cerv": "splat", "larva": "splat",
 			"svab": "splat", "zombie": "growl", "vdova": "splat", "sklipkan": "splat", "pavoucek": "splat"}.get(kind, "hippo" if kind.begins_with("turtle") else kind)
 		Zvuk.play("hiss" if kind == "smrtak" else "bird1" if data.flying else kind)
@@ -518,6 +541,47 @@ func _draw_hatch() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## Zatroubí, když má koho popohnat.
+func _trumpet(delta: float) -> void:
+	_toot_in -= delta
+	if _toot_in > 0.0:
+		return
+	_toot_in = data.trumpet_every
+	_toot = TOOT_TIME
+	for other in all:
+		if other != self and position.distance_to(other.position) <= HERD_REACH:
+			other._rush = RUSH_TIME
+	Zvuk.play("trumpet")
+
+
+## Napřáhne se a plivne na nejbližší jednotku, která ještě vidí. Vrací true, dokud stojí.
+func _spits(delta: float) -> bool:
+	if _spit > 0.0:
+		_spit -= delta
+		if _spit <= 0.0 and is_instance_valid(_spit_at) and get_parent() != null:
+			var glob := Plivanec.new()
+			glob.from = position + Vector2.from_angle(_angle) * data.radius * 1.5
+			glob.unit = _spit_at
+			get_parent().add_child(glob)
+		return true
+	_spit_in -= delta
+	if _spit_in > 0.0:
+		return false
+	var best := SPIT_REACH
+	_spit_at = null
+	for unit: Node2D in get_tree().get_nodes_in_group("units"):
+		if unit.can_be_blinded() and position.distance_to(unit.position) <= best:
+			best = position.distance_to(unit.position)
+			_spit_at = unit
+	if _spit_at == null:
+		_spit_in = 0.3
+		return false
+	_spit_in = data.spit_every
+	_spit = SPIT_WIND
+	_angle = (_spit_at.position - position).angle()
+	return true
+
+
 func facing() -> float:
 	return _angle
 
@@ -542,7 +606,21 @@ func _draw() -> void:
 			var off := ahead.orthogonal() * (i - 1) * data.radius * 0.7
 			draw_line(off + ahead * data.radius, off + ahead * (data.radius + 26.0 + (i % 2) * 12.0), Color(0.93, 0.85, 0.65, 0.85), 4.0, true)
 	var tumble := sin(_shove * 0.09) * 0.7 if _shove > 0.0 else 0.0
-	Animal.draw(self, data, Vector2.ZERO, _angle + tumble, travelled + _calling * 90.0, _hurt)
+	var jerk := Vector2.ZERO
+	if _spit > 0.0:
+		# Napřáhne se dozadu a vyrazí hlavou vpřed.
+		var t := 1.0 - _spit / SPIT_WIND
+		jerk = Vector2.from_angle(_angle) * (-16.0 * sin(PI * minf(t * 1.3, 1.0)) if t < 0.77 else 14.0)
+	Animal.draw(self, data, jerk, _angle + tumble, travelled + _calling * 90.0, _hurt)
+	if _toot > 0.0:
+		# Zvukové vlny od hlavy.
+		var mouth := Vector2.from_angle(_angle) * data.radius * 1.4
+		for i in 3:
+			var k := fposmod((TOOT_TIME - _toot) * 1.8 + i / 3.0, 1.0)
+			var reach := 16.0 + k * 74.0
+			for side in [-1.0, 1.0]:
+				draw_arc(mouth, reach, _angle + side * 0.25, _angle + side * 1.15, 10, Color(0.2, 0.1, 0.0, 1.0 - k), 8.0, true)
+				draw_arc(mouth, reach, _angle + side * 0.25, _angle + side * 1.15, 10, Color(1.0, 0.85, 0.3, 1.0 - k), 4.0, true)
 	if _dizzy > 0.0 and _shove <= 0.0:
 		# Hvězdičky kolem hlavy: je omámený.
 		for i in 3:

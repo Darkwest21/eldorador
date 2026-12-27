@@ -474,3 +474,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 120 (27. 12.)
 - efekt_krunyr.gd a efekt_odhoz.gd; enemy stojí a nejde zranit 1,5 s při vylézání; odhození 260 px/s + hvězdičky.
 - Čeká na výběr: dosah jednotek na blízko (návrhy A–E), jedna obtížnost pro obranu.
+
+## Verze 121 (27. 12.)
+- Dinosauři A, E, F (art_dino.py, data/enemies, efekt_plivanec.gd, trumpet_every/spit_every). Jen Pravěk (mapy.gd waves). Balanc Pravěku netestován.
