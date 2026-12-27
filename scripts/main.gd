@@ -370,17 +370,20 @@ func _change_map(id: String) -> void:
 	_reload()
 
 
+## Obrana má jednu obtížnost pro všechny (mění ji jen mapa). Výběr obtížnosti platí pro osadu.
+const DEFENCE := "tezka"
+
+
 ## Životy základny a jídlo na začátku podle obtížnosti (jen u nové hry).
 func _apply_difficulty() -> void:
-	lives = _max_lives(eko.difficulty)
+	lives = _max_lives(DEFENCE)
 	_show_lives()
-	economy.food = roundi(CONFIG.start_food * float(Zvirata.DIFFICULTY[eko.difficulty]["food"]))
+	economy.food = roundi(CONFIG.start_food * float(Zvirata.DIFFICULTY[DEFENCE]["food"]))
 	economy.food_changed.emit(economy.food)
 
 
 func _show_lives() -> void:
-	var level: String = eko.difficulty if eko != null and eko.difficulty != "" else Settings.new_difficulty
-	_heart.set_lives(lives, _max_lives(level))
+	_heart.set_lives(lives, _max_lives(DEFENCE))
 
 
 func _max_lives(level: String) -> int:
@@ -438,7 +441,7 @@ func _report_state() -> String:
 		var label := "%s %d" % [units[cell].data.display_name, units[cell].level]
 		counts[label] = counts.get(label, 0) + 1
 	var lines: PackedStringArray = [
-		"Obrana: vlna %d, životy %d, jídlo %d, pastí %d, nepřátel %d, obtížnost %s%s" % [waves.wave, lives, economy.food, traps.size(), Enemy.all.size(), eko.difficulty, ", TEST" if _testing else ""],
+		"Obrana: vlna %d, životy %d, jídlo %d, pastí %d, nepřátel %d, obtížnost osady %s%s" % [waves.wave, lives, economy.food, traps.size(), Enemy.all.size(), eko.difficulty, ", TEST" if _testing else ""],
 		"Jednotky: " + str(counts),
 	]
 	var doing := {}
@@ -1043,7 +1046,7 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var enemy: Enemy = ENEMY.instantiate()
 	var route := map.pick_route(waves.wave, data.flying)
 	var points := map.lane_points(_next_lane(), route, randf_range(-0.18, 0.18))
-	var multiplier := hp_multiplier * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]) if data.scales else 1.0
+	var multiplier := hp_multiplier * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]) if data.scales else 1.0
 	enemy.setup(data, points, multiplier)
 	_add_enemy(enemy)
 	# Velká zvířata se ohlásí hned, jak vyběhnou.
@@ -1162,7 +1165,7 @@ func _on_grave(cell: Vector2i) -> void:
 				walked = gone + lane[i].distance_to(join) - best
 			gone += lane[i].distance_to(lane[i + 1])
 	var zombie: Enemy = ENEMY.instantiate()
-	zombie.setup(ZOMBIE, way, waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
+	zombie.setup(ZOMBIE, way, waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]))
 	zombie.travelled = walked
 	_add_enemy(zombie)
 	zombie.rise_up()
@@ -1177,7 +1180,7 @@ func _on_raise(ghost: Enemy) -> void:
 	while raised < ghost.data.raises and not _fallen.is_empty():
 		var body: Node = _fallen.pop_back()
 		var enemy: Enemy = ENEMY.instantiate()
-		enemy.setup(body.data, ghost.route(), waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
+		enemy.setup(body.data, ghost.route(), waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]))
 		enemy.hp = enemy.max_hp * 0.5
 		enemy.bounty = 0
 		_add_enemy(enemy)
@@ -1201,7 +1204,7 @@ func _popup(amount: int, at: Vector2) -> void:
 func _on_summon(leader: Enemy) -> void:
 	for i in leader.data.summon_count:
 		var enemy: Enemy = ENEMY.instantiate()
-		enemy.setup(leader.data.summons, leader.route(), waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
+		enemy.setup(leader.data.summons, leader.route(), waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]))
 		_add_enemy(enemy)
 		enemy.join(leader, i)
 
@@ -1316,7 +1319,7 @@ func _load(state: Dictionary) -> void:
 	map.load_map(saved_map, variant)
 	_won = bool(state.get("won", false))
 	map.restore(battle.get("cleared", []) if battle.get("cleared") is Array else [], battle.get("digging", []) if battle.get("digging") is Array else [])
-	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(str(state["eko"].get("difficulty", Settings.new_difficulty))))
+	lives = clampi(int(state.get("lives", lives)), 1, _max_lives(DEFENCE))
 	_show_lives()
 	economy.food = maxi(int(state.get("food", economy.food)), 0)
 	economy.food_changed.emit(economy.food)

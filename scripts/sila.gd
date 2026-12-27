@@ -49,7 +49,7 @@ static func speed_number(cooldown: float) -> String:
 
 ## [poškození, dosah, rychlost útoku] jednotky na bojišti.
 static func stats(unit: Unit) -> Array:
-	return [number(unit.damage() * salvo(unit.data)), reach_number(unit.attack_range()), speed_number(unit.data.cooldown)]
+	return [number(unit.damage() * salvo(unit.data)), reach_number(unit.attack_range()), speed_number(unit.data.cooldown / Unit.haste_of(unit.data, unit.level, unit.stars))]
 
 
 ## Totéž pro jednotku, která se teprve bude stavět.
@@ -94,7 +94,11 @@ func show_unit(unit: Unit, evolving: bool = false) -> void:
 		var factor := damage / Unit.power_of(data, unit.steps())
 		_groups[0][2] = number(factor * Unit.power_of(data, unit.steps() + 1))
 		if unit.stars == 0 and not unit.star_next():
-			_groups[1][2] = reach_number(unit.attack_range() + data.range_per_level * Unit.boost_of(data))
+			if data.projectile_speed > 0.0:
+				_groups[1][2] = reach_number(unit.attack_range() + data.range_per_level * Unit.boost_of(data))
+			else:
+				# Zblízka: šipka přidá rychlost, ne dosah.
+				_groups.append([2, now[2], speed_number(data.cooldown / Unit.haste_of(data, unit.level + 1, 0)), false])
 	elif next != null:
 		# Vývoj (nebo už není co vylepšit): tohle bude mít po něm. Co klesne, je červeně.
 		var bonus := unit.damage() / (data.damage * Unit.power_of(data, unit.steps()))
@@ -104,8 +108,10 @@ func show_unit(unit: Unit, evolving: bool = false) -> void:
 		_groups[0][3] = after < damage - 0.05
 		_groups[1][2] = reach_number(reach)
 		_groups[1][3] = reach < unit.attack_range() - 0.05
-		if not is_equal_approx(next.cooldown, data.cooldown):
-			_groups.append([2, now[2], speed_number(next.cooldown), next.cooldown > data.cooldown])
+		var pause: float = next.cooldown / Unit.haste_of(next, 1, unit.stars)
+		var before := data.cooldown / Unit.haste_of(data, unit.level, unit.stars)
+		if not is_equal_approx(pause, before):
+			_groups.append([2, now[2], speed_number(pause), pause > before])
 	# Kde se nic nezmění, šipka není.
 	for group: Array in _groups:
 		if group[2] == group[1]:
@@ -139,8 +145,8 @@ func show_plan(who: Node2D, plan: Dictionary) -> void:
 		var then := stats(end)
 		_groups = [[0, now[0], then[0], end.damage() * salvo(kind) < who.damage() * salvo(who.data) - 0.05],
 			[1, now[1], then[1], end.attack_range() < who.attack_range() - 0.05]]
-		if not is_equal_approx(kind.cooldown, who.data.cooldown):
-			_groups.append([2, now[2], then[2], kind.cooldown > who.data.cooldown])
+		if now[2] != then[2]:
+			_groups.append([2, now[2], then[2], kind.cooldown / Unit.haste_of(kind, end.level, end.stars) > who.data.cooldown / Unit.haste_of(who.data, who.level, who.stars)])
 		end.free()
 	for group: Array in _groups:
 		if group[2] == group[1]:

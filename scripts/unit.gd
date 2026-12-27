@@ -89,9 +89,29 @@ static func boost_of(unit_data: UnitData) -> float:
 	return boosts.get(unit_data.resource_path.get_file().get_basename(), 1.0)
 
 
+## Zblízka bojující dosáhnou pořád jen na sousední pole, šipky jim místo dosahu zrychlují útok.
+const MELEE_HASTE := 0.1
+
+
+static func _arrows_of(unit_data: UnitData, at_level: int, at_stars: int) -> int:
+	# Počítají se jen první tři šipky a s hvězdou už nezmizí.
+	return (unit_data.max_level if at_stars > 0 else at_level) - 1
+
+
+static func reach_of(unit_data: UnitData, at_level: int, at_stars: int) -> float:
+	var extra := 0.0 if unit_data.projectile_speed <= 0.0 else unit_data.range_per_level * _arrows_of(unit_data, at_level, at_stars)
+	return (unit_data.attack_range + extra) * boost_of(unit_data)
+
+
+## Kolikrát rychleji útočí díky šipkám.
+static func haste_of(unit_data: UnitData, at_level: int, at_stars: int) -> float:
+	if unit_data.projectile_speed > 0.0:
+		return 1.0
+	return 1.0 + MELEE_HASTE * _arrows_of(unit_data, at_level, at_stars)
+
+
 func attack_range() -> float:
-	# Dosah roste jen první tři šipky a s hvězdou už neklesne.
-	var reach: float = (data.attack_range + data.range_per_level * ((data.max_level if stars > 0 else level) - 1)) * boost_of(data)
+	var reach := reach_of(data, level, stars)
 	return maxf(reach * 0.5, minf(reach, 1.5)) if dark else reach
 
 
@@ -361,7 +381,7 @@ func _animate_change(delta: float) -> void:
 
 ## Kolikrát rychleji teď útočí.
 func rate() -> float:
-	return Schopnost.FRENZY_RATE if _frenzy > 0.0 else 1.0
+	return (Schopnost.FRENZY_RATE if _frenzy > 0.0 else 1.0) * haste_of(data, level, stars)
 
 
 func _tick_skill(delta: float) -> void:

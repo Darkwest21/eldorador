@@ -477,3 +477,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 121 (27. 12.)
 - Dinosauři A, E, F (art_dino.py, data/enemies, efekt_plivanec.gd, trumpet_every/spit_every). Jen Pravěk (mapy.gd waves). Balanc Pravěku netestován.
+
+## Verze 122 (27. 12.)
+- Melee dosah 1.5, šipky +10 

@@ -1795,9 +1795,9 @@ func _refresh_chooser() -> void:
 	for level: String in _levels:
 		_paint(_levels[level], level == _pick_level)
 	var about := "Krajina se vylosuje" if _pick_biome == "" else str(Krajiny.BIOMES[_pick_biome]["info"])
-	var note: String = {"lehka": "Slabší nepřátelé, 30 životů, zvíře zabije zřídka", "stredni": "Nepřátelé normálně, 20 životů, zvíře může zabít",
-		"tezka": "Silnější nepřátelé, 12 životů, zvíře většinou zabije", "smrtelna": "Jediný život základny, zvíře zabije vždy"}[_pick_level]
-	_about.text = "Stan = tvůj tábor   •   %s   •   %s: %s" % [about, Zvirata.DIFFICULTY[_pick_level]["name"], note]
+	var note: String = {"lehka": "zvíře zabije zřídka", "stredni": "zvíře může zabít",
+		"tezka": "zvíře většinou zabije", "smrtelna": "zvíře zabije vždy"}[_pick_level]
+	_about.text = "Stan = tvůj tábor   •   %s   •   Osada %s: %s" % [about, Zvirata.DIFFICULTY[_pick_level]["name"], note]
 
 
 func hide_menu() -> void:
