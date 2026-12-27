@@ -93,12 +93,13 @@ func show_unit(unit: Unit, evolving: bool = false) -> void:
 		# Kolik to bude po dalším vylepšení (i s tím, co vyzkoumala knihovna).
 		var factor := damage / Unit.power_of(data, unit.steps())
 		_groups[0][2] = number(factor * Unit.power_of(data, unit.steps() + 1))
-		if unit.stars == 0 and not unit.star_next():
-			if data.projectile_speed > 0.0:
-				_groups[1][2] = reach_number(unit.attack_range() + data.range_per_level * Unit.boost_of(data))
-			else:
-				# Zblízka: šipka přidá rychlost, ne dosah.
-				_groups.append([2, now[2], speed_number(data.cooldown / Unit.haste_of(data, unit.level + 1, 0)), false])
+		if data.projectile_speed <= 0.0:
+			# Zblízka: šipka i hvězda přidají i rychlost, ne dosah.
+			var level := 1 if unit.star_next() else unit.level + 1
+			var rank := unit.stars + 1 if unit.star_next() else unit.stars
+			_groups.append([2, now[2], speed_number(data.cooldown / Unit.haste_of(data, level, rank)), false])
+		elif unit.stars == 0 and not unit.star_next():
+			_groups[1][2] = reach_number(unit.attack_range() + data.range_per_level * Unit.boost_of(data))
 	elif next != null:
 		# Vývoj (nebo už není co vylepšit): tohle bude mít po něm. Co klesne, je červeně.
 		var bonus := unit.damage() / (data.damage * Unit.power_of(data, unit.steps()))

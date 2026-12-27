@@ -479,4 +479,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Dinosauři A, E, F (art_dino.py, data/enemies, efekt_plivanec.gd, trumpet_every/spit_every). Jen Pravěk (mapy.gd waves). Balanc Pravěku netestován.
 
 ## Verze 122 (27. 12.)
-- Melee dosah 1.5, šipky +10 
+- Melee dosah 1.5, šipky +10 % rychlosti (unit.gd MELEE_HASTE). Obrana napevno "tezka" (main.gd DEFENCE). Bot: 281 her na Údolí bez výhry (nejdál vlna 16/20). Endless mode později.
+
+## Verze 123 (27. 12.)
+- Stan: životy u stanu (Enemy.camp). Poslední vlna (waves.last). Maso po restartu 187. Čísla jen při držení. Hvězda zblízka i rychlost. Stručná encyklopedie (Schopnost.short).

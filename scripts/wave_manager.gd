@@ -10,6 +10,8 @@ signal skipped(seconds: float)
 var wave: int = 0
 ## Zbývá sekund do automatického startu, -1 = neodpočítává se.
 var countdown: float = -1.0
+## Číslo poslední vlny mapy (0 = bez konce).
+var last := 0
 
 var _config: GameConfig
 ## Vlny, ze kterých ještě vybíhají: {"queue", "timer", "wave"}. Běží vedle sebe.
@@ -49,6 +51,9 @@ func _busy() -> bool:
 
 ## Než se pole vyčistí, jde poslat nejvýš dvě vlny navíc.
 func can_send() -> bool:
+	# Po poslední vlně mapy už není co posílat (dokud není mapa dohraná).
+	if last > 0 and wave >= last:
+		return false
 	return _extra < EXTRA or not _busy()
 
 
@@ -95,7 +100,7 @@ func _process(delta: float) -> void:
 			# Vlna začíná sama, nic se nepřeskočilo.
 			countdown = 0.0
 			start_next_wave()
-	elif wave > 0 and Enemy.all.is_empty():
+	elif wave > 0 and Enemy.all.is_empty() and (last == 0 or wave < last):
 		# Vlna je poražená, začíná pauza.
 		countdown = _config.wave_pause
 		_extra = 0

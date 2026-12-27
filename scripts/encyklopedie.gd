@@ -180,23 +180,24 @@ func _order(data: Resource) -> float:
 
 
 func _unit_text(data: UnitData) -> String:
-	var parts: Array = ["Zranění %d" % data.damage, "dosah %.1f pole" % data.attack_range, "útok každých %.1f s" % data.cooldown]
+	var stats: Array = ["Zranění %d" % data.damage, "Dosah %s" % ("%.1f" % data.attack_range).trim_suffix(".0").replace(".", ","),
+		"Útok %s/s" % ("%.1f" % (1.0 / data.cooldown)).trim_suffix(".0").replace(".", ",")]
 	if data.cost > 0:
-		parts.push_front("Cena %d" % data.cost)
-	var text := ", ".join(parts) + "."
+		stats.push_front("Cena %d" % data.cost)
+	var text := "  ·  ".join(stats)
 	if data.splash > 0:
-		text += " Zraní i nepřátele okolo."
+		text += "\nZraní i zvířata okolo."
 	if data.pierce > 0:
-		text += " Střela proletí víc nepřátel v řadě."
+		text += "\nStřela proletí víc zvířat."
 	if data.volley_min > 1 or not data.volley_chances.is_empty():
-		text += " Střílí víc střel najednou."
-	if data.special_chance > 0:
-		text += " Někdy (%d %%) %s." % [roundi(data.special_chance * 100), data.special_name.to_lower()]
+		text += "\nStřílí víc střel najednou."
 	if data.skill != "":
-		text += " " + Schopnost.text(data)
-	if data.max_level > 1:
-		text += " Vylepšení (úroveň až %d): pokaždé +%d %% zranění a %s. Potom hvězdy (až 3): místo vývoje si necháš speciální útok." % [data.max_level, roundi(data.damage_per_level * 100), "rychlejší útok" if data.projectile_speed <= 0.0 else "delší dosah"]
-	return text + _next(data.evolves_to, "u", data)
+		text += "\n" + Schopnost.short(data)
+	if data.special_chance > 0:
+		text += "\n%s (%d %%): %d %% útoku%s." % [data.special_name.trim_suffix("!"), roundi(data.special_chance * 100), roundi(data.special_damage * 100),
+			", zpomalí" if data.special_slow > 0 else ""]
+	var next := _next(data.evolves_to, "u", data).strip_edges()
+	return text if next == "" else text + "\n" + next
 
 
 func _next(next: Resource, tab: String, from: UnitData = null) -> String:

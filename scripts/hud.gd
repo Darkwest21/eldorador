@@ -1138,8 +1138,11 @@ func _input(event: InputEvent) -> void:
 			_hold = null
 			_bubble.release()
 			if _peeking:
+				# Čísla jsou vidět jen po dobu, co prst drží tlačítko.
 				_peeking = false
-				_peek_until = Time.get_ticks_msec() + Bublina.STAY_MS
+				_peek_until = 0
+				if _power != null:
+					_power.visible = false
 			return
 		_bubble.close()
 		if _covered():
@@ -2063,6 +2066,8 @@ func explain_star(unit: Unit) -> void:
 	close.custom_minimum_size = Vector2(72, 64)
 	var text := _label(box)
 	text.text = "Jednotka se nezmění, jen hodně zesílí. Potom sbíráš šipky znovu, nejvýš 3 hvězdy.\n\nS hvězdou už se nevyvine."
+	if unit.data.projectile_speed <= 0.0:
+		text.text += "\nHvězda přidá i rychlost útoku."
 	text.text += "\nSpeciální útok jí zůstane."
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_theme_font_size_override("font_size", 25)

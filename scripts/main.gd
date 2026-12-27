@@ -279,6 +279,7 @@ func _check_victory() -> void:
 	if waves.wave < int(map.info["goal"]) or waves.is_spawning() or not Enemy.all.is_empty():
 		return
 	_won = true
+	waves.last = 0
 	var fresh := ""
 	if not _testing and not map.id in Settings.won:
 		Settings.won.append(map.id)
@@ -299,6 +300,7 @@ func _note_wave(number: int) -> void:
 
 ## Podle mapy chodí zvířata v jiných vlnách a mění se volná místa.
 func _use_map() -> void:
+	Enemy.camp = map.camp.get_center()
 	waves.shift = map.info.get("waves", {})
 	waves.only = map.info.get("only", false)
 	waves.rare = map.info.get("rare", {})
@@ -581,6 +583,7 @@ func _process(delta: float) -> void:
 		hud.show_lost()
 	if _unsaved >= AUTOSAVE:
 		_save(true)
+	waves.last = 0 if _won else int(map.info["goal"])
 	hud.set_wave(waves.wave, waves.countdown, not waves.can_send(), int(map.info["goal"]))
 	hud.set_night("moon" if _night.full else "dark" if _night.dark_left > 0.0 else "", _night.dark_left)
 	_check_victory()
@@ -727,7 +730,7 @@ func _upgrade_picked() -> void:
 	if picked == null or not picked.can_upgrade():
 		return
 	# Před první hvězdou se jednou vysvětlí, co dělá. Koupí se až dalším ťuknutím.
-	if picked is Unit and picked.star_next() and not Settings.seen_star:
+	if picked is Unit and picked.star_next() and (not Settings.seen_star or economy.food < picked.upgrade_price()):
 		hud.explain_star(picked)
 		return
 	if not economy.spend(picked.upgrade_price()):
@@ -1323,6 +1326,9 @@ func _load(state: Dictionary) -> void:
 	_show_lives()
 	economy.food = maxi(int(state.get("food", economy.food)), 0)
 	economy.food_changed.emit(economy.food)
+	# Obrana od začátku (po restartu) nemá uložené maso ani životy.
+	if not state.has("food"):
+		_apply_difficulty()
 	waves.from_save(state["waves"])
 	_night.from_save(state["night"] if state.get("night") is Dictionary else {})
 	economy.running = waves.wave > 0

@@ -107,7 +107,9 @@ static func reach_of(unit_data: UnitData, at_level: int, at_stars: int) -> float
 static func haste_of(unit_data: UnitData, at_level: int, at_stars: int) -> float:
 	if unit_data.projectile_speed > 0.0:
 		return 1.0
-	return 1.0 + MELEE_HASTE * _arrows_of(unit_data, at_level, at_stars)
+	# První tři šipky a každá hvězda po 10 %, šipky po hvězdě po 5 %.
+	var after := at_level - 1 if at_stars > 0 else 0
+	return 1.0 + MELEE_HASTE * (_arrows_of(unit_data, at_level, at_stars) + at_stars) + MELEE_HASTE / 2.0 * after
 
 
 func attack_range() -> float:

@@ -14,6 +14,8 @@ const Krunyr := preload("res://scripts/efekt_krunyr.gd")
 const Plivanec := preload("res://scripts/efekt_plivanec.gd")
 ## Parasaurolophus: jak dlouho troubí, o kolik a jak dlouho potom ostatní běží rychleji.
 const TOOT_TIME := 1.1
+## Kde stojí stan: kdo k němu dojde, ubere životy hned (ne až za okrajem mapy).
+static var camp := Vector2.INF
 const RUSH := 1.5
 const RUSH_TIME := 3.0
 ## Dilophosaurus: jak daleko doplivne (px) a jak dlouho se napřahuje.
@@ -192,7 +194,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	_walk(_step(delta))
-	if alive and _next >= _points.size():
+	if alive and (_next >= _points.size() or (_next >= _points.size() - 1 and position.distance_to(camp) < 40.0 + data.radius)):
 		alive = false
 		_leave()
 		reached_base.emit(self)

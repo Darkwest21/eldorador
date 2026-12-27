@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[123, "Zvíře ubere životy, hned jak dojde ke stanu. V poslední vlně už nejde poslat další. Po restartu je maso 187. Čísla dole jen při držení prstu, hvězda zblízka přidá i rychlost útoku, stručnější encyklopedie."],
 	[122, "Jednotky nablízko dosáhnou jen na sousední pole, šipky jim zrychlují útok. Obrana má pro všechny jednu obtížnost (Těžká), výběr obtížnosti platí jen pro osadu."],
 	[121, "Tři noví dinosauři v Pravěku: pterodaktyl (létá, od 9. vlny), parasaurolophus (troubí a ostatní zrychlí, od 13.) a dilophosaurus (plive jed, jednotka chvíli nebojuje, od 16.)."],
 	[120, "Želví krunýř popraská, rozletí se na kusy a nové tělo z něj vyleze. Odhození oštěpem je vidět: zlatý oštěp, stopa od vrhače, šipky směru a omámené zvíře."],

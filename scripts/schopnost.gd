@@ -67,3 +67,36 @@ static func text(data: UnitData) -> String:
 		"canister":
 			return "%s vypálí nablízko kartáč na všechny před sebou." % when
 	return ""
+
+
+## Stručně do encyklopedie: kdy a kolik procent běžného útoku.
+static func short(data: UnitData) -> String:
+	var when := ""
+	if data.skill_every > 0:
+		when = " (každý %d. útok)" % data.skill_every
+	elif data.skill_chance > 0.0:
+		when = " (%d %%)" % roundi(data.skill_chance * 100)
+	match data.skill:
+		"whirl":
+			return "Vichřice%s: %d ran všem kolem, každá %d %% útoku." % [when, WHIRL_HITS, roundi(WHIRL_DAMAGE * 100)]
+		"thrust":
+			return "Průraz%s: 100 %% útoku všem v řadě do %d polí." % [when, THRUST_TILES]
+		"backstab":
+			return "Zezadu: %d %% útoku." % roundi(BACKSTAB * 100)
+		"double":
+			return "Dvojsek%s: 2× 100 %% útoku." % when
+		"twin":
+			return "Dva kameny%s: 2× 100 %% útoku." % when
+		"knock":
+			return "Odhození%s: zvíře vrátí o %d pole." % [when, KNOCK_TILES]
+		"frenzy":
+			return "Rychlopalba: po %d zabitích %d× rychleji na %s s." % [FRENZY_KILLS, FRENZY_RATE, str(FRENZY_TIME).replace(".", ",")]
+		"blast":
+			return "Výbuch%s: cíl %d %%, okolí %d %% útoku." % [when, roundi(BLAST_TARGET * 100), roundi(BLAST_AROUND * 100)]
+		"carcass":
+			return "Mršina%s: %d s zpomalí o %d %% a tráví %d %% útoku za sekundu." % [when, CARCASS_TIME, roundi(CARCASS_SLOW * 100), roundi(CARCASS_POISON * 100)]
+		"boulder":
+			return "Balvan%s: %d %% útoku a %d s blokuje cestu." % [when, roundi(BOULDER_DAMAGE * 100), BOULDER_TIME]
+		"canister":
+			return "Kartáč%s: 100 %% útoku všem před sebou." % when
+	return ""
