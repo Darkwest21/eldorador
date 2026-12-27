@@ -146,7 +146,7 @@ def main():
     # Čtvrtý list mají šaty profesí.
     jobs_art = re.compile(r'(miner|woodcarver|hunter|herder|farmer)(_|$)|_(miner|woodcarver|hunter|herder|farmer|worker|builder|gatherer|builder_woman)_(w)?\d+$')
     # Pátý list mají zvířata z osady na bojišti a bossové.
-    beasts = re.compile(r'(jelen|los|sob|zebra|krokodyl|lev|bizon|tygr|pizmon|turtle_[abc](_bare)?|kostlivec|zombivlk|pavoucek|vdova|sklipkan|snek|cerv|svab|netopyr|upir|komar|smrtak|smrtihlav|had|lisaj|larva|srsen|strasidlo_[123]|hrob_[12]|houby|lebky)(_\d|_dead|_skull)?$')
+    beasts = re.compile(r'(jelen|los|sob|zebra|krokodyl|lev|bizon|tygr|pizmon|turtle_[abc](_bare)?|kostlivec|zombivlk|pavoucek|vdova|sklipkan|snek|cerv|svab|netopyr|upir|komar|smrtak|smrtihlav|had|lisaj|larva|srsen|zombie|strasidlo_[123]|hrob_[12]|houby|lebky)(_\d|_dead|_skull)?$')
     sheet_of = lambda item: 4 if beasts.match(item[0]) else 2 if item[0].startswith(trees) else 1 if item[0].startswith(('field', 'farm', 'stf_', 'cow')) else 3 if jobs_art.search(item[0]) else 0
     lines = []
     for page, part in enumerate([i for i in items if sheet_of(i) == n] for n in range(5)):

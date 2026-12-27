@@ -23,6 +23,7 @@ const BUILDING_INFO := {
 }
 ## Co zvíře umí navíc (klíč je začátek jména souboru).
 const ENEMY_INFO := {
+	"zombie": "Za úplňku leze z hrobu. Když hrob rozbiješ krumpáčem, nevyleze.",
 	"zombivlk": "Když ho dorazíš, opadá z něj maso a vydrží ještě jednu ránu.",
 	"vdova": "Vodí s sebou malé černé pavouky.",
 	"snek": "Pomalý a tvrdý, jednotky mu uberou o pětinu méně.",

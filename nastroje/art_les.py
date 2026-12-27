@@ -570,6 +570,36 @@ def snake_skull():
     return s, out
 
 
+# ---------- ZOMBIE ----------
+def zombie(p, flat=False):
+    s = Svg()
+    skin, shirt, pants = '#8fa86a', '#5a4a62', '#3a3430'
+    out = ''
+    for k, shift in ((-1, 0.0), (1, 0.5)):
+        dx = swing(p, shift, 7.0)
+        out += shape(tube([(27, 32 + 5 * k), (21 + dx * .6, 32 + 7 * k), (15 + dx, 32 + 7 * k)], [6.4, 5.4, 4.4]), s.ball(pants), .9)
+        out += ell(14 + dx, 32 + 7 * k, 4.0, 3.2, s.ball('#2a2018'), ol(.8))
+    for k in (-1, 1):
+        reach = swing(p, .25 * k, 3.4) + (0 if k > 0 else 4)
+        hand = (50 + reach, 32 + 9 * k)
+        out += shape(tube([(31, 32 + 11 * k), (41, 32 + 13 * k), hand], [6.6, 4.6, 3.2]), s.ball(skin), .9)
+        for d in (-2.6, 0, 2.6):
+            out += line(f'M{hand[0]:.2f} {hand[1]} l4.2 {d}', 2.2) + line(f'M{hand[0]:.2f} {hand[1]} l4 {d * .95}', 1.1, skin)
+    body = [(22, 22), (31, 18), (37, 23), (38, 32), (37, 42), (30, 46), (23, 42), (26, 37), (21, 33), (26, 28)]
+    out += shape(body, s.ball(shirt), 1.1)
+    out += P([(26, 40), (33, 37), (31, 43)], '#8f2a26', .7) + line('M27 41 l4 -1 M28 43 l3 -1', .8, BONE)
+    out += line('M24 25 l6 3 M31 21 l1 6', .8, '#2c2233')
+    nod = swing(p, .1, 1.2)
+    out += ell(35, 32 + nod, 9.4, 9.0, s.ball(skin), ol(1.1))
+    out += shape([(28, 25 + nod), (34, 24 + nod), (33, 29 + nod), (29, 33 + nod), (31, 38 + nod), (28, 37 + nod)], '#3a2c1c', .6)
+    out += ell(33, 36 + nod, 3.0, 2.4, '#7a1c1c', ol(.6)) + line(f'M32 {36 + nod} l2.4 -.6', .7, BONE)
+    for k in (-1, 1):
+        out += ell(41.4, 32 + nod + 3.2 * k, 2.0, 1.8, '#14100a') + glow(41.8, 32 + nod + 3.2 * k, .75, '#e8ff6a')
+    if flat:
+        out = splat('#5a7a2a', 61, 32, 34, 18) + out
+    return s, out
+
+
 # ---------- VÝZDOBA LESA ----------
 def web(seed, spiderling=False):
     s = Svg()
@@ -700,6 +730,7 @@ def main():
     every('smrtak', ghost, lambda: ghost(None, True), wisp(), px=320)
     every('lisaj', lambda p: moth(p, False), lambda: moth(None, False, True), goo('#c99020', 52), box=96, px=320)
     every('smrtihlav', lambda p: moth(p, True), lambda: moth(None, True, True), goo('#6e1c22', 53), box=96, px=384)
+    every('zombie', zombie, lambda: zombie(None, True), pile(62), px=256)
     save('had', *snake(None), 146, 0.95, 512)
     for i in range(10):
         save(f'had_{i}', *snake(i / 10), 146, 0.95, 512)

@@ -47,6 +47,9 @@ var village: bool = false
 var _won := false
 ## Nedávno poražení (pro smrťáka).
 var _fallen: Array = []
+const Noc := preload("res://scripts/noc.gd")
+const ZOMBIE := preload("res://data/enemies/zombie.tres")
+var _night: Noc
 ## Testovací hra: drží se od startu scény, aby nikdy nepřepsala opravdové uložení.
 var _testing: bool = false
 var eko: EKO
@@ -102,6 +105,15 @@ func _ready() -> void:
 	waves.setup(config)
 	waves.spawn_requested.connect(_spawn_enemy)
 	waves.skipped.connect(_on_wait_skipped)
+	Enemy.moon = 1.0
+	Unit.dark = false
+	_night = Noc.new()
+	_night.map = map
+	_night.waves = waves
+	_night.entities = entities
+	_night.rise.connect(_on_grave)
+	map.add_child(_night)
+	waves.wave_started.connect(_night.on_wave)
 	waves.wave_started.connect(func(number: int) -> void:
 		Zvuk.play("horn")
 		_note_wave(number)
@@ -560,6 +572,7 @@ func _process(delta: float) -> void:
 	if _unsaved >= AUTOSAVE:
 		_save(true)
 	hud.set_wave(waves.wave, waves.countdown, not waves.can_send(), int(map.info["goal"]))
+	hud.set_night("moon" if _night.full else "dark" if _night.dark_left > 0.0 else "", _night.dark_left)
 	_check_victory()
 	_show_spots()
 
@@ -1117,6 +1130,32 @@ func _on_enemy_died(enemy: Enemy) -> void:
 		_popup(enemy.bounty, enemy.position)
 
 
+## Za úplňku: zombie vyleze z hrobu, dojde na nejbližší místo cesty a jde dál jako ostatní.
+func _on_grave(cell: Vector2i) -> void:
+	var from := map.cell_center(cell)
+	var best := INF
+	var way := PackedVector2Array()
+	var walked := 0.0
+	for route: String in map.info["routes"]:
+		var lane := map.lane_points(_next_lane(), route, randf_range(-0.18, 0.18))
+		var gone := 0.0
+		for i in lane.size() - 1:
+			var join := Geometry2D.get_closest_point_to_segment(from, lane[i], lane[i + 1])
+			if from.distance_to(join) < best:
+				best = from.distance_to(join)
+				way = PackedVector2Array([from, join])
+				way.append_array(lane.slice(i + 1))
+				walked = gone + lane[i].distance_to(join) - best
+			gone += lane[i].distance_to(lane[i + 1])
+	var zombie: Enemy = ENEMY.instantiate()
+	zombie.setup(ZOMBIE, way, waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[eko.difficulty]["enemy"]))
+	zombie.travelled = walked
+	_add_enemy(zombie)
+	zombie.rise_up()
+	Castice.in_battle("dust", from, 1.6)
+	Zvuk.play("growl", -8.0)
+
+
 ## Smrťák zvedne poslední padlé: vstanou u něj s polovinou životů.
 func _on_raise(ghost: Enemy) -> void:
 	_fallen = _fallen.filter(func(body: Variant) -> bool: return is_instance_valid(body) and not body.is_queued_for_deletion())
@@ -1229,6 +1268,7 @@ func _save(aside: bool = false) -> void:
 		"food": economy.food, "lives": lives, "placed": placed,
 		"enemies": Enemy.all.map(func(enemy: Enemy) -> Dictionary: return enemy.to_save()),
 		"waves": waves.to_save(), "eko": eko.to_save(), "battle": map.to_save(), "lines": line_steps, "won": _won,
+		"night": _night.to_save(),
 	}
 	if aside:
 		Save.write_aside(state)
@@ -1267,6 +1307,7 @@ func _load(state: Dictionary) -> void:
 	economy.food = maxi(int(state.get("food", economy.food)), 0)
 	economy.food_changed.emit(economy.food)
 	waves.from_save(state["waves"])
+	_night.from_save(state["night"] if state.get("night") is Dictionary else {})
 	economy.running = waves.wave > 0
 	line_steps = state["lines"].duplicate() if state.get("lines") is Dictionary else {}
 	for base: Resource in _bases():
@@ -1278,6 +1319,10 @@ func _load(state: Dictionary) -> void:
 		var data: Resource = load(path) if ResourceLoader.exists(path) else null
 		if data is UnitData and map.can_place_unit(cell, true):
 			cell = map.free_near(cell)
+			# Když se po aktualizaci na místě jednotky ocitla překážka, ustoupí jí.
+			if map.obstacles.has(cell):
+				map.obstacles.erase(cell)
+				map.removed.append(cell)
 			var unit: Unit = _put(data, cell)
 			unit.level = clampi(int(item[3]), 1, data.max_level)
 			unit.stars = clampi(int(item[5]), 0, Unit.STARS) if item.size() > 5 else 0

@@ -2616,6 +2616,57 @@ func _flash(label: Label, color: Color) -> void:
 	tween.parallel().tween_property(label, "modulate", Color.WHITE, 0.6)
 
 
+const NocZnak := preload("res://scripts/noc_znak.gd")
+var _night_sign: Control
+var _night_big: Control
+var _night_word: Label
+var _night_kind := ""
+var _night_show := 0.0
+
+
+## Znak noci vpravo od tlačítek nahoře; při změně se na chvíli ukáže velký s názvem.
+func set_night(kind: String, left: float) -> void:
+	if _night_sign == null:
+		if kind == "":
+			return
+		_night_sign = NocZnak.new()
+		_night_sign.position = Vector2(1040, 8)
+		_night_sign.size = Vector2(56, 56)
+		_night_big = NocZnak.new()
+		_night_big.position = Vector2(560, 210)
+		_night_big.size = Vector2(160, 160)
+		_night_word = _label(_stage)
+		_night_word.position = Vector2(440, 376)
+		_night_word.size = Vector2(400, 60)
+		_night_word.add_theme_font_size_override("font_size", 44)
+		_night_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		for part: Control in [_night_sign, _night_big]:
+			part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_stage.add_child(_night_sign)
+		_stage.add_child(_night_big)
+		# Hned nad horní lištu, ať menu a výběr mapy zůstanou navrch.
+		var bar: Node = _wave
+		while bar.get_parent() != _stage:
+			bar = bar.get_parent()
+		var at := bar.get_index() + 1
+		for part: Control in [_night_sign, _night_big, _night_word]:
+			_stage.move_child(part, at)
+			at += 1
+	if kind != _night_kind:
+		_night_kind = kind
+		_night_show = 2.4 if kind != "" else 0.0
+		_night_word.text = "Úplněk" if kind == "moon" else "Tma"
+	_night_show = maxf(_night_show - get_process_delta_time(), 0.0)
+	_night_sign.call("show_kind", kind, left)
+	_night_big.call("show_kind", kind if _night_show > 0.0 else "", 0.0)
+	_night_word.visible = _night_show > 0.0
+	var grow := clampf((2.4 - _night_show) / 0.5, 0.0, 1.0)
+	_night_big.pivot_offset = _night_big.size / 2.0
+	_night_big.scale = Vector2.ONE * lerpf(0.4, 1.0, grow)
+	_night_big.modulate.a = minf(_night_show / 0.6, 1.0)
+	_night_word.modulate.a = _night_big.modulate.a
+
+
 func set_wave(number: int, countdown: float, full: bool, goal: int = 0) -> void:
 	# Dokud mapa není dohraná, je vidět, kolik vln zbývá.
 	_wave.text = "Vlna: %d/%d" % [number, goal] if number <= goal else "Vlna: %d" % number

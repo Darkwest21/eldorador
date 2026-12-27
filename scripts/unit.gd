@@ -81,6 +81,8 @@ static func power_of(unit_data: UnitData, count: int) -> float:
 
 ## Vylepšení z osady: jméno jednotky -> kolikrát delší dostřel.
 static var boosts: Dictionary = {}
+## Tma v Temném lese: dosah na půl (zblízka bojující to nepocítí).
+static var dark := false
 
 
 static func boost_of(unit_data: UnitData) -> float:
@@ -89,7 +91,8 @@ static func boost_of(unit_data: UnitData) -> float:
 
 func attack_range() -> float:
 	# Dosah roste jen první tři šipky a s hvězdou už neklesne.
-	return (data.attack_range + data.range_per_level * ((data.max_level if stars > 0 else level) - 1)) * boost_of(data)
+	var reach: float = (data.attack_range + data.range_per_level * ((data.max_level if stars > 0 else level) - 1)) * boost_of(data)
+	return maxf(reach * 0.5, minf(reach, 1.5)) if dark else reach
 
 
 func can_upgrade() -> bool:

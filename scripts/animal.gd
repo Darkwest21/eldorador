@@ -8,6 +8,7 @@ const Fx := preload("res://scripts/fx.gd")
 const SIZE := 3.7
 ## Délka kroku v pixelech, kolébání a natahování v trysku.
 const GAIT := {
+	"zombie": {"stride": 34.0, "sway": 0.07, "stretch": 0.0},
 	"kostlivec": {"stride": 62.0, "sway": 0.0, "stretch": 0.07},
 	"zombivlk": {"stride": 62.0, "sway": 0.0, "stretch": 0.07},
 	"pavoucek": {"stride": 20.0, "sway": 0.04, "stretch": 0.0, "shadow": 0.8},

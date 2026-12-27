@@ -438,3 +438,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 112 (27. 12.)
 - Oprava: duch oživoval padlé pořád dokola, teď nejvýš dvakrát (po třech).
+
+## Verze 113 (27. 12.)
+- Brod až za Soutěskou (30 vln, životy ×1,3), Soutěska druhá (25 vln, ×1,15). Vyhrané mapy zůstávají otevřené.
+- Temný les pročištěný (méně pavučin, mlhy, očí a překážek).
+- Úplněk každou 5. vlnu: +30 % rychlost, zombie z hrobů (rozbitý hrob nikoho nevydá).
+- Tma na 3., 8., 13. … vlně 20 s: dosah na půl, nejméně 1,5 pole (boj zblízka beze změny).

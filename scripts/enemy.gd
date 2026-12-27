@@ -27,6 +27,11 @@ static var stinkers: Array[Enemy] = []
 ## Balvany na cestě a ti, kdo před nimi stojí ve frontě.
 static var stones: Array[Node2D] = []
 static var held: Array[Enemy] = []
+## Za úplňku všichni zrychlí.
+static var moon := 1.0
+const RISE_TIME := 1.1
+## Leze z hrobu: zbývá sekund.
+var _rising := 0.0
 ## Vůdci, u kterých ostatní zrychlují.
 static var leaders: Array[Enemy] = []
 const HERD_REACH := 6.0 * 64.0
@@ -138,6 +143,12 @@ func _process(delta: float) -> void:
 			raising.emit(self)
 	_suffer(delta)
 	if not alive:
+		return
+	if _rising > 0.0:
+		_rising -= delta
+		scale = Vector2.ONE * lerpf(1.0, 0.3, clampf(_rising / RISE_TIME, 0.0, 1.0))
+		position.x += sin(_rising * 34.0) * 40.0 * delta
+		queue_redraw()
 		return
 	if _shove > 0.0:
 		var back := minf(_shove, 430.0 * delta)
@@ -265,7 +276,7 @@ func _hurry(delta: float) -> float:
 				_boosted = true
 				faster = maxf(faster, leader.data.herd_boost)
 				break
-	return faster
+	return faster * moon
 
 
 ## Balvan v tomhle pruhu zastaví; další se řadí za sebe, ne přes sebe.
@@ -438,10 +449,16 @@ func take_damage(amount: float) -> void:
 		# Dinosauři a novější zvířata vlastní zvuk nemají, půjčují si zvířecí.
 		kind = {"compsognathus": "boar", "velociraptor": "wolf", "stegosaurus": "hippo", "triceratops": "bear", "brachiosaurus": "mammoth", "tyrannosaurus": "mammoth",
 			"jelen": "boar", "zebra": "boar", "los": "hippo", "krokodyl": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "sob": "mammoth", "kostlivec": "bones", "zombivlk": "bones", "had": "hiss", "snek": "splat", "cerv": "splat", "larva": "splat",
-			"svab": "splat", "vdova": "splat", "sklipkan": "splat", "pavoucek": "splat"}.get(kind, "hippo" if kind.begins_with("turtle") else kind)
+			"svab": "splat", "zombie": "growl", "vdova": "splat", "sklipkan": "splat", "pavoucek": "splat"}.get(kind, "hippo" if kind.begins_with("turtle") else kind)
 		Zvuk.play("hiss" if kind == "smrtak" else "bird1" if data.flying else kind)
 		died.emit(self)
 		queue_free()
+
+
+## Vyhrabává se z hrobu, teprve pak jde.
+func rise_up() -> void:
+	_rising = RISE_TIME
+	scale = Vector2.ONE * 0.3
 
 
 ## Smrťák jedno oživení spotřeboval.

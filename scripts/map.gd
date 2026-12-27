@@ -327,13 +327,13 @@ func _draw() -> void:
 
 ## Temný les: plíživá mlha a oči, které ve tmě mrkají.
 func _draw_gloom() -> void:
-	for i in 10:
+	for i in 4:
 		var t := fposmod(_clock * (0.012 + i % 3 * 0.004) + i * 0.37, 1.0)
 		var at := Vector2(-200.0 + t * (COLS * TILE + 400.0), 50.0 + (i * 223) % (ROWS * TILE - 100) + sin(_clock * 0.3 + i) * 18.0)
-		draw_texture_rect(Art.named("fx_soft"), Rect2(at - Vector2(150, 46), Vector2(300, 92)), false, Color(0.62, 0.72, 0.78, 0.17 * sin(PI * t)))
+		draw_texture_rect(Art.named("fx_soft"), Rect2(at - Vector2(150, 46), Vector2(300, 92)), false, Color(0.62, 0.72, 0.78, 0.1 * sin(PI * t)))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = info["seed"]
-	for i in 14:
+	for i in 4:
 		var cell := Vector2i(rng.randi() % COLS, rng.randi() % ROWS)
 		if path_tiles.has(cell) or obstacles.has(cell) or obstacles.has(cell + Vector2i.DOWN) or occupied.has(cell):
 			continue
@@ -543,12 +543,6 @@ func _build_land() -> ArrayMesh:
 				zem.put("fx_dot", at, Vector2(8, 7), color)
 				zem.put("fx_dot", at, Vector2(3, 3), Color(0.85, 0.6, 0.15))
 	if info.get("dark", false):
-		# Zatržené pavučiny a kořeny přímo na cestě (pod zvířaty).
-		var road: Array = path_tiles.keys()
-		for i in 7:
-			var cell: Vector2i = road[rng.randi() % road.size()]
-			var size := rng.randf_range(62, 88)
-			zem.put("pavucina_%d" % (i % 3 + 1), cell_center(cell), Vector2(size, size), Color(1, 1, 1, 0.42))
 		# Ztemnělé okraje.
 		for x in 11:
 			for y in [-20.0, full.size.y + 20.0]:
@@ -567,7 +561,7 @@ func _build_land() -> ArrayMesh:
 	for i in 150:
 		var at := Vector2(rng.randf() * full.size.x, rng.randf() * full.size.y)
 		if path_tiles.has(cell_at(at)):
-			if not (_ford.has(cell_at(at)) or _bridge.has(cell_at(at)) or _tar.has(cell_at(at))):
+			if not (info.get("dark", false) or _ford.has(cell_at(at)) or _bridge.has(cell_at(at)) or _tar.has(cell_at(at))):
 				var size := rng.randf_range(7, 12)
 				zem.put("fx_pebble%d" % (i % 2), at, Vector2(size, size * 0.8))
 		elif info["tufts"] and not wet.call(at) and not wet.call(at + Vector2(0, 14)):

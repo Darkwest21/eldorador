@@ -1,11 +1,11 @@
 extends RefCounted
 ## Mapy do obrany. Souřadnice jsou v polích mřížky 20×9; trasa vede středem cesty široké 2 pole.
 
-const ORDER := ["udoli", "brod", "soutez", "pravek", "les"]
+const ORDER := ["udoli", "soutez", "brod", "pravek", "les"]
 ## Mapa se otevře, až je dohraná ta před ní.
 static func unlocked(id: String) -> bool:
 	var i := ORDER.find(id)
-	return Settings.test_mode or i <= 0 or ORDER[i - 1] in Settings.won
+	return Settings.test_mode or i <= 0 or ORDER[i - 1] in Settings.won or id in Settings.won
 
 
 ## Mapa, která se otevře dohráním téhle ("" = žádná další).
@@ -53,7 +53,7 @@ const MAPS := {
 	},
 	"brod": {
 		"name": "Brod", "info": "Brod zpomaluje. Každou 4. vlnu je povodeň a jdou přes most. Od 10. vlny lezou z jeskyně.",
-		"goal": 25, "hp": 1.15,
+		"goal": 30, "hp": 1.3,
 		"routes": {
 			"main": [[0, 4], [4, 4], [4, 2], [13, 2], [13, 4], [17, 4], [17, 6], [20, 6]],
 			"bridge": [[0, 4], [4, 4], [4, 7], [13, 7], [13, 4], [17, 4], [17, 6], [20, 6]],
@@ -75,7 +75,7 @@ const MAPS := {
 	},
 	"soutez": {
 		"name": "Soutěska", "info": "Dlouhá klikatá cesta. V tunelu na zvířata nedosáhneš.",
-		"goal": 30, "hp": 1.3,
+		"goal": 25, "hp": 1.15,
 		"routes": {"main": [[0, 2], [5, 2], [5, 7], [10, 7], [10, 2], [15, 2], [15, 6], [20, 6]]},
 		"camp": [18.6, 5.2],
 		"ground": "a9764c", "blot": ["bd8a5c", "87593a"], "path": "d2ad7a", "worn": "e2c394", "edge": "7b5434",
@@ -110,7 +110,7 @@ const MAPS := {
 		"flip": true, "bends": {16: [15, 16, 17]},
 	},
 	"les": {
-		"name": "Temný les", "info": "Dva vchody, pavučiny a potvory, které jinde nepotkáš. Na konci obří had.",
+		"name": "Temný les", "info": "Dva vchody. Za úplňku lezou z hrobů zombie, občas padne tma. Na konci obří had.",
 		"goal": 40, "hp": 1.9,
 		"routes": {
 			"main": [[0, 1], [3, 1], [3, 4], [9, 4], [9, 2], [13, 2], [13, 7], [17, 7], [17, 3], [20, 3]],
@@ -118,12 +118,11 @@ const MAPS := {
 		},
 		"camp": [18.6, 2.2],
 		"ground": "202b27", "blot": ["2b3b2e", "161a22"], "path": "50423a", "worn": "645446", "edge": "17110f",
-		"tufts": false, "seed": 47, "dark": true,
-		"swamp": [[0, 3], [0, 4], [1, 4], [10, 5], [10, 6], [15, 1], [15, 2], [14, 1], [19, 7], [19, 8]],
-		"obstacles": [["strasidlo_1", 5, 0], ["strasidlo_2", 7, 0], ["strasidlo_3", 11, 0], ["hrob_1", 5, 1], ["hrob_2", 1, 3],
-			["hrob_1", 8, 6], ["hrob_2", 15, 8], ["strasidlo_1", 8, 8], ["strasidlo_2", 1, 5], ["strasidlo_3", 19, 6],
-			["lebky", 11, 5], ["lebky", 19, 0], ["strasidlo_1", 4, 5], ["hrob_1", 11, 7]],
-		"webs": 9, "glows": 6,
+		"tufts": false, "seed": 47, "dark": true, "night": true,
+		"swamp": [[0, 3], [0, 4], [15, 1], [15, 2]],
+		"obstacles": [["hrob_1", 5, 1], ["hrob_2", 8, 6], ["hrob_1", 11, 7], ["hrob_2", 14, 0],
+			["strasidlo_1", 5, 0], ["strasidlo_2", 11, 0], ["strasidlo_3", 8, 8], ["strasidlo_1", 19, 6]],
+		"webs": 3, "glows": 2,
 		"flip": true, "bends": {13: [12, 13, 14]},
 		"only": true,
 		"waves": {"kostlivec": 1, "netopyr": 2, "sklipkan": 3, "komar": 4, "zombivlk": 4, "svab": 5, "vdova": 6, "cerv": 7,
@@ -234,8 +233,18 @@ static func _scatter(info: Dictionary, rng: RandomNumberGenerator) -> void:
 			var beside := road.has(cell + Vector2i.LEFT) or road.has(cell + Vector2i.RIGHT) or road.has(cell + Vector2i.UP) or road.has(cell + Vector2i.DOWN)
 			(near if beside else far).append(cell)
 	var used := {}
+	# Hroby musí být u cesty, ne hned u vchodu ani u stanu; stromy v lese radši stranou.
+	var camp := Vector2(info["camp"][0], info["camp"][1])
+	var graves: Array[Vector2i] = []
+	for cell in near:
+		if cell.x >= 3 and cell.x <= 14 and Vector2(cell).distance_to(camp) > 4.0:
+			graves.append(cell)
 	for i in kinds.size():
 		var pool: Array[Vector2i] = near if i % 2 == 0 or far.is_empty() else far
+		if str(kinds[i]).begins_with("hrob"):
+			pool = graves
+		elif info.get("night", false) and not far.is_empty():
+			pool = far
 		for attempt in 30:
 			if pool.is_empty():
 				break
