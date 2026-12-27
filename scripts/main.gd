@@ -531,7 +531,7 @@ func _process(delta: float) -> void:
 		hud.show_lost()
 	if _unsaved >= AUTOSAVE:
 		_save(true)
-	hud.set_wave(waves.wave, waves.countdown, waves.is_spawning())
+	hud.set_wave(waves.wave, waves.countdown, not waves.can_send())
 	_show_spots()
 
 

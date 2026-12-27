@@ -7,7 +7,7 @@ const WHIRL_HITS := 5
 const WHIRL_DAMAGE := 0.5
 ## Kopí: jak daleko projde (v polích).
 const THRUST_TILES := 3.0
-## Dýka: o kolik víc z boku a zezadu.
+## Dýka: o kolik víc zezadu.
 const BACKSTAB := 1.3
 ## Prak: kamenů najednou.
 const TWIN := 2
@@ -49,7 +49,7 @@ static func text(data: UnitData) -> String:
 		"thrust":
 			return "%s probodne všechny v řadě až na 3 pole." % when
 		"backstab":
-			return "Z boku a zezadu dává o 30 % větší zranění."
+			return "Když stojí zvířeti za zády, dává o 30 % větší zranění."
 		"double":
 			return "%s sekne dvakrát." % when
 		"twin":

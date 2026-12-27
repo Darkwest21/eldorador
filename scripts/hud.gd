@@ -2570,14 +2570,14 @@ func _flash(label: Label, color: Color) -> void:
 	tween.parallel().tween_property(label, "modulate", Color.WHITE, 0.6)
 
 
-func set_wave(number: int, countdown: float, spawning: bool) -> void:
+func set_wave(number: int, countdown: float, full: bool) -> void:
 	_wave.text = "Vlna: %d" % number
 	if number != _wave_number:
 		_flash(_wave, GOLD)
 		_wave_number = number
 		_refresh_evolve()
 	_refresh_locks(number)
-	_next.disabled = spawning
+	_next.disabled = full
 	_next.text = "Další vlna (%d s)" % ceili(countdown) if countdown >= 0.0 else "Další vlna" if number > 0 else "Spustit 1. vlnu"
 
 

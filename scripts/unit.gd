@@ -103,12 +103,26 @@ func star_next() -> bool:
 
 ## Každé další vylepšení je dražší.
 func upgrade_price() -> int:
-	return data.upgrade_cost * (steps() + 1)
+	return price_of(data, steps())
+
+
+## Cena vylepšení, když už jich jednotka má "count". Hvězda stojí aspoň dvojnásobek vývoje,
+## jinak by se vývoj nevyplatil. Kdo se už vyvinout nemůže, platí za hvězdu dvojnásobek.
+static func price_of(unit_data: UnitData, count: int) -> int:
+	var price := unit_data.upgrade_cost * (count + 1)
+	if (count + 1) % unit_data.max_level != 0:
+		return price
+	if unit_data.evolves_to == null:
+		return price * 2
+	return maxi(price, 2 * unit_data.evolve_cost * ((count + 1) / unit_data.max_level))
 
 
 ## Kolik stála všechna vylepšení dohromady.
 func upgrades_cost() -> int:
-	return data.upgrade_cost * (steps() * (steps() + 1) / 2)
+	var sum := 0
+	for i in steps():
+		sum += price_of(data, i)
+	return sum
 
 
 ## Kolik vylepšení si hráč za "budget" může dovolit: x = počet, y = cena dohromady.
@@ -454,9 +468,9 @@ func _skill_ready() -> bool:
 	return true
 
 
-## Stojí jednotka zvířeti z boku nebo za zády?
+## Stojí jednotka zvířeti za zády?
 func _from_behind(enemy: Enemy) -> bool:
-	return absf(angle_difference(enemy.facing(), (position - enemy.position).angle())) > PI / 4.0
+	return absf(angle_difference(enemy.facing(), (position - enemy.position).angle())) > PI / 2.0 + 0.2
 
 
 ## Kopí si vybere směr, ve kterém probodne nejvíc zvířat.

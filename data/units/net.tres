@@ -19,5 +19,5 @@ volley_chances = Array[float]([0.3, 0.45, 0.25])
 draw_size = 90.0
 color = Color(0.5, 0.45, 0.3, 1)
 evolves_to = ExtResource("2")
-evolve_cost = 120
+evolve_cost = 150
 evolve_wave = 4

@@ -12,8 +12,14 @@ var wave: int = 0
 var countdown: float = -1.0
 
 var _config: GameConfig
-var _queue: Array[EnemyData] = []
-var _spawn_timer: float = 0.0
+## Vlny, ze kterých ještě vybíhají: {"queue", "timer", "wave"}. Běží vedle sebe.
+var _streams: Array[Dictionary] = []
+## Kolik vln hráč poslal navíc, než se pole vyčistilo.
+var _extra := 0
+## Krátká mezera mezi dvěma zvířaty, ať dvě vlny nevyběhnou přes sebe.
+var _gap := 0.0
+const EXTRA := 2
+const GAP := 0.3
 ## Mapa může posunout, od které vlny kdo chodí (0 = vůbec).
 var shift: Dictionary = {}
 
@@ -25,13 +31,23 @@ func setup(config: GameConfig) -> void:
 
 
 func is_spawning() -> bool:
-	return not _queue.is_empty()
+	return not _streams.is_empty()
+
+
+## Ještě vybíhají nebo žijí zvířata.
+func _busy() -> bool:
+	return is_spawning() or not Enemy.all.is_empty()
+
+
+## Než se pole vyčistí, jde poslat nejvýš dvě vlny navíc.
+func can_send() -> bool:
+	return _extra < EXTRA or not _busy()
 
 
 func start_next_wave() -> void:
-	# Dokud z minulé vlny ještě vybíhají, další poslat nejde (jinak jen roste číslo a fronta).
-	if is_spawning():
+	if not can_send():
 		return
+	_extra = _extra + 1 if _busy() else 0
 	# Když odpočet ještě ani nezačal (nepřátelé z minulé vlny žijí), přeskakuje se celá pauza.
 	if wave > 0:
 		var saved := countdown if countdown >= 0.0 else _config.wave_pause
@@ -39,6 +55,7 @@ func start_next_wave() -> void:
 			skipped.emit(saved)
 	wave += 1
 	countdown = -1.0
+	var queue: Array[EnemyData] = []
 	for resource in _config.enemies:
 		var data := resource as EnemyData
 		var first: int = shift.get(data.resource_path.get_file().get_basename(), data.first_wave)
@@ -48,19 +65,15 @@ func start_next_wave() -> void:
 		var rare := data.rare as EnemyData
 		for i in count:
 			# Napoprvé přijde vždycky ta obyčejná.
-			_queue.append(rare if rare != null and wave > first and randf() < data.rare_chance else data)
-	_spawn_timer = 0.0
+			queue.append(rare if rare != null and wave > first and randf() < data.rare_chance else data)
+	if not queue.is_empty():
+		_streams.append({"queue": queue, "timer": 0.0, "wave": wave})
 	wave_started.emit(wave)
 
 
 func _process(delta: float) -> void:
 	if is_spawning():
-		_spawn_timer -= delta
-		if _spawn_timer <= 0.0:
-			var data: EnemyData = _queue.pop_front()
-			_spawn_timer = data.spawn_interval
-			var multiplier := hp_multiplier(wave)
-			spawn_requested.emit(data, multiplier)
+		_run_streams(delta)
 	elif countdown >= 0.0:
 		countdown -= delta
 		if countdown <= 0.0:
@@ -70,6 +83,25 @@ func _process(delta: float) -> void:
 	elif wave > 0 and Enemy.all.is_empty():
 		# Vlna je poražená, začíná pauza.
 		countdown = _config.wave_pause
+		_extra = 0
+
+
+## Z každé rozběhnuté vlny vybíhají zvířata vlastním tempem.
+func _run_streams(delta: float) -> void:
+	_gap -= delta
+	var due: Dictionary = {}
+	for stream in _streams:
+		stream["timer"] -= delta
+		if stream["timer"] <= 0.0 and (due.is_empty() or stream["timer"] < due["timer"]):
+			due = stream
+	if due.is_empty() or _gap > 0.0:
+		return
+	var data: EnemyData = due["queue"].pop_front()
+	due["timer"] = data.spawn_interval
+	_gap = GAP
+	if due["queue"].is_empty():
+		_streams.erase(due)
+	spawn_requested.emit(data, hp_multiplier(due["wave"]))
 
 
 ## Kolikrát víc životů mají nepřátelé v dané vlně. Od pozdních vln roste čím dál rychleji.
@@ -79,21 +111,31 @@ func hp_multiplier(number: int) -> float:
 
 
 func to_save() -> Dictionary:
-	return {"wave": wave, "countdown": countdown, "timer": _spawn_timer,
-		"queue": _queue.map(func(data: EnemyData) -> String: return data.resource_path)}
+	return {"wave": wave, "countdown": countdown, "extra": _extra,
+		"streams": _streams.map(func(stream: Dictionary) -> Dictionary: return {
+			"wave": stream["wave"], "timer": stream["timer"],
+			"queue": stream["queue"].map(func(data: EnemyData) -> String: return data.resource_path)})}
 
 
 func from_save(state: Dictionary) -> void:
 	wave = maxi(int(_number(state, "wave", wave)), 0)
 	countdown = _number(state, "countdown", countdown)
-	_spawn_timer = _number(state, "timer", 0.0)
+	_extra = int(state.get("extra", 0))
 	if wave == 0:
 		countdown = -1.0
-	_queue.clear()
-	var queue: Variant = state.get("queue")
-	for path in queue if queue is Array else []:
-		if path is String and ResourceLoader.exists(path):
-			_queue.append(load(path))
+	_streams.clear()
+	# Starší uložená hra měla jen jednu frontu.
+	var saved: Variant = state.get("streams", [state])
+	for stream in saved if saved is Array else []:
+		if not stream is Dictionary or not stream.get("queue") is Array:
+			continue
+		var queue: Array[EnemyData] = []
+		for path in stream["queue"]:
+			if path is String and ResourceLoader.exists(path):
+				queue.append(load(path))
+		if not queue.is_empty():
+			_streams.append({"queue": queue, "timer": _number(stream, "timer", 0.0),
+				"wave": int(stream.get("wave", wave))})
 
 
 func _number(state: Dictionary, key: String, otherwise: float) -> float:

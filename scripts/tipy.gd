@@ -22,7 +22,7 @@ const ACTIVE := {
 	"sipky": "Vývoj dá novou jednotku, hvězda nechá tu samou.",
 	"club": "Kyj občas praští do okolí a zraní všechny kolem dvojnásobně.",
 	"stone": "Kámen občas hodí hovno: zvíře zpomalí a ostatní ho nepředběhnou.",
-	"dagger": "Dýka zraní o 30 % víc z boku nebo zezadu.",
+	"dagger": "Dýka zraní o 30 % víc, jen když stojí zvířeti za zády.",
 	"trebuchet": "Každý třetí hod trebuchetu zatarasí na chvíli cestu.",
 }
 const ROTATE := 15.0

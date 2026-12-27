@@ -19,5 +19,5 @@ special_slow = 0.5
 special_slow_time = 3.0
 color = Color(0.25, 0.45, 0.75, 1)
 evolves_to = ExtResource("2")
-evolve_cost = 60
+evolve_cost = 75
 evolve_wave = 3

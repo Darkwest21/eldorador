@@ -413,3 +413,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 107 (27. 12.)
 - Bahno: 25 / 35 / 45 %.
+
+## Verze 108 (27. 12.)
+- Ceny vývoje a šipek rostou se stupněm; hvězda = aspoň 2× vývoj (u posledních jednotek 2× šipka).
+- late_wave 10 -> 5 (životy nepřátel rostou rychleji od 6. vlny).
+- Vlny běží souběžně, nejvýš 2 navíc než se pole vyčistí.
+- Dýka: bonus jen zezadu.
