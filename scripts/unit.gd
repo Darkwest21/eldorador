@@ -628,6 +628,7 @@ func _shoot(target: Enemy, hit: float, special: bool, skill: String = "") -> voi
 				projectile.delay = i * 0.14
 			"knock":
 				projectile.knock = Schopnost.KNOCK_TILES * GameMap.TILE
+				projectile.origin = position
 			"blast":
 				projectile.blast = true
 			"carcass", "boulder":

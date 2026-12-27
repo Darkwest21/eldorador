@@ -17,6 +17,9 @@ const TRAILS := {"rocket": 9, "ball": 6, "bullet": 5}
 var kind: String = "stone"
 ## Ohnivý šíp (výzkum z knihovny): cíl po zásahu ještě hoří.
 var fire := false
+## Odhazující oštěp ví, odkud byl hozen.
+var origin := Vector2.ZERO
+const Odhoz := preload("res://scripts/efekt_odhoz.gd")
 var splash: float = 0.0
 ## Průrazná střela: kolik nepřátel ještě zasáhne a jak daleko doletí (px).
 var pierce: int = 0
@@ -133,8 +136,13 @@ func _land() -> void:
 			if is_instance_valid(archer):
 				archer.on_kill()
 		elif knock > 0.0 and victim.knock_back(knock):
-			Castice.in_battle("dust", victim.position, 1.6)
+			Castice.in_battle("dust", victim.position, 2.4)
 			Zvuk.play("thud")
+			var show := Odhoz.new()
+			show.from = origin
+			show.hit = victim.position
+			show.back = -Vector2.from_angle(victim.facing())
+			get_parent().add_child(show)
 		Castice.in_battle("hit", position, 0.7)
 		Zvuk.play("hit")
 	else:
@@ -228,6 +236,10 @@ func _fly_through(delta: float) -> void:
 
 
 func _draw() -> void:
+	if knock > 0.0:
+		# Zvláštní oštěp: zlatá záře a ohon, ať je poznat hned v letu.
+		for i in 5:
+			Fx.soft(self, Vector2(-9.0 * i, 0), 17.0 - 2.4 * i, Color(1.0, 0.66, 0.1, 0.75 - 0.12 * i))
 	var count := _trail.size()
 	for i in count:
 		var k := float(i + 1) / count

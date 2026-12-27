@@ -470,3 +470,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 119 (27. 12.)
 - Balanc po 16 zkušebních hrách (/tmp bot): ARROW_SHARE 0,3; vlastní růst vln Údolí 0,085/0,05, Soutěska 0,083/0,042. Vyhrají jen 2 ze 16 taktik. Brod je pro bota moc těžký už dřív (padá 9.–14. vlna), neupraven.
 - Trojitá šipka nekupuje hvězdy; tlačítko s hvězdou stojí vpravo hned vlevo od přesunu.
+
+## Verze 120 (27. 12.)
+- efekt_krunyr.gd a efekt_odhoz.gd; enemy stojí a nejde zranit 1,5 s při vylézání; odhození 260 px/s + hvězdičky.
+- Čeká na výběr: dosah jednotek na blízko (návrhy A–E), jedna obtížnost pro obranu.

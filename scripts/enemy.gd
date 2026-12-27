@@ -9,6 +9,8 @@ signal summoned(enemy: Enemy)
 signal raising(enemy: Enemy)
 
 ## Jak dlouho se vrána vznáší na místě, než přiletí posily.
+const Art := preload("res://scripts/art.gd")
+const Krunyr := preload("res://scripts/efekt_krunyr.gd")
 const CALL_TIME := 1.5
 
 const Zvuk := preload("res://scripts/zvuk.gd")
@@ -56,6 +58,10 @@ static var muds: Array[Node2D] = []
 var _mud: float = 0.0
 ## Kolik pixelů ještě odletí zpátky a jak dlouho ho nejde odhodit znovu.
 var _shove: float = 0.0
+## Vylézá z krunýře (stojí a nejde zranit) a jak dlouho se po odhození motá.
+const HATCH_TIME := 1.5
+var _hatch := 0.0
+var _dizzy := 0.0
 var _shove_rest: float = 0.0
 ## Zpomalení od mršiny: nic se nekreslí (jed bublá sám).
 var _sickly := false
@@ -130,6 +136,7 @@ func _process(delta: float) -> void:
 	if not alive:
 		return
 	_shove_rest = maxf(_shove_rest - delta, 0.0)
+	_dizzy = maxf(_dizzy - delta, 0.0)
 	if _next < _points.size() and _shove <= 0.0:
 		var wanted := (_points[_next] - position).angle()
 		if absf(angle_difference(_angle, wanted)) > 0.01:
@@ -150,8 +157,12 @@ func _process(delta: float) -> void:
 		position.x += sin(_rising * 34.0) * 40.0 * delta
 		queue_redraw()
 		return
+	if _hatch > 0.0:
+		_hatch -= delta
+		queue_redraw()
+		return
 	if _shove > 0.0:
-		var back := minf(_shove, 430.0 * delta)
+		var back := minf(_shove, 260.0 * delta)
 		_shove -= back
 		_walk_back(back)
 		queue_redraw()
@@ -317,6 +328,7 @@ func knock_back(pixels: float) -> bool:
 		return false
 	_shove = pixels
 	_shove_rest = 3.0
+	_dizzy = 1.3
 	return true
 
 
@@ -469,14 +481,41 @@ func spend_raise() -> void:
 ## Vyleze z krunýře (nebo z masa): stejné místo na cestě, jiné tělo a nové životy.
 func _shed() -> void:
 	var one_hit := data.one_more_hit
+	var old := Art.file_of(data)
+	if old.begins_with("turtle") and get_parent() != null:
+		var shell := Krunyr.new()
+		shell.file = old
+		shell.radius = data.radius
+		shell.angle = _angle
+		shell.position = position
+		get_parent().add_child(shell)
+		_hatch = HATCH_TIME
 	data = data.becomes
 	max_hp = data.max_hp * _multiplier
 	# Vlk bez masa drží už jen na jednu ránu.
 	hp = 1.0 if one_hit else max_hp
 	trap_taken = 0.0
 	bounty = data.reward
-	_guard = 0.35
+	_guard = maxf(0.35, _hatch)
 	Zvuk.play("bones" if one_hit else "splat")
+
+
+## Nové tělo se vysouká z prasklého krunýře: přikrčené vyroste, zatřese se a protáhne.
+func _draw_hatch() -> void:
+	var t := 1.0 - _hatch / HATCH_TIME
+	# Dokud krunýř praská, není nic vidět.
+	var out := clampf((t - 0.36) / 0.42, 0.0, 1.0)
+	if out <= 0.0:
+		return
+	var grow := 0.35 + 0.65 * out + 0.22 * sin(PI * out)
+	var shake := sin(t * 60.0) * 0.16 * clampf((t - 0.72) / 0.28, 0.0, 1.0) * clampf(_hatch / 0.25, 0.0, 1.0)
+	var file := Art.file_of(data)
+	var half := data.radius * Animal.SIZE / 2.0
+	Fx.soft(self, Vector2(3, 6), data.radius * 1.3 * out, Color(0, 0, 0, 0.42))
+	draw_set_transform(Vector2(0, -sin(PI * out) * 16.0), _angle + shake, Vector2(grow, grow))
+	draw_texture_rect(Art.named(file + "_0"), Rect2(-half, -half, half * 2.0, half * 2.0), false,
+		Color.WHITE.lerp(Color(1.9, 1.7, 1.4), 1.0 - out))
+	draw_set_transform(Vector2.ZERO)
 
 
 func facing() -> float:
@@ -493,7 +532,23 @@ func _draw() -> void:
 	# Na místě mává dál.
 	if _sprint > 0.0 or _boosted:
 		_draw_wind()
-	Animal.draw(self, data, Vector2.ZERO, _angle, travelled + _calling * 90.0, _hurt)
+	if _hatch > 0.0:
+		_draw_hatch()
+		return
+	if _shove > 0.0:
+		# Šmouhy po zemi: letí pozadu.
+		var ahead := Vector2.from_angle(_angle)
+		for i in 3:
+			var off := ahead.orthogonal() * (i - 1) * data.radius * 0.7
+			draw_line(off + ahead * data.radius, off + ahead * (data.radius + 26.0 + (i % 2) * 12.0), Color(0.93, 0.85, 0.65, 0.85), 4.0, true)
+	var tumble := sin(_shove * 0.09) * 0.7 if _shove > 0.0 else 0.0
+	Animal.draw(self, data, Vector2.ZERO, _angle + tumble, travelled + _calling * 90.0, _hurt)
+	if _dizzy > 0.0 and _shove <= 0.0:
+		# Hvězdičky kolem hlavy: je omámený.
+		for i in 3:
+			var at := Vector2.from_angle(_dizzy * 7.0 + i * TAU / 3.0) * Vector2(data.radius, data.radius * 0.4) + Vector2(0, -data.radius * 1.2)
+			Fx.dot(self, at, 5.0, Color(0.25, 0.15, 0.0))
+			Fx.dot(self, at, 3.2, Color(1.0, 0.88, 0.2))
 	if is_slowed():
 		_draw_slowed()
 	var r := data.radius
