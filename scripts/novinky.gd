@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[109, "Vývoj řad: menší karty, všechny se vejdou na obrazovku."],
 	[108, "Vyvinuté jednotky a hvězdy jsou dražší, vlny od 6. sílí rychleji. Další vlnu pošleš i během boje (až 2 navíc). Dýka má bonus jen zezadu."],
 	[107, "Bahno zpomaluje víc: 25, 35 a 45 %."],
 	[106, "Tipy pro nováčky (zapneš v nastavení). Podržení kůlu a bahna ukáže, kolik uberou a zpomalí."],

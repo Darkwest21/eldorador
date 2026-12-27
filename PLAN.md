@@ -419,3 +419,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - late_wave 10 -> 5 (životy nepřátel rostou rychleji od 6. vlny).
 - Vlny běží souběžně, nejvýš 2 navíc než se pole vyčistí.
 - Dýka: bonus jen zezadu.
+
+## Verze 109 (27. 12.)
+- Karty vývoje řad zmenšené (232 px), pět se jich vejde vedle sebe.

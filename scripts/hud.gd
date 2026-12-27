@@ -1837,26 +1837,27 @@ func show_lines(lines: Array) -> void:
 		child.queue_free()
 	for line: Dictionary in lines:
 		var card := _button(_line_row, "")
-		card.custom_minimum_size = Vector2(280, 64)
+		# Pět řad se musí vejít vedle sebe, posouvat se tu nedá.
+		card.custom_minimum_size = Vector2(232, 64)
 		_paint(card, false)
 		var row := HBoxContainer.new()
 		row.set_anchors_preset(Control.PRESET_FULL_RECT)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 4)
+		row.add_theme_constant_override("separation", 3)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(row)
 		var base: Resource = line["base"]
-		row.add_child(_picture(line["now"].resource_path.get_file().get_basename(), Vector2(58, 60)))
+		row.add_child(_picture(line["now"].resource_path.get_file().get_basename(), Vector2(46, 52)))
 		var arrow := Ikona.new()
 		arrow.shape = "next"
-		arrow.custom_minimum_size = Vector2(30, 56)
+		arrow.custom_minimum_size = Vector2(22, 52)
 		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(arrow)
-		var next := _picture(line["next"].resource_path.get_file().get_basename(), Vector2(58, 60))
+		var next := _picture(line["next"].resource_path.get_file().get_basename(), Vector2(46, 52))
 		row.add_child(next)
 		var cost := _label(row)
 		cost.add_theme_font_size_override("font_size", 20)
-		cost.custom_minimum_size.x = 74
+		cost.custom_minimum_size.x = 66
 		cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if line["open"]:
 			cost.text = str(line["price"])
