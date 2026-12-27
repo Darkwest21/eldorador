@@ -497,3 +497,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Stříbrná cesta po krocích: hvězda a 3 stříbrné šipky na stupeň, 3. hvězda je jedna velká (jeden krok za cenu celého stupně). Ceny kroků unit.gd STAR_SPLIT. Staré hvězdy se nahrají jako celý stupeň ("ranks": 2).
 - Lišta: vývoj/šipka vlevo, velké vylepšení druhé, hvězda se stříbrným rámem vedle přesunu. Když se čísla nevejdou, jsou nad lištou.
 - Želva jen v Údolí −20 % (turtle_a 1200, bare 400); vrátit = 1500/500.
+
+## Verze 128 (28. 12.)
+- base_damage globálně: 1→1, 2→1, 3→2, 4→2, 5→3, 6→3, 8→4, 10→5, 12→6, 15→8.
+- Bot na Údolí (celé hry, 4 na taktiku): nej. mistr 17–19 a 1 výhra; hvězdy/nej 16–18; jen kameny 16–17; vyvážené 15–16; jen kyje 7 (zblízka neumí ptáky). Silné taktiky stojí na Kameni – návrh posílit zblízka čeká na schválení.
