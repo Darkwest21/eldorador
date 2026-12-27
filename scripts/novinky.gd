@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[127, "Stříbrná cesta: po hvězdě sbíráš stříbrné šipky (hvězda + 3 šipky na stupeň), třetí je jedna velká hvězda. Základní vylepšení je v liště vlevo od velkého. Želva v Údolí má o 20 % míň života."],
 	[126, "Stan má v obraně 22 životů (platí od restartu obrany). Po ťuknutí na Další vlnu je vteřina pauza. Kámen a prak házejí o 0,1 s rychleji."],
 	[125, "Po hvězdě se jednotka vylepšuje už jen hvězdami. Každá hvězda je mnohem silnější (asi 80 % toho, co by dal další vývoj). Zblízka přidá i trochu dosah. Přesun stojí 15 % z utracené částky."],
 	[124, "Životy se uberou, až zvíře odejde z mapy. Začíná se s 200 masa. Čísla dole zůstanou 3,5 s po puštění. Nápověda u hvězdy jen jednou. Vlci od 12. a kanci od 16. vlny nechodí (odměny dostanou ostatní). Kůly jsou dražší."],

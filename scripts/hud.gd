@@ -364,13 +364,13 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_upgrade.pressed.connect(func() -> void:
 		_peek_until = 0
 		upgrade_pressed.emit())
-	_upgrade_all = _act_button(bottom, "up3")
-	_upgrade_all.custom_minimum_size.x = 174
-	_upgrade_all.pressed.connect(func() -> void: upgrade_all_pressed.emit())
 	_evolve = _act_button(bottom, "")
 	_evolve.pressed.connect(func() -> void:
 		_peek_until = 0
 		evolve_pressed.emit())
+	_upgrade_all = _act_button(bottom, "up3")
+	_upgrade_all.custom_minimum_size.x = 174
+	_upgrade_all.pressed.connect(func() -> void: upgrade_all_pressed.emit())
 	# Přesun má jedno stálé místo úplně vpravo.
 	_move_gap = Control.new()
 	_move_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -392,7 +392,7 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_star_gap.visible = false
 	bottom.add_child(_star_gap)
 	_tip(_upgrade, "Vylepšit", "Bude to silnější.")
-	_tip(_upgrade_all, "Vylepšit naplno", "Šipky a vývoj, na které máš maso. Hvězdu kupuješ zvlášť.")
+	_tip(_upgrade_all, "Vylepšit naplno", "Šipky a vývoj, na které máš maso. Stříbrnou cestu klikáš zvlášť.")
 	_tip(_evolve, "Vývoj", "Jednotka se změní na silnější.")
 	_tip(_move, "Přesunout", "Jednotku postavíš jinam.")
 	_hint = _hint_label()
@@ -969,6 +969,14 @@ func _paint_price(button: Button) -> void:
 	label.add_theme_color_override("font_color", red if not button.disabled and _poor(button) else CREAM)
 
 
+## Barevný rámeček tlačítka (průhledný = žádný).
+func _frame(button: Button, color: Color) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var style := button.get_theme_stylebox(state) as StyleBoxFlat
+		style.border_color = color
+		style.set_border_width_all(0 if color.a == 0.0 else 3)
+
+
 func _set_upgrade_icon(shape: String) -> void:
 	var icon := _upgrade.get_child(0).get_child(0) as Ikona
 	if icon.shape != shape:
@@ -1109,6 +1117,7 @@ func _process(_delta: float) -> void:
 	_watch_hold()
 	if _power != null and _power.visible and not _peeking and Time.get_ticks_msec() > _peek_until:
 		_power.visible = false
+	_place_power()
 
 
 func _tip(control: Control, title: String, about: String, price: String = "") -> void:
@@ -1892,7 +1901,7 @@ func show_upgrade(unit: Node2D) -> void:
 	_shown = unit
 	var soldier := unit is Unit
 	_upgrade.visible = unit != null and unit.can_upgrade()
-	_place_upgrade(unit is Unit and unit.can_upgrade() and unit.star_next())
+	_place_upgrade(unit is Unit and unit.can_upgrade() and (unit.stars > 0 or unit.star_next()))
 	_move.visible = unit != null
 	_refresh_evolve()
 	for button in _build_buttons:
@@ -1909,11 +1918,16 @@ func show_upgrade(unit: Node2D) -> void:
 		return
 	if unit.can_upgrade():
 		_show_price(_upgrade, unit.upgrade_price())
-		_set_upgrade_icon("star" if unit.star_next() else "up")
+		_set_upgrade_icon("star" if unit.star_next() else "up_silver" if unit.stars > 0 else "up")
 	_show_price(_move, unit.move_price())
-	var rank := "" if unit.stars == 0 else ", %s" % ["1 hvězda", "2 hvězdy", "3 hvězdy"][unit.stars - 1]
-	# S hvězdou už úroveň nic neříká.
-	set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level] if rank == "" else unit.data.display_name + rank)
+	# S hvězdou místo úrovně: kolik má hvězd a stříbrných šipek.
+	if unit.stars == 0:
+		set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
+		return
+	var rank: String = ["1 hvězda", "2 hvězdy", "velká hvězda"][unit.stars - 1]
+	if unit.level > 1:
+		rank += ", 1 šipka" if unit.level == 2 else ", %d šipky" % (unit.level - 1)
+	set_hint("%s, %s" % [unit.data.display_name, rank])
 
 
 func set_selling(on: bool) -> void:
@@ -2017,14 +2031,16 @@ func set_build(base: Resource, now: Resource, price: int) -> void:
 				item[1] = [now.display_name, "", "", now] if now is UnitData else _trap_bubble(now, 1)
 
 
-## Hvězda stojí úplně vpravo, ať se neplete s vývojem; šipka zůstává vlevo.
+## Stříbrná cesta (hvězda i její šipky) stojí úplně vpravo vedle přesunu. Obyčejné vylepšení
+## (šipka nebo vývoj) je vždy úplně vlevo a velké vylepšení hned za ním.
 func _place_upgrade(star: bool) -> void:
 	var row := _upgrade.get_parent()
 	if star:
 		row.move_child(_star_gap, -1)
 		row.move_child(_upgrade, -1)
-	elif _upgrade.get_index() > _upgrade_all.get_index():
-		row.move_child(_upgrade, _upgrade_all.get_index())
+	elif _upgrade.get_index() > _evolve.get_index():
+		row.move_child(_upgrade, _evolve.get_index())
+	_frame(_upgrade, Unit.SILVER if star else Color.TRANSPARENT)
 	row.move_child(_move_gap, -1)
 	row.move_child(_move, -1)
 	_star_gap.visible = star
@@ -2078,7 +2094,7 @@ func explain_star(unit: Unit) -> void:
 	var close := _button(head, "✕")
 	close.custom_minimum_size = Vector2(72, 64)
 	var text := _label(box)
-	text.text = "Jednotka se nezmění, jen hodně zesílí. Dál už ji vylepšuješ jen hvězdami, nejvýš 3.\n\nS hvězdou už se nevyvine."
+	text.text = "Jednotka zůstane stejná. Po hvězdě sbíráš stříbrné šipky a další hvězdu. Třetí je velká a poslední.\n\nS hvězdou už se nevyvine."
 	if unit.data.projectile_speed <= 0.0:
 		text.text += "\nHvězda přidá i rychlost útoku a trochu dosah."
 	text.text += "\nSpeciální útok jí zůstane."
@@ -2093,6 +2109,30 @@ func explain_star(unit: Unit) -> void:
 
 
 ## Čísla vybrané jednotky nebo pasti.
+## Proužek s čísly stojí vedle tlačítek. Když by tím některé vytlačil z obrazovky,
+## posadí se vpravo nad spodní lištu (vlevo tam je jméno jednotky).
+func _place_power() -> void:
+	if _power == null or not _power.visible:
+		return
+	if not _battle_row.visible:
+		_power.visible = false
+		return
+	var gap: int = _battle_row.get_theme_constant("separation")
+	var width := _power.get_combined_minimum_size().x
+	for child: Control in _battle_row.get_children():
+		if child != _power and child.visible:
+			width += child.get_combined_minimum_size().x + gap
+	var above := width > _battle_row.custom_minimum_size.x
+	var parent: Node = _stage if above else _battle_row
+	if _power.get_parent() != parent:
+		_power.reparent(parent, false)
+		if not above:
+			_battle_row.move_child(_power, _upgrade_all.get_index() + 1)
+	if above:
+		_power.size = _power.custom_minimum_size
+		_power.position = Vector2(1264.0 - _power.size.x, _battle_row.position.y - _power.size.y - 8.0)
+
+
 func _show_power() -> void:
 	# Po podržení tří šipek se ukazuje konečný výsledek velkého vylepšení.
 	if _peek_all:

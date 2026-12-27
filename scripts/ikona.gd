@@ -2,6 +2,7 @@ extends Control
 ## Jednoduché ikonky tlačítek: šipka, tři šipky, přesun, bourání.
 
 var shape := "up"
+const SILVER := Color(0.84, 0.89, 0.96)
 
 
 func _draw() -> void:
@@ -13,9 +14,11 @@ func _draw() -> void:
 			var star := PackedVector2Array()
 			for i in 10:
 				star.append(c + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (21.0 if i % 2 == 0 else 9.5))
-			draw_colored_polygon(star, Color(1, 0.85, 0.1))
+			draw_colored_polygon(star, SILVER)
 			star.append(star[0])
 			draw_polyline(star, Color(0.1, 0.07, 0.05), 2.0)
+		"up_silver":
+			_arrow(c, 1.0, SILVER)
 		"up3":
 			for dx: float in [-14.0, 0.0, 14.0]:
 				_arrow(c + Vector2(dx, 4.0 if dx != 0.0 else -4.0), 0.55)
@@ -60,10 +63,10 @@ func _block(rect: Rect2, color: Color) -> void:
 	draw_rect(rect, Color(0.17, 0.11, 0.07), false, 3.0)
 
 
-func _arrow(at: Vector2, k: float) -> void:
+func _arrow(at: Vector2, k: float, color := Color(0.55, 0.9, 0.35)) -> void:
 	var points := PackedVector2Array()
 	for p: Vector2 in [Vector2(0, -20), Vector2(17, -1), Vector2(7, -1), Vector2(7, 19), Vector2(-7, 19), Vector2(-7, -1), Vector2(-17, -1)]:
 		points.append(at + p * k)
-	draw_colored_polygon(points, Color(0.55, 0.9, 0.35))
+	draw_colored_polygon(points, color)
 	points.append(points[0])
 	draw_polyline(points, Color(0.1, 0.07, 0.05), 2.0)

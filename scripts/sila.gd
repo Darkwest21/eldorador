@@ -112,6 +112,9 @@ func show_unit(unit: Unit, evolving: bool = false) -> void:
 		var before := data.cooldown / Unit.haste_of(data, unit.level, unit.stars)
 		if not is_equal_approx(pause, before):
 			_groups.append([2, now[2], speed_number(pause), pause > before])
+	# Zblízka je na vrcholu vidět i rychlost útoku.
+	if _groups.size() == 2 and not unit.can_upgrade() and data.projectile_speed <= 0.0:
+		_groups.append([2, now[2], "", false])
 	# Kde se nic nezmění, šipka není.
 	for group: Array in _groups:
 		if group[2] == group[1]:
@@ -208,7 +211,7 @@ func _lay_out(draw: bool) -> float:
 				draw_string(font, Vector2(x, mid + 11), group[2], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, color)
 			x += font.get_string_size(group[2], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
 		x += 24.0
-	return x + (Unit.STARS if _stars > 0 else _max) * 20.0 + 8.0
+	return x + _marks() * 20.0 + 8.0
 
 
 func _draw() -> void:
@@ -220,15 +223,33 @@ func _draw() -> void:
 	draw_style_box(style, Rect2(Vector2.ZERO, size))
 	_lay_out(true)
 	var dark := Color(0.31, 0.33, 0.31)
-	if _stars == 0:
-		for i in _max:
-			var color := GOLD if i < _level else (GREEN if i < _green else dark)
-			draw_circle(Vector2(size.x - 20 - (_max - 1 - i) * 20, size.y / 2.0), 7, color)
+	var mid := size.y / 2.0
+	if _stars >= Unit.STARS:
+		_draw_star(Vector2(size.x - 24, mid), 15.0, Unit.SILVER)
 		return
-	# S hvězdou už se sbírají jen hvězdy: tři místa, další v pořadí zeleně.
-	for i in Unit.STARS:
-		var at := Vector2(size.x - 20 - (Unit.STARS - 1 - i) * 20, size.y / 2.0)
-		var points := PackedVector2Array()
-		for k in 10:
-			points.append(at + Vector2.from_angle(-PI / 2.0 + k * PI / 5.0) * (10.0 if k % 2 == 0 else 4.5))
-		draw_colored_polygon(points, GOLD if i < _stars else (GREEN if i == _stars else dark))
+	# Vpravo tečky za šipky (po hvězdě stříbrné), vlevo od nich hvězdy.
+	for i in _max:
+		var full := Unit.SILVER if _stars > 0 else GOLD
+		var color := full if i < _level else (GREEN if i < _green else dark)
+		draw_circle(Vector2(size.x - 20 - (_max - 1 - i) * 20, mid), 7, color)
+	for i in _shown_stars():
+		var at := Vector2(size.x - 24 - (_max + _shown_stars() - 1 - i) * 20, mid)
+		_draw_star(at, 10.0, Unit.SILVER if i < _stars else GREEN)
+
+
+## Kolik hvězd se ukazuje: ty, co má, a ta další, když je na řadě.
+func _shown_stars() -> int:
+	return _stars + 1 if _level >= _max and _green > _max else _stars
+
+
+func _marks() -> int:
+	if _stars >= Unit.STARS:
+		return 2
+	return _max + _shown_stars()
+
+
+func _draw_star(at: Vector2, radius: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for k in 10:
+		points.append(at + Vector2.from_angle(-PI / 2.0 + k * PI / 5.0) * (radius if k % 2 == 0 else radius * 0.45))
+	draw_colored_polygon(points, color)

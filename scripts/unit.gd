@@ -17,8 +17,10 @@ const LOAD_TIME := 0.5
 
 var data: UnitData
 var level: int = 1
-## Hodnost: po třech šipkách se jednotka vylepšuje už jen hvězdami.
+## Hodnost: po třech šipkách jde místo vývoje vzít stříbrnou hvězdu, za ní zase šipky a další hvězda.
 const STARS := 3
+## Barva všeho, co patří k cestě s hvězdou.
+const SILVER := Color(0.84, 0.89, 0.96)
 var stars := 0
 
 ## Sekundy do další rány; pod nulu jde jen o zbytek snímku, aby kadence nezávisela na FPS.
@@ -66,12 +68,15 @@ func damage() -> float:
 
 ## Kolik vylepšení (šipek i hvězd) už jednotka dostala.
 func steps() -> int:
-	return data.max_level - 1 + stars if stars > 0 else level - 1
+	return stars * data.max_level + level - 1
 
 
-## Hvězda je cesta bez vývoje: k-tá hvězda má 80 % síly, kterou by měl k-tý další stupeň řady
-## naplno vylepšený, a stojí 80 % toho, co by ten stupeň stál.
+## Hvězda je cesta bez vývoje: k-tá hvězda se třemi šipkami má 80 % síly, kterou by měl k-tý další
+## stupeň řady naplno vylepšený, a celá stojí 80 % toho, co by ten stupeň stál. Platí se po krocích.
+## Poslední (velká) hvězda už šipky nemá, je to jeden krok za celý stupeň.
 const STAR_SHARE := 0.8
+## Jak se cena stupně dělí mezi hvězdu a první dvě stříbrné šipky (zbytek je třetí šipka).
+const STAR_SPLIT: Array[float] = [0.33, 0.18, 0.22]
 ## Kde už není do čeho se vyvinout, počítá se pomyslný další stupeň: o tolik silnější a dražší.
 const BEYOND_POWER := 2.5
 const BEYOND_PRICE := 1.5
@@ -119,13 +124,22 @@ static func next_price(unit_data: UnitData) -> float:
 	return sum
 
 
-## Kolikrát silnější je po daném počtu vylepšení (šipky, po nich hvězdy).
-static func power_of(unit_data: UnitData, count: int) -> float:
-	var arrows := unit_data.max_level - 1
-	if count <= arrows:
-		return 1.0 + unit_data.damage_per_level * count
-	var rank := count - arrows
+## Síla naplno vylepšeného k-tého stupně hvězdy (0 = bez hvězdy se třemi šipkami).
+static func _rank_power(unit_data: UnitData, rank: int) -> float:
+	if rank == 0:
+		return 1.0 + unit_data.damage_per_level * (unit_data.max_level - 1)
 	return STAR_SHARE * float(_stage(unit_data, rank)[0]) / _output(unit_data, rank)
+
+
+## Kolikrát silnější je po daném počtu vylepšení. Po hvězdě se k cíli stupně jde po čtvrtinách.
+static func power_of(unit_data: UnitData, count: int) -> float:
+	var size := unit_data.max_level
+	if count < size:
+		return 1.0 + unit_data.damage_per_level * count
+	var rank := count / size
+	if rank >= STARS:
+		return _rank_power(unit_data, STARS)
+	return lerpf(_rank_power(unit_data, rank - 1), _rank_power(unit_data, rank), float(count % size + 1) / size)
 
 
 ## Vylepšení z osady: jméno jednotky -> kolikrát delší dostřel.
@@ -171,9 +185,9 @@ func can_upgrade() -> bool:
 	return data.max_level > 1 and stars < STARS
 
 
-## Šipky jsou plné a další vylepšení je hvězda. S hvězdou už jdou jen hvězdy.
+## Šipky jsou plné a další vylepšení je hvězda.
 func star_next() -> bool:
-	return can_upgrade() and (stars > 0 or level >= data.max_level)
+	return can_upgrade() and level >= data.max_level
 
 
 ## Jakou část ceny jednotky stojí první šipka.
@@ -192,10 +206,20 @@ static func arrow_price(unit_data: UnitData, arrow: int) -> int:
 
 ## Cena vylepšení, když už jich jednotka má "count".
 static func price_of(unit_data: UnitData, count: int) -> int:
-	var arrows := unit_data.max_level - 1
-	if count < arrows:
+	var size := unit_data.max_level
+	if count < size - 1:
 		return arrow_price(unit_data, count)
-	return ceili(STAR_SHARE * float(_stage(unit_data, count - arrows + 1)[1]) / 5.0 - 0.001) * 5
+	var rank := (count + 1) / size
+	var part := (count + 1) % size
+	var total := ceili(STAR_SHARE * float(_stage(unit_data, rank)[1]) / 5.0 - 0.001) * 5
+	if rank >= STARS:
+		return total
+	if part < STAR_SPLIT.size():
+		return roundi(total * STAR_SPLIT[part] / 5.0) * 5
+	var rest := total
+	for share in STAR_SPLIT:
+		rest -= roundi(total * share / 5.0) * 5
+	return rest
 
 
 ## Kolik stála všechna vylepšení dohromady.
@@ -288,7 +312,7 @@ func upgrade() -> void:
 	if can_upgrade():
 		if paid > 0:
 			paid += upgrade_price()
-		if stars == 0 and level < data.max_level:
+		if level < data.max_level:
 			level += 1
 		else:
 			stars += 1
@@ -809,6 +833,10 @@ func _draw_whirl() -> void:
 ## Vpravo nahoře: hvězdy = hodnost, zlaté šipky pod nimi = úroveň.
 func _draw_marks() -> void:
 	var y := -31.0
+	if stars >= STARS:
+		# Poslední hodnost: jedna velká hvězda místo tří.
+		_star(Vector2(20.0, -20.0), 11.0)
+		return
 	if stars > 0:
 		for i in stars:
 			_star(Vector2(24.0 - i * 12.0, y + 6.0), 6.5)
@@ -817,14 +845,14 @@ func _draw_marks() -> void:
 		var tip := Vector2(22.0, y + 2.0 + i * 6.4)
 		var stripe := PackedVector2Array([tip + Vector2(-7.2, 5.6), tip, tip + Vector2(7.2, 5.6)])
 		_over.draw_polyline(stripe, Color(0.17, 0.11, 0.07), 4.8)
-		_over.draw_polyline(stripe, Color(1, 0.85, 0.1), 2.4)
+		_over.draw_polyline(stripe, SILVER if stars > 0 else Color(1, 0.85, 0.1), 2.4)
 
 
 func _star(at: Vector2, radius: float) -> void:
 	var points := PackedVector2Array()
 	for i in 10:
 		points.append(at + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (radius if i % 2 == 0 else radius * 0.45))
-	_over.draw_colored_polygon(points, Color(1, 0.85, 0.1))
+	_over.draw_colored_polygon(points, SILVER)
 	points.append(points[0])
 	_over.draw_polyline(points, Color(0.17, 0.11, 0.07), 1.6)
 

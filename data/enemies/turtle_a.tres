@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Želva"
-max_hp = 1500.0
+max_hp = 1200.0
 speed = 0.4
 reward = 60
 base_damage = 10

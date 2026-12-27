@@ -1291,7 +1291,7 @@ func _save(aside: bool = false) -> void:
 		"food": economy.food, "lives": lives, "placed": placed,
 		"enemies": Enemy.all.map(func(enemy: Enemy) -> Dictionary: return enemy.to_save()),
 		"waves": waves.to_save(), "eko": eko.to_save(), "battle": map.to_save(), "lines": line_steps, "won": _won,
-		"night": _night.to_save(),
+		"night": _night.to_save(), "ranks": 2,
 	}
 	if aside:
 		Save.write_aside(state)
@@ -1355,14 +1355,9 @@ func _load(state: Dictionary) -> void:
 			unit.paid = int(item[4]) if item.size() > 4 else 0
 			if unit.paid <= 0:
 				unit.paid = unit.old_paid()
-			# Starší uložená hra: šipky koupené po hvězdě už nejsou, maso za ně se vrátí.
-			if unit.stars > 0 and unit.level > 1:
-				var back := 0
-				for i in unit.level - 1:
-					back += ceili(Unit.build_price(data) * Unit.ARROW_SHARE * (1.0 + 0.25 * i) * (1 + 2 * unit.stars) / 5.0 - 0.001) * 5
-				unit.level = 1
-				unit.paid = maxi(unit.paid - back, 0)
-				economy.add(back)
+			# Dřív dala jedna hvězda celý stupeň najednou: ať po aktualizaci nezeslábne.
+			if unit.stars > 0 and unit.stars < Unit.STARS and not state.has("ranks"):
+				unit.level = data.max_level
 		elif data is TrapData and map.can_place_trap(cell):
 			var trap: Trap = _put(data, cell)
 			trap.level = clampi(level, 1, 3)
