@@ -353,12 +353,16 @@ func setup(config: GameConfig, updater: Updater) -> void:
 		if data is UnitData and data.unlock_wave > 0:
 			_locked[button] = data
 	_upgrade = _act_button(bottom, "up")
-	_upgrade.pressed.connect(func() -> void: upgrade_pressed.emit())
+	_upgrade.pressed.connect(func() -> void:
+		_peek_until = 0
+		upgrade_pressed.emit())
 	_upgrade_all = _act_button(bottom, "up3")
 	_upgrade_all.custom_minimum_size.x = 174
 	_upgrade_all.pressed.connect(func() -> void: upgrade_all_pressed.emit())
 	_evolve = _act_button(bottom, "")
-	_evolve.pressed.connect(func() -> void: evolve_pressed.emit())
+	_evolve.pressed.connect(func() -> void:
+		_peek_until = 0
+		evolve_pressed.emit())
 	# Přesun má jedno stálé místo úplně vpravo.
 	_move_gap = Control.new()
 	_move_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1140,9 +1144,7 @@ func _input(event: InputEvent) -> void:
 			if _peeking:
 				# Čísla jsou vidět jen po dobu, co prst drží tlačítko.
 				_peeking = false
-				_peek_until = 0
-				if _power != null:
-					_power.visible = false
+				_peek_until = Time.get_ticks_msec() + Bublina.STAY_MS
 			return
 		_bubble.close()
 		if _covered():
@@ -1163,7 +1165,9 @@ func _watch_hold() -> void:
 	if _hold == null or Time.get_ticks_msec() - _hold_since < Bublina.HOLD_MS:
 		return
 	if _hold.is_visible_in_tree() and not _covered():
-		if _hold in [_upgrade, _upgrade_all, _evolve] and _shown != null and is_instance_valid(_shown):
+		if _hold == _upgrade and _shown is Unit and is_instance_valid(_shown) and _shown.star_next() and not Settings.seen_star:
+			explain_star(_shown)
+		elif _hold in [_upgrade, _upgrade_all, _evolve] and _shown != null and is_instance_valid(_shown):
 			# Místo bubliny se ukážou čísla jednotky.
 			_peeking = true
 			_peek_evolve = _hold == _evolve
@@ -2088,7 +2092,7 @@ func _show_power() -> void:
 			_power.show_plan(_shown, plan)
 			return
 	if _shown is Unit:
-		_power.show_unit(_shown, _peeking and _peek_evolve)
+		_power.show_unit(_shown, _peek_evolve)
 	else:
 		_power.show_trap(_shown)
 

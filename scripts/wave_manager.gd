@@ -12,6 +12,9 @@ var wave: int = 0
 var countdown: float = -1.0
 ## Číslo poslední vlny mapy (0 = bez konce).
 var last := 0
+## Násobek odměny za zvíře, které právě vybíhá, a zbytek po zaokrouhlení.
+var _pay := 1.0
+var _carry := 0.0
 
 var _config: GameConfig
 ## Vlny, ze kterých ještě vybíhají: {"queue", "timer", "wave"}. Běží vedle sebe.
@@ -21,6 +24,8 @@ var _extra := 0
 ## Krátká mezera mezi dvěma zvířaty, ať dvě vlny nevyběhnou přes sebe.
 var _gap := 0.0
 const EXTRA := 2
+## Od které vlny slabá zvířata přestanou chodit. Jejich odměny dostanou ta zbylá.
+const RETIRE := {"wolf": 12, "boar": 16}
 const GAP := 0.3
 const ESCORT_GAP := 0.45
 ## Mapa může posunout, od které vlny kdo chodí (0 = vůbec).
@@ -86,9 +91,35 @@ func start_next_wave() -> void:
 	for guest: String in rare:
 		if wave >= int(rare[guest][0]) and randf() < float(rare[guest][1]):
 			queue.insert(randi() % (queue.size() + 1), load("res://data/enemies/%s.tres" % guest))
+	var pay := _retire(queue)
 	if not queue.is_empty():
-		_streams.append({"queue": queue, "timer": 0.0, "wave": wave})
+		_streams.append({"queue": queue, "timer": 0.0, "wave": wave, "pay": pay})
 	wave_started.emit(wave)
+
+
+## Vyřadí z vlny slabá zvířata a vrátí, kolikrát větší odměnu pak mají ostatní.
+func _retire(queue: Array[EnemyData]) -> float:
+	var keep: Array[EnemyData] = []
+	var lost := 0
+	var kept := 0
+	for data in queue:
+		var from: int = RETIRE.get(data.resource_path.get_file().get_basename(), 0)
+		if from > 0 and wave >= from:
+			lost += data.reward
+		else:
+			keep.append(data)
+			kept += data.reward
+	if keep.is_empty() or kept == 0:
+		return 1.0
+	queue.assign(keep)
+	return 1.0 + float(lost) / kept
+
+
+func bounty_of(reward: int) -> int:
+	var exact := reward * _pay + _carry
+	var whole := floori(exact + 0.001)
+	_carry = maxf(exact - whole, 0.0)
+	return whole
 
 
 func _process(delta: float) -> void:
@@ -124,7 +155,9 @@ func _run_streams(delta: float) -> void:
 	_gap = GAP
 	if due["queue"].is_empty():
 		_streams.erase(due)
+	_pay = float(due.get("pay", 1.0))
 	spawn_requested.emit(data, hp_multiplier(due["wave"]))
+	_pay = 1.0
 
 
 ## Kolikrát víc životů mají nepřátelé v dané vlně. Od pozdních vln roste čím dál rychleji.
@@ -138,7 +171,7 @@ func hp_multiplier(number: int) -> float:
 func to_save() -> Dictionary:
 	return {"wave": wave, "countdown": countdown, "extra": _extra,
 		"streams": _streams.map(func(stream: Dictionary) -> Dictionary: return {
-			"wave": stream["wave"], "timer": stream["timer"], "quick": stream.get("quick", 0),
+			"wave": stream["wave"], "timer": stream["timer"], "quick": stream.get("quick", 0), "pay": stream.get("pay", 1.0),
 			"queue": stream["queue"].map(func(data: EnemyData) -> String: return data.resource_path)})}
 
 
@@ -160,7 +193,7 @@ func from_save(state: Dictionary) -> void:
 				queue.append(load(path))
 		if not queue.is_empty():
 			_streams.append({"queue": queue, "timer": _number(stream, "timer", 0.0),
-				"wave": int(stream.get("wave", wave)), "quick": int(stream.get("quick", 0))})
+				"wave": int(stream.get("wave", wave)), "quick": int(stream.get("quick", 0)), "pay": float(stream.get("pay", 1.0))})
 
 
 func _number(state: Dictionary, key: String, otherwise: float) -> float:

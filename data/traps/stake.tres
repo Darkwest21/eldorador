@@ -6,10 +6,10 @@
 [resource]
 script = ExtResource("1")
 display_name = "Kůl"
-cost = 25
+cost = 40
 share = Array[float]([0.1, 0.15, 0.2])
-upgrade_costs = Array[int]([40, 60])
+upgrade_costs = Array[int]([60, 90])
 color = Color(0.3, 0.18, 0.08, 1)
 evolves_to = ExtResource("2")
-evolve_cost = 80
+evolve_cost = 120
 evolve_wave = 6

@@ -483,3 +483,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 123 (27. 12.)
 - Stan: životy u stanu (Enemy.camp). Poslední vlna (waves.last). Maso po restartu 187. Čísla jen při držení. Hvězda zblízka i rychlost. Stručná encyklopedie (Schopnost.short).
+
+## Verze 124 (27. 12.)
+- Trasa protažená za okraj (enemy._past_edge). start_food 200. Hvězda: tip jednou za hru. wave_manager.RETIRE. Kůly o 50 % dražší.

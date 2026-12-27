@@ -134,13 +134,16 @@ func _ready() -> void:
 	hud.maps_opened.connect(func() -> void: get_tree().paused = true)
 	hud.maps_closed.connect(func() -> void: get_tree().paused = game_over)
 	hud.restart_pressed.connect(_again)
-	hud.new_defence_chosen.connect(_new_defence)
+	hud.new_defence_chosen.connect(func() -> void:
+		Settings.seen_star = false
+		_new_defence())
 	hud.defence_restart_chosen.connect(_new_defence.bind(false))
 	hud.new_game_chosen.connect(func(biome: String, seed_: int, difficulty: String, to_village: bool) -> void:
 		Settings.new_biome = biome
 		Settings.new_seed = seed_
 		Settings.new_difficulty = difficulty
 		Settings.village = to_village
+		Settings.seen_star = false
 		_restart())
 	hud.upgrade_pressed.connect(_upgrade_picked)
 	hud.upgrade_all_pressed.connect(_upgrade_all_picked)
@@ -300,7 +303,6 @@ func _note_wave(number: int) -> void:
 
 ## Podle mapy chodí zvířata v jiných vlnách a mění se volná místa.
 func _use_map() -> void:
-	Enemy.camp = map.camp.get_center()
 	waves.shift = map.info.get("waves", {})
 	waves.only = map.info.get("only", false)
 	waves.rare = map.info.get("rare", {})
@@ -380,7 +382,7 @@ const DEFENCE := "tezka"
 func _apply_difficulty() -> void:
 	lives = _max_lives(DEFENCE)
 	_show_lives()
-	economy.food = roundi(CONFIG.start_food * float(Zvirata.DIFFICULTY[DEFENCE]["food"]))
+	economy.food = CONFIG.start_food
 	economy.food_changed.emit(economy.food)
 
 
@@ -730,7 +732,7 @@ func _upgrade_picked() -> void:
 	if picked == null or not picked.can_upgrade():
 		return
 	# Před první hvězdou se jednou vysvětlí, co dělá. Koupí se až dalším ťuknutím.
-	if picked is Unit and picked.star_next() and (not Settings.seen_star or economy.food < picked.upgrade_price()):
+	if picked is Unit and picked.star_next() and not Settings.seen_star:
 		hud.explain_star(picked)
 		return
 	if not economy.spend(picked.upgrade_price()):
@@ -1051,6 +1053,7 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var points := map.lane_points(_next_lane(), route, randf_range(-0.18, 0.18))
 	var multiplier := hp_multiplier * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]) if data.scales else 1.0
 	enemy.setup(data, points, multiplier)
+	enemy.bounty = waves.bounty_of(data.reward)
 	_add_enemy(enemy)
 	# Velká zvířata se ohlásí hned, jak vyběhnou.
 	var kind := data.resource_path.get_file().get_basename()

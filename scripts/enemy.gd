@@ -14,8 +14,6 @@ const Krunyr := preload("res://scripts/efekt_krunyr.gd")
 const Plivanec := preload("res://scripts/efekt_plivanec.gd")
 ## Parasaurolophus: jak dlouho troubí, o kolik a jak dlouho potom ostatní běží rychleji.
 const TOOT_TIME := 1.1
-## Kde stojí stan: kdo k němu dojde, ubere životy hned (ne až za okrajem mapy).
-static var camp := Vector2.INF
 const RUSH := 1.5
 const RUSH_TIME := 3.0
 ## Dilophosaurus: jak daleko doplivne (px) a jak dlouho se napřahuje.
@@ -113,10 +111,26 @@ func setup(enemy_data: EnemyData, points: PackedVector2Array, hp_multiplier: flo
 	hp = max_hp
 	_multiplier = hp_multiplier
 	bounty = data.reward
-	_points = points
-	position = points[0]
+	_points = _past_edge(points)
+	position = _points[0]
 	if data.flying:
 		z_index = 1
+
+
+## Cesta končí na okraji mapy; protáhne se o půl těla, ať zvíře ubere životy, teprve když je celé pryč.
+func _past_edge(points: PackedVector2Array) -> PackedVector2Array:
+	var out := points.duplicate()
+	var last := out.size() - 1
+	if last < 1:
+		return out
+	var end := out[last]
+	var size := Vector2(GameMap.COLS, GameMap.ROWS) * GameMap.TILE
+	if end.x > 1.0 and end.x < size.x - 1.0 and end.y > 1.0 and end.y < size.y - 1.0:
+		return out
+	if end.x < -1.0 or end.x > size.x + 1.0 or end.y < -1.0 or end.y > size.y + 1.0:
+		return out
+	out[last] = end + out[last - 1].direction_to(end) * (maxf(data.body.x, data.radius * 2.0) / 2.0 + 8.0)
+	return out
 
 
 func route() -> PackedVector2Array:
@@ -194,7 +208,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	_walk(_step(delta))
-	if alive and (_next >= _points.size() or (_next >= _points.size() - 1 and position.distance_to(camp) < 40.0 + data.radius)):
+	if alive and _next >= _points.size():
 		alive = false
 		_leave()
 		reached_base.emit(self)
