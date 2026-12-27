@@ -448,3 +448,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 114 (27. 12.)
 - Při odstraňování překážky jen nářadí v jejím políčku (dělník se překrýval s jednotkou). Nová ikona krumpáče.
 - Údolí: jen 9 překážek (dřív přes 25), bez soba. Ve výběru map už se nepíše o výhře.
+
+## Verze 115 (27. 12.)
+- Výběr mapy: karty se zmenšují podle počtu (1, 2, 2+1, 2x2), pátá mapa (Temný les) na druhé stránce za šipkou. Náhledy jsou fotky v art/mapy (po změně mapy znovu vyfotit: nastroje/nahledy.gd a oříznout y 72-648).
+- Nový zvuk prohry sladěný s animací.

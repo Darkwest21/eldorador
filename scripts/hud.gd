@@ -183,7 +183,6 @@ var _open_kinds: Array = EKO.UNLOCKS.keys()
 var _waiting_cards: Array = []
 var _cards_shown: Array = []
 const Mapy := preload("res://scripts/mapy.gd")
-const Mapka := preload("res://scripts/mapka.gd")
 
 signal pick_toggled(on: bool)
 signal map_chosen(id: String)
@@ -219,6 +218,11 @@ var _menu: Control
 var _defence: Button
 var _map_play: Button
 var _picked_map := ""
+## Kolik map je na jedné stránce výběru; další (Temný les) je na druhé.
+const MAP_PAGE := 4
+var _map_page := 0
+var _map_next: Button
+var _map_prev: Button
 var _village: Button
 var _new_game: Button
 var _menu_box: VBoxContainer
@@ -1283,37 +1287,61 @@ func open_maps() -> void:
 		pick_toggled.emit(false)
 	if _maps == null:
 		_build_maps()
-	var shown: Array = Mapy.ORDER.filter(func(id: String) -> bool: return Mapy.unlocked(id) or id == Settings.battle_map)
-	# Do čtyř map dva sloupce, pak tři menší.
-	var columns := 3 if shown.size() > 4 else 2
-	var width := 400.0 if columns == 3 else 460.0
-	for id: String in _map_cards:
-		var card: Button = _map_cards[id]
-		card.visible = shown.has(id)
-		if not card.visible:
-			continue
-		var i := shown.find(id)
-		var in_row := mini(shown.size() - (i / columns) * columns, columns)
-		var left := 640.0 - (in_row * width + (in_row - 1) * 20.0) / 2.0
-		card.size = Vector2(width, 222)
-		card.position = Vector2(left + (i % columns) * (width + 20.0), 90 + (i / columns) * 238)
-		var picture: Control = card.get_child(0)
-		picture.position.x = (width - picture.size.x) / 2.0
-		var name_label: Control = card.get_child(1)
-		name_label.size.x = width
-	_select_map("")
+	_map_page = maxi(Mapy.ORDER.find(Settings.battle_map), 0) / MAP_PAGE
+	_show_map_page()
 	_maps.visible = true
 	_maps.move_to_front()
 	_appear(_maps)
 	maps_opened.emit()
 
 
-## Vybraná karta zežloutne a dole se ukáže, co na té mapě čeká.
-func _select_map(id: String) -> void:
+## Jedna mapa = velká karta, dvě vedle sebe, tři a čtyři ve dvou řadách.
+func _map_rect(i: int, count: int) -> Rect2:
+	if count == 1:
+		return Rect2(110, 82, 1060, 486)
+	if count == 2:
+		return Rect2(30 + i * 620, 188, 600, 279)
+	var x := 383.0 if count == 3 and i == 2 else 116.0 + (i % 2) * 534.0
+	return Rect2(x, 80 + (i / 2) * 254, 514, 240)
+
+
+## Ukáže stránku výběru; slide = ze které strany karty přijedou.
+func _show_map_page(slide: int = 0) -> void:
+	var shown: Array = Mapy.ORDER.filter(func(id: String) -> bool: return Mapy.unlocked(id) or id == Settings.battle_map)
+	var cards: Array = shown.filter(func(id: String) -> bool: return Mapy.ORDER.find(id) / MAP_PAGE == _map_page)
+	for id: String in _map_cards:
+		_map_cards[id].visible = cards.has(id)
+	for i in cards.size():
+		var card: Button = _map_cards[cards[i]]
+		var rect := _map_rect(i, cards.size())
+		card.position = rect.position
+		card.size = rect.size
+		var picture: Control = card.get_child(0)
+		picture.size = rect.size - Vector2(16, 16)
+		var plate: Label = card.get_child(1)
+		plate.add_theme_font_size_override("font_size", 32 if cards.size() == 1 else 24)
+		plate.reset_size.call_deferred()
+		if slide != 0:
+			card.position.x += slide * 260.0
+			card.create_tween().tween_property(card, "position:x", rect.position.x, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_appear(card)
+	_map_next.visible = shown.any(func(id: String) -> bool: return Mapy.ORDER.find(id) / MAP_PAGE > _map_page)
+	_map_prev.visible = _map_page > 0
+	# Jediná mapa na stránce je rovnou vybraná, ať stačí jedno ťuknutí na Hrát.
+	_select_map(cards[0] if cards.size() == 1 else "", false)
+
+
+func _turn_maps(step: int) -> void:
+	_map_page += step
+	_show_map_page(step)
+
+
+## Vybraná karta zežloutne a po ťuknutí se dole ukáže, co na té mapě čeká.
+func _select_map(id: String, describe: bool = true) -> void:
 	_picked_map = id
 	for other: String in _map_cards:
 		_paint(_map_cards[other], other == id)
-	_map_note.text = "Ťukni na mapu" if id == "" else str(Mapy.MAPS[id]["info"])
+	_map_note.text = "Ťukni na mapu" if id == "" else str(Mapy.MAPS[id]["info"]) if describe else ""
 	_map_play.visible = id != ""
 
 
@@ -1335,29 +1363,31 @@ func _build_maps() -> void:
 	title.position = Vector2(0, 14)
 	title.size = Vector2(1280, 56)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for i in Mapy.ORDER.size():
-		var id: String = Mapy.ORDER[i]
-		var info: Dictionary = Mapy.MAPS[id]
+	for id: String in Mapy.ORDER:
 		var card := _button(_maps, "")
-		card.position = Vector2(170 + (i % 2) * 480, 80 + (i / 2) * 274)
-		card.size = Vector2(460, 262)
-		var picture := Mapka.new()
-		picture.info = info
-		picture.position = Vector2(70, 10)
-		picture.size = Vector2(320, 144)
+		# Náhled je fotka bojiště (art/mapy), okraj karty ukazuje výběr.
+		var picture := TextureRect.new()
+		picture.texture = load("res://art/mapy/%s.jpg" % id)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		picture.position = Vector2(8, 8)
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(picture)
-		var name_label := _label(card)
-		name_label.text = info["name"]
-		name_label.position = Vector2(0, 156)
-		name_label.size = Vector2(460, 34)
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		for part: Control in [picture, name_label]:
-			part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.size = Vector2(460, 222)
-		picture.position = Vector2(70, 14)
-		name_label.position = Vector2(0, 170)
+		var plate := _label(card)
+		plate.text = Mapy.MAPS[id]["name"]
+		var back_plate := StyleBoxFlat.new()
+		back_plate.bg_color = Color(0.06, 0.09, 0.06, 0.88)
+		back_plate.set_corner_radius_all(12)
+		back_plate.set_content_margin_all(6)
+		back_plate.content_margin_left = 18
+		back_plate.content_margin_right = 18
+		plate.add_theme_stylebox_override("normal", back_plate)
+		plate.position = Vector2(20, 20)
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.pressed.connect(func() -> void: _select_map(id))
 		_map_cards[id] = card
+	_map_next = _page_arrow(1, Vector2(1190, 270))
+	_map_prev = _page_arrow(-1, Vector2(18, 270))
 	_map_note = _label(_maps)
 	_map_note.custom_minimum_size = Vector2(620, 0)
 	_map_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1380,6 +1410,22 @@ func _build_maps() -> void:
 			close_maps()
 		else:
 			map_chosen.emit(_picked_map))
+
+
+## Šipka na další nebo předchozí stránku map.
+func _page_arrow(step: int, at: Vector2) -> Button:
+	var button := _button(_maps, "")
+	button.position = at
+	button.custom_minimum_size = Vector2(72, 110)
+	button.size = Vector2(72, 110)
+	_paint(button, true)
+	var tip := Polygon2D.new()
+	tip.polygon = PackedVector2Array([Vector2(-14 * step, -28), Vector2(18 * step, 0), Vector2(-14 * step, 28)])
+	tip.color = CREAM
+	tip.position = Vector2(36, 53)
+	button.add_child(tip)
+	button.pressed.connect(_turn_maps.bind(step))
+	return button
 
 
 ## Úvodní menu. Leží pod nastavením, takže nastavení se otevírá nad ním.

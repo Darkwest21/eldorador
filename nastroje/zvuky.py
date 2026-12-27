@@ -160,15 +160,57 @@ def battle():
     drum = decay(sweep(120, 55, 0.3), 0.09) + 0.5 * decay(low(noise(0.3), 500), 0.05)
     save("alarm", mix((0, drum), (0.14, 0.9 * drum), (0, 0.25 * decay(tone(440, 0.4, (1, 0.5, 0.3)), 0.15, 0.02))), 0.85)
 
-    def blow(freq, seconds):
-        s = t(seconds)
-        x = low(saw(2 * np.pi * freq * s * (1 + 0.004 * np.sin(2 * np.pi * 5 * s))), 1100)
-        return x * np.minimum(1, s / 0.07) * np.minimum(1, (seconds - s) / 0.12)
-
-    save("lose", mix((0, blow(220, 0.4)), (0.38, blow(175, 0.4)), (0.76, blow(131, 1.1))), 0.6)
+    lose()
     save("mud", mix((0, decay(low(noise(0.22), 600), 0.06, 0.02)), (0.03, 0.7 * decay(sweep(130, 320, 0.12), 0.05, 0.02))), 0.5)
     save("stake", mix((0, decay(band(noise(0.1), 250, 1400), 0.015)), (0.015, 0.5 * decay(band(noise(0.06), 400, 1800), 0.012)),
                       (0, 0.9 * decay(sweep(170, 80, 0.08), 0.025))), 0.45)
+
+
+def lose():
+    """Prohra, sladěná s animací: srdce dotluče a praskne, smečka rve tábor, nakonec smutné rohy."""
+    own = np.random.default_rng(11)
+
+    def hiss(seconds):
+        return own.uniform(-1, 1, int(RATE * seconds))
+
+    def drum(f0, seconds=0.7, tau=0.17):
+        n = int(RATE * seconds)
+        body = sweep(f0 * 1.6, f0, seconds) + 0.45 * sweep(f0 * 3.1, f0 * 2.0, seconds)
+        skin = low(hiss(seconds)[:n], 700)
+        return decay(body[:n], tau, 0.004) + 0.7 * decay(skin, tau * 0.35, 0.002)
+
+    def horn(freq, seconds, attack=0.16, release=0.45):
+        """Hebký roh: pár nízkých harmonických, mírné chvění, pomalý náběh."""
+        s = t(seconds)
+        vib = 0.0045 * np.sin(2 * np.pi * 4.6 * s) * np.minimum(1, s / 0.5)
+        phase = 2 * np.pi * freq * np.cumsum(1 + vib) / RATE
+        x = sum(a * np.sin(phase * k) for k, a in ((1, 1.0), (2, 0.5), (3, 0.28), (4, 0.12), (5, 0.06)))
+        x = x + 0.5 * sum(a * np.sin(phase * 1.004 * k) for k, a in ((1, 1.0), (2, 0.4)))
+        x = low(x, 1300)
+        return x * np.minimum(1, s / attack) ** 1.5 * np.minimum(1, (seconds - s) / release)
+
+    def hall(x, mix_=0.32):
+        """Dozvuk, ať to zní v krajině a ne z krabičky."""
+        out = np.concatenate([x, np.zeros(int(RATE * 0.9))])
+        wet = np.zeros_like(out)
+        for delay, gain in ((0.043, 0.74), (0.059, 0.71), (0.071, 0.68), (0.089, 0.64)):
+            d = int(RATE * delay)
+            line = np.zeros(d + 1)
+            line[0], line[d] = 1.0, -gain
+            wet += lfilter([0.0] * d + [1.0], line, out)
+        return out + mix_ * low(wet, 1800) / 4
+
+    beat = drum(92, 0.35, 0.07)
+    burst = mix((0, drum(62, 1.2, 0.33)), (0, 0.55 * decay(low(hiss(0.8), 420), 0.2, 0.004)))
+    # Tichý temný tón pod trháním tábora (a moll), pomalu sílí.
+    dread = mix((0, horn(110, 3.6, 1.6, 0.9)), (0, 0.6 * horn(130.8, 3.6, 2.0, 0.9)), (0.4, 0.45 * horn(164.8, 3.2, 2.0, 0.9)))
+    song = mix((0, horn(329.6, 0.62, 0.09, 0.2)), (0.52, horn(261.6, 0.62, 0.09, 0.2)), (1.04, horn(246.9, 0.5, 0.08, 0.2)),
+               (1.48, horn(220, 1.5, 0.12, 1.1)),
+               (0, 0.5 * horn(220, 1.1, 0.12, 0.3)), (1.04, 0.5 * horn(164.8, 0.55, 0.1, 0.25)),
+               (1.48, 0.55 * horn(130.8, 1.5, 0.2, 1.1)), (1.48, 0.55 * horn(110, 1.5, 0.2, 1.1)))
+    x = mix((0.0, 0.75 * beat), (0.22, 0.6 * beat), (0.55, 1.5 * burst), (1.0, 0.22 * dread),
+            (4.1, 1.2 * drum(70, 1.0, 0.28)), (4.3, 0.55 * song), (5.78, 0.9 * drum(66, 1.0, 0.3)))
+    save("lose", hall(x), 0.85)
 
 
 def knock(freq, tau, seconds=0.14, click=0.8):
