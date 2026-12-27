@@ -7,7 +7,7 @@
 script = ExtResource("1")
 display_name = "Prak"
 cost = 60
-damage = 22.0
+damage = 26.0
 skill = "twin"
 skill_every = 3
 damage_per_level = 0.3333333

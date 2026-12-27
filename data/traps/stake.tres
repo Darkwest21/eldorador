@@ -7,7 +7,7 @@
 script = ExtResource("1")
 display_name = "Kůl"
 cost = 25
-share = Array[float]([0.08, 0.12, 0.16])
+share = Array[float]([0.1, 0.15, 0.2])
 upgrade_costs = Array[int]([40, 60])
 color = Color(0.3, 0.18, 0.08, 1)
 evolves_to = ExtResource("2")

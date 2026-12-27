@@ -48,6 +48,7 @@ var _won := false
 ## Nedávno poražení (pro smrťáka).
 var _fallen: Array = []
 const Noc := preload("res://scripts/noc.gd")
+const Nacitam := preload("res://scripts/nacitam.gd")
 const ZOMBIE := preload("res://data/enemies/zombie.tres")
 var _night: Noc
 ## Testovací hra: drží se od startu scény, aby nikdy nepřepsala opravdové uložení.
@@ -77,6 +78,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	var veil := get_tree().root.get_node_or_null(Nacitam.NAME)
+	if veil != null:
+		veil.leave.call_deferred()
 	var config: GameConfig = CONFIG
 	Hlaseni.listen()
 	Engine.time_scale = Settings.speed
@@ -361,7 +365,7 @@ func _change_map(id: String) -> void:
 	Settings.village = false
 	_started = false
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	_reload()
 
 
 ## Životy základny a jídlo na začátku podle obtížnosti (jen u nové hry).
@@ -400,7 +404,7 @@ func _new_village(biome: String, seed_: int) -> void:
 	_started = false
 	Settings.resume = true
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	_reload()
 
 
 ## Uložená hra s nedotčenou obranou a danou osadou.
@@ -422,7 +426,7 @@ func _new_defence(choose: bool = true) -> void:
 	Settings.resume = true
 	Settings.offer_maps = choose
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	_reload()
 
 
 ## Stav hry do hlášení chyby.
@@ -478,7 +482,7 @@ func _again() -> void:
 		Settings.village = false
 		Settings.resume = true
 		get_tree().paused = false
-		get_tree().reload_current_scene()
+		_reload()
 		return
 	Settings.new_biome = eko.biome
 	Settings.new_difficulty = eko.difficulty
@@ -547,7 +551,7 @@ func _show_menu() -> void:
 	# Po prohře se obrana načte čistá, v menu tak zůstane Obrana i Osada.
 	if game_over and not _testing:
 		get_tree().paused = false
-		get_tree().reload_current_scene()
+		_reload()
 		return
 	Settings.resume = false
 	_save()
@@ -1241,7 +1245,7 @@ func _on_settings_closed() -> void:
 		# Zapnutí pracuje s kopií hry, vypnutí se vrátí k opravdové.
 		Settings.resume = not hud.menu_open() and not game_over
 		Settings.village = village
-		get_tree().reload_current_scene.call_deferred()
+		_reload.call_deferred()
 	Engine.time_scale = Settings.speed
 	preview.queue_redraw()
 	get_tree().paused = game_over or hud.menu_open() or hud.pause_open()
@@ -1255,7 +1259,7 @@ func _restart() -> void:
 	Settings.save_all()
 	Settings.skip_menu = true
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	_reload()
 
 
 # --- Uložení a načtení ---
@@ -1352,3 +1356,15 @@ func _load(state: Dictionary) -> void:
 	# Obrana začatá od nuly: životy a jídlo podle obtížnosti osady.
 	if not state.has("lives"):
 		_apply_difficulty()
+
+
+## Nové sestavení hry za závojem "Načítám…". Stará scéna mezitím stojí, ať nic nepřeuloží.
+func _reload() -> void:
+	var tree := get_tree()
+	if tree.root.has_node(Nacitam.NAME):
+		return
+	tree.root.add_child(Nacitam.new())
+	process_mode = Node.PROCESS_MODE_DISABLED
+	await tree.process_frame
+	await tree.process_frame
+	tree.reload_current_scene()

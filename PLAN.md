@@ -456,3 +456,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 116 (27. 12.)
 - Tři šipky: nové plan() u jednotek a pastí, kroky až na maximum včetně vývoje (hvězdy jen u těch, co se už nevyvíjí). Po podržení panel ukáže konečné hodnoty a obrázek výsledné jednotky.
 - Soutěska a Brod: velcí dinosauři nechodí, compsognathus (od 10. vlny, 5 %) a velociraptor (od 16., 3 %) jen po jednom.
+
+## Verze 117 (27. 12.)
+- Šipky: cena = ARROW_SHARE (0,2) × cena jednotky × (1, 1,25, 1,5), po hvězdě ×(1+2×hvězdy). Hvězdy a vývoj řady beze změny.
+- Kámen 50 masa / 12 poškození, prak 26, oštěp 100. Vlny: late_wave 8, hp_late_growth 0,03 (dřív 5 a 0,015). Kůl 10/15/20, Kůly 25/30/35 %.
+- Odhad z bota (test hry bez hráče): Údolí a Soutěska jdou dohrát, Temný les padá už ve 3.–5. vlně (před změnou i po ní), neupravován.
+- scripts/nacitam.gd: závoj při znovunačtení; restart obrany po prvním ťuknutí zlatý a pulzuje.

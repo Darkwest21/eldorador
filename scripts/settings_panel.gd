@@ -19,8 +19,8 @@ var _again: Button
 var _menu_button: Button
 var _game_row: HBoxContainer
 var _defence_again: Button
-var _defence_note: Label
 var _sure := false
+var _pulse: Tween
 var _speed_buttons: Array[Button] = []
 var _graphics: PanelContainer
 var _fps_free: Button
@@ -111,13 +111,10 @@ func setup(updater: Updater) -> void:
 		# Na dvě ťuknutí, ať se rozehraný boj nesmaže omylem.
 		if not _sure:
 			_sure = true
-			_defence_again.icon = Art.named("ico_check")
-			_defence_note.text = "Ťukni znovu: obrana od začátku"
+			_arm_defence(true)
 		else:
 			close()
 			defence_restart.emit())
-	_defence_note = _label(icons, "", 22)
-	_defence_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	# Nová hra se zakládá jen z hlavního menu, tady zůstává skrytá.
 	_game_row = _row(box)
@@ -151,6 +148,31 @@ func setup(updater: Updater) -> void:
 	_updater.changed.connect(_show_update)
 	_show_update()
 	_build_graphics()
+
+
+## Po prvním ťuknutí se restart roztáhne, zezlátne, pulzuje a řekne si o druhé.
+func _arm_defence(on: bool) -> void:
+	if _pulse != null:
+		_pulse.kill()
+		_pulse = null
+	_defence_again.modulate = Color.WHITE
+	_defence_again.text = "Ťukni znovu!" if on else ""
+	_defence_again.icon = Art.named("ico_check" if on else "ico_set_restart")
+	# S nápisem stojí ikonka vlevo, ať se nepřekrývají.
+	_defence_again.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_CENTER
+	_defence_again.custom_minimum_size.x = 360 if on else 102
+	_defence_again.add_theme_font_size_override("font_size", 34)
+	var normal := Color(0.82, 0.52, 0.12) if on else Color(0.59, 0.29, 0.22)
+	for state: String in ["normal", "hover", "pressed"]:
+		var style := _flat(normal if state == "normal" else normal.lightened(0.12))
+		if on:
+			style.set_border_width_all(4)
+			style.border_color = Color(1.0, 0.95, 0.75)
+		_defence_again.add_theme_stylebox_override(state, style)
+	if on:
+		_pulse = _defence_again.create_tween().set_loops()
+		_pulse.tween_property(_defence_again, "modulate", Color(1.3, 1.25, 1.1), 0.35)
+		_pulse.tween_property(_defence_again, "modulate", Color.WHITE, 0.35)
 
 
 func _icon_button(parent: Node, art: String, size_: Vector2, picture: int) -> Button:
@@ -288,8 +310,7 @@ func _set_picture(light: bool) -> void:
 
 func open(from_menu: bool = false, village: bool = false) -> void:
 	_sure = false
-	_defence_again.icon = Art.named("ico_set_restart")
-	_defence_note.text = ""
+	_arm_defence(false)
 	_defence_again.visible = not from_menu and not village
 	_again.text = "Začít hru znovu"
 	# Nová hra se zakládá jen z hlavního menu.

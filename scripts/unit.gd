@@ -104,17 +104,25 @@ func star_next() -> bool:
 	return can_upgrade() and level >= data.max_level
 
 
+## Jakou část ceny jednotky stojí první šipka.
+const ARROW_SHARE := 0.2
+
+
 ## Každé další vylepšení je dražší.
 func upgrade_price() -> int:
 	return price_of(data, steps())
 
 
-## Cena vylepšení, když už jich jednotka má "count". Hvězda stojí aspoň dvojnásobek vývoje,
-## jinak by se vývoj nevyplatil. Kdo se už vyvinout nemůže, platí za hvězdu dvojnásobek.
+## Cena vylepšení, když už jich jednotka má "count". Šipka stojí asi pětinu ceny jednotky,
+## ať se vylepšování vyplatí víc než kupovat další. Po hvězdě jsou šipky dražší (i přidávají víc).
+## Hvězda stojí aspoň dvojnásobek vývoje, jinak by se vývoj nevyplatil. Kdo se už vyvinout
+## nemůže, platí za hvězdu dvojnásobek.
 static func price_of(unit_data: UnitData, count: int) -> int:
+	var arrow := count % unit_data.max_level
+	if arrow != unit_data.max_level - 1:
+		var rank := count / unit_data.max_level
+		return ceili(build_price(unit_data) * ARROW_SHARE * (1.0 + 0.25 * arrow) * (1 + 2 * rank) / 5.0 - 0.001) * 5
 	var price := unit_data.upgrade_cost * (count + 1)
-	if (count + 1) % unit_data.max_level != 0:
-		return price
 	if unit_data.evolves_to == null:
 		return price * 2
 	return maxi(price, 2 * unit_data.evolve_cost * ((count + 1) / unit_data.max_level))
