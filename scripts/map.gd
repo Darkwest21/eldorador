@@ -56,6 +56,16 @@ var _blocked: Dictionary = {}
 var _scenery: Dictionary = {}
 var _land: ArrayMesh
 var _roof: Node2D
+## Zvíře ve skále není vidět vůbec, ať je sebevětší: co z něj (i z pruhu životů) zasahuje do tunelu, se nekreslí.
+var rock_cover: ShaderMaterial
+const COVER := """shader_type canvas_item;
+uniform vec4 hole;
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() { if (at.x > hole.x && at.x < hole.z && at.y > hole.y && at.y < hole.w) { discard; } }
+"""
+## Překážky, které zrovna kreslí hříčka (naklonění, třesení).
+var tucked: Dictionary = {}
 ## 1..0 po zásahu základny, tábor se třese.
 var _shake: float = 0.0
 var _clock: float = 0.0
@@ -117,7 +127,14 @@ func _build() -> void:
 	if _roof != null:
 		_roof.queue_free()
 		_roof = null
+	tucked.clear()
+	rock_cover = null
 	if not _tunnel.is_empty():
+		var shader := Shader.new()
+		shader.code = COVER
+		rock_cover = ShaderMaterial.new()
+		rock_cover.shader = shader
+		_update_cover()
 		# Střecha tunelu se kreslí nad zvířaty, která jím jdou.
 		_roof = Node2D.new()
 		_roof.draw.connect(_draw_roof)
@@ -275,7 +292,23 @@ func hit_camp() -> void:
 	_shake = 1.0
 
 
+## Kde na obrazovce skála zrovna je (bojiště se dá posouvat a přibližovat). Nahoře a dole s rezervou,
+## ať nevykukuje hlava obra ani jeho životy.
+func _update_cover() -> void:
+	var low := Vector2i(COLS, ROWS)
+	var high := Vector2i.ZERO
+	for cell: Vector2i in _tunnel:
+		low = low.min(cell)
+		high = high.max(cell + Vector2i.ONE)
+	var space := get_global_transform() if is_inside_tree() else transform
+	var from := space * (Vector2(low) * TILE - Vector2(0, 100))
+	var to := space * (Vector2(high) * TILE + Vector2(0, 100))
+	rock_cover.set_shader_parameter("hole", Vector4(from.x, from.y, to.x, to.y))
+
+
 func _process(delta: float) -> void:
+	if rock_cover != null:
+		_update_cover()
 	_clock += delta
 	if _shake > 0.0:
 		_shake = maxf(_shake - delta * 2.0, 0.0)
@@ -376,6 +409,16 @@ func free_near(cell: Vector2i) -> Vector2i:
 	return cell
 
 
+## Nejbližší volné pole pro jednotku; (-1, -1) = žádné.
+func nearest_free(cell: Vector2i) -> Vector2i:
+	for ring in range(1, COLS):
+		for y in range(-ring, ring + 1):
+			for x in range(-ring, ring + 1):
+				if can_place_unit(cell + Vector2i(x, y)):
+					return cell + Vector2i(x, y)
+	return Vector2i(-1, -1)
+
+
 func _draw_water() -> void:
 	var square := Vector2(TILE, TILE)
 	for cell: Vector2i in _water:
@@ -398,35 +441,45 @@ func _draw_water() -> void:
 		Fx.dot(self, at + Vector2(-2, -2) * t, 1.0 + 1.5 * t, Color(0.75, 0.7, 0.8, 0.8 * (1.0 - t)))
 
 
+## [obrázek, obdélník, posun stínu] překážky na poli.
+func obstacle_picture(cell: Vector2i) -> Array:
+	var art: String = obstacles[cell]
+	var planted := _planted.has(cell)
+	var size: float = _planted[cell] if planted else Mapy.SIZE[art]
+	# U kraje mapy menší, ať koruna nezmizí pod lištou ani za okrajem.
+	var edge := cell.x == 0 or cell.x == COLS - 1 or cell.y == 0 or cell.y == ROWS - 1
+	if edge:
+		size = minf(size, 70.0)
+	# Kde má všechno sedět do čtverců, nesmí kresba z políčka přečnívat.
+	var tight: bool = info.get("tight", false)
+	if tight:
+		size = minf(size, float(TILE))
+	# Spodek kresby sedí u spodku pole, koruny stromů přesahují nahoru.
+	# Stromy z výzdoby zůstávají uprostřed políčka, ať nepřečnívají přes okraj.
+	var corner := Vector2(-size / 2.0, -size / 2.0 if planted or tight else 30.0 - size * 0.88)
+	if edge and cell.y == ROWS - 1:
+		corner.y = minf(corner.y, 34.0 - size)
+	var shade := Vector2(0, size * 0.36) if planted or tight else Vector2(0, 22)
+	return [Art.named(art if planted else Art.varied(art, cell)), Rect2(cell_center(cell) + corner, Vector2(size, size)), shade]
+
+
 func _draw_obstacles() -> void:
 	var order: Array = obstacles.keys()
 	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y)
 	var font := ThemeDB.fallback_font
 	for cell: Vector2i in order:
-		var art: String = obstacles[cell]
-		var planted := _planted.has(cell)
-		var size: float = _planted[cell] if planted else Mapy.SIZE[art]
-		# U kraje mapy menší, ať koruna nezmizí pod lištou ani za okrajem.
-		var edge := cell.x == 0 or cell.x == COLS - 1 or cell.y == 0 or cell.y == ROWS - 1
-		if edge:
-			size = minf(size, 70.0)
-		# Kde má všechno sedět do čtverců, nesmí kresba z políčka přečnívat.
-		var tight: bool = info.get("tight", false)
-		if tight:
-			size = minf(size, float(TILE))
 		var at := cell_center(cell)
 		var busy := digging.has(cell)
-		var shake := 0.0
-		if busy:
-			var phase := fposmod(float(digging[cell]) / SWING, 1.0)
-			shake = sin(phase * 40.0) * 3.0 * maxf(0.0, 1.0 - (1.0 - phase) * 5.0)
-		Fx.soft(self, at + (Vector2(0, size * 0.36) if planted or tight else Vector2(0, 22)), size * 0.32, Color(0, 0, 0, 0.3))
-		# Spodek kresby sedí u spodku pole, koruny stromů přesahují nahoru.
-		# Stromy z výzdoby zůstávají uprostřed políčka, ať nepřečnívají přes okraj.
-		var corner := Vector2(-size / 2.0 + shake, -size / 2.0 if planted or tight else 30.0 - size * 0.88)
-		if edge and cell.y == ROWS - 1:
-			corner.y = minf(corner.y, 34.0 - size)
-		draw_texture_rect(Art.named(art if planted else Art.varied(art, cell)), Rect2(at + corner, Vector2(size, size)), false)
+		if not tucked.has(cell):
+			var shake := 0.0
+			if busy:
+				var phase := fposmod(float(digging[cell]) / SWING, 1.0)
+				shake = sin(phase * 40.0) * 3.0 * maxf(0.0, 1.0 - (1.0 - phase) * 5.0)
+			var picture := obstacle_picture(cell)
+			var box: Rect2 = picture[1]
+			Fx.soft(self, at + picture[2], box.size.x * 0.32, Color(0, 0, 0, 0.3))
+			box.position.x += shake
+			draw_texture_rect(picture[0], box, false)
 		if busy:
 			var work: Dictionary = clearing_of(cell)
 			var step := fposmod(1.0 - float(digging[cell]) / SWING, 1.0)

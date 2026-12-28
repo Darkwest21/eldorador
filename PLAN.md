@@ -525,3 +525,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 133 (28. 12.)
 - Darkwest: v Soutěsce musí objekty sedět do čtverců; 22 vln. Hory 2×2 a prostřední 3×3, tunel přesně 3×2, překážky nejvýš 64 bodů, stan 2×2, nový náhled mapy. Volba "tight" v mapy.gd.
 - Soutěska, zvířata (návrh, čeká na schválení): dingo, hyena, papoušek místo holuba, slon místo mamuta, žirafa místo medvěda, marabu místo Černé královny; z Údolí aspoň ze začátku nikdo. Boss nosorožec: narazí do protější strany a omráčí jednotky v bloku asi 2×2 na 2,5 s. Co dalšího do mapy, se teprve vymýšlí.
+
+## Verze 134 (29. 12.)
+- Darkwest: zvířata ve skále Soutěsky nesmí být vidět ani s ukazatelem životů (shader map.rock_cover na pozemní nepřátele, díra podle tunelu).
+- Darkwest: hříčky na ťukání bez vlivu na hru (scripts/hricky.gd): strom = po 3 ťuknutích jablko, kámen = po 5 se nakloní a červík si ho stáhne zpět, jezero aspoň 2×2 = po 20 obří ryba, hora = po 5 balvan, který zůstane na hoře.
+- Oprava: uložená jednotka na nově zablokovaném poli se přesune na nejbližší volné (dřív by zmizela).
+- Čeká: překreslit žirafu, slona, marabu a nosorožce (boss, rozzuří se a rozeběhne) a ukázat návrh.

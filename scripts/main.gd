@@ -1,6 +1,7 @@
 extends Node2D
 ## Propojuje mapu, ekonomiku, vlny a rozhraní.
 
+const Hricky := preload("res://scripts/hricky.gd")
 const Hlaseni := preload("res://scripts/hlaseni.gd")
 const Srdce := preload("res://scripts/srdce.gd")
 const Porazka := preload("res://scripts/porazka.gd")
@@ -45,6 +46,8 @@ var game_over: bool = false
 var village: bool = false
 ## V téhle obraně už se výhra ukázala.
 var _won := false
+## Hříčky na ťukání do mapy, na hru vliv nemají.
+var _hricky: Hricky
 ## Nedávno poražení (pro smrťáka).
 var _fallen: Array = []
 const Noc := preload("res://scripts/noc.gd")
@@ -90,6 +93,9 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.11, 0.129, 0.118))
 	Castice.battle = Castice.new()
 	map.add_child(Castice.battle)
+	_hricky = Hricky.new()
+	_hricky.map = map
+	map.add_child(_hricky)
 	map.load_map(Settings.battle_map if Mapy.unlocked(Settings.battle_map) else "udoli", _new_variant())
 	map.cleared_obstacle.connect(_on_cleared)
 	map.erupted.connect(_on_erupted)
@@ -709,6 +715,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		preview.clear()
 		hud.set_hint("")
 		return
+	_hricky.tap(cell, (map.make_input_local(mouse) as InputEventMouse).position)
 	if map.obstacles.has(cell):
 		var work := map.clearing_of(cell)
 		preview.clear()
@@ -1156,6 +1163,8 @@ func _add_enemy(enemy: Enemy) -> void:
 	enemy.summoned.connect(_on_summon)
 	enemy.raising.connect(_on_raise)
 	entities.add_child(enemy)
+	if not enemy.data.flying:
+		enemy.material = map.rock_cover
 
 
 ## Co řezbář vyrobil pro obranu, hned platí.
@@ -1404,30 +1413,29 @@ func _load(state: Dictionary) -> void:
 	line_steps = state["lines"].duplicate() if state.get("lines") is Dictionary else {}
 	for base: Resource in _bases():
 		_apply_line(base)
+	var homeless: Array = []
 	for item in state["placed"]:
 		var cell := Vector2i(int(item[0]), int(item[1]))
 		var path := str(item[2])
 		var level := int(item[3])
 		var data: Resource = load(path) if ResourceLoader.exists(path) else null
-		if data is UnitData and map.can_place_unit(cell, true):
-			cell = map.free_near(cell)
-			# Když se po aktualizaci na místě jednotky ocitla překážka, ustoupí jí.
-			if map.obstacles.has(cell):
-				map.obstacles.erase(cell)
-				map.removed.append(cell)
-			var unit: Unit = _put(data, cell)
-			unit.level = clampi(int(item[3]), 1, data.max_level)
-			unit.stars = clampi(int(item[5]), 0, Unit.STARS) if item.size() > 5 else 0
-			unit.paid = int(item[4]) if item.size() > 4 else 0
-			if unit.paid <= 0:
-				unit.paid = unit.old_paid()
-			# Dřív dala jedna hvězda celý stupeň najednou: ať po aktualizaci nezeslábne.
-			if unit.stars > 0 and unit.stars < Unit.STARS and not state.has("ranks"):
-				unit.level = data.max_level
+		if data is UnitData:
+			if map.can_place_unit(cell, true):
+				_load_unit(data, map.free_near(cell), item, state)
+			else:
+				homeless.append([data, cell, item])
 		elif data is TrapData and map.can_place_trap(cell):
 			var trap: Trap = _put(data, cell)
 			trap.level = clampi(level, 1, 3)
 			trap.paid = int(item[4]) if item.size() > 4 else 0
+	# Po aktualizaci může na místě jednotky stát hora: přesune se na nejbližší volné pole.
+	for lost: Array in homeless:
+		var free := map.nearest_free(lost[1])
+		if free.x >= 0:
+			_load_unit(lost[0], free, lost[2], state)
+		else:
+			economy.food += int(lost[2][4]) if lost[2].size() > 4 else 0
+			economy.food_changed.emit(economy.food)
 	for item in state["enemies"]:
 		if ResourceLoader.exists(item["data"]) and load(item["data"]) is EnemyData:
 			var enemy: Enemy = ENEMY.instantiate()
@@ -1439,6 +1447,18 @@ func _load(state: Dictionary) -> void:
 	# Obrana začatá od nuly: životy a jídlo podle obtížnosti osady.
 	if not state.has("lives"):
 		_apply_difficulty()
+
+
+func _load_unit(data: UnitData, cell: Vector2i, item: Array, state: Dictionary) -> void:
+	var unit: Unit = _put(data, cell)
+	unit.level = clampi(int(item[3]), 1, data.max_level)
+	unit.stars = clampi(int(item[5]), 0, Unit.STARS) if item.size() > 5 else 0
+	unit.paid = int(item[4]) if item.size() > 4 else 0
+	if unit.paid <= 0:
+		unit.paid = unit.old_paid()
+	# Dřív dala jedna hvězda celý stupeň najednou: ať po aktualizaci nezeslábne.
+	if unit.stars > 0 and unit.stars < Unit.STARS and not state.has("ranks"):
+		unit.level = data.max_level
 
 
 ## Nové sestavení hry za závojem "Načítám…". Stará scéna mezitím stojí, ať nic nepřeuloží.

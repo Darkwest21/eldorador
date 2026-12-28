@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[134, "Zvířata ve skále už nejsou vidět. Když čekáš, zkus ťukat na strom, na kámen, do jezera nebo na horu. Jednotky z rozehrané hry, na jejichž místě teď stojí hora, se přesunou vedle."],
 	[133, "Soutěska: hory, tunel, kameny i stan sedí přesně do políček. Vln je 22 místo 25."],
 	[132, "Prokletá vrána přivolává víc vran (6 místo 3) a má o něco méně života. Opravené blikání řádku Rychlost a dvě nabídky přes sebe po výhře."],
 	[131, "Prokletá vrána je finální boss Údolí. Nové rychlosti 0,5× a 0,75×. V testovacím režimu je nahoře tlačítko s vránou, které tě hodí rovnou na bosse."],
