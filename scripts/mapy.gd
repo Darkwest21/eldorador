@@ -33,6 +33,8 @@ const MAPS := {
 		"name": "Údolí", "info": "Klidná louka s rybníkem. Jen pár překážek, které jdou rozbít, dobré na začátek.",
 		## Po které vlně je dohráno a kolikrát víc životů tu zvířata mají.
 		"goal": 20, "hp": 1.0, "growth": 0.074, "late_growth": 0.035,
+		## Kdo přiletí jako poslední v poslední vlně.
+		"boss": "vrana_prokleta",
 		"routes": {"main": [[0, 3], [6, 3], [6, 6], [13, 6], [13, 3], [20, 3]]},
 		"camp": [18.6, 2.2],
 		"ground": "4d8040", "blot": ["6b9e4d", "2e5c29"], "path": "b89966", "worn": "d1b580", "edge": "80633d",

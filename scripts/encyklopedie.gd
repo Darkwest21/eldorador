@@ -166,7 +166,7 @@ func _data_rows(folder: String, known: Array) -> int:
 				if item[0].begins_with(key):
 					when += " " + ENEMY_INFO[key]
 			if item[0] == "vrana_prokleta":
-				when = "Vzácně přiletí místo Černé královny. Zastavuje se a přivolává malé vrány."
+				when = "Finální boss Údolí. Přivolává malé vrány a řevem ohluší jednotky. Když doletí ke stanu, je konec."
 			elif item[0] == "vranka":
 				when = "Přivolává ji Prokletá vrána."
 			if data.flying:

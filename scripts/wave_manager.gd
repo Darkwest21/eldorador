@@ -32,6 +32,9 @@ const ESCORT_GAP := 0.45
 var shift: Dictionary = {}
 ## Na mapě chodí jen ti, kdo jsou v "shift".
 var only := false
+## Finální boss mapy (null = žádný): přijde sám po chvilce za poslední vlnou.
+var boss: EnemyData
+const BOSS_WAIT := 5.0
 ## Vzácní hosté mapy: jméno -> [od které vlny, šance na vlnu]. Přijde vždy jen jeden.
 ## Mapa může mít vlny tvrdší než obecné nastavení (-1 = podle game.tres).
 var growth := -1.0
@@ -60,6 +63,21 @@ func can_send() -> bool:
 	if last > 0 and wave >= last:
 		return false
 	return _extra < EXTRA or not _busy()
+
+
+## Testovací režim: zahodí rozjeté vlny a hned pustí zadanou.
+func jump_to(number: int) -> void:
+	_streams.clear()
+	_extra = 0
+	_gap = 0.0
+	countdown = -1.0
+	wave = number - 1
+	last = maxi(last, number)
+	start_next_wave()
+	# Zkouška bosse: obyčejná zvířata se přeskočí, ať se nečeká.
+	if boss != null:
+		_streams[-1]["queue"] = [boss]
+		_streams[-1]["timer"] = 1.0
 
 
 func start_next_wave() -> void:
@@ -92,6 +110,8 @@ func start_next_wave() -> void:
 		if wave >= int(rare[guest][0]) and randf() < float(rare[guest][1]):
 			queue.insert(randi() % (queue.size() + 1), load("res://data/enemies/%s.tres" % guest))
 	var pay := _retire(queue)
+	if boss != null and wave == last:
+		queue.append(boss)
 	if not queue.is_empty():
 		_streams.append({"queue": queue, "timer": 0.0, "wave": wave, "pay": pay})
 	wave_started.emit(wave)
@@ -155,6 +175,9 @@ func _run_streams(delta: float) -> void:
 	_gap = GAP
 	if due["queue"].is_empty():
 		_streams.erase(due)
+	elif due["queue"][0].boss:
+		# Chvilka ticha, ať je jasné, že tohle je něco jiného.
+		due["timer"] = BOSS_WAIT
 	_pay = float(due.get("pay", 1.0))
 	spawn_requested.emit(data, hp_multiplier(due["wave"]))
 	_pay = 1.0

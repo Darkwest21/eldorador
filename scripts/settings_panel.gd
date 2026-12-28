@@ -72,10 +72,10 @@ func setup(updater: Updater) -> void:
 	_back.pressed.connect(close)
 
 	var speeds := _line(box, "ico_set_speed", "Rychlost")
-	for value in [1, 2, 3]:
-		var button := _button(speeds.get_child(0), "%d×" % value)
+	for value in Settings.SPEEDS:
+		var button := _button(speeds.get_child(0), ("%s×" % str(value).trim_suffix(".0")).replace(".", ","))
 		button.toggle_mode = true
-		button.custom_minimum_size = Vector2(88, 46)
+		button.custom_minimum_size = Vector2(76, 46)
 		button.pressed.connect(_set_speed.bind(value))
 		_speed_buttons.append(button)
 	_set_speed(Settings.speed)
@@ -326,10 +326,10 @@ func close() -> void:
 	closed.emit()
 
 
-func _set_speed(value: int) -> void:
+func _set_speed(value: float) -> void:
 	Settings.speed = value
 	for i in _speed_buttons.size():
-		_speed_buttons[i].button_pressed = i + 1 == value
+		_speed_buttons[i].button_pressed = is_equal_approx(Settings.SPEEDS[i], value)
 
 
 func _show_update() -> void:

@@ -131,6 +131,8 @@ func map_out(id: String, seed_: int, M: GDScript) -> void:
 		info.get("only", false), info.get("night", false), info.get("camp")[0], info.get("camp")[1]])
 	for name: String in info.get("waves", {}):
 		line("mwave", [name, info["waves"][name]])
+	if info.get("boss", "") != "":
+		line("mboss", [info["boss"]])
 	for name: String in info.get("rare", {}):
 		line("mrare", [name, info["rare"][name][0], info["rare"][name][1]])
 	for route: String in info["routes"]:

@@ -509,3 +509,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 130 (28. 12.)
 - Cíle od Darkwesta: kombinace 85 %, melee+range bez hvězd 60 %, jen střelci 30 %, jen zblízka 0 %.
 - Zblízka damage ×1,38, střelci a stroje ×0,905 (proti 129). Ověřeno jen simulátorem (nastroje/sim), Údolí, 300 her: kombinace 89, mix 60, střelci 33, zblízka 0, hvězdy na kyjích 84 (zatím silnější než mix, neřešeno).
+
+## Verze 131 (28. 12.)
+- Darkwest: Prokletá vrána je finální boss a musí to být znát; každá mapa má mít svého (zatím jen Údolí, ostatní jako návrhy A/B, čeká se na výběr).
+- Vrána přiletí sama po poslední vlně (20), ohlášení přes obrazovku, pruh životů nahoře, záře, nejde odhodit, po 1/3 a 2/3 života řev (ohluší do 5 polí na 3 s), volá vranky, u stanu ubere vše (22). Životy 1360. Jako vzácná náhrada Černé královny už nechodí.
+- Simulátor (Údolí, 150 her): kombinace 83, mix 53, střelci 39, zblízka 0, hvězdy na kyjích 81.
+- Rychlosti 0,5 / 0,75 / 1 / 2 / 3. Testovací režim: tlačítko s vránou pustí rovnou bosse (a když nic nestojí, postaví armádu).

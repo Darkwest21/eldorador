@@ -20,6 +20,9 @@ const RUSH_TIME := 3.0
 const SPIT_REACH := 2.6 * 64.0
 const SPIT_WIND := 0.45
 const CALL_TIME := 1.5
+## Boss: nádech a řev, a kam až je slyšet.
+const SCREECH_TIME := 1.2
+const SCREECH_REACH := 5.0 * 64.0
 
 const Zvuk := preload("res://scripts/zvuk.gd")
 const Animal := preload("res://scripts/animal.gd")
@@ -101,6 +104,9 @@ var _muddy: bool = false
 var _points: PackedVector2Array
 var _call_in: float = 3.0
 var _calling: float = 0.0
+var _screeching: float = 0.0
+var _screeches: int = 0
+var _pulse: float = 0.0
 var _next: int = 1
 var _cell := Vector2i(-1, -1)
 
@@ -201,6 +207,11 @@ func _process(delta: float) -> void:
 		_walk_back(back)
 		queue_redraw()
 		return
+	if data.boss:
+		_pulse += delta
+	if data.screech > 0.0 and _screams(delta):
+		queue_redraw()
+		return
 	if data.spit_every > 0.0 and _spits(delta):
 		queue_redraw()
 		return
@@ -255,6 +266,24 @@ func _calls(delta: float) -> bool:
 	_call_in = data.summon_every
 	_calling = CALL_TIME
 	Zvuk.play("bird2")
+	return true
+
+
+## Boss po každé ztracené třetině života zastaví a zařve. Vrací true, dokud stojí.
+func _screams(delta: float) -> bool:
+	if _screeching > 0.0:
+		_screeching -= delta
+		if _screeching <= 0.0:
+			for unit: Node2D in get_tree().get_nodes_in_group("units"):
+				if position.distance_to(unit.position) <= SCREECH_REACH:
+					unit.blind(data.screech, true)
+			Zvuk.play("bird1")
+		return true
+	if _screeches >= 2 or hp >= max_hp * (2 - _screeches) / 3.0:
+		return false
+	_screeches += 1
+	_screeching = SCREECH_TIME
+	Zvuk.play("roar")
 	return true
 
 
@@ -363,7 +392,7 @@ func clear_of(stone: Vector2) -> void:
 
 ## Odhození oštěpem. Vrací false, když ho to nedávno potkalo (ať nezůstane stát navěky).
 func knock_back(pixels: float) -> bool:
-	if _shove_rest > 0.0:
+	if _shove_rest > 0.0 or data.boss:
 		return false
 	_shove = pixels
 	_shove_rest = 3.0
@@ -450,6 +479,9 @@ func from_save(state: Dictionary) -> void:
 	_sprinted = bool(state.get("sprinted", false))
 	bounty = int(state.get("bounty", data.reward))
 	_raise_left = int(state.get("raises", _raise_left))
+	# Kolikrát už boss zařval, se pozná z životů.
+	if data.screech > 0.0:
+		_screeches = 2 - clampi(ceili(float(state["hp"]) / max_hp * 3.0) - 1, 0, 2)
 	trap_taken = float(state.get("trap_taken", 0.0))
 	hp = state["hp"]
 	position = Vector2(state["x"], state["y"])
@@ -609,6 +641,21 @@ func _draw() -> void:
 		for i in 2:
 			var k := fposmod(t * 2.0 + i * 0.5, 1.0)
 			Fx.ring(self, Vector2.ZERO, data.radius * (0.8 + k * 1.6), Color(0.95, 0.15, 0.1, 1.0 - k))
+	if data.boss:
+		# Temná záře, aby bylo na první pohled jasné, kdo je tady šéf.
+		var beat := 0.5 + 0.5 * sin(_pulse * 3.0)
+		Fx.soft(self, Vector2.ZERO, data.radius * (1.9 + 0.25 * beat), Color(0.38, 0.05, 0.55, 0.55 + 0.2 * beat))
+		for i in 5:
+			var t := fposmod(_pulse * 0.45 + i * 0.2, 1.0)
+			var at := Vector2.from_angle(i * 1.9 + t) * data.radius * (0.9 + t) + Vector2(0, t * 36.0)
+			Fx.dot(self, at, 4.5 * (1.0 - t), Color(0.05, 0.02, 0.08, 1.0 - t))
+	if _screeching > 0.0:
+		# Kruhy řevu se šíří až tam, kde jednotky ohluší.
+		var t := 1.0 - _screeching / SCREECH_TIME
+		for i in 3:
+			var k := clampf(t * 1.4 - i * 0.18, 0.0, 1.0)
+			if k > 0.0 and k < 1.0:
+				Fx.ring(self, Vector2.ZERO, lerpf(data.radius, SCREECH_REACH, k), Color(0.75, 0.35, 0.95, 1.0 - k))
 	# Na místě mává dál.
 	if _sprint > 0.0 or _boosted:
 		_draw_wind()
@@ -656,7 +703,9 @@ func _draw() -> void:
 		for i in 3:
 			var t := fposmod(_poison.x * 1.1 + i / 3.0, 1.0)
 			Fx.dot(self, Vector2((i - 1) * r * 0.55, -(1.0 - t) * r * 1.3), 2.0 + 2.5 * t, Color(0.72, 0.25, 0.85, 0.9 * t))
-	Animal.bar(self, data, Vector2.ZERO, hp / max_hp)
+	# Boss má pruh nahoře na obrazovce.
+	if not data.boss:
+		Animal.bar(self, data, Vector2.ZERO, hp / max_hp)
 
 
 ## Čáry za zadkem: zrovna běží rychleji.

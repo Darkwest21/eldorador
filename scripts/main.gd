@@ -128,6 +128,7 @@ func _ready() -> void:
 			hud.set_hint("Letí ptáci! Zasáhnou je jen ti, kdo střílejí nebo házejí"))
 	hud.build_selected.connect(_on_build_selected)
 	hud.next_wave_pressed.connect(waves.start_next_wave)
+	hud.boss_test_pressed.connect(_boss_test)
 	waves.wave_started.connect(func(_number: int) -> void: economy.running = true)
 	hud.pick_toggled.connect(_set_marking)
 	hud.map_chosen.connect(_change_map)
@@ -306,6 +307,8 @@ func _use_map() -> void:
 	waves.shift = map.info.get("waves", {})
 	waves.only = map.info.get("only", false)
 	waves.rare = map.info.get("rare", {})
+	var boss: String = map.info.get("boss", "")
+	waves.boss = load("res://data/enemies/%s.tres" % boss) if boss != "" else null
 	waves.growth = float(map.info.get("growth", -1.0))
 	waves.late_growth = float(map.info.get("late_growth", -1.0))
 	map.flood(waves.wave)
@@ -587,6 +590,12 @@ func _process(delta: float) -> void:
 		_save(true)
 	waves.last = 0 if _won else int(map.info["goal"])
 	hud.set_wave(waves.wave, waves.countdown, not waves.can_send(), int(map.info["goal"]))
+	var chief: Enemy = null
+	for enemy in Enemy.all:
+		if enemy.data.boss:
+			chief = enemy
+	hud.show_boss_test(Settings.test_mode and waves.boss != null and not village and not game_over)
+	hud.set_boss(chief.data.display_name if chief != null else "", chief.hp / chief.max_hp if chief != null else -1.0)
 	hud.set_night("moon" if _night.full else "dark" if _night.dark_left > 0.0 else "", _night.dark_left)
 	_check_victory()
 	_show_spots()
@@ -1055,6 +1064,8 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	enemy.setup(data, points, multiplier)
 	enemy.bounty = waves.bounty_of(data.reward)
 	_add_enemy(enemy)
+	if data.boss:
+		_announce_boss(data.display_name)
 	# Velká zvířata se ohlásí hned, jak vyběhnou.
 	var kind := data.resource_path.get_file().get_basename()
 	var call: String = {"wolf": "wolf", "bear": "bear", "hippo": "hippo", "mammoth": "mammoth",
@@ -1065,6 +1076,61 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 		Zvuk.play("horn" if kind == "sob" else "roar")
 	elif call != "" and randf() < 0.35:
 		Zvuk.play(call, -5.0)
+
+
+## Zkouška bosse: [jednotka, stupeň, hvězdy, kolik kusů].
+const BOSS_ARMY := [["club", 3, 1, 12], ["sling", 4, 0, 18]]
+
+
+## Testovací režim: hned poslední vlna s bossem, a když nic nestojí, i hotová armáda.
+func _boss_test() -> void:
+	if not Settings.test_mode or waves.boss == null or game_over:
+		return
+	for enemy in Enemy.all.duplicate():
+		enemy.alive = false
+		enemy._leave()
+		enemy.queue_free()
+	if units.is_empty():
+		for item: Array in BOSS_ARMY:
+			var data: UnitData = load("res://data/units/%s.tres" % item[0])
+			for cell: Vector2i in _best_cells(data).slice(0, item[3]):
+				var unit: Unit = _put(data, cell)
+				unit.level = mini(item[1], data.max_level)
+				unit.stars = item[2]
+	lives = _max_lives()
+	_show_lives()
+	_won = false
+	waves.jump_to(int(map.info["goal"]))
+
+
+## Volná místa, ze kterých jednotka dosáhne na nejvíc cesty.
+func _best_cells(data: UnitData) -> Array:
+	var reach := maxf(Unit.reach_of(data, data.max_level, 0), 1.5)
+	var scored: Array = []
+	for y in GameMap.ROWS:
+		for x in GameMap.COLS:
+			var cell := Vector2i(x, y)
+			if not map.can_place_unit(cell):
+				continue
+			var score := 0
+			for tile: Vector2i in map.path_tiles:
+				if Vector2(tile - cell).length() <= reach:
+					score += 1
+			scored.append([score, x, cell])
+	scored.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and a[1] > b[1]))
+	return scored.map(func(item: Array) -> Vector2i: return item[2])
+
+
+## Finální boss: ztmavení, velký nápis, řev a otřes mapy.
+func _announce_boss(title: String) -> void:
+	hud.boss_intro(title)
+	Zvuk.play("roar")
+	Zvuk.play("bird1")
+	var home := map.position
+	var shake := map.create_tween().set_ignore_time_scale(true)
+	for i in 8:
+		shake.tween_property(map, "position", home + Vector2(14 if i % 2 == 0 else -14, 8 if i % 4 < 2 else -8) * (1.0 - i / 8.0), 0.07)
+	shake.tween_property(map, "position", home, 0.07)
 
 
 ## Z každých deseti zvířat jde do horní řady tolik, kolik určí vlna, v náhodném pořadí.

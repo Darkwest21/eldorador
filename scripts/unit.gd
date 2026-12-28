@@ -384,10 +384,13 @@ var _marks := 0
 
 ## Jed v očích: tak dlouho jednotka nebojuje.
 var _blind := 0.0
+## Ohlušená řevem (žluté hvězdičky místo zelených cákanců).
+var _deaf := false
 
 
-func blind(time: float) -> void:
-	_blind = time
+func blind(time: float, scream: bool = false) -> void:
+	_blind = maxf(_blind, time)
+	_deaf = scream
 
 
 func can_be_blinded() -> bool:
@@ -860,14 +863,14 @@ func _star(at: Vector2, radius: float) -> void:
 func _draw_over() -> void:
 	if _blind > 0.0:
 		# Zelené cákance přes hlavu a kroužící bublinky.
-		for i in 4:
+		for i in 0 if _deaf else 4:
 			var spot := Vector2(cos(i * 1.9) * 13.0, sin(i * 2.7) * 11.0)
 			Fx.dot(_over, spot, 8.0 - i, Color(0.16, 0.28, 0.05, 0.9))
 			Fx.dot(_over, spot, 6.0 - i, Color(0.55, 0.9, 0.18, 0.95))
 		for i in 3:
 			var at := Vector2.from_angle(_blind * 6.0 + i * TAU / 3.0) * Vector2(24.0, 10.0) + Vector2(0, -28.0)
-			Fx.dot(_over, at, 5.0, Color(0.16, 0.28, 0.05))
-			Fx.dot(_over, at, 3.2, Color(0.7, 1.0, 0.3))
+			Fx.dot(_over, at, 5.0, Color(0.25, 0.15, 0.0) if _deaf else Color(0.16, 0.28, 0.05))
+			Fx.dot(_over, at, 3.2, Color(1.0, 0.88, 0.2) if _deaf else Color(0.7, 1.0, 0.3))
 	_draw_marks()
 	if _whirl > 0.0:
 		var spin := (Schopnost.WHIRL_TIME - _whirl) * 17.0

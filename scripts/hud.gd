@@ -3,6 +3,8 @@ extends CanvasLayer
 
 signal build_selected(data: Resource)
 signal next_wave_pressed
+## Testovací režim: rovnou na finálního bosse.
+signal boss_test_pressed
 signal upgrade_pressed
 signal upgrade_all_pressed
 signal sell_toggled
@@ -2819,6 +2821,87 @@ func _refresh_locks(wave: int) -> void:
 		button.visible = not shut and _shown == null
 		_price_label(button).text = "vlna %d" % data.unlock_wave if shut else str(button.get_meta("price"))
 		_paint_prices()
+
+
+var _boss_box: Control
+var _boss_left := 1.0
+
+
+## Pruh životů finálního bosse nahoře (ratio < 0 = není tu).
+func set_boss(title: String, ratio: float) -> void:
+	if ratio < 0.0 or _in_village:
+		if _boss_box != null:
+			_boss_box.visible = false
+		return
+	if _boss_box == null:
+		_boss_box = Control.new()
+		_boss_box.position = Vector2(340, 84)
+		_boss_box.size = Vector2(600, 56)
+		_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_stage.add_child(_boss_box)
+		# Hned nad lištami, ať ho nabídky a výběr map překryjí.
+		_stage.move_child(_boss_box, _tray.get_index())
+		_boss_box.draw.connect(func() -> void:
+			_boss_box.draw_rect(Rect2(0, 30, 600, 24), Color(0.95, 0.85, 0.6))
+			_boss_box.draw_rect(Rect2(3, 33, 594, 18), Color(0.14, 0.03, 0.08))
+			_boss_box.draw_rect(Rect2(3, 33, 594.0 * _boss_left, 18), Color(0.72, 0.12, 0.3))
+			# Rysky: po každé třetině zařve.
+			for i in [1, 2]:
+				_boss_box.draw_rect(Rect2(2 + 198 * i, 33, 3, 18), Color(0.95, 0.85, 0.6)))
+		var name_ := _label(_boss_box)
+		name_.name = "Jmeno"
+		name_.size = Vector2(600, 28)
+		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_.add_theme_font_size_override("font_size", 26)
+		name_.add_theme_color_override("font_outline_color", Color.BLACK)
+		name_.add_theme_constant_override("outline_size", 8)
+	_boss_box.visible = true
+	(_boss_box.get_node("Jmeno") as Label).text = title.to_upper()
+	if not is_equal_approx(_boss_left, ratio):
+		_boss_left = clampf(ratio, 0.0, 1.0)
+		_boss_box.queue_redraw()
+
+
+var _boss_test: Button
+
+
+func show_boss_test(on: bool) -> void:
+	if _boss_test == null:
+		if not on:
+			return
+		_boss_test = _icon_square(_stage, "pickaxe")
+		_boss_test.icon = Art.named("vrana_prokleta_0")
+		_boss_test.position = Vector2(1024, 8)
+		_boss_test.custom_minimum_size = Vector2(72, 56)
+		_boss_test.add_theme_constant_override("icon_max_width", 48)
+		_boss_test.pressed.connect(func() -> void: boss_test_pressed.emit())
+		_stage.move_child(_boss_test, _tray.get_index())
+	_boss_test.visible = on and not _in_village
+
+
+## Ohlášení bosse: obrazovka potemní a přes ni velké jméno.
+func boss_intro(title: String) -> void:
+	var veil := ColorRect.new()
+	veil.color = Color(0.08, 0.0, 0.1, 0.62)
+	veil.size = Vector2(1280, 720)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(veil)
+	for line: Array in [["FINÁLNÍ BOSS", 40, 262.0, Color(0.95, 0.85, 0.6)], [title.to_upper(), 84, 310.0, Color(0.95, 0.25, 0.35)]]:
+		var label := _label(veil)
+		label.text = line[0]
+		label.position = Vector2(0, line[2])
+		label.size = Vector2(1280, 100)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", line[1])
+		label.add_theme_color_override("font_color", line[3])
+		label.add_theme_color_override("font_outline_color", Color.BLACK)
+		label.add_theme_constant_override("outline_size", 16)
+	veil.modulate.a = 0.0
+	var tween := veil.create_tween().set_ignore_time_scale(true)
+	tween.tween_property(veil, "modulate:a", 1.0, 0.3)
+	tween.tween_interval(2.0)
+	tween.tween_property(veil, "modulate:a", 0.0, 0.6)
+	tween.tween_callback(veil.queue_free)
 
 
 func show_lost() -> void:

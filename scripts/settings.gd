@@ -17,7 +17,8 @@ static var test_mode: bool = false
 static var new_biome: String = ""
 static var new_seed: int = 0
 static var new_difficulty: String = "stredni"
-static var speed: int = 1
+const SPEEDS: Array[float] = [0.5, 0.75, 1.0, 2.0, 3.0]
+static var speed: float = 1.0
 static var show_ranges: bool = false
 static var auto_update: bool = true
 static var last_check: int = 0
@@ -46,7 +47,9 @@ static func load_all() -> void:
 	var file := ConfigFile.new()
 	if file.load(FILE) != OK:
 		return
-	speed = clampi(file.get_value("hra", "speed", 1), 1, 3)
+	speed = float(file.get_value("hra", "speed", 1.0))
+	if not speed in SPEEDS:
+		speed = 1.0
 	show_ranges = file.get_value("hra", "show_ranges", false)
 	test_mode = file.get_value("hra", "test_mode", false)
 	auto_update = file.get_value("hra", "auto_update", true)

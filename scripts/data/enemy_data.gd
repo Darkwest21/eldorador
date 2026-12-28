@@ -43,6 +43,10 @@ extends Resource
 @export var trumpet_every: float = 0.0
 ## Jak často plivne jed na jednotku, která pak chvíli nebojuje (0 = neplive).
 @export var spit_every: float = 0.0
+## Finální boss mapy: přiletí jako poslední, má nahoře velký pruh životů a nejde odhodit.
+@export var boss: bool = false
+## Zařve po ztrátě třetiny a dvou třetin života: jednotky v dosahu tak dlouho nebojují (0 = neřve).
+@export var screech: float = 0.0
 
 @export_group("Ve vlnách")
 @export var first_wave: int = 1

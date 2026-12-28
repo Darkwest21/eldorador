@@ -1,8 +1,6 @@
-[gd_resource type="Resource" load_steps=3 format=3]
+[gd_resource type="Resource" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/enemies/vrana_prokleta.tres" id="2"]
-
 [resource]
 script = ExtResource("1")
 display_name = "Černá královna"
@@ -17,5 +15,3 @@ base_count = 1
 count_per_wave = 0.0
 spawn_interval = 3.0
 every = 6
-rare = ExtResource("2")
-rare_chance = 0.25

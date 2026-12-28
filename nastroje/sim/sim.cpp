@@ -115,7 +115,8 @@ struct EnemyType {
 	double max_hp = 1, speed = 1, radius = 10, armor = 0, sprint = 0, herd_boost = 0, appear = 1, count_per_wave = 0, spawn_interval = 1, rare_chance = 0;
 	double summon_every = 7, trumpet_every = 0, spit_every = 0;
 	int reward = 0, base_damage = 1, escort_count = 0, raises = 0, summon_count = 3, first_wave = 0, base_count = 0, every = 1;
-	bool scales = true, one_more_hit = false, flying = false;
+	bool scales = true, one_more_hit = false, flying = false, boss = false;
+	double screech = 0;
 	V2 body;
 	int becomes = -1, escort = -1, summons = -1, rare = -1, id = -1;
 };
@@ -124,6 +125,7 @@ struct MapDef {
 	int seed = 0, goal = 20;
 	double hp = 1, growth = -1, late_growth = -1;
 	bool only = false, night = false;
+	string boss;
 	float camp_x = 0, camp_y = 0;
 	vector<std::pair<string, int>> waves;
 	struct Rare { string name; int from; double chance; };
@@ -217,7 +219,8 @@ static void load(Data &d, const string &path, const vector<std::pair<string, str
 			m = &d.maps.back();
 			m->id = f[1]; m->seed = (int)num(f[2]); m->goal = (int)num(f[3]); m->hp = num(f[4]); m->growth = num(f[5]); m->late_growth = num(f[6]);
 			m->only = num(f[7]) != 0; m->night = num(f[8]) != 0; m->camp_x = num(f[9]); m->camp_y = num(f[10]);
-		} else if (k == "mwave") m->waves.push_back({f[1], (int)num(f[2])});
+		} else if (k == "mboss") m->boss = f[1];
+		else if (k == "mwave") m->waves.push_back({f[1], (int)num(f[2])});
 		else if (k == "mrare") m->rare.push_back({f[1], (int)num(f[2]), num(f[3])});
 		else if (k == "route") {
 			vector<V2> pts;
@@ -348,6 +351,7 @@ static void load(Data &d, const string &path, const vector<std::pair<string, str
 		e.reward = num(f["reward"]); e.base_damage = num(f["base_damage"]); e.escort_count = num(f["escort_count"]); e.raises = num(f["raises"]);
 		e.summon_count = num(f["summon_count"]); e.first_wave = num(f["first_wave"]); e.base_count = num(f["base_count"]); e.every = num(f["every"]);
 		e.scales = num(f["scales"]) != 0; e.one_more_hit = num(f["one_more_hit"]) != 0; e.flying = num(f["flying"]) != 0;
+		e.boss = num(f["boss"]) != 0; e.screech = num(f["screech"]);
 		auto b = nums(f["body"]);
 		if (b.size() == 2) e.body = V2(b[0], b[1]);
 		e.becomes = ref(d.enemy_id, f["becomes"]); e.escort = ref(d.enemy_id, f["escort"]); e.summons = ref(d.enemy_id, f["summons"]); e.rare = ref(d.enemy_id, f["rare"]);
@@ -476,6 +480,8 @@ struct Enemy : Actor {
 	bool alive = true, covered = false, mired = false, sprinted = false, sickly = false;
 	int bounty = 0, next = 1, cell = -1000000, raise_left = 2;
 	double guard = 0, raise_in = 4, shove = 0, hatch = 0, dizzy = 0, toot_in = 3, rush = 0, spit_in = 2, spit = 0, shove_rest = 0;
+	double screeching = 0;
+	int screeches = 0;
 	double slow = 0, slow_left = 0, call_in = 3, calling = 0, sprint = 0, rising = 0;
 	double burn_t = 0, burn_r = 0, poison_t = 0, poison_r = 0;
 	int spit_at = -1;
@@ -957,7 +963,7 @@ struct Game {
 		if (to.dot(way) > 0 && to.dot(way) < edge && std::fabs(to.cross(way)) < 30) e.shove = std::max(e.shove, (double)(edge - to.dot(way)));
 	}
 	bool knock_back(Enemy &e, double pixels) {
-		if (e.shove_rest > 0) return false;
+		if (e.shove_rest > 0 || e.data->boss) return false;
 		e.shove = pixels;
 		e.shove_rest = 3.0;
 		e.dizzy = 1.3;
@@ -1053,6 +1059,17 @@ struct Game {
 			e.shove -= back;
 			walk_back(e, (float)back);
 			return;
+		}
+		if (e.data->screech > 0) {
+			// SCREECH_TIME 1.2 s, SCREECH_REACH 5 polí (enemy.gd)
+			if (e.screeching > 0) {
+				e.screeching -= dt;
+				if (e.screeching <= 0)
+					for (auto &u : units)
+						if (e.pos.dist(u->pos) <= 5.0f * TILE) u->blind = std::max(u->blind, e.data->screech);
+				return;
+			}
+			if (e.screeches < 2 && e.hp < e.max_hp * (2 - e.screeches) / 3.0) { e.screeches++; e.screeching = 1.2; return; }
 		}
 		if (e.data->spit_every > 0 && spits(e)) return;
 		if (e.data->summons >= 0) {
@@ -1502,6 +1519,7 @@ struct Game {
 		}
 		double bonus = 1.0;
 		if (!keep.empty() && kept != 0) { queue = keep; bonus = 1.0 + (double)lost / kept; }
+		if (!map.boss.empty() && wave == map.goal) queue.push_back(d.enemy(map.boss));
 		if (!queue.empty()) {
 			Stream s;
 			s.queue.assign(queue.begin(), queue.end());
@@ -1595,6 +1613,7 @@ struct Game {
 			int w = due->wave;
 			double p = due->pay;
 			if (due->queue.empty()) streams.erase(streams.begin() + (due - streams.data()));
+			else if (d.enemies[due->queue.front()].boss) due->timer = 5.0; // BOSS_WAIT
 			pay = p;
 			spawn(type, hp_multiplier(w));
 			pay = 1.0;
