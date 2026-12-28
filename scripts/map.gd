@@ -71,7 +71,8 @@ func load_map(map_id: String, seed_: int = 0) -> void:
 	id = map_id if Mapy.MAPS.has(map_id) else "udoli"
 	variant = seed_
 	info = Mapy.variant(id, seed_)
-	camp = Rect2(info["camp"][0] * TILE, info["camp"][1] * TILE, 1.5 * TILE, 1.5 * TILE)
+	var wide := float(info.get("camp_size", 1.5)) * TILE
+	camp = Rect2(Vector2(info["camp"][0], info["camp"][1]) * TILE, Vector2(wide, wide))
 	path_tiles.clear()
 	for route: Array in info["routes"].values():
 		for i in range(route.size() - 1):
@@ -131,7 +132,9 @@ func _draw_roof() -> void:
 		low = low.min(cell)
 		high = high.max(cell + Vector2i.ONE)
 	var middle := Vector2(low + high) * TILE / 2.0
-	var size := Vector2(high - low) * TILE + Vector2(30, 20)
+	var size := Vector2(high - low) * TILE
+	if not info.get("tight", false):
+		size += Vector2(30, 20)
 	_roof.draw_texture_rect(Art.named("tunnel"), Rect2(middle - size / 2.0, size), false)
 
 
@@ -407,16 +410,20 @@ func _draw_obstacles() -> void:
 		var edge := cell.x == 0 or cell.x == COLS - 1 or cell.y == 0 or cell.y == ROWS - 1
 		if edge:
 			size = minf(size, 70.0)
+		# Kde má všechno sedět do čtverců, nesmí kresba z políčka přečnívat.
+		var tight: bool = info.get("tight", false)
+		if tight:
+			size = minf(size, float(TILE))
 		var at := cell_center(cell)
 		var busy := digging.has(cell)
 		var shake := 0.0
 		if busy:
 			var phase := fposmod(float(digging[cell]) / SWING, 1.0)
 			shake = sin(phase * 40.0) * 3.0 * maxf(0.0, 1.0 - (1.0 - phase) * 5.0)
-		Fx.soft(self, at + (Vector2(0, size * 0.36) if planted else Vector2(0, 22)), size * 0.32, Color(0, 0, 0, 0.3))
+		Fx.soft(self, at + (Vector2(0, size * 0.36) if planted or tight else Vector2(0, 22)), size * 0.32, Color(0, 0, 0, 0.3))
 		# Spodek kresby sedí u spodku pole, koruny stromů přesahují nahoru.
 		# Stromy z výzdoby zůstávají uprostřed políčka, ať nepřečnívají přes okraj.
-		var corner := Vector2(-size / 2.0 + shake, -size / 2.0 if planted else 30.0 - size * 0.88)
+		var corner := Vector2(-size / 2.0 + shake, -size / 2.0 if planted or tight else 30.0 - size * 0.88)
 		if edge and cell.y == ROWS - 1:
 			corner.y = minf(corner.y, 34.0 - size)
 		draw_texture_rect(Art.named(art if planted else Art.varied(art, cell)), Rect2(at + corner, Vector2(size, size)), false)

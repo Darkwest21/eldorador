@@ -521,3 +521,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Vrána: 6 vranek po 6 s (dřív 3 po 7 s), životy 950 (dřív 1360), aby obtížnost zůstala. Simulátor (Údolí, 150 her): kombinace 86, mix 53, střelci 39, zblízka 0, hvězdy na kyjích 81. Bez snížení životů by kombinace spadla na 27.
 - Rychlost: tlačítka se vejdou do řádku, řádek sám nereaguje. Pauza se neotevře přes výhru a výhra pauzu zavře.
 - Otevřené: rozbor vylepšení Oštěpu s vrhačem (hvězda 305: +35 % poškození za sekundu; Luk 380: +26 % bez Rychlopalby), čeká na rozhodnutí. Bránit dál zatím nic nedává (jen nejvyšší vlna se ukládá, nikde se neukazuje).
+
+## Verze 133 (28. 12.)
+- Darkwest: v Soutěsce musí objekty sedět do čtverců; 22 vln. Hory 2×2 a prostřední 3×3, tunel přesně 3×2, překážky nejvýš 64 bodů, stan 2×2, nový náhled mapy. Volba "tight" v mapy.gd.
+- Soutěska, zvířata (návrh, čeká na schválení): dingo, hyena, papoušek místo holuba, slon místo mamuta, žirafa místo medvěda, marabu místo Černé královny; z Údolí aspoň ze začátku nikdo. Boss nosorožec: narazí do protější strany a omráčí jednotky v bloku asi 2×2 na 2,5 s. Co dalšího do mapy, se teprve vymýšlí.

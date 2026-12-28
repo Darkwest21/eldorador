@@ -75,9 +75,11 @@ const MAPS := {
 	},
 	"soutez": {
 		"name": "Soutěska", "info": "Dlouhá klikatá cesta. V tunelu na zvířata nedosáhneš.",
-		"goal": 25, "hp": 1.15, "growth": 0.083, "late_growth": 0.042,
+		"goal": 22, "hp": 1.15, "growth": 0.083, "late_growth": 0.042,
 		"routes": {"main": [[0, 2], [5, 2], [5, 7], [10, 7], [10, 2], [15, 2], [15, 6], [20, 6]]},
-		"camp": [18.6, 5.2],
+		"camp": [18, 5], "camp_size": 2.0,
+		# Všechno sedí přesně do políček (hory, tunel, kameny i stan).
+		"tight": true,
 		"ground": "a9764c", "blot": ["bd8a5c", "87593a"], "path": "d2ad7a", "worn": "e2c394", "edge": "7b5434",
 		"tufts": false, "seed": 21,
 		"waves": {"bizon": 5, "tygr": 8, "turtle_a": 0, "turtle_c": 8, "lisaj": 11, "stegosaurus": 0, "triceratops": 0, "brachiosaurus": 0, "tyrannosaurus": 0, "compsognathus": 0, "velociraptor": 0},
@@ -85,9 +87,9 @@ const MAPS := {
 		"rare": {"compsognathus": [10, 0.05], "velociraptor": [16, 0.03]},
 		"flip": true, "bends": {5: [4, 5], 15: [15, 16]},
 		"tunnel": [[6, 6], [7, 6], [8, 6], [6, 7], [7, 7], [8, 7]],
-		"blocked": [[1, 4], [2, 4], [1, 5], [2, 5], [7, 3], [8, 3], [7, 4], [8, 4], [6, 5], [7, 5], [8, 5],
+		"blocked": [[1, 4], [2, 4], [1, 5], [2, 5], [6, 3], [7, 3], [8, 3], [6, 4], [7, 4], [8, 4], [6, 5], [7, 5], [8, 5],
 			[12, 4], [13, 4], [12, 5], [13, 5], [17, 1], [18, 1], [17, 2], [18, 2]],
-		"decor": [["mountain", 2.0, 4.9, 170], ["mountain", 8.0, 3.9, 190], ["mountain", 13.0, 4.9, 170], ["mountain", 18.0, 1.9, 170]],
+		"decor": [["mountain", 2.0, 5.0, 128], ["mountain", 7.5, 4.5, 192], ["mountain", 13.0, 5.0, 128], ["mountain", 18.0, 2.0, 128]],
 		"obstacles": [["redrock", 3, 0], ["rock", 7, 1], ["redrock", 3, 6], ["rock", 11, 6], ["redrock", 17, 4], ["ore", 12, 3],
 			["ore", 6, 2], ["cactus", 1, 0], ["cactus", 8, 0], ["cactus", 2, 8], ["cactus", 18, 8], ["cactus", 19, 3],
 			["log", 13, 7], ["drytree", 0, 5]],
@@ -169,7 +171,7 @@ static func _flip(info: Dictionary) -> void:
 	for route: Array in info["routes"].values():
 		for point: Array in route:
 			point[1] = 9 - int(point[1])
-	info["camp"][1] = 7.5 - float(info["camp"][1])
+	info["camp"][1] = 9.0 - float(info.get("camp_size", 1.5)) - float(info["camp"][1])
 	for key: String in ["water", "ford", "bridge", "tunnel", "tar", "blocked", "pond_cells", "swamp"]:
 		for pair: Array in info.get(key, []):
 			pair[1] = 8 - int(pair[1])
@@ -178,7 +180,7 @@ static func _flip(info: Dictionary) -> void:
 			item[2] = 8 - int(item[2])
 	for item: Array in info.get("decor", []):
 		# Hory a sopka mají těžiště pod středem obrázku, ať po překlopení nelezou do cesty.
-		var low: float = {"mountain": 0.025, "volcano": 0.058}.get(item[0], 0.0)
+		var low: float = {"volcano": 0.058}.get(item[0], 0.0)
 		item[2] = 9.0 - float(item[2]) - 2.0 * low * float(item[3]) / 64.0
 	for blob: Array in info.get("pond", []):
 		blob[1] = 9.0 - float(blob[1])
