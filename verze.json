@@ -1,12 +1,12 @@
 {
- "build": 134,
- "name": "134",
- "file": "Vezar-134.pck",
+ "build": 135,
+ "name": "135",
+ "file": "Vezar-135.pck",
  "news": "",
- "size": 20001020,
- "apk_size": 47587911,
- "sha256": "6d390f0dcca34ae74697e009125be4a84605c38f67bf9194b4626056807928ff",
+ "size": 21274736,
+ "apk_size": 48863543,
+ "sha256": "fa8c5f9805170f1acb334da184d070d47cabb35b433c5493e9381b6cd84b39d5",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-134.apk",
- "apk_sha256": "0efcad627ce902391fcb7a8f30faafa8d0ee3070eae118a90c20e8100c6177e9"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-135.apk",
+ "apk_sha256": "8f56a01d27a030274151782fc82dd613ceabc99a21379bd00259b2f0810341dc"
 }
