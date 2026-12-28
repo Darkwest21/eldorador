@@ -145,7 +145,9 @@ func route() -> PackedVector2Array:
 
 ## Přivolaná vrána pokračuje od místa, kde je ta, co ji zavolala.
 func join(leader: Enemy, number: int) -> void:
-	position = leader.position + Vector2.from_angle(number * TAU / 3.0) * 34.0
+	# Kolem vůdce do kruhu, ať se neschovávají jedna v druhé ani pod ním.
+	var ring := leader.data.radius + 22.0 if leader.data.boss else 34.0
+	position = leader.position + Vector2.from_angle(number * TAU / leader.data.summon_count) * ring
 	travelled = maxf(leader.travelled - number * 6.0, 0.0)
 	_next = leader._next
 	_angle = leader._angle

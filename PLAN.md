@@ -515,3 +515,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Vrána přiletí sama po poslední vlně (20), ohlášení přes obrazovku, pruh životů nahoře, záře, nejde odhodit, po 1/3 a 2/3 života řev (ohluší do 5 polí na 3 s), volá vranky, u stanu ubere vše (22). Životy 1360. Jako vzácná náhrada Černé královny už nechodí.
 - Simulátor (Údolí, 150 her): kombinace 83, mix 53, střelci 39, zblízka 0, hvězdy na kyjích 81.
 - Rychlosti 0,5 / 0,75 / 1 / 2 / 3. Testovací režim: tlačítko s vránou pustí rovnou bosse (a když nic nestojí, postaví armádu).
+
+## Verze 132 (28. 12.)
+- Darkwest: boss má volat víc vran; „Rychlost“ problikává; po výhře dvě nabídky přes sebe; u kyje prý ikonka masa místo hvězdy (nepodařilo se zopakovat, vyžádán screenshot). Obtížnost zatím neměnit.
+- Vrána: 6 vranek po 6 s (dřív 3 po 7 s), životy 950 (dřív 1360), aby obtížnost zůstala. Simulátor (Údolí, 150 her): kombinace 86, mix 53, střelci 39, zblízka 0, hvězdy na kyjích 81. Bez snížení životů by kombinace spadla na 27.
+- Rychlost: tlačítka se vejdou do řádku, řádek sám nereaguje. Pauza se neotevře přes výhru a výhra pauzu zavře.
+- Otevřené: rozbor vylepšení Oštěpu s vrhačem (hvězda 305: +35 % poškození za sekundu; Luk 380: +26 % bez Rychlopalby), čeká na rozhodnutí. Bránit dál zatím nic nedává (jen nejvyšší vlna se ukládá, nikde se neukazuje).

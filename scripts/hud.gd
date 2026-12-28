@@ -1300,6 +1300,9 @@ func _build_pause() -> void:
 
 
 func show_pause() -> void:
+	# Nad výhrou nebo prohrou se pauza neotvírá: byly by dvě nabídky přes sebe.
+	if _victory.visible or _lost.visible or _over.visible:
+		return
 	_pause.visible = true
 	_appear(_pause)
 
@@ -2917,6 +2920,7 @@ func lost_shown() -> bool:
 func show_victory(map_name: String, fresh: String) -> void:
 	_victory_title.text = "Vyhráno!"
 	_victory_text.text = "%s je ubráněné." % map_name if fresh == "" else "%s je ubráněné.\nOtevřela se mapa %s." % [map_name, fresh]
+	_pause.visible = false
 	_victory.visible = true
 	_victory.move_to_front()
 	_appear(_victory)

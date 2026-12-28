@@ -72,10 +72,18 @@ func setup(updater: Updater) -> void:
 	_back.pressed.connect(close)
 
 	var speeds := _line(box, "ico_set_speed", "Rychlost")
+	# Řádek sám není tlačítko, jinak po ťuknutí na slovo jen problikne.
+	speeds.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for value in Settings.SPEEDS:
 		var button := _button(speeds.get_child(0), ("%s×" % str(value).trim_suffix(".0")).replace(".", ","))
 		button.toggle_mode = true
-		button.custom_minimum_size = Vector2(76, 46)
+		button.custom_minimum_size = Vector2(68, 46)
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		button.add_theme_font_size_override("font_size", 22)
+		for state in ["normal", "hover", "pressed"]:
+			var style: StyleBoxFlat = button.get_theme_stylebox(state).duplicate()
+			style.set_content_margin_all(4)
+			button.add_theme_stylebox_override(state, style)
 		button.pressed.connect(_set_speed.bind(value))
 		_speed_buttons.append(button)
 	_set_speed(Settings.speed)

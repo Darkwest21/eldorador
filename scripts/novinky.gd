@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[132, "Prokletá vrána přivolává víc vran (6 místo 3) a má o něco méně života. Opravené blikání řádku Rychlost a dvě nabídky přes sebe po výhře."],
 	[131, "Prokletá vrána je finální boss Údolí. Nové rychlosti 0,5× a 0,75×. V testovacím režimu je nahoře tlačítko s vránou, které tě hodí rovnou na bosse."],
 	[130, "Jednotky zblízka dávají o 38 % víc poškození. Střelci a stroje dávají o 10 % méně."],
 	[129, "První mapa je lehčí (zvířata mají v pozdních vlnách asi o pětinu míň života). Jednotky zblízka dávají o 25 % víc poškození."],

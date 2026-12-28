@@ -804,7 +804,8 @@ struct Game {
 		if (e->data->herd_boost > 0) leaders.push_back(e);
 	}
 	void join(Enemy &e, const Enemy &leader, int number) {
-		e.pos = leader.pos + from_angle(number * TAU_F / 3.0f) * 34.0f;
+		float ring = leader.data->boss ? (float)leader.data->radius + 22.0f : 34.0f;
+		e.pos = leader.pos + from_angle(number * TAU_F / leader.data->summon_count) * ring;
 		e.travelled = std::max(leader.travelled - number * 6.0f, 0.0f);
 		e.next = leader.next;
 		e.angle = leader.angle;
