@@ -501,3 +501,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 128 (28. 12.)
 - base_damage globálně: 1→1, 2→1, 3→2, 4→2, 5→3, 6→3, 8→4, 10→5, 12→6, 15→8.
 - Bot na Údolí (celé hry, 4 na taktiku): nej. mistr 17–19 a 1 výhra; hvězdy/nej 16–18; jen kameny 16–17; vyvážené 15–16; jen kyje 7 (zblízka neumí ptáky). Silné taktiky stojí na Kameni – návrh posílit zblízka čeká na schválení.
+
+## Verze 129 (28. 12.)
+- Údolí growth 0.074, late_growth 0.035 (bylo 0.085/0.05, tj. strmější než druhá mapa). Zblízka damage +25 % (15, 46, 153, 383, 1208, 4528), platí na všech mapách.
+- Bot, 3 hry na taktiku: hvězdy 3/3, mistr 2/3, střelci 2/3, nej 1/3, vyvážené 1/3, kameny→praky 1/3; většinou zblízka 0 (vlna 15–16), náhodné 0. Varianta 0.07/0.03 byla moc lehká (i sypání kamenů 3/3), 0.078/0.04 ještě přísná.
