@@ -1907,7 +1907,8 @@ func show_upgrade(unit: Node2D) -> void:
 	var soldier := unit is Unit
 	_upgrade.visible = unit != null and unit.can_upgrade()
 	_place_upgrade(unit is Unit and unit.can_upgrade() and (unit.stars > 0 or unit.star_next()))
-	_move.visible = unit != null
+	# Pasti se nepřesouvají.
+	_move.visible = unit is Unit
 	_refresh_evolve()
 	for button in _build_buttons:
 		button.visible = unit == null and not (_locked.has(button) and button.disabled)
@@ -1918,7 +1919,6 @@ func show_upgrade(unit: Node2D) -> void:
 		if unit.can_upgrade():
 			_show_price(_upgrade, unit.upgrade_price())
 			_set_upgrade_icon("up")
-		_show_price(_move, unit.move_price())
 		set_hint("%s, úroveň %d" % [unit.data.display_name, unit.level])
 		return
 	if unit.can_upgrade():
@@ -2050,7 +2050,7 @@ func _place_upgrade(star: bool) -> void:
 	row.move_child(_move, -1)
 	_star_gap.visible = star
 	# S hvězdou už mezera před ní odsunula obě tlačítka doprava.
-	_move_gap.visible = _shown != null and not star
+	_move_gap.visible = _shown is Unit and not star
 
 
 func offer_tip(id: String) -> void:
@@ -2880,6 +2880,33 @@ func show_boss_test(on: bool) -> void:
 		_boss_test.pressed.connect(func() -> void: boss_test_pressed.emit())
 		_stage.move_child(_boss_test, _tray.get_index())
 	_boss_test.visible = on and not _in_village
+
+
+## Rudý okraj obrazovky, dokud boss zuří.
+func rage(time: float) -> void:
+	var veil := TextureRect.new()
+	var shade := GradientTexture2D.new()
+	var colors := Gradient.new()
+	colors.offsets = PackedFloat32Array([0.55, 1.0])
+	colors.colors = PackedColorArray([Color(0.85, 0.05, 0.0, 0.0), Color(0.85, 0.05, 0.0, 0.62)])
+	shade.gradient = colors
+	shade.fill = GradientTexture2D.FILL_RADIAL
+	shade.fill_from = Vector2(0.5, 0.5)
+	shade.fill_to = Vector2(1.08, 0.5)
+	shade.width = 320
+	shade.height = 180
+	veil.texture = shade
+	veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	veil.size = Vector2(1280, 720)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(veil)
+	_stage.move_child(veil, 0)
+	veil.modulate.a = 0.0
+	var tween := veil.create_tween()
+	tween.tween_property(veil, "modulate:a", 1.0, 0.25)
+	tween.tween_interval(maxf(time - 0.7, 0.1))
+	tween.tween_property(veil, "modulate:a", 0.0, 0.45)
+	tween.tween_callback(veil.queue_free)
 
 
 ## Ohlášení bosse: obrazovka potemní a přes ni velké jméno.

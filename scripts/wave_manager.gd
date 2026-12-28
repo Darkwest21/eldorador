@@ -25,7 +25,7 @@ var _extra := 0
 var _gap := 0.0
 const EXTRA := 2
 ## Od které vlny slabá zvířata přestanou chodit. Jejich odměny dostanou ta zbylá.
-const RETIRE := {"wolf": 12, "boar": 16}
+const RETIRE := {"wolf": 12, "boar": 16, "dingo": 12, "hyena": 16}
 const GAP := 0.3
 const ESCORT_GAP := 0.45
 ## Mapa může posunout, od které vlny kdo chodí (0 = vůbec).

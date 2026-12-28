@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Dingo"
+max_hp = 30.0
+speed = 1.8
+reward = 4
+base_damage = 1
+radius = 17.0
+body = Vector2(58, 26)
+color = Color(0.79, 0.56, 0.27, 1)
+first_wave = 0
+base_count = 5
+count_per_wave = 1.1
+spawn_interval = 0.8
+home = "Soutěska"

@@ -7,6 +7,16 @@ signal entered_cell(enemy: Enemy, cell: Vector2i)
 signal summoned(enemy: Enemy)
 ## Smrťák zvedá padlé.
 signal raising(enemy: Enemy)
+## Nosorožec se rozzuřil a právě vrazil do strany cesty.
+signal enraged(enemy: Enemy)
+signal rammed(enemy: Enemy, edge: Vector2, way: Vector2)
+
+## Nosorožec: jak dlouho zuří, než vyrazí, jak dlouho letí a za jak dlouho po nárazu zase jde.
+const RAGE_TIME := 1.3
+const CHARGE_TIME := 0.55
+const RECOVER_TIME := 0.45
+## Od jaké vzdálenosti před rohem se rozbíhá (pole).
+const CHARGE_FROM := 2.4
 
 ## Jak dlouho se vrána vznáší na místě, než přiletí posily.
 const Art := preload("res://scripts/art.gd")
@@ -109,6 +119,19 @@ var _screeches: int = 0
 var _pulse: float = 0.0
 var _next: int = 1
 var _cell := Vector2i(-1, -1)
+## Mapa, po které jde (potřebuje ji jen ten, kdo naráží do stran).
+var map: GameMap
+var _charges := 0
+var _bends := 0
+## Zatáčka, u které už se rozhodlo.
+var _judged := 0
+## 0 = jde, 1 = zuří, 2 = řítí se, 3 = vzpamatovává se.
+var _fury := 0
+var _fury_t := 0.0
+var _from := Vector2.ZERO
+var _to := Vector2.ZERO
+var _edge := Vector2.ZERO
+var _corner_at := 0.0
 
 
 func setup(enemy_data: EnemyData, points: PackedVector2Array, hp_multiplier: float) -> void:
@@ -211,6 +234,9 @@ func _process(delta: float) -> void:
 		return
 	if data.boss:
 		_pulse += delta
+	if data.charges > 0 and _charging(delta):
+		queue_redraw()
+		return
 	if data.screech > 0.0 and _screams(delta):
 		queue_redraw()
 		return
@@ -287,6 +313,104 @@ func _screams(delta: float) -> bool:
 	_screeching = SCREECH_TIME
 	Zvuk.play("roar")
 	return true
+
+
+## Nosorožec: rozzuří se, v zatáčce nezabočí a vrazí do strany. Vrací true, dokud to trvá.
+func _charging(delta: float) -> bool:
+	if _fury == 0:
+		return _rouse()
+	_fury_t += delta
+	var way := (_points[_next] - _points[_next - 1]).normalized()
+	if _fury == 1:
+		if _fury_t >= RAGE_TIME:
+			_fury = 2
+			_fury_t = 0.0
+			_from = position
+			Zvuk.play("mammoth")
+		return true
+	if _fury == 2:
+		var k := minf(_fury_t / CHARGE_TIME, 1.0)
+		var next := _from.lerp(_to, k * k)
+		travelled = minf(travelled + position.distance_to(next), _corner_at)
+		position = next
+		_enter()
+		if k >= 1.0:
+			_fury = 3
+			_fury_t = 0.0
+			rammed.emit(self, _edge, way)
+		return true
+	# Odrazí se zpátky do zatáčky a pokračuje po cestě.
+	var corner := _points[_next]
+	position = position.move_toward(corner, maxf(position.distance_to(corner) * delta / maxf(RECOVER_TIME - _fury_t + delta, delta), 0.0))
+	_enter()
+	if _fury_t < RECOVER_TIME:
+		return true
+	position = corner
+	travelled = _corner_at
+	_fury = 0
+	return false
+
+
+## Před zatáčkou se rozhodne, jestli ji proletí.
+func _rouse() -> bool:
+	if map == null or _charges >= data.charges or _judged == _next or _next < 1 or _next >= _points.size() - 1:
+		return false
+	var corner := _points[_next]
+	var way := (corner - _points[_next - 1]).normalized()
+	var turn := (_points[_next + 1] - corner).normalized()
+	if absf(way.dot(turn)) > 0.5:
+		return false
+	var far := position.distance_to(corner)
+	if far > CHARGE_FROM * GameMap.TILE:
+		return false
+	_judged = _next
+	_bends += 1
+	# Kde za rohem končí cesta (počítá se od jejího středu, ať letí rovně prostředkem).
+	var hub := Vector2.INF
+	for point: Array in map.info["routes"]["main"]:
+		var at := Vector2(point[0], point[1]) * GameMap.TILE
+		if at.distance_squared_to(corner) < hub.distance_squared_to(corner):
+			hub = at
+	var edge := hub
+	while map.path_tiles.has(map.cell_at(edge + way * 4.0)):
+		edge += way * 4.0
+	edge += way * 4.0
+	# Poprvé se rozzuří, i když tam nikdo nestojí, jakmile ho něco zraní nebo na druhé zatáčce.
+	var victims := not units_hit(edge, way).is_empty()
+	if not victims and not (_charges == 0 and (hp < max_hp or _bends >= 2)):
+		return false
+	_edge = edge
+	# Zastaví se rohem o hranu.
+	_to = edge - way * (_half_body().x - 6.0)
+	# Vždycky aspoň kousek dopředu.
+	if (_to - position).dot(way) < 24.0:
+		_to = position + way * 24.0
+	_corner_at = travelled + far
+	_charges += 1
+	_fury = 1
+	_fury_t = 0.0
+	_angle = way.angle()
+	Zvuk.play("roar")
+	enraged.emit(self)
+	return true
+
+
+## Jednotky v bloku 2×2 hned za hranou, do které vrazí.
+func units_hit(edge: Vector2, way: Vector2) -> Array:
+	var middle := ((edge + way * GameMap.TILE) / GameMap.TILE).round() * GameMap.TILE
+	var out: Array = []
+	for unit: Node2D in get_tree().get_nodes_in_group("units"):
+		var off := (unit.position - middle).abs()
+		if off.x < GameMap.TILE and off.y < GameMap.TILE:
+			out.append(unit)
+	return out
+
+
+func _enter() -> void:
+	var cell := Vector2i((position / GameMap.TILE).floor())
+	if cell != _cell:
+		_cell = cell
+		entered_cell.emit(self, cell)
 
 
 ## Polovina těla (délka, šířka); bez změřených rozměrů se odhadne z poloměru.
@@ -467,7 +591,8 @@ func to_save() -> Dictionary:
 		route.append([point.x, point.y])
 	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": position.x, "y": position.y,
 		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken,
-		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier, "bounty": bounty, "raises": _raise_left}
+		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier, "bounty": bounty, "raises": _raise_left,
+		"charges": _charges, "bends": _bends}
 
 
 func from_save(state: Dictionary) -> void:
@@ -481,6 +606,8 @@ func from_save(state: Dictionary) -> void:
 	_sprinted = bool(state.get("sprinted", false))
 	bounty = int(state.get("bounty", data.reward))
 	_raise_left = int(state.get("raises", _raise_left))
+	_charges = int(state.get("charges", 0))
+	_bends = int(state.get("bends", 0))
 	# Kolikrát už boss zařval, se pozná z životů.
 	if data.screech > 0.0:
 		_screeches = 2 - clampi(ceili(float(state["hp"]) / max_hp * 3.0) - 1, 0, 2)
@@ -534,7 +661,7 @@ func take_damage(amount: float) -> void:
 		# Dinosauři a novější zvířata vlastní zvuk nemají, půjčují si zvířecí.
 		kind = {"compsognathus": "boar", "velociraptor": "wolf", "stegosaurus": "hippo", "triceratops": "bear", "brachiosaurus": "mammoth", "tyrannosaurus": "mammoth", "parasaurolophus": "hippo", "dilophosaurus": "wolf",
 			"jelen": "boar", "zebra": "boar", "los": "hippo", "krokodyl": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "sob": "mammoth", "kostlivec": "bones", "zombivlk": "bones", "had": "hiss", "snek": "splat", "cerv": "splat", "larva": "splat",
-			"svab": "splat", "zombie": "growl", "vdova": "splat", "sklipkan": "splat", "pavoucek": "splat"}.get(kind, "hippo" if kind.begins_with("turtle") else kind)
+			"dingo": "wolf", "hyena": "wolf", "zirafa": "bear", "slon": "mammoth", "nosorozec": "mammoth", "svab": "splat", "zombie": "growl", "vdova": "splat", "sklipkan": "splat", "pavoucek": "splat"}.get(kind, "hippo" if kind.begins_with("turtle") else kind)
 		Zvuk.play("hiss" if kind == "smrtak" else "bird1" if data.flying else kind)
 		died.emit(self)
 		queue_free()
@@ -643,7 +770,12 @@ func _draw() -> void:
 		for i in 2:
 			var k := fposmod(t * 2.0 + i * 0.5, 1.0)
 			Fx.ring(self, Vector2.ZERO, data.radius * (0.8 + k * 1.6), Color(0.95, 0.15, 0.1, 1.0 - k))
-	if data.boss:
+	if data.charges > 0:
+		if _fury > 0:
+			_draw_fury()
+			return
+		Fx.soft(self, Vector2.ZERO, data.radius * (1.8 + 0.2 * sin(_pulse * 3.0)), Color(0.55, 0.08, 0.02, 0.5))
+	elif data.boss:
 		# Temná záře, aby bylo na první pohled jasné, kdo je tady šéf.
 		var beat := 0.5 + 0.5 * sin(_pulse * 3.0)
 		Fx.soft(self, Vector2.ZERO, data.radius * (1.9 + 0.25 * beat), Color(0.38, 0.05, 0.55, 0.55 + 0.2 * beat))
@@ -708,6 +840,71 @@ func _draw() -> void:
 	# Boss má pruh nahoře na obrazovce.
 	if not data.boss and not covered:
 		Animal.bar(self, data, Vector2.ZERO, hp / max_hp)
+
+
+## Rozzuřený nosorožec: rudá záře, praskající zem, hrabání, pára z nozder a rozběh se šmouhami.
+func _draw_fury() -> void:
+	var ahead := Vector2.from_angle(_angle)
+	var side := ahead.orthogonal()
+	var r := data.radius
+	var t := _fury_t if _fury == 1 else RAGE_TIME + _fury_t
+	var heat := clampf(t / 0.6, 0.0, 1.0)
+	if _fury == 3:
+		heat = 1.0 - clampf(_fury_t / RECOVER_TIME, 0.0, 1.0) * 0.7
+	var beat := 0.55 + 0.45 * sin(t * 15.0)
+	# Praskliny pod nohama.
+	if _fury == 1 and _fury_t > 0.35:
+		var grow := clampf((_fury_t - 0.35) / 0.6, 0.0, 1.0)
+		for i in 7:
+			var crack := PackedVector2Array([Vector2.ZERO])
+			var at := Vector2.ZERO
+			var a := i * TAU / 7.0 + 0.3
+			for j in int(1 + 4 * grow):
+				a += sin(i * 3.7 + j * 2.1) * 0.6
+				at += Vector2.from_angle(a) * r * 0.55
+				crack.append(at)
+			if crack.size() > 1:
+				draw_polyline(crack, Color(0.22, 0.1, 0.04, 0.85), 3.5, true)
+	Fx.soft(self, Vector2.ZERO, r * (2.0 + 0.3 * beat), Color(1.0, 0.16, 0.05, (0.35 + 0.35 * beat) * heat))
+	if _fury == 1:
+		# Řev: rudé kruhy.
+		for start: float in [0.75, 1.0]:
+			var k := (_fury_t - start) / 0.45
+			if k > 0.0 and k < 1.0:
+				draw_arc(Vector2.ZERO, r * (0.9 + k * 3.6), 0.0, TAU, 48, Color(1.0, 0.25, 0.1, 1.0 - k), 9.0 - 6.0 * k, true)
+		# Hrabe přední nohou, prach letí dozadu.
+		for i in 6:
+			var k := fposmod(_fury_t * 2.4 + i / 6.0, 1.0)
+			Fx.soft(self, -ahead * (r * 1.1 + k * r * 1.8) + side * (i % 3 - 1) * r * 0.5, r * (0.16 + k * 0.4), Color(0.87, 0.75, 0.55, 0.85 * (1.0 - k) * heat))
+	var file := Art.file_of(data)
+	var half := r * Animal.SIZE / 2.0
+	var box := Rect2(-half, -half, half * 2.0, half * 2.0)
+	var frame: Texture2D = Art.named(file + "_zuri%d" % (int(_fury_t * 12.0) % 4 if _fury != 3 else 4))
+	# Hází hlavou, při rozběhu se natáhne.
+	var shake := sin(t * 34.0) * 0.07 if _fury == 1 else sin(_fury_t * 22.0) * 0.12 * (1.0 - _fury_t / RECOVER_TIME) if _fury == 3 else 0.0
+	var long := 1.0 + 0.14 * clampf(_fury_t / CHARGE_TIME, 0.0, 1.0) if _fury == 2 else 1.0
+	var back := -ahead * 14.0 * clampf((_fury_t - 0.9) / 0.4, 0.0, 1.0) if _fury == 1 else Vector2.ZERO
+	draw_set_transform(back + Vector2(5, 9), _angle, Vector2(1.45, 0.95))
+	Fx.soft(self, Vector2.ZERO, r * 1.15, Color(0, 0, 0, 0.42))
+	draw_set_transform(Vector2.ZERO)
+	if _fury == 2:
+		for i in 3:
+			draw_line(side * (i - 1) * r * 0.8 - ahead * r * 1.4, side * (i - 1) * r * 0.8 - ahead * (r * 3.4 + (i % 2) * 26.0), Color(1.0, 0.96, 0.86, 0.8), 4.0, true)
+		for i in 2:
+			draw_set_transform(-ahead * (62.0 - i * 32.0), _angle, Vector2(long, 1.0 / sqrt(long)))
+			draw_texture_rect(frame, box, false, Color(1.0, 0.6, 0.45, 0.2 + i * 0.14))
+		for i in 6:
+			var k := fposmod(_fury_t * 5.0 + i / 6.0, 1.0)
+			Fx.soft(self, -ahead * (r * 1.2 + k * r * 2.6) + side * (i % 3 - 1) * r * 0.8, r * (0.2 + k * 0.6), Color(0.87, 0.75, 0.55, 0.8 * (1.0 - k)))
+	draw_set_transform(back, _angle + shake, Vector2(long, 1.0 / sqrt(long)))
+	draw_texture_rect(frame, box, false, Color.WHITE if _hurt <= 0.0 else Color(2.0, 1.3, 1.2))
+	draw_set_transform(Vector2.ZERO)
+	# Pára z nozder.
+	if _fury == 1:
+		for sign: float in [-1.0, 1.0]:
+			for i in 3:
+				var k := fposmod(_fury_t * 2.2 + i / 3.0, 1.0)
+				Fx.soft(self, back + ahead * (r * 1.9 + k * 26.0) + side * sign * (r * 0.2 + k * 20.0), 5.0 + k * 11.0, Color(0.96, 0.94, 0.9, 0.9 * (1.0 - k) * heat))
 
 
 ## Čáry za zadkem: zrovna běží rychleji.

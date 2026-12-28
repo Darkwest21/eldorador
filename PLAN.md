@@ -531,3 +531,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Darkwest: hříčky na ťukání bez vlivu na hru (scripts/hricky.gd): strom = po 3 ťuknutích jablko, kámen = po 5 se nakloní a červík si ho stáhne zpět, jezero aspoň 2×2 = po 20 obří ryba, hora = po 5 balvan, který zůstane na hoře.
 - Oprava: uložená jednotka na nově zablokovaném poli se přesune na nejbližší volné (dřív by zmizela).
 - Čeká: překreslit žirafu, slona, marabu a nosorožce (boss, rozzuří se a rozeběhne) a ukázat návrh.
+
+## Verze 135 (29. 12. 2026)
+- Soutěska: dingo, hyena, papoušek, žirafa, slon, marabu africký; boss nosorožec (až 3x zuří a naráží, omráčí 2x2 blok na 2,5 s).
+- Nový tygr (živý i mrtvý), šipky směru na začátku mapy, pasti nejdou přesouvat.

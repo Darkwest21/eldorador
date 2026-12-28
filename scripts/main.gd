@@ -2,6 +2,10 @@ extends Node2D
 ## Propojuje mapu, ekonomiku, vlny a rozhraní.
 
 const Hricky := preload("res://scripts/hricky.gd")
+const Naraz := preload("res://scripts/naraz.gd")
+const Smery := preload("res://scripts/smery.gd")
+## Jak dlouho po nárazu nosorožce jednotky nebojují.
+const STUN_TIME := 2.5
 const Hlaseni := preload("res://scripts/hlaseni.gd")
 const Srdce := preload("res://scripts/srdce.gd")
 const Porazka := preload("res://scripts/porazka.gd")
@@ -48,6 +52,11 @@ var village: bool = false
 var _won := false
 ## Hříčky na ťukání do mapy, na hru vliv nemají.
 var _hricky: Hricky
+var _quaking: Tween
+## Šipky směru na začátku mapy a mapa, pro kterou už běžely.
+var _smery: Smery
+var _shown_way := ""
+var _quake_home := Vector2.ZERO
 ## Nedávno poražení (pro smrťáka).
 var _fallen: Array = []
 const Noc := preload("res://scripts/noc.gd")
@@ -96,6 +105,9 @@ func _ready() -> void:
 	_hricky = Hricky.new()
 	_hricky.map = map
 	map.add_child(_hricky)
+	_smery = Smery.new()
+	_smery.map = map
+	map.add_child(_smery)
 	map.load_map(Settings.battle_map if Mapy.unlocked(Settings.battle_map) else "udoli", _new_variant())
 	map.cleared_obstacle.connect(_on_cleared)
 	map.erupted.connect(_on_erupted)
@@ -595,6 +607,7 @@ func _process(delta: float) -> void:
 	if _unsaved >= AUTOSAVE:
 		_save(true)
 	waves.last = 0 if _won else int(map.info["goal"])
+	_show_ways()
 	hud.set_wave(waves.wave, waves.countdown, not waves.can_send(), int(map.info["goal"]))
 	var chief: Enemy = null
 	for enemy in Enemy.all:
@@ -781,8 +794,19 @@ func _upgrade_all_picked() -> void:
 	_pick(picked)
 
 
+## Na začátku mapy ukáže šipkami, kudy zvířata poběží.
+func _show_ways() -> void:
+	if not _started or village or waves.wave > 0 or not map.visible or hud.menu_open() or hud.lost_shown():
+		return
+	var now := "%s:%d" % [map.id, map.variant]
+	if now != _shown_way:
+		_shown_way = now
+		_smery.start()
+
+
 func _move_picked() -> void:
-	if picked != null:
+	# Pasti se nepřesouvají.
+	if picked != null and not picked is Trap:
 		moving = not moving
 		hud.set_hint("Ťukni na nové místo" if moving else "")
 
@@ -1077,7 +1101,7 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var kind := data.resource_path.get_file().get_basename()
 	var call: String = {"wolf": "wolf", "bear": "bear", "hippo": "hippo", "mammoth": "mammoth",
 		"had": "hiss", "smrtihlav": "roar", "smrtak": "roar",
-		"los": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "krokodyl": "hippo"}.get(kind, "")
+		"dingo": "wolf", "hyena": "wolf", "zirafa": "bear", "slon": "mammoth", "nosorozec": "roar", "los": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "krokodyl": "hippo"}.get(kind, "")
 	# Vůdce se ohlásí vždycky.
 	if kind in ["sob", "had", "smrtihlav"]:
 		Zvuk.play("horn" if kind == "sob" else "roar")
@@ -1162,9 +1186,49 @@ func _add_enemy(enemy: Enemy) -> void:
 	enemy.entered_cell.connect(_on_enemy_entered_cell)
 	enemy.summoned.connect(_on_summon)
 	enemy.raising.connect(_on_raise)
+	enemy.enraged.connect(_on_enraged)
+	enemy.rammed.connect(_on_rammed)
+	enemy.map = map
 	entities.add_child(enemy)
 	if not enemy.data.flying:
 		enemy.material = map.rock_cover
+
+
+## Nosorožec zuří: rudý okraj obrazovky a chvění země.
+func _on_enraged(_enemy: Enemy) -> void:
+	hud.rage(Enemy.RAGE_TIME + Enemy.CHARGE_TIME + 0.5)
+	_quake(3.0, Enemy.RAGE_TIME, 0.5)
+
+
+## Vrazil do strany: rána, praskliny, kamení a omráčené jednotky.
+func _on_rammed(enemy: Enemy, edge: Vector2, way: Vector2) -> void:
+	for unit: Node2D in enemy.units_hit(edge, way):
+		unit.blind(STUN_TIME, true)
+		unit.drop_in()
+	var blast := Naraz.new()
+	blast.position = edge
+	blast.way = way
+	map.add_child(blast)
+	Zvuk.play("smash")
+	Zvuk.play("boom", -4.0)
+	_quake(16.0, 0.6, 0.0)
+
+
+## Otřes mapy: síla v bodech, jak dlouho a jak silný zůstane na konci.
+func _quake(power: float, time: float, stays: float) -> void:
+	# Dva otřesy po sobě nesmí mapu posunout.
+	if _quaking != null and _quaking.is_running():
+		_quaking.kill()
+		map.position = _quake_home
+	_quake_home = map.position
+	var home := _quake_home
+	var shake := map.create_tween()
+	_quaking = shake
+	var steps := int(time / 0.05)
+	for i in steps:
+		var left := lerpf(1.0, stays, float(i) / steps)
+		shake.tween_property(map, "position", home + Vector2(1 if i % 2 == 0 else -1, 0.6 if i % 4 < 2 else -0.6) * power * left, 0.05)
+	shake.tween_property(map, "position", home, 0.05)
 
 
 ## Co řezbář vyrobil pro obranu, hned platí.

@@ -82,7 +82,10 @@ const MAPS := {
 		"tight": true,
 		"ground": "a9764c", "blot": ["bd8a5c", "87593a"], "path": "d2ad7a", "worn": "e2c394", "edge": "7b5434",
 		"tufts": false, "seed": 21,
-		"waves": {"bizon": 5, "tygr": 8, "turtle_a": 0, "turtle_c": 8, "lisaj": 11, "stegosaurus": 0, "triceratops": 0, "brachiosaurus": 0, "tyrannosaurus": 0, "compsognathus": 0, "velociraptor": 0},
+		"waves": {"wolf": 0, "boar": 0, "holub": 0, "bear": 0, "mammoth": 0, "vrana_kralovna": 0,
+			"dingo": 1, "hyena": 2, "papousek": 4, "zirafa": 4, "slon": 10, "marabu": 12,
+			"bizon": 5, "tygr": 8, "turtle_a": 0, "turtle_c": 8, "lisaj": 11, "stegosaurus": 0, "triceratops": 0, "brachiosaurus": 0, "tyrannosaurus": 0, "compsognathus": 0, "velociraptor": 0},
+		"boss": "nosorozec",
 		# Ochutnávka Pravěku: jen ti malí a jen málokdy (od které vlny, šance na vlnu).
 		"rare": {"compsognathus": [10, 0.05], "velociraptor": [16, 0.03]},
 		"flip": true, "bends": {5: [4, 5], 15: [15, 16]},

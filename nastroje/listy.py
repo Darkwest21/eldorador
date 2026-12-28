@@ -33,7 +33,7 @@ def sizes():
         out[f.stem + '_shadow'] = out[f.stem + '_throw_shadow'] = size * 0.5
     for f in pathlib.Path('data/enemies').glob('*.tres'):
         size = number(f, 'radius', 16.0) * 3.7
-        for suffix in ['', '_dead'] + [f'_{i}' for i in range(12)]:
+        for suffix in ['', '_dead'] + [f'_{i}' for i in range(12)] + [f'_zuri{i}' for i in range(5)]:
             out[f.stem + suffix] = size
         out[f.stem + '_skull'] = size * 0.75
     for f in pathlib.Path('data/traps').glob('*.tres'):
@@ -146,7 +146,7 @@ def main():
     # Čtvrtý list mají šaty profesí.
     jobs_art = re.compile(r'(miner|woodcarver|hunter|herder|farmer)(_|$)|_(miner|woodcarver|hunter|herder|farmer|worker|builder|gatherer|builder_woman)_(w)?\d+$')
     # Pátý list mají zvířata z osady na bojišti a bossové.
-    beasts = re.compile(r'(jelen|los|sob|zebra|krokodyl|lev|bizon|tygr|pizmon|turtle_[abc](_bare)?|kostlivec|zombivlk|pavoucek|vdova|sklipkan|snek|cerv|svab|netopyr|upir|komar|smrtak|smrtihlav|had|lisaj|larva|srsen|zombie|strasidlo_[123]|hrob_[12]|houby|lebky)(_\d|_dead|_skull)?$')
+    beasts = re.compile(r'(dingo|hyena|zirafa|slon|nosorozec|marabu|jelen|los|sob|zebra|krokodyl|lev|bizon|tygr|pizmon|turtle_[abc](_bare)?|kostlivec|zombivlk|pavoucek|vdova|sklipkan|snek|cerv|svab|netopyr|upir|komar|smrtak|smrtihlav|had|lisaj|larva|srsen|zombie|strasidlo_[123]|hrob_[12]|houby|lebky)(_\d|_zuri\d|_dead|_skull)?$')
     sheet_of = lambda item: 4 if beasts.match(item[0]) else 2 if item[0].startswith(trees) else 1 if item[0].startswith(('field', 'farm', 'stf_', 'cow')) else 3 if jobs_art.search(item[0]) else 0
     lines = []
     for page, part in enumerate([i for i in items if sheet_of(i) == n] for n in range(5)):

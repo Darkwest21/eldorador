@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Hyena"
+max_hp = 80.0
+speed = 1.0
+reward = 8
+base_damage = 1
+radius = 22.0
+body = Vector2(76, 43)
+color = Color(0.69, 0.6, 0.44, 1)
+first_wave = 0
+sprint = 1.9
+base_count = 2
+count_per_wave = 0.75
+spawn_interval = 1.4
+home = "Soutěska"
