@@ -7,7 +7,7 @@
 script = ExtResource("1")
 display_name = "Dýka"
 cost = 50
-damage = 383.0
+damage = 528.5
 skill = "backstab"
 damage_per_level = 0.3333333
 attack_range = 1.5

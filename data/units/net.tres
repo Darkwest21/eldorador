@@ -7,7 +7,7 @@
 script = ExtResource("1")
 display_name = "Síť"
 cost = 150
-damage = 8.0
+damage = 7.2
 damage_per_level = 0.3333333
 attack_range = 3.5
 cooldown = 2.0

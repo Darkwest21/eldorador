@@ -7,7 +7,7 @@
 script = ExtResource("1")
 display_name = "Trebuchet"
 cost = 0
-damage = 2343.0
+damage = 2120.4
 skill = "boulder"
 skill_every = 3
 damage_per_level = 0.3333333

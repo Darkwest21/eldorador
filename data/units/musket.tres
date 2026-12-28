@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Mušketýr"
 cost = 0
-damage = 3426.0
+damage = 3100.5
 damage_per_level = 0.3333333
 attack_range = 6.0
 cooldown = 2.81

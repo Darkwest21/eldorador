@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[130, "Jednotky zblízka dávají o 38 % víc poškození. Střelci a stroje dávají o 10 % méně."],
 	[129, "První mapa je lehčí (zvířata mají v pozdních vlnách asi o pětinu míň života). Jednotky zblízka dávají o 25 % víc poškození."],
 	[128, "Zvířata ubírají stanu zhruba o polovinu míň životů (mamut 5 místo 10). Platí na všech mapách."],
 	[127, "Stříbrná cesta: po hvězdě sbíráš stříbrné šipky (hvězda + 3 šipky na stupeň), třetí je jedna velká hvězda. Základní vylepšení je v liště vlevo od velkého. Želva v Údolí má o 20 % míň života."],

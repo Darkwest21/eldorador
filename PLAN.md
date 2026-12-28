@@ -505,3 +505,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 129 (28. 12.)
 - Údolí growth 0.074, late_growth 0.035 (bylo 0.085/0.05, tj. strmější než druhá mapa). Zblízka damage +25 % (15, 46, 153, 383, 1208, 4528), platí na všech mapách.
 - Bot, 3 hry na taktiku: hvězdy 3/3, mistr 2/3, střelci 2/3, nej 1/3, vyvážené 1/3, kameny→praky 1/3; většinou zblízka 0 (vlna 15–16), náhodné 0. Varianta 0.07/0.03 byla moc lehká (i sypání kamenů 3/3), 0.078/0.04 ještě přísná.
+
+## Verze 130 (28. 12.)
+- Cíle od Darkwesta: kombinace 85 %, melee+range bez hvězd 60 %, jen střelci 30 %, jen zblízka 0 %.
+- Zblízka damage ×1,38, střelci a stroje ×0,905 (proti 129). Ověřeno jen simulátorem (nastroje/sim), Údolí, 300 her: kombinace 89, mix 60, střelci 33, zblízka 0, hvězdy na kyjích 84 (zatím silnější než mix, neřešeno).

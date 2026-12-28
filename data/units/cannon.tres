@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Kanón"
 cost = 0
-damage = 5866.0
+damage = 5308.7
 skill = "canister"
 skill_every = 3
 damage_per_level = 0.3333333

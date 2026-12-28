@@ -7,7 +7,7 @@
 script = ExtResource("1")
 display_name = "Katapult"
 cost = 0
-damage = 153.0
+damage = 138.5
 skill = "carcass"
 skill_chance = 0.15
 damage_per_level = 0.3333333
