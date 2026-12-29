@@ -3,6 +3,7 @@ extends ColorRect
 ## hráč ho pošle ručně. Nikam se samo neodesílá.
 
 const Novinky := preload("res://scripts/novinky.gd")
+const Zaznam := preload("res://scripts/zaznam.gd")
 const GOLD := Color(0.92, 0.75, 0.39)
 const CREAM := Color(0.953, 0.933, 0.894)
 
@@ -70,6 +71,8 @@ var _notes: ScrollContainer
 var _form: Control
 var _text: TextEdit
 var _said: Label
+var _games: Button
+var _count := 0
 var _preview: Label
 var _scroll: ScrollContainer
 
@@ -100,6 +103,8 @@ func open(report: bool, paint: Callable) -> void:
 	_form.visible = report
 	_said.text = ""
 	if report:
+		_count = Zaznam.fresh()
+		_games.queue_redraw()
 		_preview.text = report_text()
 		_scroll.scroll_vertical = 0
 	visible = true
@@ -149,7 +154,21 @@ func _build(paint: Callable) -> void:
 		DisplayServer.virtual_keyboard_hide()
 		_said.text = "Zkopírováno. Teď ho vlož do chatu s Claudem.")
 	_said = _label(_form, 24, Color(0.55, 1.0, 0.4))
-	_said.position = Vector2(480, 362)
+	_said.position = Vector2(610, 362)
+	# Hodiny: zkopíruje záznamy nových her.
+	_games = _button(_form, "", Vector2(480, 342), Vector2(100, 70))
+	paint.call(_games, true)
+	_games.draw.connect(_draw_games)
+	_games.pressed.connect(func() -> void:
+		var out: Array = Zaznam.export_new()
+		if out[1] == 0:
+			_said.text = "Zatím žádná zapsaná hra."
+			return
+		DisplayServer.clipboard_set(out[0])
+		DisplayServer.virtual_keyboard_hide()
+		_said.text = "Zkopírované hry: %d. Vlož je do chatu." % out[1]
+		_count = 0
+		_games.queue_redraw())
 	# Celé hlášení je vidět, ať si ho jde před odesláním projít.
 	var back := ColorRect.new()
 	back.color = Color(0.07, 0.085, 0.078)
@@ -211,3 +230,15 @@ func _button(parent: Node, text: String, at: Vector2, extent: Vector2) -> Button
 	button.add_theme_font_size_override("font_size", 26)
 	parent.add_child(button)
 	return button
+
+
+## Hodiny na tlačítku a počet her, které ještě nebyly zkopírované.
+func _draw_games() -> void:
+	var mid := Vector2(46, 35)
+	_games.draw_arc(mid, 19.0, 0.0, TAU, 32, CREAM, 4.0, true)
+	_games.draw_polyline(PackedVector2Array([mid + Vector2(0, -12), mid, mid + Vector2(10, 5)]), CREAM, 4.0, true)
+	if _count > 0:
+		var dot := Vector2(82, 16)
+		_games.draw_circle(dot, 13.0, Color(0.56, 0.84, 0.35), true, -1.0, true)
+		var font := _games.get_theme_default_font()
+		_games.draw_string(font, dot + Vector2(-13, 6), str(_count), HORIZONTAL_ALIGNMENT_CENTER, 26.0, 17, Color(0.08, 0.09, 0.08))

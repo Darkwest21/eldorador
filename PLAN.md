@@ -574,3 +574,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Mapy (goal, hp, growth, late): údolí 20 1.0 .074 .035; soutěska 22 .97 .076 .038; brod 25 .61 .046 .023; pravěk 28 .73 .047 .023; les 30 .63 .055 .025.
 - Výhry botů (průměr 7 rozumných taktik) klesají: cca 70 / 42 / 30 / 27 / 22 %.
 - Globálních +8 % životů nepřidáno: po zkrácení dosahu vychází Údolí akorát.
+
+## Verze 144 (29. 12. 2026)
+- Záznam her (scripts/zaznam.gd, user://hry.json, posledních 50), tlačítko s hodinami v hlášení chyby. Testovací režim se nezapisuje.
+- Přehrání záznamu v simulátoru zatím není; udělá se, až přijdou první hry.

@@ -25,12 +25,16 @@ const FALLEN := preload("res://scripts/fallen.gd")
 const POPUP := preload("res://scripts/popup.gd")
 const Castice := preload("res://scripts/castice.gd")
 const Save := preload("res://scripts/save.gd")
+const Zaznam := preload("res://scripts/zaznam.gd")
+const VERSION := preload("res://scripts/version.gd")
 const Zvirata := preload("res://scripts/zvirata.gd")
 const Mapy := preload("res://scripts/mapy.gd")
 ## Jak často se hra sama ukládá, v sekundách.
 const AUTOSAVE := 5.0
 
 var _learn_in: float = 1.0
+## Vteřiny od začátku vlny, do záznamu hry.
+var _wave_time: float = 0.0
 
 var lives: int
 var _heart: Node2D
@@ -137,6 +141,10 @@ func _ready() -> void:
 	_night.rise.connect(_on_grave)
 	map.add_child(_night)
 	waves.wave_started.connect(_night.on_wave)
+	waves.wave_started.connect(func(number: int) -> void:
+		_wave_time = 0.0
+		if not _testing:
+			Zaznam.wave_started(map.id, map.variant, number, VERSION.BUILD, Unit.boosts.keys(), economy.food, lives))
 	waves.wave_started.connect(func(number: int) -> void:
 		Zvuk.play("horn")
 		map.flood(number)
@@ -302,6 +310,8 @@ func _check_victory() -> void:
 		return
 	_won = true
 	waves.last = 0
+	if not _testing:
+		Zaznam.won(waves.wave)
 	var fresh := ""
 	if not _testing and not map.id in Settings.won:
 		Settings.won.append(map.id)
@@ -381,6 +391,7 @@ func _tap_obstacle(cell: Vector2i) -> void:
 		hud.set_hint("Málo masa")
 		return
 	map.start_clearing(cell)
+	_log("x" + _spot(cell))
 	Zvuk.play("tap")
 	hud.set_hint("%s zmizí za %d s" % [work["name"], int(work["time"])])
 
@@ -613,7 +624,29 @@ func _show_menu() -> void:
 	get_tree().paused = true
 
 
+## Zapíše, co hráč udělal (testovací hry se nepočítají).
+func _log(text: String) -> void:
+	if not _testing:
+		Zaznam.action(map.id, map.variant, waves.wave, VERSION.BUILD, Unit.boosts.keys(), "%d%s" % [int(_wave_time), text])
+
+
+static func _spot(cell: Vector2i) -> String:
+	return "%d.%d" % [cell.x, cell.y]
+
+
+func _cell_of(node: Node2D) -> String:
+	var holder: Dictionary = traps if node is Trap else units
+	var cell: Variant = holder.find_key(node)
+	return "?" if cell == null else _spot(cell)
+
+
+static func _short(data: Resource) -> String:
+	return data.resource_path.get_file().get_basename()
+
+
 func _process(delta: float) -> void:
+	if not village:
+		_wave_time += delta
 	_watch_unit_hold()
 	if _started:
 		_note_wave()
@@ -793,6 +826,7 @@ func _upgrade_picked() -> void:
 		hud.set_hint("Málo masa")
 		return
 	picked.upgrade()
+	_log("^" + _cell_of(picked))
 	Zvuk.play("upgrade")
 	_pick(picked)
 
@@ -812,8 +846,10 @@ func _upgrade_all_picked() -> void:
 	for evolving: bool in plan["moves"]:
 		if evolving:
 			picked.evolve()
+			_log("e%s>%s" % [_cell_of(picked), _short(picked.data)])
 		else:
 			picked.upgrade()
+			_log("^" + _cell_of(picked))
 	Zvuk.play("upgrade")
 	_pick(picked)
 
@@ -876,6 +912,7 @@ func _sell_armed_unit() -> void:
 	var cell: Vector2i = holder.find_key(unit)
 	holder.erase(cell)
 	map.occupied.erase(cell)
+	_log("-" + _spot(cell))
 	if unit is Unit:
 		unit.remove_from_group("units")
 	unit.queue_free()
@@ -962,6 +999,7 @@ func _evolve_line(base: Resource) -> void:
 		_apply_line(base)
 		# Vyvinou se i ti, kdo už stojí na bojišti.
 		var target: Resource = line["next"]
+		_log("E%s>%s" % [key, _short(target)])
 		for node: Node2D in units.values() + traps.values():
 			var step := base
 			while step != null and step != target:
@@ -1002,6 +1040,7 @@ func _move_to(cell: Vector2i) -> void:
 	map.occupied.erase(old)
 	unit.position = map.cell_center(cell)
 	holder[cell] = unit
+	_log("m%s>%s" % [_spot(old), _spot(cell)])
 	map.occupied[cell] = true
 	unit.drop_in()
 	Zvuk.play(_place_sound(unit.data))
@@ -1018,6 +1057,7 @@ func _evolve_picked() -> void:
 		hud.set_hint("Málo masa")
 		return
 	picked.evolve()
+	_log("e%s>%s" % [_cell_of(picked), _short(picked.data)])
 	Zvuk.play("upgrade")
 	_pick(picked)
 
@@ -1069,6 +1109,7 @@ func _try_build(cell: Vector2i) -> void:
 		hud.set_hint("Málo masa")
 		return
 	_put(selected, cell).drop_in()
+	_log("+%s%s" % [_short(selected), _spot(cell)])
 	Zvuk.play(_place_sound(selected))
 	# Po postavení se stavění samo zruší.
 	selected = null
@@ -1105,6 +1146,7 @@ func _put(data: Resource, cell: Vector2i) -> Node2D:
 ## Jídlo, které by za přeskočený čas přibylo samo.
 func _on_wait_skipped(seconds: float) -> void:
 	var bonus := roundi(seconds * CONFIG.food_per_second)
+	_log("s%d" % roundi(seconds))
 	if bonus > 0:
 		economy.add(bonus)
 		hud.gain("food", bonus)
@@ -1401,6 +1443,7 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 		if not _testing:
 			# Smaže se jen obrana: osada zůstane a obrana začne na stejné mapě znovu.
 			Save.write(_fresh_battle(eko.to_save()))
+			Zaznam.lost(waves.wave)
 		# Srdce vybouchne, smečka rozcupuje tábor a teprve pak se ukáže konec hry.
 		Engine.time_scale = 1.0
 		map.scale = Vector2.ONE
