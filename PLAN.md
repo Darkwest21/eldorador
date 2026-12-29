@@ -560,3 +560,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Encyklopedie: vlastní posouvání prstem (scripts/encyklopedie.gd), Kůly schované pod kůlem.
 - Simulátor: taktika v:kyj:kamen (kam se řada vyvine, než začne s hvězdami) – zkoušet všechny kombinace.
 - Návrhy náhledu vylepšení (tabulka / porovnání) poslány, čekají na výběr.
+
+## Verze 141 (29. 12. 2026)
+- Tunel: vjezdy do ztracena, zvířata se plynule ztrácejí (shader). Efekt rozpadu po krumpáči. Krokodýl o 30 % menší. Se zvolenou stavbou žádné hříčky.
+- Čeká na výběr: brčál (5 návrhů), encyklopedie s klikacím vylepšením (4 návrhy; líbí se porovnání A).
+- Balanc: nemusí sedět na čísla; navrženo zlevnit vývoj o 30 % a nechat vyzkoušet, čeká na souhlas.

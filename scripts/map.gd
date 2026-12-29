@@ -20,6 +20,8 @@ const GEYSER_REACH := 1.3
 
 ## Překážka je pryč; kind = "wood", "stone" nebo "ore".
 signal cleared_obstacle(kind: String, at: Vector2)
+## Překážka se právě rozpadá: kresba a kde stála.
+signal broke(kind: String, picture: Texture2D, box: Rect2)
 ## Gejzír vystříkl.
 signal erupted(at: Vector2, reach: float)
 
@@ -60,9 +62,17 @@ var _roof: Node2D
 var rock_cover: ShaderMaterial
 const COVER := """shader_type canvas_item;
 uniform vec4 hole;
+uniform float feather = 26.0;
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
-void fragment() { if (at.x > hole.x && at.x < hole.z && at.y > hole.y && at.y < hole.w) { discard; } }
+// Zvíře se u vjezdu plynule ztratí ve tmě, ne uříznuté jako nožem.
+void fragment() {
+	if (at.y > hole.y && at.y < hole.w) {
+		float deep = min(at.x - hole.x, hole.z - at.x);
+		COLOR.rgb *= 1.0 - 0.85 * smoothstep(-feather, 0.0, deep);
+		COLOR.a *= 1.0 - smoothstep(-feather * 0.5, feather * 0.5, deep);
+	}
+}
 """
 ## Překážky, které zrovna kreslí hříčka (naklonění, třesení).
 var tucked: Dictionary = {}
@@ -277,6 +287,8 @@ func _tick_clearing(delta: float) -> void:
 			continue
 		var done: String = Mapy.KIND[obstacles[cell]]
 		digging.erase(cell)
+		var look := obstacle_picture(cell)
+		broke.emit(done, look[0], look[1])
 		obstacles.erase(cell)
 		_scenery.erase(cell)
 		removed.append(cell)
@@ -334,6 +346,7 @@ func _update_cover() -> void:
 	var from := space * (Vector2(low) * TILE - Vector2(0, 100))
 	var to := space * (Vector2(high) * TILE + Vector2(0, 100))
 	rock_cover.set_shader_parameter("hole", Vector4(from.x, from.y, to.x, to.y))
+	rock_cover.set_shader_parameter("feather", 26.0 * space.get_scale().x)
 
 
 func _process(delta: float) -> void:

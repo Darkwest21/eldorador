@@ -106,11 +106,16 @@ def tunnel(s):
         pts = [(x + math.cos(a) * r * rnd.uniform(.75, 1.05), y + math.sin(a) * r * .72 * rnd.uniform(.75, 1.05)) for a in [i * math.pi / 4 for i in range(8)]]
         b += path('M' + ' L'.join(f'{px:.1f} {py:.1f}' for px, py in pts) + ' Z', s.grad(rnd.choice(['#a59b89', '#8b8170', '#b0a694'])))
     b += ell(44, 29, 7, 3.5, '#5f7f3d', 'stroke="none"') + ell(70, 14, 7, 3, '#5f7f3d', 'stroke="none"')
-    for side in (1, -1):
+    for side, name in ((1, 'mouth_l'), (-1, 'mouth_r')):
         x = lambda v: 48 - side * (48 - v)
-        b += path(f'M{x(13)} 8 C{x(1)} 10 {x(1)} 54 {x(13)} 58 C{x(22)} 48 {x(22)} 18 {x(13)} 8 Z', '#140f0b', 'stroke="none"')
-        for k, (vx, vy) in enumerate(((13, 8), (19, 17), (21, 29), (20, 41), (17, 51), (12, 58))):
-            b += ell(x(vx), vy, 5.2, 6.2, s.grad('#b8ad98' if k % 2 else '#a0957f'))
+        # Tma ve vjezdu do ztracena: u kraje nic, pod klenbou skoro černá.
+        s.defs[name] = (f'<linearGradient id="{name}" gradientUnits="userSpaceOnUse" x1="{x(0)}" y1="0" x2="{x(16)}" y2="0">'
+                        '<stop offset="0" stop-color="#140f0b" stop-opacity="0"/><stop offset=".55" stop-color="#140f0b" stop-opacity=".65"/>'
+                        '<stop offset="1" stop-color="#140f0b" stop-opacity=".97"/></linearGradient>')
+        b += path(f'M{x(0)} 9 L{x(13)} 8 C{x(20)} 18 {x(20)} 48 {x(13)} 58 L{x(0)} 57 Z', f'url(#{name})', 'stroke="none"')
+        # Klenba z kvádrů: oblouk kamenů nad vjezdem.
+        for k, (vx, vy) in enumerate(((13, 8), (17, 16), (19, 25), (19.5, 34), (18, 43), (15, 51), (12, 58))):
+            b += ell(x(vx), vy, 4.8, 5.4, s.grad('#b8ad98' if k % 2 else '#a0957f'))
     return b
 
 

@@ -110,6 +110,7 @@ func _ready() -> void:
 	map.add_child(_smery)
 	map.load_map(Settings.battle_map if Mapy.unlocked(Settings.battle_map) else "udoli", _new_variant())
 	map.cleared_obstacle.connect(_on_cleared)
+	map.broke.connect(func(kind: String, picture: Texture2D, box: Rect2) -> void: _hricky.crumble(kind, picture, box))
 	map.erupted.connect(_on_erupted)
 	_testing = Settings.test_mode
 	lives = config.base_lives
@@ -749,7 +750,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		preview.clear()
 		hud.set_hint("")
 		return
-	_hricky.tap(cell, (map.make_input_local(mouse) as InputEventMouse).position)
+	# Se zvolenou stavbou se s krajinou nehraje, ťuknutí patří stavění.
+	if selected == null:
+		_hricky.tap(cell, (map.make_input_local(mouse) as InputEventMouse).position)
 	if map.obstacles.has(cell):
 		var work := map.clearing_of(cell)
 		preview.clear()

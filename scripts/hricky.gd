@@ -26,7 +26,7 @@ const ROCKS := ["rock", "redrock"]
 const WOODEN := ["log", "deco_log", "stump"]
 const BUSHES := ["berry", "fern", "deco_fern", "deco_tall", "deco_reed"]
 const LONG := {"wob": 0.55, "apple": 4.0, "bits": 0.9, "worm": 4.2, "splash": 0.9, "bubbles": 1.1, "fish": 3.0,
-	"croc": 4.3, "dust": 0.6, "boulder": 3.2, "tumble": 4.3, "cone": 4.0, "monkey": 3.4}
+	"croc": 4.3, "dust": 0.6, "boulder": 3.2, "tumble": 4.3, "cone": 4.0, "monkey": 3.4, "crumble": 1.8}
 const LINE := Color(0.14, 0.1, 0.07)
 const GREEN := [Color(0.45, 0.68, 0.24), Color(0.53, 0.68, 0.24), Color(0.62, 0.72, 0.28)]
 const TWIGS := [Color(0.34, 0.22, 0.12), Color(0.5, 0.34, 0.18), Color(0.62, 0.46, 0.27)]
@@ -86,6 +86,12 @@ func tap(cell: Vector2i, at: Vector2) -> void:
 			_dust(at)
 			_add("bits", {"at": at, "wide": 26.0, "shape": "chip", "tints": [Color(0.6, 0.56, 0.5), Color(0.45, 0.42, 0.37)]})
 			Zvuk.play("tap")
+
+
+## Krumpáč dokončil práci: věc se zhroutí a rozletí na kusy.
+func crumble(kind: String, picture: Texture2D, box: Rect2) -> void:
+	_check_board()
+	_add("crumble", {"what": kind, "picture": picture, "box": box})
 
 
 ## Nová nebo jiná mapa: všechno od začátku.
@@ -407,6 +413,8 @@ func _draw() -> void:
 					Fx.soft(self, act["at"] + side, 6.0 + k * 9.0, Color(0.72, 0.62, 0.46, 0.8 * (1.0 - k)))
 			"boulder":
 				_draw_boulder(act, t)
+			"crumble":
+				_draw_crumble(act, t)
 
 
 ## Překážka nakloněná kolem svého spodku.
@@ -416,6 +424,38 @@ func _leaning(cell: Vector2i, angle: float, pivot: Vector2) -> void:
 	draw_set_transform(pivot, angle)
 	draw_texture_rect(picture[0], Rect2(box.position - pivot, box.size), false)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Nejdřív se věc otřese a sesedne, pak z ní odletí kusy, dopadnou a zmizí v prachu.
+func _draw_crumble(act: Dictionary, t: float) -> void:
+	var box: Rect2 = act["box"]
+	var foot := Vector2(box.get_center().x, box.end.y - box.size.y * 0.14)
+	var tints: Array = {"wood": TWIGS, "bush": GREEN, "ore": [Color(1.0, 0.8, 0.3), Color(0.56, 0.54, 0.5)]}.get(act["what"],
+		[Color(0.66, 0.63, 0.57), Color(0.5, 0.47, 0.43), Color(0.74, 0.55, 0.42)])
+	if t < 0.3:
+		var k := t / 0.3
+		var shake := Vector2(sin(t * 90.0) * 5.0, 0)
+		draw_set_transform(foot + shake, 0.0, Vector2(1.0 + k * 0.25, 1.0 - k * 0.65))
+		draw_texture_rect(act["picture"], Rect2(box.position - foot, box.size), false, Color(1, 1, 1, 1.0 - k * 0.3))
+		draw_set_transform(Vector2.ZERO)
+		return
+	var age := t - 0.3
+	var fade := clampf((1.5 - age) / 0.5, 0.0, 1.0)
+	for i in 8:
+		var k := clampf(age * 1.4 - i * 0.02, 0.0, 1.0)
+		Fx.soft(self, foot + Vector2.from_angle(i * TAU / 8.0) * Vector2(1.0, 0.5) * (8.0 + k * 34.0), 7.0 + k * 13.0, Color(0.75, 0.65, 0.48, 0.85 * (1.0 - k)))
+	for i in 12:
+		var side := sin(i * 2.4)
+		var air := 0.42 + (i % 4) * 0.08
+		var k := minf(age / air, 1.0)
+		var at := foot + Vector2(side * (14.0 + (i % 3) * 16.0) * (0.3 + k), (i % 5) * 4.0 - 8.0 - sin(k * PI) * (30.0 + (i % 4) * 12.0))
+		var r := 4.0 + (i % 3) * 2.2
+		draw_set_transform(at, k * 9.0 * side + i)
+		var piece := PackedVector2Array([Vector2(-r, -r * 0.5), Vector2(r * 0.2, -r), Vector2(r, 0), Vector2(r * 0.3, r * 0.8), Vector2(-r * 0.8, r * 0.5)])
+		draw_colored_polygon(piece, Color(tints[i % tints.size()], fade))
+		piece.append(piece[0])
+		draw_polyline(piece, Color(LINE, fade), 1.6)
+		draw_set_transform(Vector2.ZERO)
 
 
 ## Lístky, větvičky, třísky, ostny nebo jiskry, co po ťuknutí odlétnou.
@@ -718,7 +758,7 @@ func _draw_boulder(act: Dictionary, t: float) -> void:
 
 # --- Krokodýl z brčálu ---
 
-const CROC_SIZE := 96.0
+const CROC_SIZE := 67.0
 
 func _croc_step(act: Dictionary) -> void:
 	var t: float = act["t"]
@@ -869,18 +909,18 @@ func _draw_croc_water(act: Dictionary, t: float) -> void:
 	if t < 1.5:
 		for i in 9:
 			var k := fposmod(t * 1.7 + i * 0.29, 1.0)
-			var spot := middle + Vector2(sin(i * 2.6) * 40.0, cos(i * 3.1) * 16.0 + 8.0)
+			var spot := middle + Vector2(sin(i * 2.6) * 28.0, cos(i * 3.1) * 11.0 + 6.0)
 			Fx.dot(self, spot, 1.5 + 5.0 * k, Color(0.74, 0.84, 0.5, (1.0 - k) * clampf(t / 0.3, 0.0, 1.0)))
 		draw_set_transform(middle + Vector2(0, 10), 0.0, Vector2(1.0, 0.45))
-		Fx.soft(self, Vector2.ZERO, 30.0 + 26.0 * clampf(t / 1.2, 0.0, 1.0), Color(0.05, 0.16, 0.08, 0.7))
+		Fx.soft(self, Vector2.ZERO, 21.0 + 18.0 * clampf(t / 1.2, 0.0, 1.0), Color(0.05, 0.16, 0.08, 0.7))
 		draw_set_transform(Vector2.ZERO)
 	var wet := clampf((t - 0.5) / 0.2, 0.0, 1.0) * clampf((4.2 - t) / 0.4, 0.0, 1.0)
 	if wet > 0.0:
 		draw_set_transform(line, 0.0, Vector2(1.0, 0.26))
 		for i in 3:
 			var k := fposmod(t * 0.9 + i / 3.0, 1.0)
-			Fx.ring(self, Vector2.ZERO, 26.0 + k * 30.0, Color(0.72, 0.85, 0.5, (1.0 - k) * wet))
-		Fx.soft(self, Vector2.ZERO, 42.0, Color(0.55, 0.7, 0.35, 0.6 * wet))
+			Fx.ring(self, Vector2.ZERO, 18.0 + k * 21.0, Color(0.72, 0.85, 0.5, (1.0 - k) * wet))
+		Fx.soft(self, Vector2.ZERO, 30.0, Color(0.55, 0.7, 0.35, 0.6 * wet))
 		draw_set_transform(Vector2.ZERO)
 	_splash(middle + Vector2(0, 8), t - 1.55, Color(0.66, 0.8, 0.42))
 

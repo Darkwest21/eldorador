@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[141, "Jeskyně má nové vjezdy a zvířata v nich mizí plynule. Po krumpáči se věc rozpadne na kusy. Aligátor je menší. Se zvolenou stavbou se s krajinou nehraje."],
 	[140, "Encyklopedie jde posouvat prstem. Kůly jsou schované pod kůlem, rozbalíš je tlačítkem."],
 	[139, "Stříbrné šipky jsou dražší: u kyje zhruba trojnásobně, u ostatních o kousek. Cena hvězdy se nemění."],
 	[138, "Encyklopedie: u jednotek nahoře vybereš řadu (kyj, kámen, síť, samostříl) a pod ní je celý její vývoj. Kůly jsou hned pod kůlem."],
