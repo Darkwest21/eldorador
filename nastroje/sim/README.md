@@ -23,3 +23,5 @@ bash sim.sh over 1                                           # srovnání se sku
 
 Po změně herních pravidel (skripty, ne jen čísla) je potřeba upravit `sim.cpp` a pustit `sim.sh over`.
 Na to upozorní sám. Důležitou změnu je dobré před vydáním potvrdit i ve skutečné hře.
+
+Varianty vylepšení: `v:kyj:kamen` = jednotka, na které se řada kyje / kamene zastaví a bere hvězdy (`-` = vyvíjí se až nakonec). Po změnách balancu pusť všech 25 kombinací.

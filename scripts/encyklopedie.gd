@@ -46,12 +46,18 @@ var _list: VBoxContainer
 var _scroll: ScrollContainer
 var _tabs: Array[Button] = []
 var _tab: String = "u"
+var _paint_more: Callable
 ## Jednotky se čtou po řadách: nahoře se vybere, od koho řada začíná.
 const LINES := ["club", "stone", "net", "gastraphetes"]
 const TRAP_ORDER := ["stake", "stakes", "mud"]
 var _line: String = "club"
 var _picks: HBoxContainer
 var _chips: Array[Button] = []
+## Kůly jsou schované pod kůlem, dokud si je hráč nerozbalí.
+var _stakes_open: bool = false
+## Posouvání prstem si hlídá encyklopedie sama (na telefonu samo nechodilo).
+var _drag_from: float = -1.0
+var _drag_scroll: int = 0
 
 
 func _init() -> void:
@@ -114,6 +120,18 @@ func _build(paint: Callable) -> void:
 	_scroll.add_child(_list)
 
 
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		_drag_from = -1.0
+		return
+	if event is InputEventScreenTouch:
+		var inside: bool = event.pressed and event.index == 0 and _scroll.get_global_rect().has_point(event.position)
+		_drag_from = event.position.y if inside else -1.0
+		_drag_scroll = _scroll.scroll_vertical
+	elif event is InputEventScreenDrag and event.index == 0 and _drag_from >= 0.0:
+		_scroll.scroll_vertical = _drag_scroll + int(_drag_from - event.position.y)
+
+
 func _button(parent: Node, text: String) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -125,6 +143,7 @@ func _button(parent: Node, text: String) -> Button:
 
 func _show(tab: String, paint: Callable) -> void:
 	_tab = tab
+	_paint_more = paint
 	for i in _tabs.size():
 		paint.call(_tabs[i], TABS[i][0] == tab)
 	for child in _list.get_children():
@@ -162,7 +181,7 @@ func _show(tab: String, paint: Callable) -> void:
 					var tough := "Slabé, stačí opatrný lovec." if info["need"] <= 1 else "Silné, nechoď na něj sama ani sám." if info["need"] <= 3 else "Velmi nebezpečné, chce celou loveckou tlupu."
 					_entry("an_%s_0" % kind, info["name"], "%s %s Maso: %d." % [mode, tough, info["meat"]])
 	var foot := Label.new()
-	foot.text = "Objeveno %d z %d" % [_list.get_child_count(), total]
+	foot.text = "Objeveno %d z %d" % [_list.get_child_count() + (1 if tab == "t" and not _stakes_open and "t:stakes" in known and "t:stake" in known else 0), total]
 	foot.add_theme_font_size_override("font_size", 22)
 	foot.add_theme_color_override("font_color", GOLD)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -199,6 +218,8 @@ func _data_rows(folder: String, known: Array) -> int:
 		items.sort_custom(func(a: Array, b: Array) -> bool: return _order(a[1]) < _order(b[1]))
 	for item: Array in items:
 		var data: Resource = item[1]
+		if item[0] == "stakes" and not _stakes_open and "t:stake" in Settings.known:
+			continue
 		if data is UnitData:
 			_entry(item[0], data.display_name, _unit_text(data))
 		elif data is TrapData:
@@ -207,7 +228,16 @@ func _data_rows(folder: String, known: Array) -> int:
 				text += "Ubere %d až %d %% života při vstupu. " % [roundi(data.share.front() * 100), roundi(data.share.back() * 100)]
 			if data.slow > 0:
 				text += "Zpomalí o %d až %d %%, dokud je zvíře v bahně. " % [roundi(data.slows.front() * 100), roundi(data.slows.back() * 100)]
-			_entry(item[0], data.display_name, text + TRAP_INFO.get(item[0], ""))
+			var words := _entry(item[0], data.display_name, text + TRAP_INFO.get(item[0], ""))
+			if item[0] == "stake" and "t:stakes" in Settings.known:
+				var more := _button(words, "Kůly  ▲" if _stakes_open else "Vývoj: Kůly  ▼")
+				more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				more.custom_minimum_size = Vector2(260, 56)
+				more.mouse_filter = Control.MOUSE_FILTER_PASS
+				_paint_more.call(more, false)
+				more.pressed.connect(func() -> void:
+					_stakes_open = not _stakes_open
+					_show.call_deferred("t", _paint_more))
 		elif data is EnemyData:
 			var when := "Od %d. vlny." % data.first_wave
 			if data.home != "":
@@ -259,7 +289,7 @@ func _next(next: Resource, tab: String, from: UnitData = null) -> String:
 	return " Vývoj: %s." % name_
 
 
-func _entry(art: String, title: String, text: String) -> void:
+func _entry(art: String, title: String, text: String) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(1, 1, 1, 0.05)
@@ -295,3 +325,4 @@ func _entry(art: String, title: String, text: String) -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(1000, 0)
 	words.add_child(body)
+	return words

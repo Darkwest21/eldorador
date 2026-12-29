@@ -555,3 +555,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 139 (29. 12. 2026)
 - Stříbrné šipky: všem ×1,15, kyji navíc ×2,6 (celkem asi 3×). Schváleno („šipky zdraž úměrně“).
 - Poznámka od uživatele: slabost jednotky posuzovat v míchaných sestavách, ne samotnou.
+
+## Verze 140 (29. 12. 2026)
+- Encyklopedie: vlastní posouvání prstem (scripts/encyklopedie.gd), Kůly schované pod kůlem.
+- Simulátor: taktika v:kyj:kamen (kam se řada vyvine, než začne s hvězdami) – zkoušet všechny kombinace.
+- Návrhy náhledu vylepšení (tabulka / porovnání) poslány, čekají na výběr.

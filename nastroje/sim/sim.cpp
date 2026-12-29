@@ -2043,6 +2043,23 @@ struct Bot {
 			style = full;
 			return done;
 		}
+		// Varianty vylepšení "v:kyj:kamen": kam se která řada vyvine, než začne sbírat hvězdy ("-" = až nakonec, bez hvězd).
+		if (style.rfind("v:", 0) == 0) {
+			size_t mid = style.find(':', 2);
+			string near = style.substr(2, mid - 2), far = style.substr(mid + 1);
+			if (count() < 8) return make(count() % 2 == 0 ? club : stone);
+			int food = g.food;
+			for (Unit *u : g.units) {
+				const string &stop = line_base(u->data->id) == club ? near : far;
+				bool there = stop != "-" && u->data->id == d.unit_id.at(stop);
+				if (!there && g.can_evolve(*u)) {
+					if (food >= u->data->evolve_cost) return do_evolve(*u);
+					return false;
+				}
+				if (Game::can_upgrade(*u) && (there || !Game::star_next(*u)) && food >= g.upgrade_price(*u)) return do_upgrade(*u);
+			}
+			return make(count() % 3 == 0 ? club : stone);
+		}
 		if (style.rfind("x:", 0) == 0) return buy_x();
 		if (style == "male") return clever();
 		if (style == "vetsinou_zblizka") {
