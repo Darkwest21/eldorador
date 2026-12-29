@@ -52,7 +52,7 @@ const MAPS := {
 	},
 	"brod": {
 		"name": "Brod", "info": "Brod zpomaluje. Každou 4. vlnu je povodeň a jdou přes most. Od 10. vlny lezou z jeskyně.",
-		"goal": 30, "hp": 1.3,
+		"goal": 25, "hp": 0.61, "growth": 0.046, "late_growth": 0.023,
 		"routes": {
 			"main": [[0, 4], [4, 4], [4, 2], [13, 2], [13, 4], [17, 4], [17, 6], [20, 6]],
 			"bridge": [[0, 4], [4, 4], [4, 7], [13, 7], [13, 4], [17, 4], [17, 6], [20, 6]],
@@ -76,7 +76,7 @@ const MAPS := {
 	},
 	"soutez": {
 		"name": "Soutěska", "info": "Dlouhá klikatá cesta. V tunelu na zvířata nedosáhneš.",
-		"goal": 22, "hp": 1.15, "growth": 0.083, "late_growth": 0.042,
+		"goal": 22, "hp": 0.97, "growth": 0.076, "late_growth": 0.038,
 		"routes": {"main": [[0, 2], [5, 2], [5, 7], [10, 7], [10, 2], [15, 2], [15, 6], [20, 6]]},
 		"camp": [18, 5], "camp_size": 2.0,
 		# Všechno sedí přesně do políček (hory, tunel, kameny i stan).
@@ -105,7 +105,7 @@ const MAPS := {
 	},
 	"pravek": {
 		"name": "Pravěk", "info": "Dinosauři už od 3. vlny. Dehtová jáma zpomaluje, gejzír zraňuje.",
-		"goal": 35, "hp": 1.5,
+		"goal": 28, "hp": 0.73, "growth": 0.047, "late_growth": 0.023,
 		"routes": {"main": [[0, 7], [6, 7], [6, 2], [11, 2], [11, 7], [16, 7], [16, 3], [20, 3]]},
 		"camp": [18.6, 2.2],
 		"ground": "5d6b3a", "blot": ["768447", "3b3f2c"], "path": "9c8266", "worn": "b39a7c", "edge": "57432f",
@@ -124,7 +124,7 @@ const MAPS := {
 	},
 	"les": {
 		"name": "Temný les", "info": "Dva vchody. Za úplňku lezou z hrobů zombie, občas padne tma. Na konci obří had.",
-		"goal": 40, "hp": 1.9,
+		"goal": 30, "hp": 0.63, "growth": 0.055, "late_growth": 0.025,
 		"routes": {
 			"main": [[0, 1], [3, 1], [3, 4], [9, 4], [9, 2], [13, 2], [13, 7], [17, 7], [17, 3], [20, 3]],
 			"second": [[0, 7], [6, 7], [6, 4], [9, 4], [9, 2], [13, 2], [13, 7], [17, 7], [17, 3], [20, 3]],

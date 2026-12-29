@@ -568,3 +568,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 142 (29. 12. 2026)
 - Schváleno: brčál návrh 1, encyklopedie návrh 1, vývoj levnější o 30 % (evolve_cost v datech ×0,7; ceny hvězd se počítají z původní ceny, unit.gd star_base).
+
+## Verze 143 (29. 12. 2026)
+- Dosah střelců: kámen 3, prak 3.5, vrhač 4, luk 4.5, kuše 5, mušketa 6; samostřílová řada 4 / 4.6 / 5.2.
+- Mapy (goal, hp, growth, late): údolí 20 1.0 .074 .035; soutěska 22 .97 .076 .038; brod 25 .61 .046 .023; pravěk 28 .73 .047 .023; les 30 .63 .055 .025.
+- Výhry botů (průměr 7 rozumných taktik) klesají: cca 70 / 42 / 30 / 27 / 22 %.
+- Globálních +8 % životů nepřidáno: po zkrácení dosahu vychází Údolí akorát.

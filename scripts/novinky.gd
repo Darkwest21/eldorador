@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[143, "Střelci mají na začátku kratší dosah a s vývojem jim roste. Mapy jdou od nejlehčí po nejtěžší. Brod má 25 vln, Pravěk 28 a Temný les 30."],
 	[142, "Vývoj jednotek je o 30 % levnější. V encyklopedii ťukni pod jednotkou na vylepšení a uvidíš, co udělá. Nové napajedlo s kameny a rákosím."],
 	[141, "Jeskyně má nové vjezdy a zvířata v nich mizí plynule. Po krumpáči se věc rozpadne na kusy. Aligátor je menší. Se zvolenou stavbou se s krajinou nehraje."],
 	[140, "Encyklopedie jde posouvat prstem. Kůly jsou schované pod kůlem, rozbalíš je tlačítkem."],
