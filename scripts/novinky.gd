@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[147, "Na začátku mapy ukazují cestu zvířat stopy tlap místo šipek."],
 	[146, "Čísla vylepšení jsou vždy na stejném místě nad lištou. Všechny ceny v boji končí nulou nebo pětkou."],
 	[145, "Záznam her zapisuje i hry restartované před první vlnou."],
 	[144, "Hra si sama zapisuje odehrané boje. V hlášení chyby (!) je nové tlačítko s hodinami, které zkopíruje nové hry."],

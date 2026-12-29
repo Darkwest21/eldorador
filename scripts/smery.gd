@@ -1,8 +1,8 @@
 extends Node2D
-## Na začátku mapy ukáže v cestě šipkami, kudy zvířata poběží. Po chvíli samy zmizí.
+## Na začátku mapy ukáže v cestě stopami tlap, kudy zvířata poběží. Po chvíli samy zmizí.
 
 const TIME := 4.6
-const SPACING := 112.0
+const SPACING := 56.0
 const SPEED := 120.0
 
 var map: GameMap
@@ -58,15 +58,20 @@ func _draw() -> void:
 			far += SPACING
 
 
+## Jedna stopa: střídavě vlevo a vpravo od středu, prsty ukazují směr.
 func _arrow(points: PackedVector2Array, far: float, alpha: float) -> void:
 	for i in range(1, points.size()):
 		var length := points[i - 1].distance_to(points[i])
 		if far <= length:
 			var way := points[i - 1].direction_to(points[i])
-			var at := points[i - 1] + way * far
-			var side := way.orthogonal()
-			var shape := PackedVector2Array([at - way * 8.0 + side * 15.0, at + way * 8.0, at - way * 8.0 - side * 15.0])
-			draw_polyline(shape, Color(0.22, 0.1, 0.02, 0.8 * alpha), 11.0, true)
-			draw_polyline(shape, Color(1.0, 0.95, 0.72, alpha), 5.0, true)
+			# Číslo stopy jde s ní, ať při pohybu nepřeskakuje ze strany na stranu.
+			var step := roundi((far - _age * SPEED) / SPACING)
+			var at := points[i - 1] + way * far + way.orthogonal() * (12.0 if posmod(step, 2) == 0 else -12.0)
+			var dark := Color(0.27, 0.15, 0.06, 0.92 * alpha)
+			draw_set_transform(at, way.angle())
+			draw_circle(Vector2(-3, 0), 9.0, dark, true, -1.0, true)
+			for toe: Vector2 in [Vector2(6, -11), Vector2(11, -4), Vector2(11, 4), Vector2(6, 11)]:
+				draw_circle(toe, 3.6, dark, true, -1.0, true)
+			draw_set_transform(Vector2.ZERO)
 			return
 		far -= length
