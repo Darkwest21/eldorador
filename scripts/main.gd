@@ -356,6 +356,7 @@ func _use_map() -> void:
 	waves.only = map.info.get("only", false)
 	waves.rare = map.info.get("rare", {})
 	var boss: String = map.info.get("boss", "")
+	waves.goal = int(map.info["goal"])
 	waves.boss = load("res://data/enemies/%s.tres" % boss) if boss != "" else null
 	waves.growth = float(map.info.get("growth", -1.0))
 	waves.late_growth = float(map.info.get("late_growth", -1.0))
@@ -662,11 +663,12 @@ func _process(delta: float) -> void:
 	if _unsaved >= AUTOSAVE:
 		_save(true)
 	waves.last = 0 if _won else int(map.info["goal"])
+	Enemy.endless = waves.wave > waves.goal
 	_show_ways()
 	hud.set_wave(waves.wave, waves.countdown, not waves.can_send())
 	var chief: Enemy = null
 	for enemy in Enemy.all:
-		if enemy.data.boss:
+		if enemy.data.boss and not Enemy.endless:
 			chief = enemy
 	hud.show_boss_test(Settings.test_mode and waves.boss != null and not village and not game_over)
 	hud.set_boss(chief.data.display_name if chief != null else "", chief.hp / chief.max_hp if chief != null else -1.0)
@@ -1154,6 +1156,7 @@ func _on_wait_skipped(seconds: float) -> void:
 
 
 func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
+	Enemy.endless = waves.wave > waves.goal
 	var enemy: Enemy = ENEMY.instantiate()
 	var route := map.pick_route(waves.wave, data.flying)
 	var points := map.lane_points(_next_lane(), route, randf_range(-0.18, 0.18))
@@ -1162,7 +1165,8 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	enemy.bounty = waves.bounty_of(data.reward)
 	enemy.from_wave = waves.spawning_wave
 	_add_enemy(enemy)
-	if data.boss:
+	# Po dohrání přichází boss jako obyčejné zvíře, bez nápisu a otřesu.
+	if data.boss and not Enemy.endless:
 		_announce_boss(data.display_name)
 	# Velká zvířata se ohlásí hned, jak vyběhnou.
 	var kind := data.resource_path.get_file().get_basename()

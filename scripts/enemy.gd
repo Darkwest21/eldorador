@@ -44,6 +44,8 @@ var _burn := Vector2.ZERO
 var _poison := Vector2.ZERO
 
 ## Všechna živá zvířata na bojišti.
+## Po dohrání mapy: boss vypadá jako ostatní (bez pruhu nahoře).
+static var endless := false
 static var all: Array[Enemy] = []
 ## Zasažená hovnem. Dokud smrdí, nikdo zezadu je nepředběhne.
 static var stinkers: Array[Enemy] = []
@@ -837,7 +839,7 @@ func _draw() -> void:
 			var t := fposmod(_poison.x * 1.1 + i / 3.0, 1.0)
 			Fx.dot(self, Vector2((i - 1) * r * 0.55, -(1.0 - t) * r * 1.3), 2.0 + 2.5 * t, Color(0.72, 0.25, 0.85, 0.9 * t))
 	# Boss má pruh nahoře na obrazovce.
-	if not data.boss and not covered:
+	if (not data.boss or endless) and not covered:
 		Animal.bar(self, data, Vector2.ZERO, hp / max_hp)
 
 

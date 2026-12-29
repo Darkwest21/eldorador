@@ -589,3 +589,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 147 (30. 12. 2026)
 - Směr zvířat: stopy tlap (smery.gd) místo šipek.
 - Čeká na výběr: velikost trebuchetu a raket, jméno raket, velikost hodností, kresba praskliny na kameni.
+
+## Verze 148 (30. 12. 2026)
+- Trebuchet 115, rakety 92 px. Hodnosti o 20 % menší, vyhlazené.
+- Po dohrání (vlna > cíl): 5 nejsilnějších zvířat mapy v počtu jako v cílové vlně, rostou jen životy, boss každou 3. vlnu bez nápisu a horního pruhu.
+- Prasklina ležícího balvanu jen uvnitř kamene.
+- Čeká: jméno raket, kresba kamene (A/B/C).

@@ -75,8 +75,8 @@ func _draw() -> void:
 		if left < 1.4:
 			var grow := clampf((1.4 - left) / 1.0, 0.0, 1.0)
 			var dark := Color(0.14, 0.12, 0.1, 0.9)
-			for crack: Array in [[Vector2(0, -20), Vector2(-5, -8), Vector2(3, 2), Vector2(-4, 14)], [Vector2(3, 2), Vector2(14, 8), Vector2(18, 17)],
-					[Vector2(-5, -8), Vector2(-17, -3), Vector2(-20, 7)]]:
+			for crack: Array in [[Vector2(0, -10), Vector2(-4, -2), Vector2(3, 6), Vector2(-3, 17)], [Vector2(3, 6), Vector2(11, 9), Vector2(17, 14)],
+					[Vector2(-4, -2), Vector2(-11, 1), Vector2(-16, 9)]]:
 				for i in roundi((crack.size() - 1) * grow):
 					Fx.line(self, crack[i] + Vector2(shake, -4), crack[i + 1] + Vector2(shake, -4), dark, 2.5)
 		return

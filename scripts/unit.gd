@@ -869,30 +869,44 @@ func _draw_whirl() -> void:
 
 
 ## Vpravo nahoře: hvězdy = hodnost, zlaté šipky pod nimi = úroveň.
+const MARK_LINE := Color(0.17, 0.11, 0.07)
+
+
 func _draw_marks() -> void:
 	var y := -31.0
 	if stars >= STARS:
 		# Poslední hodnost: jedna velká hvězda místo tří.
-		_star(Vector2(20.0, -20.0), 11.0)
+		_star(Vector2(21.0, -22.0), 9.0)
 		return
 	if stars > 0:
 		for i in stars:
-			_star(Vector2(24.0 - i * 12.0, y + 6.0), 6.5)
-		y += 14.0
+			_star(Vector2(25.0 - i * 10.0, y + 5.0), 5.2)
+		y += 11.5
 	for i in level - 1:
-		var tip := Vector2(22.0, y + 2.0 + i * 6.4)
-		var stripe := PackedVector2Array([tip + Vector2(-7.2, 5.6), tip, tip + Vector2(7.2, 5.6)])
-		_over.draw_polyline(stripe, Color(0.17, 0.11, 0.07), 4.8)
-		_over.draw_polyline(stripe, SILVER if stars > 0 else Color(1, 0.85, 0.1), 2.4)
+		var tip := Vector2(23.0, y + 1.0 + i * 5.2)
+		var shape := PackedVector2Array()
+		for point: Vector2 in [Vector2(0, -0.6), Vector2(6.2, 4.0), Vector2(5.2, 6.0), Vector2(0, 2.3), Vector2(-5.2, 6.0), Vector2(-6.2, 4.0)]:
+			shape.append(tip + point)
+		_mark(shape, SILVER if stars > 0 else Color(1, 0.85, 0.1))
 
 
 func _star(at: Vector2, radius: float) -> void:
 	var points := PackedVector2Array()
 	for i in 10:
-		points.append(at + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (radius if i % 2 == 0 else radius * 0.45))
-	_over.draw_colored_polygon(points, SILVER)
-	points.append(points[0])
-	_over.draw_polyline(points, Color(0.17, 0.11, 0.07), 1.6)
+		points.append(at + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (radius if i % 2 == 0 else radius * 0.48))
+	_mark(points, SILVER)
+
+
+## Tmavý obrys, výplň a jemný okraj; vše vyhlazené, ať při přiblížení nejsou zuby.
+func _mark(shape: PackedVector2Array, fill: Color) -> void:
+	var closed := shape.duplicate()
+	closed.append(shape[0])
+	closed.append(shape[1])
+	_over.draw_polyline(closed, MARK_LINE, 2.6, true)
+	for point: Vector2 in shape:
+		_over.draw_circle(point, 1.3, MARK_LINE, true, -1.0, true)
+	_over.draw_colored_polygon(shape, fill)
+	_over.draw_polyline(closed, fill, 0.5, true)
 
 
 func _draw_over() -> void:

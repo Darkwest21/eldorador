@@ -12,6 +12,11 @@ var wave: int = 0
 var countdown: float = -1.0
 ## Číslo poslední vlny mapy (0 = bez konce).
 var last := 0
+## Poslední vlna mapy. Za ní (po dohrání) chodí jen nejsilnější zvířata téhle mapy.
+var goal := 0
+const STRONGEST := 5
+## Po dohrání přijde boss mapy v každé třetí vlně, počínaje první.
+const BOSS_EVERY := 3
 ## Násobek odměny za zvíře, které právě vybíhá, a zbytek po zaokrouhlení.
 var _pay := 1.0
 ## Ze které vlny je zvíře, které zrovna vybíhá.
@@ -93,6 +98,17 @@ func start_next_wave() -> void:
 			skipped.emit(saved)
 	wave += 1
 	countdown = -1.0
+	var queue: Array[EnemyData] = _endless() if goal > 0 and wave > goal else _regular()
+	var pay := _retire(queue)
+	if boss != null and (wave == last or (goal > 0 and wave > goal and (wave - goal - 1) % BOSS_EVERY == 0)):
+		queue.append(boss)
+	if not queue.is_empty():
+		_streams.append({"queue": queue, "timer": 0.0, "wave": wave, "pay": pay})
+	wave_started.emit(wave)
+
+
+## Vlna do poslední vlny mapy.
+func _regular() -> Array[EnemyData]:
 	var queue: Array[EnemyData] = []
 	for resource in _config.enemies:
 		var data := resource as EnemyData
@@ -111,12 +127,33 @@ func start_next_wave() -> void:
 	for guest: String in rare:
 		if wave >= int(rare[guest][0]) and randf() < float(rare[guest][1]):
 			queue.insert(randi() % (queue.size() + 1), load("res://data/enemies/%s.tres" % guest))
-	var pay := _retire(queue)
-	if boss != null and wave == last:
-		queue.append(boss)
-	if not queue.is_empty():
-		_streams.append({"queue": queue, "timer": 0.0, "wave": wave, "pay": pay})
-	wave_started.emit(wave)
+	return queue
+
+
+## Po dohrání: jen nejsilnější zvířata, která na mapě chodila, v počtu jako v poslední vlně.
+## Dál rostou už jen životy. Hosté z jiných map nechodí.
+func _endless() -> Array[EnemyData]:
+	var pool: Array = []
+	for resource in _config.enemies:
+		var data := resource as EnemyData
+		var first: int = shift.get(data.resource_path.get_file().get_basename(), 0 if only else data.first_wave)
+		if not data.boss and first > 0 and first <= goal:
+			pool.append([data, first])
+	pool.sort_custom(func(a: Array, b: Array) -> bool: return a[0].max_hp > b[0].max_hp)
+	var groups: Array = []
+	for item: Array in pool.slice(0, STRONGEST):
+		var data: EnemyData = item[0]
+		for i in maxi(data.base_count + int(data.count_per_wave * (goal - int(item[1]))), 1):
+			var group: Array = [data]
+			for j in data.escort_count:
+				group.append(data.escort)
+			groups.append(group)
+	groups.shuffle()
+	var queue: Array[EnemyData] = []
+	for group: Array in groups:
+		for data: EnemyData in group:
+			queue.append(data)
+	return queue
 
 
 ## Vyřadí z vlny slabá zvířata a vrátí, kolikrát větší odměnu pak mají ostatní.
