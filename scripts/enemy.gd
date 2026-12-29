@@ -68,6 +68,8 @@ var _boosted := false
 var _multiplier := 1.0
 ## Kolik jídla za něj bude (oživení nedávají nic).
 var bounty := 0
+## Ze které vlny přiběhlo (0 = přivolané nebo zkušební).
+var from_wave := 0
 ## Po opadání masa chvilku nejde zranit, ať ho stejná salva rovnou nedorazí.
 var _guard := 0.0
 ## Smrťák: za jak dlouho zase někoho zvedne a kolikrát ještě.
@@ -140,6 +142,7 @@ func setup(enemy_data: EnemyData, points: PackedVector2Array, hp_multiplier: flo
 	hp = max_hp
 	_multiplier = hp_multiplier
 	bounty = data.reward
+	from_wave = 0
 	_points = _past_edge(points)
 	position = _points[0]
 	if data.flying:
@@ -586,7 +589,7 @@ func to_save() -> Dictionary:
 		route.append([point.x, point.y])
 	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": position.x, "y": position.y,
 		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken,
-		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier, "bounty": bounty, "raises": _raise_left,
+		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier, "bounty": bounty, "wave": from_wave, "raises": _raise_left,
 		"charges": _charges, "judged": _judged}
 
 
@@ -600,6 +603,7 @@ func from_save(state: Dictionary) -> void:
 	_mired = bool(state.get("mired", false))
 	_sprinted = bool(state.get("sprinted", false))
 	bounty = int(state.get("bounty", data.reward))
+	from_wave = int(state.get("wave", 0))
 	_raise_left = int(state.get("raises", _raise_left))
 	_charges = int(state.get("charges", 0))
 	_judged = int(state.get("judged", 0))

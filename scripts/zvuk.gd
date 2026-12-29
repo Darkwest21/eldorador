@@ -6,11 +6,12 @@ const GAP := {"hit": 70, "throw": 90, "bow": 80, "thud": 90, "blade": 90, "wolf"
 	"bear": 300, "hippo": 350, "mammoth": 500, "stake": 200, "mud": 250, "saw": 420, "chop": 120,
 	"hammer": 110, "rustle": 220, "apple": 180, "pig": 2500, "chicken": 2500, "cow": 4500, "food": 250,
 	"wood": 300, "rip": 160, "growl": 900, "alarm": 300, "tap": 40,
-	"wind": 2500, "splash": 150, "roar": 700, "die": 130, "bones": 280, "hiss": 900, "neigh": 900, "bellow": 900, "swipe": 250}
+	"wind": 2500, "splash": 150, "sling": 90, "atlatl": 90, "crossbow": 80, "gastra": 90, "oxy": 90, "ballista": 110, "knock_stone": 60, "knock_ore": 60, "roar": 700, "die": 130, "bones": 280, "hiss": 900, "neigh": 900, "bellow": 900, "swipe": 250}
 const NAMES := ["rip", "growl", "smash", "throw", "bow", "thud", "blade", "catapult", "boom", "net", "musket", "cannon",
 	"rocket", "pop", "hit", "splat", "wolf", "boar", "bear", "hippo", "mammoth", "alarm", "horn",
 	"lose", "mud", "stake", "chop", "saw", "hammer", "hammer2", "fall", "log", "rustle", "apple", "pig",
-	"chicken", "cow", "food", "wood", "done", "newcomer", "bird1", "bird2", "tap", "build", "upgrade", "knap", "made", "roar", "hiss", "neigh", "bellow", "swipe", "die", "place_stake", "place_mud", "bones", "trumpet", "wind", "snap", "splash"]
+	"chicken", "cow", "food", "wood", "done", "newcomer", "bird1", "bird2", "tap", "build", "upgrade", "knap", "made", "roar", "hiss", "neigh", "bellow", "swipe", "die", "place_stake", "place_mud", "bones", "trumpet", "wind", "snap", "splash", "sling", "atlatl", "crossbow", "gastra", "oxy", "ballista",
+	"leap", "plunge", "monkey", "knock_stone", "knock_ore"]
 const VOICES := 12
 
 static var node: Node
@@ -24,9 +25,9 @@ var _last: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
-static func play(sound: String, volume: float = 0.0) -> void:
+static func play(sound: String, volume: float = 0.0, tune: float = 1.0) -> void:
 	if is_instance_valid(node):
-		node._play(sound, volume)
+		node._play(sound, volume, tune)
 
 
 func _ready() -> void:
@@ -45,7 +46,7 @@ func _exit_tree() -> void:
 		node = null
 
 
-func _play(sound: String, volume: float) -> void:
+func _play(sound: String, volume: float, tune: float = 1.0) -> void:
 	if not Settings.sound or not _streams.has(sound):
 		return
 	var now := Time.get_ticks_msec()
@@ -59,6 +60,6 @@ func _play(sound: String, volume: float) -> void:
 		# Kladivo má dva zvuky, ať to nezní pořád stejně.
 		voice.stream = _streams["hammer2" if sound == "hammer" and _rng.randf() < 0.5 else sound]
 		voice.volume_db = volume
-		voice.pitch_scale = _rng.randf_range(0.93, 1.07)
+		voice.pitch_scale = _rng.randf_range(0.93, 1.07) * tune
 		voice.play()
 		return

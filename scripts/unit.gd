@@ -574,7 +574,9 @@ func _attack(target: Enemy) -> void:
 		return
 	var special := randf() < data.special_chance
 	var hit := damage() * (data.special_damage if special else 1.0)
-	Zvuk.play(_sound())
+	# Katapulty se od sebe liší výškou: menší cvakne výš, trebuchet hlouběji.
+	var tune: float = {"catapult_small": 1.2, "trebuchet": 0.8}.get(data.resource_path.get_file().get_basename(), 1.0)
+	Zvuk.play(_sound(), 0.0, tune)
 	if special and data.special_radius > 0.0 and data.projectile_speed <= 0.0:
 		Zvuk.play("boom", -8.0)
 	elif special and data.special_slow > 0.0:
@@ -694,6 +696,10 @@ func _canister(target: Enemy) -> void:
 func _sound() -> String:
 	if data.projectile_speed <= 0.0:
 		return "thud" if data.resource_path.get_file().get_basename() in ["club", "axe"] else "blade"
+	var own: String = {"sling": "sling", "atlatl": "atlatl", "crossbow": "crossbow", "gastraphetes": "gastra",
+		"oxybeles": "oxy", "balista": "ballista"}.get(data.resource_path.get_file().get_basename(), "")
+	if own != "":
+		return own
 	match data.shot:
 		"arrow", "bolt":
 			return "bow"

@@ -14,16 +14,19 @@ const FISH_TAPS := 20
 const CROC_TAPS := 12
 const MOUNTAIN_TAPS := 5
 const CACTUS_TAPS := 7
+const BIRCH_TAPS := 12
 ## Za jak dlouho může keř proletět znovu (platí pro celou mapu).
 const WIND_REST := 10.0
-const APPLE_TREES := ["tree", "tree2"]
+## Jabloň (kulatá koruna) shodí jablko, jehličnan šišku.
+const APPLE_TREES := ["tree"]
+const CONE_TREES := ["tree2"]
 const LEAFY := ["tree", "tree2", "birch", "acacia", "baobab", "cycad"]
 const TWIGGY := ["drytree", "strasidlo_1", "strasidlo_2", "strasidlo_3"]
 const ROCKS := ["rock", "redrock"]
 const WOODEN := ["log", "deco_log", "stump"]
 const BUSHES := ["berry", "fern", "deco_fern", "deco_tall", "deco_reed"]
 const LONG := {"wob": 0.55, "apple": 4.0, "bits": 0.9, "worm": 4.2, "splash": 0.9, "bubbles": 1.1, "fish": 3.0,
-	"croc": 4.3, "dust": 0.6, "boulder": 3.2, "tumble": 4.3}
+	"croc": 4.3, "dust": 0.6, "boulder": 3.2, "tumble": 4.3, "cone": 4.0, "monkey": 3.4}
 const LINE := Color(0.14, 0.1, 0.07)
 const GREEN := [Color(0.45, 0.68, 0.24), Color(0.53, 0.68, 0.24), Color(0.62, 0.72, 0.28)]
 const TWIGS := [Color(0.34, 0.22, 0.12), Color(0.5, 0.34, 0.18), Color(0.62, 0.46, 0.27)]
@@ -33,6 +36,9 @@ var _taps: Dictionary = {}
 var _acts: Array[Dictionary] = []
 var _board := ""
 var _rest := 0.0
+## Pod kterým kamenem zrovna bydlí červík a jestli už opička vylezla.
+var _home := Vector2i(-1, -1)
+var _monkey_out := false
 ## Okénko u napajedla: co je pod hladinou, není vidět.
 var _pool: Control
 var _beast: Node2D
@@ -91,6 +97,8 @@ func _check_board() -> void:
 	_taps.clear()
 	_acts.clear()
 	_rest = 0.0
+	_home = Vector2i(-1, -1)
+	_monkey_out = false
 	map.tucked.clear()
 	map.wobbles.clear()
 	if _pool != null:
@@ -146,6 +154,15 @@ func _object(cell: Vector2i) -> void:
 			var side := randf_range(-0.22, 0.22) * box.size.x
 			_add("apple", {"from": crown + Vector2(side, 0), "ground": box.end.y - box.size.y * 0.1})
 			Zvuk.play("apple")
+		elif kind in CONE_TREES and _count(cell, TREE_TAPS):
+			var aside := randf_range(-0.18, 0.18) * box.size.x
+			_add("cone", {"from": crown + Vector2(aside, 0), "ground": box.end.y - box.size.y * 0.1})
+			Zvuk.play("apple")
+		elif kind == "birch" and not _monkey_out and _count("birches", BIRCH_TAPS):
+			# Jen jednou za mapu, ať je ťukáno na kteroukoli břízu.
+			_monkey_out = true
+			_add("monkey", {"box": box, "climbing": false})
+			Zvuk.play("monkey")
 	elif kind == "cactus":
 		_wobble(cell, "cactus")
 		_add("bits", {"at": middle, "wide": box.size.x * 0.3, "shape": "spine", "tints": [Color(0.95, 0.92, 0.75), Color(0.72, 0.85, 0.5)]})
@@ -156,29 +173,45 @@ func _object(cell: Vector2i) -> void:
 			_add("tumble", {"row": clampf(middle.y, 150.0, 450.0), "passed": {}})
 			Zvuk.play("wind")
 	elif kind in ROCKS:
-		if _count(cell, ROCK_TAPS):
+		if not map.obstacles.has(_home):
+			_move_worm()
+		Zvuk.play("knock_stone")
+		if cell == _home and _count(cell, ROCK_TAPS):
 			_acts = _acts.filter(func(a: Dictionary) -> bool: return a["kind"] != "wob" or a["tag"] != str(cell))
 			map.wobbles.erase(cell)
 			_add("worm", {"cell": cell, "where": str(cell), "closed": false})
 			Zvuk.play("rustle")
+			# Příště bude bydlet jinde.
+			_move_worm()
 			return
-		# Čím víc ťuknutí, tím víc se viklá.
-		_wobble(cell, "tree", 0.04 * _taps[cell])
+		# Kámen s červíkem se s každým ťuknutím viklá víc, ostatní jen cuknou.
+		_wobble(cell, "tree", 0.04 * _taps.get(cell, 1) if cell == _home else 0.05)
 		_dust(foot)
-		Zvuk.play("tap")
+		_add("bits", {"at": middle, "wide": box.size.x * 0.25, "shape": "chip", "tints": [Color(0.7, 0.68, 0.64), Color(0.48, 0.46, 0.43)]})
 	elif kind in BUSHES:
 		_wobble(cell, "bush")
 		_add("bits", {"at": middle, "wide": box.size.x * 0.3, "shape": "leaf", "tints": GREEN})
 		Zvuk.play("rustle")
 	else:
 		# Kmen, pařez, ruda, kosti, hroby.
-		_wobble(cell, "stone")
+		_wobble(cell, "cactus" if kind == "ore" else "stone")
 		_dust(foot)
 		if kind == "ore":
 			_add("bits", {"at": middle, "wide": box.size.x * 0.3, "shape": "spark", "tints": [Color(1.0, 0.85, 0.4), Color(1.0, 0.97, 0.8)]})
 		elif kind in WOODEN:
 			_add("bits", {"at": middle, "wide": box.size.x * 0.3, "shape": "chip", "tints": TWIGS})
-		Zvuk.play("log" if kind in WOODEN else "tap", -6.0 if kind in WOODEN else 0.0)
+		if kind in WOODEN:
+			Zvuk.play("log", -6.0)
+		else:
+			Zvuk.play("knock_ore" if kind == "ore" else "knock_stone")
+
+
+## Nový kámen pro červíka, pokud je jich víc, tak jiný než dosud.
+func _move_worm() -> void:
+	var rocks: Array = map.obstacles.keys().filter(func(c: Vector2i) -> bool: return map.obstacles[c] in ROCKS)
+	if rocks.size() > 1:
+		rocks.erase(_home)
+	_home = rocks.pick_random() if not rocks.is_empty() else Vector2i(-1, -1)
 
 
 ## Ozdoby: hory, sopka, jeskyně, gejzír, pavučiny a houby. Vrací true, když se na nějakou ťuklo.
@@ -229,7 +262,7 @@ func _lake() -> Dictionary:
 func _water(cell: Vector2i, at: Vector2) -> void:
 	if _busy("lake"):
 		return
-	_add("splash", {"at": at, "tint": Color(0.92, 0.98, 1.0)})
+	_add("splash", {"at": at, "tint": Color(0.6, 0.72, 0.36) if map.info.get("murky", false) else Color(0.92, 0.98, 1.0)})
 	Zvuk.play("splash")
 	var beast: String = map.info.get("beast", "")
 	var cells := _lake()
@@ -243,7 +276,7 @@ func _water(cell: Vector2i, at: Vector2) -> void:
 		Zvuk.play("mud")
 	else:
 		_add("fish", {"where": "lake", "middle": middle, "down": false})
-		Zvuk.play("mud")
+		Zvuk.play("leap", 3.0)
 
 
 func _mountain(key: String, box: Rect2) -> void:
@@ -314,9 +347,12 @@ func _process(delta: float) -> void:
 				Zvuk.play("thud")
 		if kind == "fish" and not act["down"] and act["t"] > 1.5:
 			act["down"] = true
-			Zvuk.play("mud")
+			Zvuk.play("plunge", 3.0)
 		if kind == "croc":
 			_croc_step(act)
+		if kind == "monkey" and not act["climbing"] and act["t"] > 1.1:
+			act["climbing"] = true
+			Zvuk.play("monkey", -3.0)
 		if kind == "tumble":
 			_sweep(act)
 		if kind == "boulder" and not act["broken"] and act["t"] > 1.7:
@@ -348,6 +384,10 @@ func _draw() -> void:
 				_draw_bits(act, t)
 			"apple":
 				_draw_apple(act, t)
+			"cone":
+				_draw_cone(act, t)
+			"monkey":
+				_draw_monkey(act, t)
 			"worm":
 				_draw_worm(act, t)
 			"splash":
@@ -459,6 +499,82 @@ func _draw_apple(act: Dictionary, t: float) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+func _draw_cone(act: Dictionary, t: float) -> void:
+	var from: Vector2 = act["from"]
+	var ground: float = act["ground"]
+	var y := ground
+	if t < 0.5:
+		y = lerpf(from.y, ground, pow(t / 0.5, 2.0))
+	elif t < 0.8:
+		y = ground - sin((t - 0.5) / 0.3 * PI) * 8.0
+	var turn := clampf(t - 0.5, 0.0, 0.7) * 2.6
+	var x := from.x + clampf(t - 0.5, 0.0, 0.7) * 12.0
+	var fade := clampf((4.0 - t) / 0.6, 0.0, 1.0)
+	Fx.soft(self, Vector2(x, ground + 6.0), 11.0, Color(0, 0, 0, 0.35 * fade))
+	draw_set_transform(Vector2(x, y), turn, Vector2(1.0, 1.55))
+	Fx.dot(self, Vector2.ZERO, 8.5, Color(LINE, fade))
+	Fx.dot(self, Vector2.ZERO, 7.0, Color(0.55, 0.36, 0.2, fade))
+	for i in 4:
+		var row := -4.0 + i * 2.8
+		draw_line(Vector2(-5, row - 1.5), Vector2(0, row + 1.0), Color(0.3, 0.18, 0.08, fade), 1.3)
+		draw_line(Vector2(0, row + 1.0), Vector2(5, row - 1.5), Color(0.3, 0.18, 0.08, fade), 1.3)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Opička: spadne z břízy, rozhlédne se, hbitě vyšplhá po kmeni a zmizí v koruně.
+func _draw_monkey(act: Dictionary, t: float) -> void:
+	var box: Rect2 = act["box"]
+	var trunk := box.get_center().x
+	var ground := box.end.y - box.size.y * 0.14
+	var top := box.position.y + box.size.y * 0.3
+	var at := Vector2(trunk + 22.0, ground)
+	var fade := 1.0
+	var climb := 0.0
+	if t < 0.45:
+		at.y = lerpf(top, ground, pow(t / 0.45, 2.0))
+	elif t < 0.7:
+		at.y = ground - sin((t - 0.45) / 0.25 * PI) * 10.0
+	elif t < 1.7:
+		pass
+	elif t < 2.1:
+		at = at.lerp(Vector2(trunk, ground - 12.0), (t - 1.7) / 0.4) - Vector2(0, sin((t - 1.7) / 0.4 * PI) * 16.0)
+	else:
+		climb = clampf((t - 2.1) / 1.0, 0.0, 1.0)
+		at = Vector2(trunk + sin(t * 26.0) * 3.0, lerpf(ground - 12.0, top - 6.0, climb))
+		fade = clampf((1.0 - climb) / 0.25, 0.0, 1.0)
+	var fur := Color(0.5, 0.32, 0.18, fade)
+	var skin := Color(0.94, 0.76, 0.56, fade)
+	var dark := Color(LINE, fade)
+	var step := sin(t * 24.0) * 5.0 if climb > 0.0 else 0.0
+	# Ocas do oblouku.
+	var tail := PackedVector2Array()
+	for i in 12:
+		var k := i / 11.0
+		tail.append(at + Vector2(6.0 + sin(k * PI * 1.5) * 15.0, -6.0 + k * 4.0 - sin(k * PI) * 14.0 + sin(t * 7.0) * 2.0 * k))
+	draw_polyline(tail, dark, 5.5)
+	draw_polyline(tail, fur, 3.0)
+	for side: float in [-1.0, 1.0]:
+		draw_line(at + Vector2(side * 5, -8), at + Vector2(side * 11, -16 - step * side), dark, 5.5)
+		draw_line(at + Vector2(side * 5, -8), at + Vector2(side * 11, -16 - step * side), fur, 3.0)
+		draw_line(at + Vector2(side * 4, 0), at + Vector2(side * 9, 8 + step * side), dark, 5.5)
+		draw_line(at + Vector2(side * 4, 0), at + Vector2(side * 9, 8 + step * side), fur, 3.0)
+	Fx.dot(self, at + Vector2(0, -4), 9.0, dark)
+	Fx.dot(self, at + Vector2(0, -4), 7.4, fur)
+	var head := at + Vector2(0, -18)
+	for side: float in [-9.0, 9.0]:
+		Fx.dot(self, head + Vector2(side, -1), 5.0, dark)
+		Fx.dot(self, head + Vector2(side, -1), 3.4, skin)
+	Fx.dot(self, head, 10.0, dark)
+	Fx.dot(self, head, 8.4, fur)
+	# Zezadu na kmeni obličej není vidět.
+	if climb <= 0.0:
+		var look := sin(t * 5.0) * 2.0
+		Fx.dot(self, head + Vector2(look, 2), 6.2, skin)
+		for side: float in [-2.6, 2.6]:
+			Fx.dot(self, head + Vector2(side + look, 0), 1.6, dark)
+		draw_arc(head + Vector2(look, 3), 3.0, 0.4, PI - 0.4, 6, dark, 1.2)
+
+
 ## Kámen se nakloní, zpod něj vykoukne červík a zase si ho stáhne na sebe.
 func _draw_worm(act: Dictionary, t: float) -> void:
 	var cell: Vector2i = act["cell"]
@@ -502,21 +618,21 @@ func _draw_worm(act: Dictionary, t: float) -> void:
 			Fx.soft(self, Vector2(box.get_center().x + (i - 2) * (10.0 + k * 10.0), floor_y - k * 6.0), 7.0 + k * 8.0, Color(0.72, 0.62, 0.46, 0.8 * (1.0 - k)))
 
 
-func _splash(at: Vector2, t: float) -> void:
+func _splash(at: Vector2, t: float, tint: Color = Color(0.92, 0.98, 1.0)) -> void:
 	if t < 0.0 or t > 1.3:
 		return
 	for i in 4:
 		var k := t / 1.1 - i * 0.14
 		if k > 0.0 and k < 1.0:
-			Fx.ring(self, at, 16.0 + k * 130.0, Color(0.92, 0.98, 1.0, 1.0 - k))
+			Fx.ring(self, at, 16.0 + k * 130.0, Color(tint, 1.0 - k))
 	if t < 0.8:
 		var k := t / 0.8
-		Fx.soft(self, at, 40.0 + k * 30.0, Color(0.95, 0.99, 1.0, 0.85 * (1.0 - k)))
+		Fx.soft(self, at, 40.0 + k * 30.0, Color(tint, 0.85 * (1.0 - k)))
 		for i in 18:
 			var angle := -PI + (i + 0.5) / 18.0 * PI
 			var speed := 110.0 + (i * 37) % 80
 			var drop := at + Vector2(cos(angle) * speed * t, sin(angle) * speed * t * 1.5 + 260.0 * t * t)
-			Fx.dot(self, drop, 5.5 * (1.0 - k) + 1.5, Color(0.8, 0.93, 1.0, 1.0 - k * 0.6))
+			Fx.dot(self, drop, 5.5 * (1.0 - k) + 1.5, Color(tint.darkened(0.08), 1.0 - k * 0.6))
 
 
 func _draw_fish(act: Dictionary, t: float) -> void:
@@ -600,7 +716,9 @@ func _draw_boulder(act: Dictionary, t: float) -> void:
 			Fx.soft(self, end + Vector2((i - 2.5) * size * 0.05 * (0.4 + k), -k * size * 0.07), size * 0.05 + k * size * 0.07, Color(0.76, 0.66, 0.5, 0.9 * (1.0 - k)))
 
 
-# --- Krokodýl z napajedla ---
+# --- Krokodýl z brčálu ---
+
+const CROC_SIZE := 96.0
 
 func _croc_step(act: Dictionary) -> void:
 	var t: float = act["t"]
@@ -609,8 +727,8 @@ func _croc_step(act: Dictionary) -> void:
 		act["step"] = 1
 		Zvuk.play("splash", 4.0)
 		Zvuk.play("growl")
-		_add("splash", {"at": middle + Vector2(-36, 14), "tint": Color(0.92, 0.98, 1.0)})
-		_add("splash", {"at": middle + Vector2(40, 16), "tint": Color(0.92, 0.98, 1.0)})
+		_add("splash", {"at": middle + Vector2(-28, 12), "tint": Color(0.6, 0.72, 0.36)})
+		_add("splash", {"at": middle + Vector2(30, 14), "tint": Color(0.6, 0.72, 0.36)})
 	elif act["step"] == 1 and t > 2.3:
 		act["step"] = 2
 		Zvuk.play("snap", 3.0)
@@ -657,19 +775,19 @@ func _draw_foam() -> void:
 	var wet: float = clampf(_croc_pose(t)[0] / 0.2, 0.0, 1.0)
 	if wet <= 0.0:
 		return
-	var size := 138.0 if croc[0]["middle"].y >= 200.0 else 116.0
+	var size := CROC_SIZE
 	# Vystrčená hlava kouká po hladině celá, při výpadu z ní trčí jen krk (ten je vlevo).
 	var up: float = clampf((_croc_pose(t)[0] - 0.7) / 0.3, 0.0, 1.0)
 	var at := lerpf(size * 0.06, -size * 0.2, up)
 	var wide := lerpf(size * 0.4, size * 0.29, up)
 	_foam.draw_set_transform(Vector2(at, 1.0), 0.0, Vector2(1.0, 0.2))
-	Fx.soft(_foam, Vector2.ZERO, wide * 1.25, Color(0.45, 0.7, 0.88, wet))
-	Fx.dot(_foam, Vector2.ZERO, wide * 0.82, Color(0.36, 0.62, 0.82, 0.9 * wet))
-	Fx.ring(_foam, Vector2.ZERO, wide + sin(t * 9.0) * 2.0, Color(0.93, 0.98, 1.0, lerpf(0.4, 0.85, up) * wet))
+	Fx.soft(_foam, Vector2.ZERO, wide * 1.25, Color(0.3, 0.43, 0.2, wet))
+	Fx.dot(_foam, Vector2.ZERO, wide * 0.82, Color(0.25, 0.38, 0.17, 0.9 * wet))
+	Fx.ring(_foam, Vector2.ZERO, wide + sin(t * 9.0) * 2.0, Color(0.72, 0.85, 0.5, lerpf(0.4, 0.85, up) * wet))
 	_foam.draw_set_transform(Vector2.ZERO)
 	for i in 11:
 		var x := at + (i - 5) * wide * 0.17
-		Fx.dot(_foam, Vector2(x, sin(t * 11.0 + i * 1.9) * 1.5 + (i % 2) * 2.0), 2.0 + (i * 3) % 3, Color(0.94, 0.98, 1.0, 0.8 * wet))
+		Fx.dot(_foam, Vector2(x, sin(t * 11.0 + i * 1.9) * 1.5 + (i % 2) * 2.0), 2.0 + (i * 3) % 3, Color(0.62, 0.8, 0.3, 0.9 * wet))
 
 
 func _waterline(middle: Vector2) -> Vector2:
@@ -721,7 +839,7 @@ func _draw_beast() -> void:
 	var out: float = pose[0]
 	if out <= 0.01:
 		return
-	var size := 138.0 if croc[0]["middle"].y >= 200.0 else 116.0
+	var size := CROC_SIZE
 	var unit := size / 64.0
 	# Kloub čelisti v obrázku je na (14, 37).
 	var hinge := Vector2(-size * 0.27, lerpf(36.0 * unit, -13.0 * unit, out))
@@ -752,7 +870,7 @@ func _draw_croc_water(act: Dictionary, t: float) -> void:
 		for i in 9:
 			var k := fposmod(t * 1.7 + i * 0.29, 1.0)
 			var spot := middle + Vector2(sin(i * 2.6) * 40.0, cos(i * 3.1) * 16.0 + 8.0)
-			Fx.dot(self, spot, 1.5 + 5.0 * k, Color(0.88, 0.96, 1.0, (1.0 - k) * clampf(t / 0.3, 0.0, 1.0)))
+			Fx.dot(self, spot, 1.5 + 5.0 * k, Color(0.74, 0.84, 0.5, (1.0 - k) * clampf(t / 0.3, 0.0, 1.0)))
 		draw_set_transform(middle + Vector2(0, 10), 0.0, Vector2(1.0, 0.45))
 		Fx.soft(self, Vector2.ZERO, 30.0 + 26.0 * clampf(t / 1.2, 0.0, 1.0), Color(0.05, 0.16, 0.08, 0.7))
 		draw_set_transform(Vector2.ZERO)
@@ -761,10 +879,10 @@ func _draw_croc_water(act: Dictionary, t: float) -> void:
 		draw_set_transform(line, 0.0, Vector2(1.0, 0.26))
 		for i in 3:
 			var k := fposmod(t * 0.9 + i / 3.0, 1.0)
-			Fx.ring(self, Vector2.ZERO, 34.0 + k * 44.0, Color(0.92, 0.98, 1.0, (1.0 - k) * wet))
-		Fx.soft(self, Vector2.ZERO, 62.0, Color(0.93, 0.98, 1.0, 0.75 * wet))
+			Fx.ring(self, Vector2.ZERO, 26.0 + k * 30.0, Color(0.72, 0.85, 0.5, (1.0 - k) * wet))
+		Fx.soft(self, Vector2.ZERO, 42.0, Color(0.55, 0.7, 0.35, 0.6 * wet))
 		draw_set_transform(Vector2.ZERO)
-	_splash(middle + Vector2(0, 8), t - 1.55)
+	_splash(middle + Vector2(0, 8), t - 1.55, Color(0.66, 0.8, 0.42))
 
 
 # --- Suchý keř hnaný větrem ---

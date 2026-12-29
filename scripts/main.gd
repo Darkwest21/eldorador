@@ -138,7 +138,6 @@ func _ready() -> void:
 	waves.wave_started.connect(_night.on_wave)
 	waves.wave_started.connect(func(number: int) -> void:
 		Zvuk.play("horn")
-		_note_wave(number)
 		map.flood(number)
 		if map.flooded:
 			hud.set_hint("Povodeň! Brod je zavřený, všichni jdou přes most")
@@ -277,7 +276,7 @@ func _ready() -> void:
 		Settings.offer_maps = false
 		_offer_maps.call_deferred()
 	_use_map()
-	_note_wave(waves.wave)
+	_note_wave()
 	Settings.battle_map = map.id
 	if _testing:
 		_boost()
@@ -314,9 +313,22 @@ func _check_victory() -> void:
 	hud.show_victory(map.info["name"], Mapy.MAPS[fresh]["name"] if fresh != "" else "")
 
 
-func _note_wave(number: int) -> void:
-	if _testing:
+## Rekord je poslední vlna, ze které už nikdo nezbyl (ani z žádné před ní).
+func _cleared_wave() -> int:
+	var low := waves.wave + 1
+	var waiting: int = waves.oldest_waiting()
+	if waiting > 0:
+		low = mini(low, waiting)
+	for enemy: Enemy in Enemy.all:
+		if enemy.from_wave > 0:
+			low = mini(low, enemy.from_wave)
+	return low - 1
+
+
+func _note_wave() -> void:
+	if _testing or game_over:
 		return
+	var number := _cleared_wave()
 	var better := number > Settings.best_wave
 	Settings.best_wave = maxi(number, Settings.best_wave)
 	# Rekord mapy se v testovacím režimu nepočítá.
@@ -602,6 +614,8 @@ func _show_menu() -> void:
 
 func _process(delta: float) -> void:
 	_watch_unit_hold()
+	if _started:
+		_note_wave()
 	_offer_tips()
 	Hlaseni.flush()
 	_unsaved += delta / Engine.time_scale
@@ -1101,6 +1115,7 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var multiplier := hp_multiplier * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]) if data.scales else 1.0
 	enemy.setup(data, points, multiplier)
 	enemy.bounty = waves.bounty_of(data.reward)
+	enemy.from_wave = waves.spawning_wave
 	_add_enemy(enemy)
 	if data.boss:
 		_announce_boss(data.display_name)
@@ -1479,7 +1494,6 @@ func _load(state: Dictionary) -> void:
 	if not state.has("food"):
 		_apply_difficulty()
 	waves.from_save(state["waves"])
-	_note_wave(waves.wave)
 	_night.from_save(state["night"] if state.get("night") is Dictionary else {})
 	economy.running = waves.wave > 0
 	line_steps = state["lines"].duplicate() if state.get("lines") is Dictionary else {}

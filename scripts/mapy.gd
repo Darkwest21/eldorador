@@ -95,6 +95,7 @@ const MAPS := {
 		"pond": [[1.0, 8.0, 104, 96], [0.82, 7.86, 76, 70], [1.2, 8.14, 72, 64]],
 		"pond_cells": [[0, 7], [1, 7], [0, 8], [1, 8]],
 		"beast": "croc",
+		"murky": true,
 		"blocked": [[1, 4], [2, 4], [1, 5], [2, 5], [6, 3], [7, 3], [8, 3], [6, 4], [7, 4], [8, 4], [6, 5], [7, 5], [8, 5],
 			[12, 4], [13, 4], [12, 5], [13, 5], [17, 1], [18, 1], [17, 2], [18, 2]],
 		"decor": [["mountain", 2.0, 5.0, 128], ["mountain", 7.5, 4.5, 192], ["mountain", 13.0, 5.0, 128], ["mountain", 18.0, 2.0, 128]],
@@ -159,7 +160,19 @@ static func variant(id: String, seed_: int) -> Dictionary:
 			_flip(info)
 		_scatter(info, rng)
 	_dress(info, rng)
+	_open_peaks(info)
 	return info
+
+
+## Velká hora je nahoře špičatá: po stranách vrcholu je místo, kam se dá stavět.
+static func _open_peaks(info: Dictionary) -> void:
+	for item: Array in info.get("decor", []):
+		if item[0] != "mountain" or float(item[3]) < 192.0:
+			continue
+		var left := int(float(item[1]) - 1.5 + 0.01)
+		var top := int(float(item[2]) - 1.5 + 0.01)
+		info["blocked"] = (info.get("blocked", []) as Array).filter(func(pair: Array) -> bool:
+			return int(pair[1]) != top or (int(pair[0]) != left and int(pair[0]) != left + 2))
 
 
 ## Posune některé svislé úseky cesty o pole doleva nebo doprava.

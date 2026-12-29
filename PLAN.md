@@ -541,3 +541,10 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Soutěska: napajedlo 2x2 s krokodýlem (12 ťuknutí); kaktus 7 ťuknutí = vítr se suchým keřem (pauza 10 s na celé mapě).
 - Každá věc na mapě se po ťuknutí zachvěje / zašplouchá.
 - Ve hře jen číslo vlny; na kartách map rekord.
+
+## Verze 137 (29. 12. 2026)
+- Zvuky: vlastní pro prak, vrhač, kuši, samostříl, oxybelés a balistu; katapulty se liší výškou.
+- Rekord mapy = poslední vlna, ze které nikdo nezbyl (zvířata si pamatují svou vlnu).
+- Hříčky: jablko jen z jabloně, ze smrku šiška, z břízy po 12 ťuknutích opička (jednou za mapu), červík jen pod jedním kamenem a pak se stěhuje, zvuk ťukání do kamene a rudy, ryba má skok a žbluňknutí.
+- Soutěska: napajedlo je brčál, krokodýl menší, volná pole vedle vrcholu velké hory, pryč tmavá plocha pod tunelem.
+- Navrženo (čeká na schválení): encyklopedie po řadách, kůly pod kůlem; dražší hvězdy kyje.

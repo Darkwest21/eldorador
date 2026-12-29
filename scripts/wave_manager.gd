@@ -14,6 +14,8 @@ var countdown: float = -1.0
 var last := 0
 ## Násobek odměny za zvíře, které právě vybíhá, a zbytek po zaokrouhlení.
 var _pay := 1.0
+## Ze které vlny je zvíře, které zrovna vybíhá.
+var spawning_wave := 0
 var _carry := 0.0
 
 var _config: GameConfig
@@ -179,8 +181,19 @@ func _run_streams(delta: float) -> void:
 		# Chvilka ticha, ať je jasné, že tohle je něco jiného.
 		due["timer"] = BOSS_WAIT
 	_pay = float(due.get("pay", 1.0))
+	spawning_wave = int(due["wave"])
 	spawn_requested.emit(data, hp_multiplier(due["wave"]))
+	spawning_wave = 0
 	_pay = 1.0
+
+
+## Nejstarší vlna, ze které ještě někdo čeká na vyběhnutí (0 = nikdo).
+func oldest_waiting() -> int:
+	var low := 0
+	for stream in _streams:
+		if low == 0 or int(stream["wave"]) < low:
+			low = int(stream["wave"])
+	return low
 
 
 ## Kolikrát víc životů mají nepřátelé v dané vlně. Od pozdních vln roste čím dál rychleji.

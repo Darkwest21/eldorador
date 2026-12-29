@@ -413,6 +413,35 @@ def gags():
     save("splash", mix((0, splash), (0.05, 0.4 * decay(sweep(500, 900, 0.07), 0.025)), (0.2, 0.25 * decay(sweep(700, 1300, 0.05), 0.02))), 0.35)
 
 
+def shooters():
+    """Každý střelec zní maličko jinak."""
+    twang = lambda f, d, s: decay(pluck(f, d, s), d / 3.2)
+    air = lambda a, b, d, p=0.3: bell(band(noise(d), a, b), p, 0.2)
+    tick = lambda a, b, tau: decay(band(noise(0.04), a, b), tau)
+    save("sling", mix((0, 0.7 * air(300, 1400, 0.16, 0.6)), (0.09, air(700, 3600, 0.16, 0.4))), 0.5)
+    save("atlatl", mix((0, tick(1500, 4000, 0.006)), (0.015, air(350, 2000, 0.26, 0.35))), 0.55)
+    save("crossbow", mix((0, tick(2500, 8000, 0.005)), (0.008, twang(230, 0.16, 0.8)), (0.02, 0.25 * air(2000, 7000, 0.12))), 0.6)
+    creak = low(saw(2 * np.pi * np.cumsum(np.linspace(90, 150, int(RATE * 0.09))) / RATE), 1500)
+    save("gastra", mix((0, 0.4 * bell(creak, 0.5, 0.3)), (0.08, twang(118, 0.2, 0.6)), (0.09, 0.3 * air(1000, 5000, 0.13))), 0.6)
+    save("oxy", mix((0, tick(900, 3000, 0.01)), (0.01, twang(92, 0.28, 0.6)), (0.03, 0.35 * air(800, 4000, 0.18))), 0.65)
+    save("ballista", mix((0, decay(sweep(150, 60, 0.18), 0.05)), (0, twang(70, 0.34, 0.5)), (0.04, 0.4 * air(500, 2600, 0.22))), 0.7)
+
+
+def surprises():
+    """Ryba, opička a ťukání do kamene a do rudy."""
+    out = mix((0, bell(band(noise(0.5), 500, 4000), 0.15, 0.3) * (1 - np.linspace(0, 1, int(RATE * 0.5)))),
+              (0, 0.8 * decay(sweep(220, 620, 0.22), 0.09)), (0.28, 0.3 * decay(sweep(800, 1500, 0.05), 0.02)))
+    save("leap", out, 0.6)
+    fall = mix((0, decay(sweep(260, 60, 0.25), 0.08)), (0, decay(low(noise(0.6), 1800), 0.13)),
+               (0.06, 0.6 * decay(band(noise(0.5), 1500, 6000), 0.12)), (0.34, 0.25 * decay(sweep(600, 1200, 0.05), 0.02)))
+    save("plunge", fall, 0.7)
+    chirp = lambda a, b: bell(sweep(a, b, 0.09), 0.4, 0.3)
+    save("monkey", mix((0, chirp(700, 1150)), (0.13, chirp(750, 1300)), (0.27, chirp(1200, 850)), (0.38, chirp(800, 1400))), 0.3)
+    save("knock_stone", mix((0, decay(band(noise(0.03), 1200, 4500), 0.006)), (0, 0.6 * decay(sweep(420, 320, 0.07), 0.016))), 0.35)
+    ring = tone(1850, 0.3) + 0.6 * tone(2790, 0.3) + 0.3 * tone(4310, 0.3)
+    save("knock_ore", mix((0, decay(band(noise(0.02), 2500, 7000), 0.004)), (0, 0.5 * decay(ring, 0.06))), 0.3)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     battle()
@@ -421,5 +450,7 @@ if __name__ == "__main__":
     themed()
     trumpet()
     gags()
+    shooters()
+    surprises()
     names = sorted(f for f in os.listdir(OUT) if f.endswith(".wav"))
     print(len(names), "zvuků,", sum(os.path.getsize(os.path.join(OUT, f)) for f in names) // 1024, "KB")
