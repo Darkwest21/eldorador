@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Rakety"
+display_name = "Vosí hnízdo"
 cost = 0
 damage = 143.0
 damage_per_level = 0.3333333

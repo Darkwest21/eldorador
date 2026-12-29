@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[149, "Velké stroje jsou menší. Rakety se teď jmenují Vosí hnízdo."],
 	[148, "Trebuchet a rakety jsou menší, hodnosti menší a hladší. Po dohrání mapy chodí jen její nejsilnější zvířata a občas boss. Prasklina balvanu zůstává v kameni."],
 	[147, "Na začátku mapy ukazují cestu zvířat stopy tlap místo šipek."],
 	[146, "Čísla vylepšení jsou vždy na stejném místě nad lištou. Všechny ceny v boji končí nulou nebo pětkou."],

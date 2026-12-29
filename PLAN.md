@@ -595,3 +595,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Po dohrání (vlna > cíl): 5 nejsilnějších zvířat mapy v počtu jako v cílové vlně, rostou jen životy, boss každou 3. vlnu bez nápisu a horního pruhu.
 - Prasklina ležícího balvanu jen uvnitř kamene.
 - Čeká: jméno raket, kresba kamene (A/B/C).
+
+## Verze 149 (30. 12. 2026)
+- Menší velké stroje (balista, kanón, katapulty, oxybelés, samostříl). Rakety = Vosí hnízdo.
+- Návrhy: dosah při přesunu, hezčí kámen (čeká na výběr).
