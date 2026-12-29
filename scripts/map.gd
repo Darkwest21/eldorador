@@ -638,21 +638,19 @@ func _build_land() -> ArrayMesh:
 			var at := middle + Vector2(rng.randf_range(-18, 18), rng.randf_range(-14, 14))
 			var size := rng.randf_range(5, 10)
 			zem.put("fx_dot", at, Vector2(size, size * 0.8), Color(0.36, 0.55, 0.3, 0.8))
-	if info.has("pond"):
-		var murky: bool = info.get("murky", false)
+	if info.get("murky", false):
+		var middle := Vector2.ZERO
+		for spot: Array in info["pond_cells"]:
+			middle += (Vector2(spot[0], spot[1]) + Vector2(0.5, 0.5)) * TILE / info["pond_cells"].size()
+		zem.put("pond_mud", middle + Vector2(0, -2) * 0.92, Vector2(147, 147), Color.WHITE)
+	elif info.has("pond"):
+		var murky := false
 		var shades := [Color(0.5, 0.42, 0.24), Color(0.34, 0.4, 0.19), Color(0.25, 0.38, 0.17)] if murky else [Color(0.82, 0.72, 0.46), Color(0.5, 0.7, 0.72), Color(0.27, 0.56, 0.75)]
 		for pass_: Array in [[1.22, shades[0]], [1.06, shades[1]], [0.92, shades[2]]]:
 			for blob: Array in info["pond"]:
 				zem.put("fx_dot", Vector2(blob[0], blob[1]) * TILE, Vector2(blob[2], blob[3]) * pass_[0], pass_[1])
 		for blob: Array in info["pond"]:
 			zem.put("fx_soft", Vector2(blob[0], blob[1]) * TILE, Vector2(blob[2], blob[3]) * 0.8, Color(0.1, 0.18, 0.08, 0.7) if murky else Color(0.14, 0.36, 0.6, 0.6))
-		# Brčál: na hladině žabinec.
-		if murky:
-			for i in 46:
-				var blob: Array = info["pond"][i % (info["pond"] as Array).size()]
-				var off := Vector2(cos(i * 2.4), sin(i * 2.4)) * Vector2(blob[2], blob[3]) * 0.4 * sqrt(fposmod(i * 0.618, 1.0))
-				var speck := 4.0 + (i * 7) % 5
-				zem.put("fx_dot", Vector2(blob[0], blob[1]) * TILE + off, Vector2(speck * 1.3, speck), Color(0.55, 0.72, 0.24) if i % 3 else Color(0.66, 0.8, 0.3))
 	# Trsy květin na louce.
 	if info.has("scenery"):
 		for i in 34:

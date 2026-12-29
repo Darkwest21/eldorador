@@ -179,3 +179,24 @@ for name, make in (('bones', bones), ('cycad', cycad), ('fern', fern), ('geyser'
 big('cave', cave, 128, 128)
 big('volcano', volcano, 128, 128)
 big('tunnel', tunnel, 96, 64)
+
+
+def pond_mud(s):
+    """Napajedlo v poušti: bahnitý břeh, kalná voda, kameny a rákosí. 1 jednotka = 1 bod ve hře."""
+    def blob(r, seed, fill):
+        R = random.Random(seed)
+        p = [(80 + math.cos(i * math.tau / 14) * r * R.uniform(.93, 1.07), 82 + math.sin(i * math.tau / 14) * r * R.uniform(.93, 1.07) * .82) for i in range(14)]
+        mid = lambda i: ((p[i][0] + p[(i + 1) % 14][0]) / 2, (p[i][1] + p[(i + 1) % 14][1]) / 2)
+        d = 'M%.1f %.1f ' % mid(13) + ' '.join('Q%.1f %.1f %.1f %.1f' % (p[i] + mid(i)) for i in range(14))
+        return path(d + 'Z', fill, 'stroke="none"')
+    def stone(x, y, r):
+        return ell(x, y + r * .35, r * 1.1, r * .6, '#000', 'opacity=".2" stroke="none"') + ell(x, y, r, r * .75, '#9c948a') + ell(x - r * .25, y - r * .25, r * .4, r * .25, '#c2bbb0', 'stroke="none"')
+    def reed(x, y):
+        leaves = ''.join(f'<path d="M{x + i * 3} {y} q{i * 2} -12 {i * 5} -22" stroke="#5f7f2f" stroke-width="2.6" fill="none"/>' for i in (-2, -1, 0, 1, 2))
+        return leaves + ell(x, y - 20, 2.2, 6, '#6b3f1f')
+    b = blob(66, 3, '#7b5434') + blob(58, 3, '#6b6a35') + blob(50, 4, '#4a5a33')
+    b += ''.join(stone(*v) for v in ((24, 68, 9), (32, 118, 7), (132, 108, 10), (122, 48, 6), (140, 94, 5)))
+    return b + reed(32, 56) + reed(120, 130)
+
+
+big('pond_mud', pond_mud, 160, 160, 1.6)

@@ -115,10 +115,18 @@ static func _stage(unit_data: UnitData, rank: int) -> Array:
 	return [power, price]
 
 
+## Vývoj je o 30 % levnější (verze 142), ale ceny hvězd se dál počítají z původní ceny.
+const EVOLVE_CHEAPER := 0.7
+
+
+static func star_base(unit_data: UnitData) -> int:
+	return roundi(unit_data.evolve_cost / EVOLVE_CHEAPER / 5.0) * 5
+
+
 ## Co stojí další stupeň řady: vývoj a všechny jeho šipky.
 static func next_price(unit_data: UnitData) -> float:
 	var next := unit_data.evolves_to as UnitData
-	var sum := float(unit_data.evolve_cost)
+	var sum := float(star_base(unit_data))
 	for arrow in next.max_level - 1:
 		sum += arrow_price(next, arrow)
 	return sum

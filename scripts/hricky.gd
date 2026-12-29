@@ -397,7 +397,7 @@ func _draw() -> void:
 			"worm":
 				_draw_worm(act, t)
 			"splash":
-				_draw_drops(act["at"], t, act["tint"])
+				_draw_drops(act["at"], t, act["tint"], act.get("plain", false))
 			"bubbles":
 				_draw_bubbles(act["at"], t, act["tint"])
 			"fish":
@@ -492,8 +492,8 @@ func _draw_bits(act: Dictionary, t: float) -> void:
 
 
 ## Šplouchnutí po ťuknutí: kruhy na hladině a kapky do vzduchu.
-func _draw_drops(at: Vector2, t: float, tint: Color) -> void:
-	for i in 2:
+func _draw_drops(at: Vector2, t: float, tint: Color, plain: bool = false) -> void:
+	for i in 0 if plain else 2:
 		var k := t / 0.9 - i * 0.22
 		if k > 0.0 and k < 1.0:
 			draw_set_transform(at, 0.0, Vector2(1.0, 0.6))
@@ -658,13 +658,13 @@ func _draw_worm(act: Dictionary, t: float) -> void:
 			Fx.soft(self, Vector2(box.get_center().x + (i - 2) * (10.0 + k * 10.0), floor_y - k * 6.0), 7.0 + k * 8.0, Color(0.72, 0.62, 0.46, 0.8 * (1.0 - k)))
 
 
-func _splash(at: Vector2, t: float, tint: Color = Color(0.92, 0.98, 1.0)) -> void:
+func _splash(at: Vector2, t: float, tint: Color = Color(0.92, 0.98, 1.0), spread: float = 130.0) -> void:
 	if t < 0.0 or t > 1.3:
 		return
-	for i in 4:
+	for i in 4 if spread > 0.0 else 0:
 		var k := t / 1.1 - i * 0.14
 		if k > 0.0 and k < 1.0:
-			Fx.ring(self, at, 16.0 + k * 130.0, Color(tint, 1.0 - k))
+			Fx.ring(self, at, 16.0 + k * spread, Color(tint, 1.0 - k))
 	if t < 0.8:
 		var k := t / 0.8
 		Fx.soft(self, at, 40.0 + k * 30.0, Color(tint, 0.85 * (1.0 - k)))
@@ -767,8 +767,8 @@ func _croc_step(act: Dictionary) -> void:
 		act["step"] = 1
 		Zvuk.play("splash", 4.0)
 		Zvuk.play("growl")
-		_add("splash", {"at": middle + Vector2(-28, 12), "tint": Color(0.6, 0.72, 0.36)})
-		_add("splash", {"at": middle + Vector2(30, 14), "tint": Color(0.6, 0.72, 0.36)})
+		_add("splash", {"at": middle + Vector2(-28, 12), "tint": Color(0.6, 0.66, 0.42), "plain": true})
+		_add("splash", {"at": middle + Vector2(30, 14), "tint": Color(0.6, 0.66, 0.42), "plain": true})
 	elif act["step"] == 1 and t > 2.3:
 		act["step"] = 2
 		Zvuk.play("snap", 3.0)
@@ -821,13 +821,12 @@ func _draw_foam() -> void:
 	var at := lerpf(size * 0.06, -size * 0.2, up)
 	var wide := lerpf(size * 0.4, size * 0.29, up)
 	_foam.draw_set_transform(Vector2(at, 1.0), 0.0, Vector2(1.0, 0.2))
-	Fx.soft(_foam, Vector2.ZERO, wide * 1.25, Color(0.3, 0.43, 0.2, wet))
-	Fx.dot(_foam, Vector2.ZERO, wide * 0.82, Color(0.25, 0.38, 0.17, 0.9 * wet))
-	Fx.ring(_foam, Vector2.ZERO, wide + sin(t * 9.0) * 2.0, Color(0.72, 0.85, 0.5, lerpf(0.4, 0.85, up) * wet))
+	Fx.soft(_foam, Vector2.ZERO, wide * 1.25, Color(0.32, 0.38, 0.22, wet))
+	Fx.dot(_foam, Vector2.ZERO, wide * 0.82, Color(0.29, 0.35, 0.2, 0.9 * wet))
 	_foam.draw_set_transform(Vector2.ZERO)
 	for i in 11:
 		var x := at + (i - 5) * wide * 0.17
-		Fx.dot(_foam, Vector2(x, sin(t * 11.0 + i * 1.9) * 1.5 + (i % 2) * 2.0), 2.0 + (i * 3) % 3, Color(0.62, 0.8, 0.3, 0.9 * wet))
+		Fx.dot(_foam, Vector2(x, sin(t * 11.0 + i * 1.9) * 1.5 + (i % 2) * 2.0), 2.0 + (i * 3) % 3, Color(0.62, 0.63, 0.42, 0.85 * wet))
 
 
 func _waterline(middle: Vector2) -> Vector2:
@@ -917,12 +916,17 @@ func _draw_croc_water(act: Dictionary, t: float) -> void:
 	var wet := clampf((t - 0.5) / 0.2, 0.0, 1.0) * clampf((4.2 - t) / 0.4, 0.0, 1.0)
 	if wet > 0.0:
 		draw_set_transform(line, 0.0, Vector2(1.0, 0.26))
-		for i in 3:
-			var k := fposmod(t * 0.9 + i / 3.0, 1.0)
-			Fx.ring(self, Vector2.ZERO, 18.0 + k * 21.0, Color(0.72, 0.85, 0.5, (1.0 - k) * wet))
-		Fx.soft(self, Vector2.ZERO, 30.0, Color(0.55, 0.7, 0.35, 0.6 * wet))
+		Fx.soft(self, Vector2.ZERO, 26.0, Color(0.5, 0.6, 0.35, 0.5 * wet))
 		draw_set_transform(Vector2.ZERO)
-	_splash(middle + Vector2(0, 8), t - 1.55, Color(0.66, 0.8, 0.42))
+		# Dvě tenké vlnky po stranách krku, rozbíhají se a mizí.
+		for i in 2:
+			var k := fposmod(t * 0.8 + i * 0.5, 1.0)
+			var rx := 30.0 + k * 14.0
+			var tint := Color(0.8, 0.79, 0.54, (1.0 - k) * wet)
+			for side: float in [-1.0, 1.0]:
+				draw_polyline(PackedVector2Array([line + Vector2(side * rx * 0.45, rx * 0.31), line + Vector2(side * rx * 0.82, rx * 0.26),
+					line + Vector2(side * rx * 0.97, rx * 0.13), line + Vector2(side * rx, -rx * 0.04)]), tint, 1.8, true)
+	_splash(middle + Vector2(0, 8), t - 1.55, Color(0.66, 0.72, 0.46), 0.0)
 
 
 # --- Suchý keř hnaný větrem ---

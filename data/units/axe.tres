@@ -17,5 +17,5 @@ projectile_speed = 0.0
 upgrade_cost = 40
 color = Color(0.6, 0.35, 0.15, 1)
 evolves_to = ExtResource("2")
-evolve_cost = 150
+evolve_cost = 105
 evolve_wave = 5

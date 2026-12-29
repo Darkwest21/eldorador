@@ -58,6 +58,11 @@ var _stakes_open: bool = false
 ## Posouvání prstem si hlídá encyklopedie sama (na telefonu samo nechodilo).
 var _drag_from: float = -1.0
 var _drag_scroll: int = 0
+var _dragged: bool = false
+const UnitScript := preload("res://scripts/unit.gd")
+## Rozbalené srovnání vylepšení (vždy jen jedno).
+var _info: PanelContainer
+var _info_key: String = ""
 
 
 func _init() -> void:
@@ -127,9 +132,13 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var inside: bool = event.pressed and event.index == 0 and _scroll.get_global_rect().has_point(event.position)
 		_drag_from = event.position.y if inside else -1.0
+		if event.pressed:
+			_dragged = false
 		_drag_scroll = _scroll.scroll_vertical
 	elif event is InputEventScreenDrag and event.index == 0 and _drag_from >= 0.0:
 		_scroll.scroll_vertical = _drag_scroll + int(_drag_from - event.position.y)
+		if absf(_drag_from - event.position.y) > 14.0:
+			_dragged = true
 
 
 func _button(parent: Node, text: String) -> Button:
@@ -196,9 +205,117 @@ func _line_rows() -> int:
 		total += 1
 		var key := data.resource_path.get_file().get_basename()
 		if "u:" + key in Settings.known:
-			_entry(key, data.display_name, _unit_text(data))
+			_upgrade_buttons(_entry(key, data.display_name, _unit_text(data)), data, key)
 		data = data.evolves_to
 	return total
+
+
+## Tlačítka pod jednotkou; po ťuknutí se vpravo ukáže, co vylepšení udělá.
+func _upgrade_buttons(words: VBoxContainer, data: UnitData, key: String) -> void:
+	(words.get_child(1) as Label).custom_minimum_size = Vector2(520, 0)
+	var row := words.get_parent() as HBoxContainer
+	var side := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1, 1, 1, 0.04)
+	style.border_color = GOLD
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(14)
+	side.add_theme_stylebox_override("panel", style)
+	side.custom_minimum_size = Vector2(440, 0)
+	side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.visible = false
+	row.add_child(side)
+	var flow := HFlowContainer.new()
+	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flow.add_theme_constant_override("h_separation", 10)
+	flow.add_theme_constant_override("v_separation", 8)
+	words.add_child(flow)
+	var size := data.max_level
+	# [nápis, z jaké jednotky a stupně, na jakou a na jaký, cena]
+	var steps: Array = []
+	if size > 1:
+		var names := ["Šipky", "Hvězda", "Stříbrné šipky", "2. hvězda"]
+		var marks := [0, size - 1, size, 2 * size - 1, 2 * size]
+		for i in 4:
+			var price := 0
+			for n in range(marks[i], marks[i + 1]):
+				price += UnitScript.price_of(data, n)
+			steps.append([names[i], data, marks[i], data, marks[i + 1], price])
+	var next := data.evolves_to as UnitData
+	if next != null and "u:" + next.resource_path.get_file().get_basename() in Settings.known:
+		steps.append(["Vývoj: " + next.display_name, data, size - 1, next, 0, data.evolve_cost])
+	for step: Array in steps:
+		var button := _button(flow, step[0])
+		button.custom_minimum_size = Vector2(150, 56)
+		button.add_theme_font_size_override("font_size", 21)
+		button.mouse_filter = Control.MOUSE_FILTER_PASS
+		_paint_more.call(button, false)
+		button.pressed.connect(func() -> void: _compare(side, button, key + ":" + str(step[0]), step))
+
+
+func _compare(side: PanelContainer, button: Button, key: String, step: Array) -> void:
+	if _dragged:
+		return
+	var same := _info_key == key and _info == side
+	if is_instance_valid(_info):
+		_info.visible = false
+		for other in _info.get_meta("buttons", []):
+			if is_instance_valid(other):
+				_paint_more.call(other, false)
+	_info = null
+	_info_key = ""
+	if same:
+		return
+	_info = side
+	_info_key = key
+	side.set_meta("buttons", [button])
+	_paint_more.call(button, true)
+	for child in side.get_children():
+		side.remove_child(child)
+		child.queue_free()
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 4)
+	side.add_child(box)
+	_line_label(box, step[0], 26, GOLD)
+	_line_label(box, "%d jídla" % step[5], 20, CREAM)
+	var from := _numbers(step[1], step[2])
+	var to := _numbers(step[3], step[4])
+	var names := ["Zranění", "Útoky/s", "Dosah"]
+	for i in 3:
+		var shown: Array = [from[i], to[i]].map(func(v: float) -> String:
+			return str(roundi(v)) if i == 0 else ("%.2f" % v).trim_suffix("0").replace(".", ","))
+		_line_label(box, "%s   %s → %s" % [names[i], shown[0], shown[1]], 21, CREAM)
+		var bar := Control.new()
+		bar.custom_minimum_size = Vector2(400, 14)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var full: float = maxf(from[i], to[i]) / 0.85
+		var old: float = from[i] / full
+		var new: float = to[i] / full
+		bar.draw.connect(func() -> void:
+			var w := bar.size.x
+			bar.draw_rect(Rect2(0, 0, w, 12), Color(1, 1, 1, 0.12))
+			bar.draw_rect(Rect2(0, 0, w * maxf(old, new), 12), Color(0.47, 0.75, 0.35) if new >= old else Color(0.8, 0.35, 0.28))
+			bar.draw_rect(Rect2(0, 0, w * minf(old, new), 12), GOLD))
+		box.add_child(bar)
+	side.visible = true
+
+
+func _line_label(box: VBoxContainer, text: String, font: int, tint: Color) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font)
+	label.add_theme_color_override("font_color", tint)
+	box.add_child(label)
+
+
+## [zranění, útoky za sekundu, dosah] po daném počtu vylepšení.
+func _numbers(data: UnitData, count: int) -> Array:
+	var level: int = count % data.max_level + 1
+	var stars: int = count / data.max_level
+	return [data.damage * UnitScript.power_of(data, count), UnitScript.haste_of(data, level, stars) / data.cooldown, UnitScript.reach_of(data, level, stars)]
 
 
 ## Jednotky, pasti a nepřátelé z datových souborů. Vrací, kolik jich je celkem.

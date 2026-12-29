@@ -408,7 +408,7 @@ struct Rules {
 			int sum = step->cost;
 			while (step) {
 				if (step->id == u.id) return sum;
-				sum += step->evolve_cost;
+				sum += llround(step->evolve_cost / 0.7 / 5.0) * 5;
 				step = step->evolves_to >= 0 ? &d.units[step->evolves_to] : nullptr;
 			}
 		}
@@ -419,7 +419,7 @@ struct Rules {
 	}
 	double next_price(const UnitType &u) const {
 		const UnitType &n = d.units[u.evolves_to];
-		double sum = u.evolve_cost;
+		double sum = llround(u.evolve_cost / 0.7 / 5.0) * 5;
 		for (int a = 0; a < n.max_level - 1; a++) sum += arrow_price(n, a);
 		return sum;
 	}

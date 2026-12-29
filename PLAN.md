@@ -565,3 +565,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Tunel: vjezdy do ztracena, zvířata se plynule ztrácejí (shader). Efekt rozpadu po krumpáči. Krokodýl o 30 % menší. Se zvolenou stavbou žádné hříčky.
 - Čeká na výběr: brčál (5 návrhů), encyklopedie s klikacím vylepšením (4 návrhy; líbí se porovnání A).
 - Balanc: nemusí sedět na čísla; navrženo zlevnit vývoj o 30 % a nechat vyzkoušet, čeká na souhlas.
+
+## Verze 142 (29. 12. 2026)
+- Schváleno: brčál návrh 1, encyklopedie návrh 1, vývoj levnější o 30 % (evolve_cost v datech ×0,7; ceny hvězd se počítají z původní ceny, unit.gd star_base).
