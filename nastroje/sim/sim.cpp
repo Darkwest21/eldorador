@@ -408,7 +408,7 @@ struct Rules {
 			int sum = step->cost;
 			while (step) {
 				if (step->id == u.id) return sum;
-				sum += llround(step->evolve_cost / 0.7 / 5.0) * 5;
+				sum += step->evolve_cost;
 				step = step->evolves_to >= 0 ? &d.units[step->evolves_to] : nullptr;
 			}
 		}
