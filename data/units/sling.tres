@@ -18,5 +18,5 @@ upgrade_cost = 50
 shot = "stone"
 color = Color(0.25, 0.45, 0.75, 1)
 evolves_to = ExtResource("2")
-evolve_cost = 119
+evolve_cost = 120
 evolve_wave = 5

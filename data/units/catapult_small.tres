@@ -20,5 +20,5 @@ splash = 1.0
 draw_size = 84.0
 color = Color(0.5, 0.35, 0.2, 1)
 evolves_to = ExtResource("2")
-evolve_cost = 238
+evolve_cost = 240
 evolve_wave = 7

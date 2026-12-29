@@ -581,3 +581,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 145 (29. 12. 2026)
 - Záznam her: stačí cokoli udělat (i bez spuštěné vlny), restartovaná hra zůstane jako nedohraná.
+
+## Verze 146 (30. 12. 2026)
+- Proužek s čísly vždy nad lištou (660 px, vpravo).
+- Ceny v boji končí 0/5 (Unit.nice_price), ceny vývoje v datech zaokrouhleny.

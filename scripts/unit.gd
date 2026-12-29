@@ -115,6 +115,15 @@ static func _stage(unit_data: UnitData, rank: int) -> Array:
 	return [power, price]
 
 
+## Všechny ceny končí nulou nebo pětkou: 1–3 dolů na 0, 4–7 na 5, 8–9 nahoru na další desítku.
+static func nice_price(value: int) -> int:
+	if value <= 0:
+		return value
+	var last := value % 10
+	var tens := value - last
+	return maxi(tens + (0 if last <= 3 else 5 if last <= 7 else 10), 5)
+
+
 ## Vývoj je o 30 % levnější (verze 142), ale ceny hvězd se dál počítají z původní ceny.
 const EVOLVE_CHEAPER := 0.7
 
@@ -320,12 +329,12 @@ func old_paid() -> int:
 
 ## Za kolik jde jednotka prodat: 70 % ze všeho, co do ní šlo.
 func sell_price() -> int:
-	return (paid if paid > 0 else old_paid()) * 7 / 10
+	return nice_price((paid if paid > 0 else old_paid()) * 7 / 10)
 
 
 ## 15 % ze všeho, co do jednotky šlo (zaokrouhleno nahoru).
 func move_price() -> int:
-	return ((paid if paid > 0 else old_paid()) * 15 + 99) / 100
+	return nice_price(((paid if paid > 0 else old_paid()) * 15 + 99) / 100)
 
 
 func upgrade() -> void:

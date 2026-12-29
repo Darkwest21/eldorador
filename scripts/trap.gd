@@ -35,7 +35,7 @@ func _spent() -> int:
 
 
 func sell_price() -> int:
-	return (paid if paid > 0 else _spent()) * 7 / 10
+	return Unit.nice_price((paid if paid > 0 else _spent()) * 7 / 10)
 
 
 ## 15 % ze všeho, co do pasti šlo (zaokrouhleno nahoru).

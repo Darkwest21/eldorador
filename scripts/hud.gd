@@ -2135,28 +2135,20 @@ func explain_star(unit: Unit) -> void:
 
 
 ## Čísla vybrané jednotky nebo pasti.
-## Proužek s čísly stojí vedle tlačítek. Když by tím některé vytlačil z obrazovky,
-## posadí se vpravo nad spodní lištu (vlevo tam je jméno jednotky).
+## Proužek s čísly je vždy na stejném místě: vpravo nad spodní lištou a stejně široký.
+const POWER_WIDE := 660.0
+
+
 func _place_power() -> void:
 	if _power == null or not _power.visible:
 		return
 	if not _battle_row.visible:
 		_power.visible = false
 		return
-	var gap: int = _battle_row.get_theme_constant("separation")
-	var width := _power.get_combined_minimum_size().x
-	for child: Control in _battle_row.get_children():
-		if child != _power and child.visible:
-			width += child.get_combined_minimum_size().x + gap
-	var above := width > _battle_row.custom_minimum_size.x
-	var parent: Node = _stage if above else _battle_row
-	if _power.get_parent() != parent:
-		_power.reparent(parent, false)
-		if not above:
-			_battle_row.move_child(_power, _upgrade_all.get_index() + 1)
-	if above:
-		_power.size = _power.custom_minimum_size
-		_power.position = Vector2(1264.0 - _power.size.x, _battle_row.position.y - _power.size.y - 8.0)
+	if _power.get_parent() != _stage:
+		_power.reparent(_stage, false)
+	_power.size = Vector2(maxf(POWER_WIDE, _power.custom_minimum_size.x), _power.custom_minimum_size.y)
+	_power.position = Vector2(1264.0 - _power.size.x, _battle_row.position.y - _power.size.y - 8.0)
 
 
 func _show_power() -> void:
