@@ -48,6 +48,7 @@ def sizes():
                        ('berry', 58), ('berry_half', 58), ('berry_empty', 58)):
         for suffix in ('_b', '_c'):
             out[name + suffix] = size
+    out.update({'kamen_a': 70, 'kamen_b': 70, 'kamen_c': 70, 'kamen_lezici': 76})
     out.update({'krok_hlava': 150, 'krok_celist': 150, 'chmyri': 96, 'chmyri_b': 96})
     out.update({'deco_tall': 56, 'deco_reed': 64, 'deco_lily': 34, 'deco_log': 80, 'deco_fern': 60})
     out.update({'cactus': 90, 'pavucina_1': 96, 'pavucina_2': 96, 'pavucina_3': 96, 'strasidlo_1': 104, 'strasidlo_2': 104, 'strasidlo_3': 104,

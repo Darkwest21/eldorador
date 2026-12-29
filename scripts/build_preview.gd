@@ -13,6 +13,8 @@ var data: Resource
 var valid: bool = false
 ## Postavená jednotka, na kterou hráč ťuknul.
 var inspected: Node2D
+## Přesouvaná jednotka: duch se ukáže na novém místě s jejím skutečným dosahem.
+var carried: Node2D
 ## Kam se dá právě stavět.
 var spots: Array[Vector2i] = []
 
@@ -27,6 +29,16 @@ func show_build(at: Vector2i, what: Resource, is_valid: bool) -> void:
 	data = what
 	valid = is_valid
 	inspected = null
+	carried = null
+	queue_redraw()
+
+
+func show_move(at: Vector2i, unit: Node2D, is_valid: bool) -> void:
+	cell = at
+	data = unit.data
+	valid = is_valid
+	inspected = unit
+	carried = unit
 	queue_redraw()
 
 
@@ -39,6 +51,7 @@ func clear() -> void:
 	cell = Vector2i(-1, -1)
 	data = null
 	inspected = null
+	carried = null
 	queue_redraw()
 
 
@@ -51,7 +64,7 @@ func _draw() -> void:
 		draw_rect(square, Color(1, 1, 0.85, 0.09))
 		draw_rect(square, Color(1, 1, 0.85, 0.28), false, 2.0)
 	if inspected != null:
-		if inspected is Unit:
+		if inspected is Unit and carried == null:
 			_range(inspected.position, (inspected as Unit).attack_range(), OK_COLOR, 0.2)
 		# Vybraná jednotka i past mají zlatý rámeček, past o kousek větší, ať ji nezakryje.
 		var frame := Rect2(inspected.position - Vector2.ONE * GameMap.TILE / 2.0, Vector2.ONE * GameMap.TILE)
@@ -61,7 +74,7 @@ func _draw() -> void:
 	var color := OK_COLOR if valid else BAD_COLOR
 	var center := (Vector2(cell) + Vector2(0.5, 0.5)) * GameMap.TILE
 	if data is UnitData:
-		_range(center, data.attack_range * Unit.boost_of(data), color, 0.2)
+		_range(center, (carried as Unit).attack_range() if carried is Unit else data.attack_range * Unit.boost_of(data), color, 0.2)
 	# Průhledný obrázek toho, co tu bude stát.
 	var size: float = data.draw_size if data is UnitData else 64.0
 	draw_texture_rect(Art.of(data), Rect2(center - Vector2.ONE * size / 2.0, Vector2.ONE * size), false, Color(color, 0.7))

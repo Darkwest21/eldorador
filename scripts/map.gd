@@ -495,6 +495,9 @@ func _draw_water() -> void:
 
 
 ## [obrázek, obdélník, posun stínu] překážky na poli.
+const ROCK_LOOKS := ["rock", "rock_b", "rock_c", "kamen_a", "kamen_b", "kamen_c"]
+
+
 func obstacle_picture(cell: Vector2i) -> Array:
 	var art: String = obstacles[cell]
 	var planted := _planted.has(cell)
@@ -513,7 +516,11 @@ func obstacle_picture(cell: Vector2i) -> Array:
 	if edge and cell.y == ROWS - 1:
 		corner.y = minf(corner.y, 34.0 - size)
 	var shade := Vector2(0, size * 0.36) if planted or tight else Vector2(0, 22)
-	return [Art.named(art if planted else Art.varied(art, cell)), Rect2(cell_center(cell) + corner, Vector2(size, size)), shade]
+	var look := art if planted else Art.varied(art, cell)
+	# Balvan má na bojišti šest podob, pořád stejnou na stejném místě; počet balvanů se nemění.
+	if art == "rock":
+		look = ROCK_LOOKS[posmod(hash(Vector3i(cell.x, cell.y, int(info["seed"]))), ROCK_LOOKS.size())]
+	return [Art.named(look), Rect2(cell_center(cell) + corner, Vector2(size, size)), shade]
 
 
 func _draw_obstacles() -> void:

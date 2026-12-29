@@ -599,3 +599,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 149 (30. 12. 2026)
 - Menší velké stroje (balista, kanón, katapulty, oxybelés, samostříl). Rakety = Vosí hnízdo.
 - Návrhy: dosah při přesunu, hezčí kámen (čeká na výběr).
+
+## Verze 150 (30. 12. 2026)
+- Přesun: duch s dosahem, potvrzení druhým ťuknutím.
+- Balvany na bojišti: 6 podob (nastroje/art_kameny.py). Balvan trebuchetu = B bez oblázků, zužující se prasklina.
+- Otázka: limit 2 vln navíc jen u bosse?

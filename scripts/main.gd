@@ -774,7 +774,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	hud.close_lines()
 	if moving and picked != null:
-		_move_to(cell)
+		# Na dotyku první ťuknutí ukáže ducha s dosahem, druhé na stejné místo přesune.
+		if touch and preview.cell != cell:
+			_show_move(cell)
+		else:
+			_move_to(cell)
 		return
 	if units.has(cell) or traps.has(cell):
 		_pick(units[cell] if units.has(cell) else traps[cell])
@@ -870,6 +874,7 @@ func _move_picked() -> void:
 	# Pasti se nepřesouvají.
 	if picked != null and not picked is Trap:
 		moving = not moving
+		preview.inspect(picked)
 		hud.set_hint("Ťukni na nové místo" if moving else "")
 
 
@@ -1022,6 +1027,19 @@ func _evolve_line(base: Resource) -> void:
 func _apply_line(base: Resource) -> void:
 	var now := _line_unit(base)
 	hud.set_build(base, now, _build_price(now))
+
+
+func _can_move(cell: Vector2i) -> bool:
+	return map.can_place_trap(cell) if picked is Trap else map.can_place_unit(cell)
+
+
+func _show_move(cell: Vector2i) -> void:
+	if not map.is_inside(cell):
+		preview.inspect(picked)
+		return
+	var free := _can_move(cell)
+	preview.show_move(cell, picked, free)
+	hud.set_hint("Ťukni znovu a přesuneš (%d masa)" % picked.move_price() if free else "Sem to přesunout nejde")
 
 
 func _move_to(cell: Vector2i) -> void:

@@ -70,15 +70,19 @@ func _draw() -> void:
 		var left := _time() - _age
 		var shake := sin(_age * 60.0) * 1.5 if left < 1.0 else 0.0
 		Fx.soft(self, Vector2(4, 12), 34.0, Color(0, 0, 0, 0.45))
-		var size := 70.0 * land
-		draw_texture_rect(Art.named("rock"), Rect2(Vector2(shake, -4) - Vector2.ONE * size / 2.0, Vector2.ONE * size), false)
+		var size := 76.0 * land
+		draw_texture_rect(Art.named("kamen_lezici"), Rect2(Vector2(shake, -4) - Vector2.ONE * size / 2.0, Vector2.ONE * size), false)
 		if left < 1.4:
 			var grow := clampf((1.4 - left) / 1.0, 0.0, 1.0)
-			var dark := Color(0.14, 0.12, 0.1, 0.9)
-			for crack: Array in [[Vector2(0, -10), Vector2(-4, -2), Vector2(3, 6), Vector2(-3, 17)], [Vector2(3, 6), Vector2(11, 9), Vector2(17, 14)],
-					[Vector2(-4, -2), Vector2(-11, 1), Vector2(-16, 9)]]:
+			var dark := Color(0.16, 0.14, 0.12)
+			for crack: Array in [[Vector2(0, -10), Vector2(-5, -1), Vector2(2, 7), Vector2(-2, 17)], [Vector2(2, 7), Vector2(11, 11), Vector2(16, 17)],
+					[Vector2(-5, -1), Vector2(-12, 2), Vector2(-15, 10)]]:
+				var width := 2.6 if crack.size() == 4 else 1.8
 				for i in roundi((crack.size() - 1) * grow):
-					Fx.line(self, crack[i] + Vector2(shake, -4), crack[i + 1] + Vector2(shake, -4), dark, 2.5)
+					var from: Vector2 = crack[i] + Vector2(shake, -4)
+					var to: Vector2 = crack[i + 1] + Vector2(shake, -4)
+					draw_line(from + Vector2(1.1, 0.6), to + Vector2(1.1, 0.6), Color(0.9, 0.9, 0.86, 0.5), 1.0, true)
+					draw_line(from, to, dark, width - i * 0.6, true)
 		return
 	Fx.soft(self, Vector2.ZERO, 40.0, Color(0.36, 0.42, 0.08, 0.45 * fade))
 	draw_set_transform(Vector2.ZERO, _turn, Vector2.ONE * land)
