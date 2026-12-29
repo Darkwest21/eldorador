@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[138, "Encyklopedie: u jednotek nahoře vybereš řadu (kyj, kámen, síť, samostříl) a pod ní je celý její vývoj. Kůly jsou hned pod kůlem."],
 	[137, "Každý střelec zní trochu jinak. Rekord mapy se počítá podle poslední poražené vlny. Šiška ze smrku, opička na bříze, červík jen pod jedním kamenem, v Soutěsce brčál s menším krokodýlem a dá se stavět i vedle vrcholu velké hory."],
 	[136, "Nosorožec narazí pokaždé, když má před sebou stěnu. V Soutěsce je napajedlo s krokodýlem a vítr se suchým keřem (ťukej). Každá věc se po ťuknutí ozve. Nahoře je jen číslo vlny, rekord najdeš u map."],
 	[135, "Soutěska má nová zvířata (dingo, hyena, papoušek, žirafa, slon, marabu) a 22 vln, na konci nosorožce: rozzuří se, vrazí do strany a omráčí jednotky. Hezčí tygr, šipky směru na začátku mapy, pasti nejdou přesouvat."],

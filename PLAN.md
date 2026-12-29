@@ -548,3 +548,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Hříčky: jablko jen z jabloně, ze smrku šiška, z břízy po 12 ťuknutích opička (jednou za mapu), červík jen pod jedním kamenem a pak se stěhuje, zvuk ťukání do kamene a rudy, ryba má skok a žbluňknutí.
 - Soutěska: napajedlo je brčál, krokodýl menší, volná pole vedle vrcholu velké hory, pryč tmavá plocha pod tunelem.
 - Navrženo (čeká na schválení): encyklopedie po řadách, kůly pod kůlem; dražší hvězdy kyje.
+
+## Verze 138 (29. 12. 2026)
+- Encyklopedie podle návrhu A: výběr řady nahoře, pasti seřazené kůl, kůly, bahno.

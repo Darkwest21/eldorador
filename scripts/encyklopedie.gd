@@ -46,6 +46,12 @@ var _list: VBoxContainer
 var _scroll: ScrollContainer
 var _tabs: Array[Button] = []
 var _tab: String = "u"
+## Jednotky se čtou po řadách: nahoře se vybere, od koho řada začíná.
+const LINES := ["club", "stone", "net", "gastraphetes"]
+const TRAP_ORDER := ["stake", "stakes", "mud"]
+var _line: String = "club"
+var _picks: HBoxContainer
+var _chips: Array[Button] = []
 
 
 func _init() -> void:
@@ -78,6 +84,24 @@ func _build(paint: Callable) -> void:
 	close.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	paint.call(close, true)
 	close.pressed.connect(func() -> void: visible = false)
+	_picks = HBoxContainer.new()
+	_picks.position = Vector2(20, 90)
+	_picks.size = Vector2(1240, 88)
+	_picks.add_theme_constant_override("separation", 12)
+	add_child(_picks)
+	for root: String in LINES:
+		var data: UnitData = load("res://data/units/%s.tres" % root)
+		var chip := _button(_picks, data.display_name)
+		chip.custom_minimum_size = Vector2(0, 88)
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chip.icon = Art.named(root)
+		chip.expand_icon = true
+		chip.add_theme_constant_override("icon_max_width", 76)
+		chip.set_meta("line", root)
+		chip.pressed.connect(func() -> void:
+			_line = root
+			_show("u", paint))
+		_chips.append(chip)
 	_scroll = ScrollContainer.new()
 	_scroll.position = Vector2(20, 92)
 	_scroll.size = Vector2(1240, 614)
@@ -109,9 +133,17 @@ func _show(tab: String, paint: Callable) -> void:
 	_scroll.scroll_vertical = 0
 	var known: Array = Settings.known.filter(func(k: String) -> bool: return k.begins_with(tab + ":"))
 	var total := 0
+	# Řada, ze které hráč ještě nic neviděl, se nenabízí.
+	_picks.visible = tab == "u"
+	for chip in _chips:
+		var root: String = chip.get_meta("line")
+		chip.visible = "u:" + root in Settings.known
+		paint.call(chip, root == _line)
+	_scroll.position.y = 188.0 if tab == "u" else 92.0
+	_scroll.size.y = 706.0 - _scroll.position.y
 	match tab:
 		"u":
-			total = _data_rows("res://data/units/", known)
+			total = _line_rows()
 		"t":
 			total = _data_rows("res://data/traps/", known)
 		"e":
@@ -137,6 +169,19 @@ func _show(tab: String, paint: Callable) -> void:
 	_list.add_child(foot)
 
 
+## Vybraná řada od začátku až po poslední evoluci. Vrací, kolik má stupňů.
+func _line_rows() -> int:
+	var data: UnitData = load("res://data/units/%s.tres" % _line)
+	var total := 0
+	while data != null:
+		total += 1
+		var key := data.resource_path.get_file().get_basename()
+		if "u:" + key in Settings.known:
+			_entry(key, data.display_name, _unit_text(data))
+		data = data.evolves_to
+	return total
+
+
 ## Jednotky, pasti a nepřátelé z datových souborů. Vrací, kolik jich je celkem.
 func _data_rows(folder: String, known: Array) -> int:
 	var files: Array = []
@@ -148,7 +193,10 @@ func _data_rows(folder: String, known: Array) -> int:
 		var key := _tab + ":" + file.get_basename()
 		if key in known:
 			items.append([file.get_basename(), load(folder + file)])
-	items.sort_custom(func(a: Array, b: Array) -> bool: return _order(a[1]) < _order(b[1]))
+	if _tab == "t":
+		items.sort_custom(func(a: Array, b: Array) -> bool: return TRAP_ORDER.find(a[0]) < TRAP_ORDER.find(b[0]))
+	else:
+		items.sort_custom(func(a: Array, b: Array) -> bool: return _order(a[1]) < _order(b[1]))
 	for item: Array in items:
 		var data: Resource = item[1]
 		if data is UnitData:

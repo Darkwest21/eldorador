@@ -141,7 +141,7 @@ struct Config {
 	double enemy_mult = 1.3, gap = 0.3, escort_gap = 0.45, extra_waves = 2;
 	double star_share = 0.8, beyond_power = 2.5, beyond_price = 1.5, arrow_share = 0.3, melee_haste = 0.1, star_reach = 0.1;
 	double star_power = -1;
-	double star_price = -1, star_gate = 0, star_club = 1; // star_club = násobek ceny hvězdy jen u kyje // zkušební: cena hvězdy a odemykání hvězd vlnou // zkušební: síla hvězdy zvlášť od ceny (-1 = jako star_share)
+	double star_price = -1, star_gate = 0, star_club = 1, silver_club = 1, silver_all = 1; // silver_* = násobek ceny stříbrných šipek // star_club = násobek ceny hvězdy jen u kyje // zkušební: cena hvězdy a odemykání hvězd vlnou // zkušební: síla hvězdy zvlášť od ceny (-1 = jako star_share)
 	vector<double> star_split = {0.33, 0.18, 0.22};
 	std::map<string, double> other;
 	std::map<string, int> retire;
@@ -245,7 +245,7 @@ static void load(Data &d, const string &path, const vector<std::pair<string, str
 	auto edit = [&](const string &key, const std::function<string(const string &)> &change) {
 		auto p = split(key, '.');
 		if (p[0] == "config" && p.size() == 2) {
-			if ((p[1] == "star_power" || p[1] == "star_price" || p[1] == "star_gate" || p[1] == "star_club") && !config["config"].count(p[1])) config["config"][p[1]] = p[1] == "star_club" ? "1" : "-1";
+			if ((p[1] == "star_power" || p[1] == "star_price" || p[1] == "star_gate" || p[1] == "star_club" || p[1] == "silver_club" || p[1] == "silver_all") && !config["config"].count(p[1])) config["config"][p[1]] = (p[1] == "star_club" || p[1].rfind("silver", 0) == 0) ? "1" : "-1";
 			if (!config["config"].count(p[1])) { fprintf(stderr, "Neznámé nastavení %s\n", key.c_str()); exit(2); }
 			config["config"][p[1]] = change(config["config"][p[1]]);
 			return;
@@ -307,7 +307,7 @@ static void load(Data &d, const string &path, const vector<std::pair<string, str
 	cg("start_food", c.start_food); cg("food_per_second", c.food_per_second); cg("base_lives", c.base_lives); cg("wave_pause", c.wave_pause);
 	cg("hp_growth_per_wave", c.hp_growth_per_wave); cg("late_wave", c.late_wave); cg("hp_late_growth", c.hp_late_growth); cg("enemy_mult", c.enemy_mult);
 	cg("gap", c.gap); cg("escort_gap", c.escort_gap); cg("extra_waves", c.extra_waves); cg("star_share", c.star_share); cg("beyond_power", c.beyond_power);
-	cg("beyond_price", c.beyond_price); cg("arrow_share", c.arrow_share); cg("melee_haste", c.melee_haste); cg("star_reach", c.star_reach); cg("star_power", c.star_power); cg("star_price", c.star_price); cg("star_gate", c.star_gate); cg("star_club", c.star_club);
+	cg("beyond_price", c.beyond_price); cg("arrow_share", c.arrow_share); cg("melee_haste", c.melee_haste); cg("star_reach", c.star_reach); cg("star_power", c.star_power); cg("star_price", c.star_price); cg("star_gate", c.star_gate); cg("star_club", c.star_club); cg("silver_club", c.silver_club); cg("silver_all", c.silver_all);
 	cg("sharp", c.sharp); cg("fire", c.fire); cg("poison", c.poison);
 	if (cf.count("star_split")) c.star_split = nums(cf["star_split"]);
 	for (auto &kv : cf) c.other[kv.first] = num(kv.second);
@@ -636,6 +636,10 @@ struct Game {
 	static bool can_upgrade(const Unit &u) { return u.data->max_level > 1 && u.stars < 3; }
 	static bool star_next(const Unit &u) { return can_upgrade(u) && u.level >= u.data->max_level; }
 	int upgrade_price(const Unit &u) const {
+		if (u.stars > 0 && u.level < u.data->max_level) {
+			double k = d.config.silver_all * (u.data->id == d.unit_id.at("club") ? d.config.silver_club : 1);
+			if (k != 1) return (int)(R.price(u.data->id, steps(u)) * k);
+		}
 		if (d.config.star_club != 1 && (u.stars > 0 || u.level >= u.data->max_level) && u.data->id == d.unit_id.at("club"))
 			return (int)(R.price(u.data->id, steps(u)) * d.config.star_club);
 		if (d.config.star_gate > 0 && u.level >= u.data->max_level && wave < 2 + 4 * (u.stars + 1)) return 1000000000;
