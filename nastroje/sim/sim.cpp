@@ -141,7 +141,7 @@ struct Config {
 	double enemy_mult = 1.3, gap = 0.3, escort_gap = 0.45, extra_waves = 2;
 	double star_share = 0.8, beyond_power = 2.5, beyond_price = 1.5, arrow_share = 0.3, melee_haste = 0.1, star_reach = 0.1;
 	double star_power = -1;
-	double star_price = -1, star_gate = 0, star_club = 1, silver_club = 1, silver_all = 1; // silver_* = násobek ceny stříbrných šipek // star_club = násobek ceny hvězdy jen u kyje // zkušební: cena hvězdy a odemykání hvězd vlnou // zkušební: síla hvězdy zvlášť od ceny (-1 = jako star_share)
+	double star_price = -1, star_gate = 0, star_club = 1, silver_club = 2.6, silver_all = 1.15; // silver_* = násobek ceny stříbrných šipek // star_club = násobek ceny hvězdy jen u kyje // zkušební: cena hvězdy a odemykání hvězd vlnou // zkušební: síla hvězdy zvlášť od ceny (-1 = jako star_share)
 	vector<double> star_split = {0.33, 0.18, 0.22};
 	std::map<string, double> other;
 	std::map<string, int> retire;
@@ -459,10 +459,16 @@ struct Rules {
 		int total = (int)std::ceil((d.config.star_price > 0 ? d.config.star_price : d.config.star_share) * stage(u, rank).second / 5.0 - 0.001) * 5;
 		if (rank >= 3) return total;
 		const auto &split_ = d.config.star_split;
-		if (part < (int)split_.size()) return (int)std::llround(total * split_[part] / 5.0) * 5;
+		// Stříbrné šipky (část 1 a dál) jsou dražší, u kyje nejvíc.
+		double more = d.config.silver_all * (&u == &d.units[d.unit_id.at("club")] ? d.config.silver_club : 1);
+		auto silver = [&](int v) { return (int)std::llround(v * more / 5.0) * 5; };
+		if (part < (int)split_.size()) {
+			int piece = (int)std::llround(total * split_[part] / 5.0) * 5;
+			return part == 0 ? piece : silver(piece);
+		}
 		int rest = total;
 		for (double s : split_) rest -= (int)std::llround(total * s / 5.0) * 5;
-		return rest;
+		return silver(rest);
 	}
 	double power(int unit, int count) const { return power_tab[unit][std::min(count, (int)power_tab[unit].size() - 1)]; }
 	int price(int unit, int count) const { return price_tab[unit][std::min(count, (int)price_tab[unit].size() - 1)]; }
@@ -636,10 +642,6 @@ struct Game {
 	static bool can_upgrade(const Unit &u) { return u.data->max_level > 1 && u.stars < 3; }
 	static bool star_next(const Unit &u) { return can_upgrade(u) && u.level >= u.data->max_level; }
 	int upgrade_price(const Unit &u) const {
-		if (u.stars > 0 && u.level < u.data->max_level) {
-			double k = d.config.silver_all * (u.data->id == d.unit_id.at("club") ? d.config.silver_club : 1);
-			if (k != 1) return (int)(R.price(u.data->id, steps(u)) * k);
-		}
 		if (d.config.star_club != 1 && (u.stars > 0 || u.level >= u.data->max_level) && u.data->id == d.unit_id.at("club"))
 			return (int)(R.price(u.data->id, steps(u)) * d.config.star_club);
 		if (d.config.star_gate > 0 && u.level >= u.data->max_level && wave < 2 + 4 * (u.stars + 1)) return 1000000000;

@@ -205,6 +205,11 @@ static func arrow_price(unit_data: UnitData, arrow: int) -> int:
 
 
 ## Cena vylepšení, když už jich jednotka má "count".
+## Stříbrné šipky (mezi hvězdami) jsou dražší, u kyje nejvíc: s hvězdami byl moc silný.
+const SILVER_PRICE := 1.15
+const SILVER_CLUB := 2.6
+
+
 static func price_of(unit_data: UnitData, count: int) -> int:
 	var size := unit_data.max_level
 	if count < size - 1:
@@ -215,11 +220,18 @@ static func price_of(unit_data: UnitData, count: int) -> int:
 	if rank >= STARS:
 		return total
 	if part < STAR_SPLIT.size():
-		return roundi(total * STAR_SPLIT[part] / 5.0) * 5
+		var piece := roundi(total * STAR_SPLIT[part] / 5.0) * 5
+		# Část 0 je sama hvězda, další jsou stříbrné šipky.
+		return piece if part == 0 else _silver(unit_data, piece)
 	var rest := total
 	for share in STAR_SPLIT:
 		rest -= roundi(total * share / 5.0) * 5
-	return rest
+	return _silver(unit_data, rest)
+
+
+static func _silver(unit_data: UnitData, price: int) -> int:
+	var more := SILVER_PRICE * (SILVER_CLUB if unit_data.resource_path.get_file().get_basename() == "club" else 1.0)
+	return roundi(price * more / 5.0) * 5
 
 
 ## Kolik stála všechna vylepšení dohromady.

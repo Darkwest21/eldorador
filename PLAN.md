@@ -551,3 +551,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 138 (29. 12. 2026)
 - Encyklopedie podle návrhu A: výběr řady nahoře, pasti seřazené kůl, kůly, bahno.
+
+## Verze 139 (29. 12. 2026)
+- Stříbrné šipky: všem ×1,15, kyji navíc ×2,6 (celkem asi 3×). Schváleno („šipky zdraž úměrně“).
+- Poznámka od uživatele: slabost jednotky posuzovat v míchaných sestavách, ne samotnou.
