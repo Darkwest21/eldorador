@@ -82,11 +82,11 @@ static func _text(game: Dictionary) -> String:
 		"\n".join(PackedStringArray(game["lines"]))]
 
 
-## Hra bez jediné vlny se nepočítá.
+## Počítá se každá hra, ve které hráč aspoň něco udělal, i restartovaná před první vlnou.
 static func _close() -> void:
 	var now: Dictionary = _data["now"]
 	_data["now"] = {}
-	if now.is_empty() or int(now["wave"]) < 1:
+	if now.is_empty():
 		return
 	_data["games"].append({"text": _text(now), "sent": false})
 	while _data["games"].size() > KEEP:
@@ -94,7 +94,7 @@ static func _close() -> void:
 
 
 static func _running() -> bool:
-	return not _data["now"].is_empty() and int(_data["now"]["wave"]) >= 1
+	return not _data["now"].is_empty()
 
 
 ## Kolik her ještě nebylo zkopírováno (i s tou rozehranou).

@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[145, "Záznam her zapisuje i hry restartované před první vlnou."],
 	[144, "Hra si sama zapisuje odehrané boje. V hlášení chyby (!) je nové tlačítko s hodinami, které zkopíruje nové hry."],
 	[143, "Střelci mají na začátku kratší dosah a s vývojem jim roste. Mapy jdou od nejlehčí po nejtěžší. Brod má 25 vln, Pravěk 28 a Temný les 30."],
 	[142, "Vývoj jednotek je o 30 % levnější. V encyklopedii ťukni pod jednotkou na vylepšení a uvidíš, co udělá. Nové napajedlo s kameny a rákosím."],

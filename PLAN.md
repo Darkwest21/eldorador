@@ -578,3 +578,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 144 (29. 12. 2026)
 - Záznam her (scripts/zaznam.gd, user://hry.json, posledních 50), tlačítko s hodinami v hlášení chyby. Testovací režim se nezapisuje.
 - Přehrání záznamu v simulátoru zatím není; udělá se, až přijdou první hry.
+
+## Verze 145 (29. 12. 2026)
+- Záznam her: stačí cokoli udělat (i bez spuštěné vlny), restartovaná hra zůstane jako nedohraná.
