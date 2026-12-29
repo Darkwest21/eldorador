@@ -194,6 +194,7 @@ signal maps_closed
 var _pick_button: Button
 var _maps: Control
 var _map_cards: Dictionary = {}
+var _map_records: Dictionary = {}
 var _map_note: Label
 
 const BUILDINGS := [
@@ -1359,6 +1360,12 @@ func _show_map_page(slide: int = 0) -> void:
 		var plate: Label = card.get_child(1)
 		plate.add_theme_font_size_override("font_size", 32 if cards.size() == 1 else 24)
 		plate.reset_size.call_deferred()
+		var record: Label = _map_records[cards[i]]
+		var best := int(Settings.records.get(cards[i], 0))
+		record.visible = best > 0
+		record.text = "Rekord: vlna %d" % best
+		record.reset_size()
+		record.position = rect.size - record.size - Vector2(18, 18)
 		if slide != 0:
 			card.position.x += slide * 260.0
 			card.create_tween().tween_property(card, "position:x", rect.position.x, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -1422,6 +1429,20 @@ func _build_maps() -> void:
 		plate.add_theme_stylebox_override("normal", back_plate)
 		plate.position = Vector2(20, 20)
 		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Rekord: kam až se hráč na té mapě dostal. Malý štítek v rohu.
+		var record := _label(card)
+		var slip := back_plate.duplicate() as StyleBoxFlat
+		slip.bg_color = Color(0.06, 0.09, 0.06, 0.72)
+		slip.content_margin_left = 10
+		slip.content_margin_right = 10
+		slip.content_margin_top = 2
+		slip.content_margin_bottom = 2
+		record.add_theme_stylebox_override("normal", slip)
+		record.add_theme_font_size_override("font_size", 17)
+		record.add_theme_color_override("font_color", GOLD)
+		record.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		record.visible = false
+		_map_records[id] = record
 		card.pressed.connect(func() -> void: _select_map(id))
 		_map_cards[id] = card
 	_map_next = _page_arrow(1, Vector2(1190, 270))
@@ -2801,9 +2822,9 @@ func set_night(kind: String, left: float) -> void:
 	_night_word.modulate.a = _night_big.modulate.a
 
 
-func set_wave(number: int, countdown: float, full: bool, goal: int = 0) -> void:
-	# Dokud mapa není dohraná, je vidět, kolik vln zbývá.
-	_wave.text = "Vlna: %d/%d" % [number, goal] if number <= goal else "Vlna: %d" % number
+func set_wave(number: int, countdown: float, full: bool) -> void:
+	# Kolik vln zbývá, hráč neví.
+	_wave.text = "Vlna: %d" % number
 	if number != _wave_number:
 		_flash(_wave, GOLD)
 		_wave_number = number

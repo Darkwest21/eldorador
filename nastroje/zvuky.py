@@ -399,6 +399,20 @@ def trumpet():
     save("trumpet", mix((0, note(196, 0.4)), (0.34, note(262, 0.65))), 0.45)
 
 
+def gags():
+    """Hříčky: vítr se suchým keřem, sklapnutí krokodýla, šplouchnutí."""
+    n = int(RATE * 2.8)
+    s = np.linspace(0, 1, n)
+    gust = band(noise(2.8), 180, 900) * (0.6 + 0.4 * np.sin(2 * np.pi * 1.3 * s * 2.8)) + 0.35 * band(noise(2.8), 1200, 3200) * np.sin(np.pi * s) ** 3
+    wind = gust * np.sin(np.pi * s) ** 1.2
+    hop = lambda: decay(band(noise(0.09), 1200, 6000), 0.02)
+    save("wind", mix((0, wind), *[(at, 0.55 * hop()) for at in (0.25, 0.62, 1.02, 1.4, 1.83, 2.2)]), 0.45)
+    snap = lambda: mix((0, decay(band(noise(0.05), 600, 5000), 0.008)), (0, decay(sweep(240, 90, 0.12), 0.035)))
+    save("snap", mix((0, snap()), (0.07, 0.6 * snap())), 0.6)
+    splash = bell(band(noise(0.45), 700, 4500), 0.12, 0.3) * (1 - np.linspace(0, 1, int(RATE * 0.45)))
+    save("splash", mix((0, splash), (0.05, 0.4 * decay(sweep(500, 900, 0.07), 0.025)), (0.2, 0.25 * decay(sweep(700, 1300, 0.05), 0.02))), 0.35)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     battle()
@@ -406,5 +420,6 @@ if __name__ == "__main__":
     controls()
     themed()
     trumpet()
+    gags()
     names = sorted(f for f in os.listdir(OUT) if f.endswith(".wav"))
     print(len(names), "zvuků,", sum(os.path.getsize(os.path.join(OUT, f)) for f in names) // 1024, "KB")

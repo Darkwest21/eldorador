@@ -121,8 +121,8 @@ var _next: int = 1
 var _cell := Vector2i(-1, -1)
 ## Mapa, po které jde (potřebuje ji jen ten, kdo naráží do stran).
 var map: GameMap
+## Kolikrát už narazil.
 var _charges := 0
-var _bends := 0
 ## Zatáčka, u které už se rozhodlo.
 var _judged := 0
 ## 0 = jde, 1 = zuří, 2 = řítí se, 3 = vzpamatovává se.
@@ -234,7 +234,7 @@ func _process(delta: float) -> void:
 		return
 	if data.boss:
 		_pulse += delta
-	if data.charges > 0 and _charging(delta):
+	if data.rams and _charging(delta):
 		queue_redraw()
 		return
 	if data.screech > 0.0 and _screams(delta):
@@ -353,7 +353,7 @@ func _charging(delta: float) -> bool:
 
 ## Před zatáčkou se rozhodne, jestli ji proletí.
 func _rouse() -> bool:
-	if map == null or _charges >= data.charges or _judged == _next or _next < 1 or _next >= _points.size() - 1:
+	if map == null or _judged == _next or _next < 1 or _next >= _points.size() - 1:
 		return false
 	var corner := _points[_next]
 	var way := (corner - _points[_next - 1]).normalized()
@@ -364,7 +364,6 @@ func _rouse() -> bool:
 	if far > CHARGE_FROM * GameMap.TILE:
 		return false
 	_judged = _next
-	_bends += 1
 	# Kde za rohem končí cesta (počítá se od jejího středu, ať letí rovně prostředkem).
 	var hub := Vector2.INF
 	for point: Array in map.info["routes"]["main"]:
@@ -375,10 +374,6 @@ func _rouse() -> bool:
 	while map.path_tiles.has(map.cell_at(edge + way * 4.0)):
 		edge += way * 4.0
 	edge += way * 4.0
-	# Poprvé se rozzuří, i když tam nikdo nestojí, jakmile ho něco zraní nebo na druhé zatáčce.
-	var victims := not units_hit(edge, way).is_empty()
-	if not victims and not (_charges == 0 and (hp < max_hp or _bends >= 2)):
-		return false
 	_edge = edge
 	# Zastaví se rohem o hranu.
 	_to = edge - way * (_half_body().x - 6.0)
@@ -592,7 +587,7 @@ func to_save() -> Dictionary:
 	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": position.x, "y": position.y,
 		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken,
 		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier, "bounty": bounty, "raises": _raise_left,
-		"charges": _charges, "bends": _bends}
+		"charges": _charges, "judged": _judged}
 
 
 func from_save(state: Dictionary) -> void:
@@ -607,7 +602,7 @@ func from_save(state: Dictionary) -> void:
 	bounty = int(state.get("bounty", data.reward))
 	_raise_left = int(state.get("raises", _raise_left))
 	_charges = int(state.get("charges", 0))
-	_bends = int(state.get("bends", 0))
+	_judged = int(state.get("judged", 0))
 	# Kolikrát už boss zařval, se pozná z životů.
 	if data.screech > 0.0:
 		_screeches = 2 - clampi(ceili(float(state["hp"]) / max_hp * 3.0) - 1, 0, 2)
@@ -770,7 +765,7 @@ func _draw() -> void:
 		for i in 2:
 			var k := fposmod(t * 2.0 + i * 0.5, 1.0)
 			Fx.ring(self, Vector2.ZERO, data.radius * (0.8 + k * 1.6), Color(0.95, 0.15, 0.1, 1.0 - k))
-	if data.charges > 0:
+	if data.rams:
 		if _fury > 0:
 			_draw_fury()
 			return

@@ -48,6 +48,7 @@ def sizes():
                        ('berry', 58), ('berry_half', 58), ('berry_empty', 58)):
         for suffix in ('_b', '_c'):
             out[name + suffix] = size
+    out.update({'krok_hlava': 150, 'krok_celist': 150, 'chmyri': 96, 'chmyri_b': 96})
     out.update({'deco_tall': 56, 'deco_reed': 64, 'deco_lily': 34, 'deco_log': 80, 'deco_fern': 60})
     out.update({'cactus': 90, 'pavucina_1': 96, 'pavucina_2': 96, 'pavucina_3': 96, 'strasidlo_1': 104, 'strasidlo_2': 104, 'strasidlo_3': 104,
                 'hrob_1': 72, 'hrob_2': 72, 'houby': 56, 'lebky': 58, 'redrock': 78, 'ore': 70, 'mountain': 170, 'tent': 170, 'berry_half': 58, 'berry_empty': 58, 'bio_blob': 64})
@@ -146,7 +147,7 @@ def main():
     # Čtvrtý list mají šaty profesí.
     jobs_art = re.compile(r'(miner|woodcarver|hunter|herder|farmer)(_|$)|_(miner|woodcarver|hunter|herder|farmer|worker|builder|gatherer|builder_woman)_(w)?\d+$')
     # Pátý list mají zvířata z osady na bojišti a bossové.
-    beasts = re.compile(r'(dingo|hyena|zirafa|slon|nosorozec|marabu|jelen|los|sob|zebra|krokodyl|lev|bizon|tygr|pizmon|turtle_[abc](_bare)?|kostlivec|zombivlk|pavoucek|vdova|sklipkan|snek|cerv|svab|netopyr|upir|komar|smrtak|smrtihlav|had|lisaj|larva|srsen|zombie|strasidlo_[123]|hrob_[12]|houby|lebky)(_\d|_zuri\d|_dead|_skull)?$')
+    beasts = re.compile(r'(krok_hlava|krok_celist|chmyri|chmyri_b|dingo|hyena|zirafa|slon|nosorozec|marabu|jelen|los|sob|zebra|krokodyl|lev|bizon|tygr|pizmon|turtle_[abc](_bare)?|kostlivec|zombivlk|pavoucek|vdova|sklipkan|snek|cerv|svab|netopyr|upir|komar|smrtak|smrtihlav|had|lisaj|larva|srsen|zombie|strasidlo_[123]|hrob_[12]|houby|lebky)(_\d|_zuri\d|_dead|_skull)?$')
     sheet_of = lambda item: 4 if beasts.match(item[0]) else 2 if item[0].startswith(trees) else 1 if item[0].startswith(('field', 'farm', 'stf_', 'cow')) else 3 if jobs_art.search(item[0]) else 0
     lines = []
     for page, part in enumerate([i for i in items if sheet_of(i) == n] for n in range(5)):

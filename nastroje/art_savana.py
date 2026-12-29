@@ -606,6 +606,70 @@ def rhino_skull():
 
 
 # Jméno: (chůze, ležící tělo, lebka, velikost obrázku)
+# ---------- HŘÍČKY: krokodýl z napajedla a suchý keř hnaný větrem ----------
+CROC, CROC_DARK, CROC_PALE = '#5c7a35', '#33481c', '#cfc98a'
+HINGE = (14, 37)
+
+
+def croc_upper():
+    """Horní čelist z boku: oko na hrbolu, hřeben, nozdra, zuby dolů."""
+    s = Svg()
+    o = ''
+    for x in (21, 25.5, 30, 34.5, 39, 43.5, 48, 52.5, 57):
+        o += poly([(x - 1.7, 36.4), (x, 41.6 if int(x) % 2 else 40.2), (x + 1.7, 36.4)], '#fbf6e8', 0.45)
+    head = [(5, 36), (6, 28), (11, 23), (16, 19.5), (22, 20), (26, 25.5), (33, 28.5), (43, 30.5), (50, 29.8), (54, 26.6),
+            (59, 27.2), (62, 31.5), (61, 35.5), (54, 37), (40, 37.4), (26, 37.6), (14, 38.6)]
+    o += shape(head, s.ball(CROC), 0.9)
+    inner = soft(s, 34, 37, 30, 4.5, '#1c2a0c', 0.65) + soft(s, 24, 26, 14, 5, '#d8e39a', 0.45)
+    inner += speckle(head, 46, [CROC_DARK, '#7f9a4a'], 0.6, 1.7, 7, 0.75)
+    o += clip(s, 'kh', head, inner)
+    for x, y in ((8, 27), (11.5, 23.5), (27.5, 27), (32, 28.6), (36.5, 29.6), (41, 30.4)):
+        o += poly([(x - 2.2, y + 0.6), (x + 0.2, y - 3.0), (x + 2.4, y + 0.8)], CROC_DARK, 0.5)
+    o += ell(18.5, 24.4, 5.4, 4.8, s.ball('#76913f'), 0.8) + ell(19.4, 24.2, 3.4, 3.2, '#f0c030', 0.6)
+    o += ell(20.2, 24.2, 0.9, 2.7, O) + ell(18.4, 22.9, 0.8, 0.8, '#fff6c8', 0)
+    o += line('M13 20.4 Q19 16.4 25.6 22.4', CROC_DARK, 2.2)
+    o += ell(57.6, 28.8, 1.8, 1.2, O, 0, turn=-25)
+    o += line('M16 37 Q34 34.6 60 35', CROC_DARK, 0.8, 0.85)
+    return s, o
+
+
+def croc_lower():
+    """Spodní čelist s krkem, který mizí ve vodě, zuby nahoru."""
+    s = Svg()
+    o = ''
+    for x in (23, 27.5, 32, 36.5, 41, 45.5, 50, 54.5):
+        o += poly([(x - 1.6, 39.4), (x, 34.4 if int(x) % 2 else 36.0), (x + 1.6, 39.4)], '#f4eed8', 0.45)
+    jaw = [(6, 34), (14, 36), (22, 39.2), (42, 39.0), (57, 38.2), (60.5, 40), (58, 43.6), (46, 45.6), (32, 47), (24, 50.5),
+           (20, 58), (16, 64), (2, 64), (1, 52), (2, 42)]
+    o += shape(jaw, s.ball(CROC), 0.9)
+    inner = shape([(14, 46), (30, 43.4), (48, 43), (60, 41.4), (56, 46), (34, 48), (24, 52), (18, 64), (10, 64)], CROC_PALE, 0, o=0.95)
+    inner += ''.join(line(f'M{x} {y} q1.4 2.4 0.4 4.8', '#8d8a52', 0.55, 0.8) for x, y in ((18, 50), (24, 45.4), (30, 43.8), (36, 43.4), (42, 43), (48, 42.6)))
+    inner += speckle(jaw, 34, [CROC_DARK, '#7f9a4a'], 0.6, 1.5, 11, 0.6) + soft(s, 8, 58, 14, 10, '#1c2a0c', 0.6)
+    o += clip(s, 'kc', jaw, inner)
+    return s, o
+
+
+def tumble(seed):
+    """Suchý keř sbalený do koule: spletené větvičky ve třech odstínech."""
+    rng = random.Random(seed)
+    s = Svg()
+    o = soft(s, 32, 32, 25, 25, '#c9a25e', 0.5)
+    for color, width, count, far in (('#4a2f14', 2.3, 34, 29.0), ('#8a6230', 1.5, 46, 27.0), ('#c99a55', 1.0, 40, 24.0), ('#ead19a', 0.7, 24, 19.0)):
+        for _ in range(count):
+            a = rng.uniform(0, math.tau)
+            # Část větviček jde napříč středem, ať je to koule, a ne hnízdo.
+            b = a + rng.uniform(1.0, 3.1) * rng.choice((-1, 1))
+            r0, r1, rm = rng.uniform(far * 0.35, far), rng.uniform(far * 0.35, far), rng.uniform(far * 0.0, far * 1.15)
+            x0, y0 = 32 + math.cos(a) * r0, 32 + math.sin(a) * r0
+            x1, y1 = 32 + math.cos(b) * r1, 32 + math.sin(b) * r1
+            mx, my = 32 + math.cos((a + b) / 2) * rm, 32 + math.sin((a + b) / 2) * rm
+            o += line(f'M{x0:.1f} {y0:.1f} Q{mx:.1f} {my:.1f} {x1:.1f} {y1:.1f}', color, width)
+            if rng.random() < 0.35:
+                tx, ty = x1 + math.cos(b + 0.8) * 4.5, y1 + math.sin(b + 0.8) * 4.5
+                o += line(f'M{x1:.1f} {y1:.1f} L{tx:.1f} {ty:.1f}', color, width * 0.7)
+    return s, o
+
+
 ANIMALS = {
     'dingo': (dingo_top, dingo_dead, wolf_skull, 256),
     'hyena': (hyena_top, hyena_dead, wolf_skull, 256),
@@ -631,6 +695,10 @@ if __name__ == '__main__':
         put(name + '_dead', dead(), px)
         if skull:
             put(name + '_skull', skull(), 192)
+    put('krok_hlava', croc_upper(), 300)
+    put('krok_celist', croc_lower(), 300)
+    put('chmyri', tumble(4), 192)
+    put('chmyri_b', tumble(9), 192)
     for i in range(5):
         put(f'nosorozec_zuri{i}', rhino_top(None if i == 4 else i / 4, 1.0), 384)
     for name, make, eyes, lifts, px in (('papousek', parrot, ((48, 28.6), (48, 35.4)), (1.0, 0.86, 0.66, 0.86), 128),

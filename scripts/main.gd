@@ -315,8 +315,15 @@ func _check_victory() -> void:
 
 
 func _note_wave(number: int) -> void:
-	if number > Settings.best_wave and not _testing:
-		Settings.best_wave = number
+	if _testing:
+		return
+	var better := number > Settings.best_wave
+	Settings.best_wave = maxi(number, Settings.best_wave)
+	# Rekord mapy se v testovacím režimu nepočítá.
+	if not Settings.test_mode and number > int(Settings.records.get(map.id, 0)):
+		Settings.records[map.id] = number
+		better = true
+	if better:
 		Settings.save_all()
 
 
@@ -608,7 +615,7 @@ func _process(delta: float) -> void:
 		_save(true)
 	waves.last = 0 if _won else int(map.info["goal"])
 	_show_ways()
-	hud.set_wave(waves.wave, waves.countdown, not waves.can_send(), int(map.info["goal"]))
+	hud.set_wave(waves.wave, waves.countdown, not waves.can_send())
 	var chief: Enemy = null
 	for enemy in Enemy.all:
 		if enemy.data.boss:
@@ -1472,6 +1479,7 @@ func _load(state: Dictionary) -> void:
 	if not state.has("food"):
 		_apply_difficulty()
 	waves.from_save(state["waves"])
+	_note_wave(waves.wave)
 	_night.from_save(state["night"] if state.get("night") is Dictionary else {})
 	economy.running = waves.wave > 0
 	line_steps = state["lines"].duplicate() if state.get("lines") is Dictionary else {}
@@ -1484,7 +1492,7 @@ func _load(state: Dictionary) -> void:
 		var level := int(item[3])
 		var data: Resource = load(path) if ResourceLoader.exists(path) else null
 		if data is UnitData:
-			if map.can_place_unit(cell, true):
+			if map.can_place_unit(cell, true) and not Mapy.cells(map.info, "pond_cells").has(cell):
 				_load_unit(data, map.free_near(cell), item, state)
 			else:
 				homeless.append([data, cell, item])

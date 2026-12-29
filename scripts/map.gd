@@ -288,6 +288,36 @@ func _tick_clearing(delta: float) -> void:
 
 
 ## Zvíře došlo do tábora.
+## Co se právě chvěje po ťuknutí: klíč -> [úhel, posun, měřítko]. Překážka má za klíč své pole,
+## ozdoba "d<číslo>", výzdoba "s<číslo>", stan "camp".
+var wobbles: Dictionary = {}
+
+
+## Nakreslí rozhýbanou kresbu (kolem spodku). Vrací false, když se nehýbe.
+func _swayed(key: Variant, picture: Texture2D, box: Rect2, tint: Color = Color.WHITE) -> bool:
+	if not wobbles.has(key):
+		return false
+	var move: Array = wobbles[key]
+	var pivot := Vector2(box.get_center().x, box.end.y - box.size.y * 0.08)
+	draw_set_transform(pivot + move[1], move[0], move[2])
+	draw_texture_rect(picture, Rect2(box.position - pivot, box.size), false, tint)
+	draw_set_transform(Vector2.ZERO)
+	return true
+
+
+## Co je na poli za povrch: "water", "bridge", "tar", "swamp", "tunnel" nebo "".
+func surface(cell: Vector2i) -> String:
+	if _water.has(cell) or _ford.has(cell) or Mapy.cells(info, "pond_cells").has(cell):
+		return "water"
+	if _bridge.has(cell):
+		return "bridge"
+	if _tar.has(cell):
+		return "tar"
+	if Mapy.cells(info, "swamp").has(cell):
+		return "swamp"
+	return "tunnel" if _tunnel.has(cell) else ""
+
+
 func hit_camp() -> void:
 	_shake = 1.0
 
@@ -339,10 +369,16 @@ func _draw() -> void:
 	_draw_water()
 	var shift := Vector2(sin(_shake * 40.0) * 5.0 * _shake, 0)
 	if not camp_torn:
-		draw_texture_rect(Art.named("camp"), Rect2(camp.position + shift, camp.size), false, Color.WHITE.lerp(Color(1.8, 0.8, 0.7), _shake))
-	for item: Array in info.get("decor", []):
+		var tint := Color.WHITE.lerp(Color(1.8, 0.8, 0.7), _shake)
+		if not _swayed("camp", Art.named("camp"), Rect2(camp.position + shift, camp.size), tint):
+			draw_texture_rect(Art.named("camp"), Rect2(camp.position + shift, camp.size), false, tint)
+	var decor: Array = info.get("decor", [])
+	for d in decor.size():
+		var item: Array = decor[d]
 		var size: float = item[3]
-		draw_texture_rect(Art.named(item[0]), Rect2(Vector2(item[1], item[2]) * TILE - Vector2(size, size) / 2.0, Vector2(size, size)), false)
+		var area := Rect2(Vector2(item[1], item[2]) * TILE - Vector2(size, size) / 2.0, Vector2(size, size))
+		if not _swayed("d%d" % d, Art.named(item[0]), area):
+			draw_texture_rect(Art.named(item[0]), area, false)
 		if item[0] == "volcano":
 			# Ze sopky stoupá dým.
 			for i in 4:
@@ -385,7 +421,9 @@ func _draw_gloom() -> void:
 
 ## Stromy a drobnosti v koutech, každá uprostřed svého políčka.
 func _draw_scenery() -> void:
-	for item: Array in info.get("scenery", []):
+	var scenery: Array = info.get("scenery", [])
+	for i in scenery.size():
+		var item: Array = scenery[i]
 		if Mapy.KIND.has(item[0]):
 			# Ty, co jdou odstranit, se kreslí s překážkami.
 			continue
@@ -393,7 +431,9 @@ func _draw_scenery() -> void:
 		var at := cell_center(Vector2i(item[1], item[2]))
 		if not item[0] in ["deco_lily", "deco_log"]:
 			Fx.soft(self, at + Vector2(0, size * 0.36), size * 0.34, Color(0, 0, 0, 0.3))
-		draw_texture_rect(Art.named(item[0]), Rect2(at - Vector2.ONE * size / 2.0, Vector2.ONE * size), false)
+		var area := Rect2(at - Vector2.ONE * size / 2.0, Vector2.ONE * size)
+		if not _swayed("s%d" % i, Art.named(item[0]), area):
+			draw_texture_rect(Art.named(item[0]), area, false)
 
 
 ## Nejbližší pole, kam se smí stavět (pro jednotku uloženou tam, kde dnes roste strom).
@@ -479,7 +519,8 @@ func _draw_obstacles() -> void:
 			var box: Rect2 = picture[1]
 			Fx.soft(self, at + picture[2], box.size.x * 0.32, Color(0, 0, 0, 0.3))
 			box.position.x += shake
-			draw_texture_rect(picture[0], box, false)
+			if not _swayed(cell, picture[0], box):
+				draw_texture_rect(picture[0], box, false)
 		if busy:
 			var work: Dictionary = clearing_of(cell)
 			var step := fposmod(1.0 - float(digging[cell]) / SWING, 1.0)

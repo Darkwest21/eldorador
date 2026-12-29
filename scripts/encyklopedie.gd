@@ -35,7 +35,7 @@ const ENEMY_INFO := {
 	"had": "Boss. Plazí se každou desátou vlnu od dvacáté.",
 	"boar": "Zraněný vyrazí sprintem, bahno ho zastaví.",
 	"hyena": "Zraněná vyrazí sprintem, bahno ji zastaví.",
-	"nosorozec": "Finální boss Soutěsky. V zatáčce se rozzuří, vrazí do protější strany a na 2,5 s omráčí jednotky u místa nárazu.",
+	"nosorozec": "Finální boss Soutěsky. Kdykoli má před sebou stěnu, rozzuří se, vrazí do ní a na 2,5 s omráčí jednotky za ní.",
 	"hippo": "Tlustá kůže: jednotky mu uberou o třetinu méně, pasti stejně jako jiným.",
 	"sob": "Přibíhá s družinou a žene ji dopředu. Kdo projde bahnem, už nezrychlí.",
 	"turtle_": "Pomalá a tvrdá. Když praskne krunýř, běží mnohem rychleji.",

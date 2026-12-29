@@ -47,8 +47,8 @@ extends Resource
 @export var boss: bool = false
 ## Zařve po ztrátě třetiny a dvou třetin života: jednotky v dosahu tak dlouho nebojují (0 = neřve).
 @export var screech: float = 0.0
-## Kolikrát se za boj rozzuří a v zatáčce vrazí rovně do strany (0 = nikdy).
-@export var charges: int = 0
+## V každé zatáčce, kde má před sebou stěnu, se rozzuří a vrazí do ní.
+@export var rams: bool = false
 
 @export_group("Ve vlnách")
 @export var first_wave: int = 1

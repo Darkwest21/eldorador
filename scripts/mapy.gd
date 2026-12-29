@@ -46,6 +46,7 @@ const MAPS := {
 		## Výzdoba v koutech daleko od cesty: [obrázek, sloupec, řádek, velikost]. Stojí uprostřed políčka a nestaví se na ni.
 		"pond": [[1.1, 8.05, 140, 96], [1.95, 8.25, 110, 80], [1.8, 7.7, 100, 70]],
 		"pond_cells": [[0, 7], [1, 7], [2, 7], [0, 8], [1, 8], [2, 8]],
+		"beast": "fish",
 		"scenery": [["tree", 0, 0, 64], ["tree2", 1, 0, 62], ["tree", 9, 0, 64], ["birch", 8, 8, 62], ["tree", 16, 7, 64], ["birch", 19, 7, 62],
 			["deco_reed", 0, 7, 40], ["deco_reed", 2, 8, 40], ["deco_lily", 1, 8, 30], ["deco_lily", 2, 7, 24]],
 	},
@@ -90,6 +91,10 @@ const MAPS := {
 		"rare": {"compsognathus": [10, 0.05], "velociraptor": [16, 0.03]},
 		"flip": true, "bends": {5: [4, 5], 15: [15, 16]},
 		"tunnel": [[6, 6], [7, 6], [8, 6], [6, 7], [7, 7], [8, 7]],
+		# Napajedlo v rohu, daleko od cesty. Po 12 ťuknutích z něj vyrazí krokodýl.
+		"pond": [[1.0, 8.0, 104, 96], [0.82, 7.86, 76, 70], [1.2, 8.14, 72, 64]],
+		"pond_cells": [[0, 7], [1, 7], [0, 8], [1, 8]],
+		"beast": "croc",
 		"blocked": [[1, 4], [2, 4], [1, 5], [2, 5], [6, 3], [7, 3], [8, 3], [6, 4], [7, 4], [8, 4], [6, 5], [7, 5], [8, 5],
 			[12, 4], [13, 4], [12, 5], [13, 5], [17, 1], [18, 1], [17, 2], [18, 2]],
 		"decor": [["mountain", 2.0, 5.0, 128], ["mountain", 7.5, 4.5, 192], ["mountain", 13.0, 5.0, 128], ["mountain", 18.0, 2.0, 128]],

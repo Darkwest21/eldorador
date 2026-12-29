@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[136, "Nosorožec narazí pokaždé, když má před sebou stěnu. V Soutěsce je napajedlo s krokodýlem a vítr se suchým keřem (ťukej). Každá věc se po ťuknutí ozve. Nahoře je jen číslo vlny, rekord najdeš u map."],
 	[135, "Soutěska má nová zvířata (dingo, hyena, papoušek, žirafa, slon, marabu) a 22 vln, na konci nosorožce: rozzuří se, vrazí do strany a omráčí jednotky. Hezčí tygr, šipky směru na začátku mapy, pasti nejdou přesouvat."],
 	[134, "Zvířata ve skále už nejsou vidět. Když čekáš, zkus ťukat na strom, na kámen, do jezera nebo na horu. Jednotky z rozehrané hry, na jejichž místě teď stojí hora, se přesunou vedle."],
 	[133, "Soutěska: hory, tunel, kameny i stan sedí přesně do políček. Vln je 22 místo 25."],

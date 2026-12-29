@@ -18,5 +18,5 @@ base_count = 1
 count_per_wave = 0.0
 spawn_interval = 3.0
 boss = true
-charges = 3
+rams = true
 home = "Soutěska"

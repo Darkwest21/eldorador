@@ -535,3 +535,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 135 (29. 12. 2026)
 - Soutěska: dingo, hyena, papoušek, žirafa, slon, marabu africký; boss nosorožec (až 3x zuří a naráží, omráčí 2x2 blok na 2,5 s).
 - Nový tygr (živý i mrtvý), šipky směru na začátku mapy, pasti nejdou přesouvat.
+
+## Verze 136 (29. 12. 2026)
+- Nosorožec naráží v každé zatáčce (před stěnou), bez limitu.
+- Soutěska: napajedlo 2x2 s krokodýlem (12 ťuknutí); kaktus 7 ťuknutí = vítr se suchým keřem (pauza 10 s na celé mapě).
+- Každá věc na mapě se po ťuknutí zachvěje / zašplouchá.
+- Ve hře jen číslo vlny; na kartách map rekord.
