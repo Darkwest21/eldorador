@@ -639,3 +639,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 160 (30. 12. 2026)
 - Vývoz her: vždy schránka + zip do Stažených přes MediaStore (na telefonu se soubor neobjevil).
+
+## Verze 161 (30. 12. 2026)
+- Jeskyně přesunuta z Brodu do Pravěku, cesta v Pravěku delší (32->44 polí trasy).
+- Vyvážení: Brod growth 0.125/0.064 (bez zkratky byl moc lehký), Pravěk hp 0.55.
