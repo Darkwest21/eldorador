@@ -4,6 +4,7 @@ extends Node2D
 const Hricky := preload("res://scripts/hricky.gd")
 const Naraz := preload("res://scripts/naraz.gd")
 const Smery := preload("res://scripts/smery.gd")
+const MoveEffect := preload("res://scripts/efekt_presun.gd")
 ## Jak dlouho po nárazu nosorožce jednotky nebojují.
 const STUN_TIME := 2.5
 const Hlaseni := preload("res://scripts/hlaseni.gd")
@@ -1065,12 +1066,23 @@ func _move_to(cell: Vector2i) -> void:
 	var old: Vector2i = holder.find_key(unit)
 	holder.erase(old)
 	map.occupied.erase(old)
+	var from: Vector2 = unit.position
 	unit.position = map.cell_center(cell)
 	holder[cell] = unit
 	_log("m%s>%s" % [_spot(old), _spot(cell)])
 	map.occupied[cell] = true
-	unit.drop_in()
-	Zvuk.play(_place_sound(unit.data))
+	if trap:
+		unit.drop_in()
+		Zvuk.play(_place_sound(unit.data))
+	else:
+		var fx := MoveEffect.new()
+		fx.from = from
+		fx.to = unit.position
+		fx.unit = unit
+		fx.data = unit.data
+		fx.angle = unit._angle
+		fx.sound = _place_sound(unit.data)
+		map.add_child(fx)
 	_pick(null)
 	preview.clear()
 	hud.set_hint("")
