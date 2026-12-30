@@ -113,14 +113,15 @@ func open(report: bool, paint: Callable) -> void:
 ## Záznamy jako jeden soubor do Stažených. Vrací jeho jméno, "" = nepovedlo se.
 func _save_games(text: String) -> String:
 	var stamp := Time.get_datetime_string_from_system().replace("-", "").replace(":", "").replace("T", "-")
-	var file_name := "vezar-hry-%s.txt" % stamp
+	var file_name := "vezar-hry-%s.zip" % stamp
 	var path := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS).path_join(file_name)
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
+	# Zabalené: je to malé a Claude to zpracuje skriptem, aniž by to celé četl.
+	var zip := ZIPPacker.new()
+	if zip.open(path) != OK:
 		return ""
-	file.store_string(text)
-	var failed := file.get_error() != OK
-	file.close()
+	var failed := zip.start_file("hry.txt") != OK or zip.write_file(text.to_utf8_buffer()) != OK
+	zip.close_file()
+	zip.close()
 	return "" if failed or not FileAccess.file_exists(path) else file_name
 
 

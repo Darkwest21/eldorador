@@ -615,3 +615,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Oprava 148: vlny po dohrání měly jen 13 zvířat, teď tolik co poslední vlna mapy.
 - Vývoj řady schovaný.
 - Záznamy her do souboru vezar-hry-*.txt ve Stažených (záloha schránka). Neověřeno na telefonu.
+
+## Verze 154 (30. 12. 2026)
+- Stopy (varianta A): stojí, naskakují po 0,07 s, svítí 0,8 s, dva průchody.
+- Export her jako zip s hry.txt. Zpracovat skriptem, nečíst celé. Neověřeno, jestli appka zip přiloží.
