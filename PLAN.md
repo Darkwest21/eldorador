@@ -675,3 +675,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Hudba v boji (scripts/hudba.gd, hudba/*.ogg podle id mapy): Údolí 1, Soutěska 1, Brod „Těžká stopa“, Pravěk „Kmenové bubny“, Temný les „Mlha“. Výběr se ještě může měnit.
 - Nastavení: „Zvuk a hudba“ – posuvníky pro zvuky hry a hudbu (výchozí 30 %), procenta jde napsat.
 - Hudba pro bosse zatím není (dodělat později), stejně jako tutoriál.
+
+## Verze 168 (30. 12. 2026)
+- Historie her: místo zipu obyčejný .txt, otevře se systémové „Uložit jako“ (dál se kopíruje i do schránky).

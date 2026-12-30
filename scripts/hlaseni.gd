@@ -110,47 +110,34 @@ func open(report: bool, paint: Callable) -> void:
 	visible = true
 
 
-## Záznamy jako jeden soubor do Stažených. Vrací jeho jméno, "" = nepovedlo se.
-func _save_games(text: String) -> String:
+## Záznamy jako obyčejný textový soubor. Kam se uloží, si hráč vybere v okně telefonu.
+func _save_games(text: String) -> void:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+		_said.text += "\nSoubor tady uložit nejde."
+		return
 	var stamp := Time.get_datetime_string_from_system().replace("-", "").replace(":", "").replace("T", "-")
-	var file_name := "vezar-hry-%s.zip" % stamp
-	var android := Engine.has_singleton("AndroidRuntime")
-	# Na telefonu se nejdřív zabalí k sobě a do Stažených se předá přes systém.
-	var path := "user://hry.zip" if android else OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS).path_join(file_name)
-	# Zabalené: je to malé a Claude to zpracuje skriptem, aniž by to celé četl.
-	var zip := ZIPPacker.new()
-	if zip.open(path) != OK:
-		return ""
-	var failed := zip.start_file("hry.txt") != OK or zip.write_file(text.to_utf8_buffer()) != OK
-	zip.close_file()
-	zip.close()
-	if failed or not FileAccess.file_exists(path):
-		return ""
-	if android and not _to_downloads(file_name, FileAccess.get_file_as_bytes(path)):
-		return ""
-	return file_name
+	var opened := DisplayServer.file_dialog_show("Uložit historii her", OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS),
+		"vezar-hry-%s.txt" % stamp, false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE,
+		PackedStringArray(["*.txt;Text;text/plain"]),
+		func(ok: bool, paths: PackedStringArray, _filter: int) -> void:
+			# Android odpovídá z jiného vlákna, zápis počká na hru.
+			_write_games.call_deferred(text, paths[0] if ok and not paths.is_empty() else ""))
+	if opened != OK:
+		_said.text += "\nOkno pro uložení se neotevřelo."
 
 
-## Android dovolí zapsat do Stažených jen přes svůj seznam médií (MediaStore).
-func _to_downloads(file_name: String, bytes: PackedByteArray) -> bool:
-	var activity: Variant = Engine.get_singleton("AndroidRuntime").getActivity()
-	if activity == null:
-		return false
-	var resolver: Variant = activity.getContentResolver()
-	var values: Variant = JavaClassWrapper.wrap("android.content.ContentValues").ContentValues()
-	values.put("_display_name", file_name)
-	values.put("mime_type", "application/zip")
-	var folder: Variant = JavaClassWrapper.wrap("android.net.Uri").parse("content://media/external/downloads")
-	var uri: Variant = resolver.insert(folder, values)
-	if uri == null or JavaClassWrapper.get_exception() != null:
-		return false
-	var stream: Variant = resolver.openOutputStream(uri)
-	if stream == null:
-		return false
-	stream.write(bytes)
-	var written := JavaClassWrapper.get_exception() == null
-	stream.close()
-	return written
+## Zapíše hry na vybrané místo ("" = hráč okno zavřel).
+func _write_games(text: String, path: String) -> void:
+	var first := _said.text.get_slice("\n", 0)
+	if path == "":
+		_said.text = first + "\nSoubor se neuložil."
+		return
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null or not file.store_string(text):
+		_said.text = first + "\nSoubor se nepodařilo zapsat."
+		return
+	file.close()
+	_said.text = first + "\nSoubor uložen."
 
 
 func _build(paint: Callable) -> void:
@@ -210,10 +197,8 @@ func _build(paint: Callable) -> void:
 		DisplayServer.virtual_keyboard_hide()
 		# Do schránky vždy, ať hry jdou poslat, i kdyby soubor telefon nedovolil.
 		DisplayServer.clipboard_set(out[0])
-		_said.text = "Hry (%d) jsou zkopírované,\nstačí je vložit do chatu." % out[1]
-		var file := _save_games(out[0])
-		if file != "":
-			_said.text += "\nSoubor: Stažené/%s" % file
+		_said.text = "Hry (%d) jsou zkopírované." % out[1]
+		_save_games(out[0])
 		_count = 0
 		_games.queue_redraw())
 	# Celé hlášení je vidět, ať si ho jde před odesláním projít.

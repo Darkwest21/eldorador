@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[168, "Historie her (tlačítko s hodinami) se ukládá jako obyčejný textový soubor a sám si vybereš kam."],
 	[167, "Hudba v boji, každá mapa má svou. V nastavení je nově „Zvuk a hudba“ se dvěma posuvníky, na procenta jde ťuknout a číslo napsat."],
 	[166, "Nový aligátor na Brodu: černý stařec s rudýma očima. Na konci vyrazí z nové tůňky u vstupu a roztrhá hrocha."],
 	[165, "Vydra a varan na Brodu mají nové, lepší modely."],
