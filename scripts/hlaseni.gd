@@ -114,7 +114,9 @@ func open(report: bool, paint: Callable) -> void:
 func _save_games(text: String) -> String:
 	var stamp := Time.get_datetime_string_from_system().replace("-", "").replace(":", "").replace("T", "-")
 	var file_name := "vezar-hry-%s.zip" % stamp
-	var path := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS).path_join(file_name)
+	var android := Engine.has_singleton("AndroidRuntime")
+	# Na telefonu se nejdřív zabalí k sobě a do Stažených se předá přes systém.
+	var path := "user://hry.zip" if android else OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS).path_join(file_name)
 	# Zabalené: je to malé a Claude to zpracuje skriptem, aniž by to celé četl.
 	var zip := ZIPPacker.new()
 	if zip.open(path) != OK:
@@ -122,7 +124,33 @@ func _save_games(text: String) -> String:
 	var failed := zip.start_file("hry.txt") != OK or zip.write_file(text.to_utf8_buffer()) != OK
 	zip.close_file()
 	zip.close()
-	return "" if failed or not FileAccess.file_exists(path) else file_name
+	if failed or not FileAccess.file_exists(path):
+		return ""
+	if android and not _to_downloads(file_name, FileAccess.get_file_as_bytes(path)):
+		return ""
+	return file_name
+
+
+## Android dovolí zapsat do Stažených jen přes svůj seznam médií (MediaStore).
+func _to_downloads(file_name: String, bytes: PackedByteArray) -> bool:
+	var activity: Variant = Engine.get_singleton("AndroidRuntime").getActivity()
+	if activity == null:
+		return false
+	var resolver: Variant = activity.getContentResolver()
+	var values: Variant = JavaClassWrapper.wrap("android.content.ContentValues").ContentValues()
+	values.put("_display_name", file_name)
+	values.put("mime_type", "application/zip")
+	var folder: Variant = JavaClassWrapper.wrap("android.net.Uri").parse("content://media/external/downloads")
+	var uri: Variant = resolver.insert(folder, values)
+	if uri == null or JavaClassWrapper.get_exception() != null:
+		return false
+	var stream: Variant = resolver.openOutputStream(uri)
+	if stream == null:
+		return false
+	stream.write(bytes)
+	var written := JavaClassWrapper.get_exception() == null
+	stream.close()
+	return written
 
 
 func _build(paint: Callable) -> void:
@@ -168,8 +196,8 @@ func _build(paint: Callable) -> void:
 		DisplayServer.clipboard_set(report_text())
 		DisplayServer.virtual_keyboard_hide()
 		_said.text = "Zkopírováno. Teď ho vlož do chatu s Claudem.")
-	_said = _label(_form, 24, Color(0.55, 1.0, 0.4))
-	_said.position = Vector2(610, 362)
+	_said = _label(_form, 21, Color(0.55, 1.0, 0.4))
+	_said.position = Vector2(610, 336)
 	# Hodiny: uloží záznamy nových her do souboru.
 	_games = _button(_form, "", Vector2(480, 342), Vector2(100, 70))
 	paint.call(_games, true)
@@ -180,13 +208,12 @@ func _build(paint: Callable) -> void:
 			_said.text = "Zatím žádná zapsaná hra."
 			return
 		DisplayServer.virtual_keyboard_hide()
+		# Do schránky vždy, ať hry jdou poslat, i kdyby soubor telefon nedovolil.
+		DisplayServer.clipboard_set(out[0])
+		_said.text = "Hry (%d) jsou zkopírované,\nstačí je vložit do chatu." % out[1]
 		var file := _save_games(out[0])
 		if file != "":
-			_said.text = "Uloženo ve Stažených:\n%s (her: %d)" % [file, out[1]]
-		else:
-			# Kdyby telefon zápis nedovolil, zbývá schránka.
-			DisplayServer.clipboard_set(out[0])
-			_said.text = "Soubor nešel uložit. Hry (%d) jsou zkopírované." % out[1]
+			_said.text += "\nSoubor: Stažené/%s" % file
 		_count = 0
 		_games.queue_redraw())
 	# Celé hlášení je vidět, ať si ho jde před odesláním projít.

@@ -636,3 +636,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 159 (30. 12. 2026)
 - Záznam her: u každé vlny !NN = nejdál doběhlé zvíře v % cesty.
+
+## Verze 160 (30. 12. 2026)
+- Vývoz her: vždy schránka + zip do Stažených přes MediaStore (na telefonu se soubor neobjevil).

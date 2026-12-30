@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[160, "Historie her se vždy zkopíruje do schránky a soubor se ukládá do Stažených správnou cestou."],
 	[159, "Drobné úpravy."],
 	[158, "Rychlost je posuvná pilulka a přibyla rychlost 1,5×."],
 	[157, "Maso pod počítadlem ukazuje stejné číslo jako u padlého zvířete."],
