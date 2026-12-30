@@ -51,6 +51,10 @@ var flooded := false
 var _water: Dictionary = {}
 var _ford: Dictionary = {}
 var _bridge: Dictionary = {}
+## Osa plynulé řeky v bodech (prázdná = voda po políčkách).
+var river := PackedVector2Array()
+## Žába zrovna skočila do vody.
+var frog_gone := false
 var _tunnel: Dictionary = {}
 var _tar: Dictionary = {}
 var _blocked: Dictionary = {}
@@ -106,6 +110,8 @@ func load_map(map_id: String, seed_: int = 0) -> void:
 	_water = Mapy.cells(info, "water")
 	_ford = Mapy.cells(info, "ford")
 	_bridge = Mapy.cells(info, "bridge")
+	river = _spline(info.get("river", []))
+	frog_gone = false
 	_tunnel = Mapy.cells(info, "tunnel")
 	_tar = Mapy.cells(info, "tar")
 	_blocked = Mapy.cells(info, "blocked")
@@ -472,14 +478,134 @@ func nearest_free(cell: Vector2i) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## Hladká křivka přes body řeky, vzorek po pár bodech.
+static func _spline(points: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if points.size() < 2:
+		return out
+	var p := PackedVector2Array()
+	for item: Array in points:
+		p.append(Vector2(item[0], item[1]) * TILE)
+	for i in p.size() - 1:
+		var a := p[maxi(i - 1, 0)]
+		var d := p[mini(i + 2, p.size() - 1)]
+		var steps := maxi(int(p[i].distance_to(p[i + 1]) / 5.0), 1)
+		for k in steps:
+			out.append(p[i].cubic_interpolate(p[i + 1], a, d, float(k) / steps))
+	out.append(p[p.size() - 1])
+	return out
+
+
+## Jak moc je v téhle výšce brod (0 až 1), s pozvolným přechodem.
+func _shallow(y: float) -> float:
+	if _ford.is_empty():
+		return 0.0
+	var top := 1e9
+	var bottom := -1e9
+	for cell: Vector2i in _ford:
+		top = minf(top, cell.y * TILE)
+		bottom = maxf(bottom, (cell.y + 1) * TILE)
+	return smoothstep(top - 26.0, top + 14.0, y) * (1.0 - smoothstep(bottom - 14.0, bottom + 26.0, y))
+
+
+func _build_river(zem: RefCounted, rng: RandomNumberGenerator) -> void:
+	# Břeh, mokrý písek, mělčina a hloubka: každá vrstva jeden hladký pás.
+	for layer: Array in [[140.0, Color(0.82, 0.71, 0.46), Color(0.86, 0.76, 0.52)], [126.0, Color(0.66, 0.57, 0.38), Color(0.72, 0.64, 0.45)],
+			[114.0, Color(0.42, 0.66, 0.77), Color(0.56, 0.71, 0.70)], [84.0, Color(0.27, 0.55, 0.75), Color(0.50, 0.68, 0.71)]]:
+		for i in river.size():
+			var wide: float = layer[0] + sin(i * 0.21) * 5.0 + sin(i * 0.077 + 2.0) * 4.0
+			zem.put("fx_dot", river[i], Vector2(wide, wide), (layer[1] as Color).lerp(layer[2], _shallow(river[i].y)))
+	for i in range(0, river.size(), 6):
+		zem.put("fx_soft", river[i], Vector2(74, 74), Color(0.12, 0.33, 0.58, 0.28 * (1.0 - _shallow(river[i].y))))
+	for i in range(3, river.size() - 3, 2):
+		var side := (river[i + 1] - river[i - 1]).normalized().orthogonal()
+		var shallow := _shallow(river[i].y)
+		if shallow > 0.5:
+			# Brod: kameny pod hladinou.
+			if rng.randf() < 0.75:
+				var size := rng.randf_range(9, 19)
+				zem.put("fx_pebble%d" % (i % 2), river[i] + side * rng.randf_range(-48, 48), Vector2(size, size * 0.72), Color(1, 1, 1, 0.85))
+		elif i % 16 == 5 and not _bridge.has(cell_at(river[i])):
+			var out := 1.0 if (i / 16) % 2 == 0 else -1.0
+			zem.put("deco_reed", river[i] + side * out * 55.0 + Vector2(0, -12), Vector2(56, 56))
+		elif i % 14 == 1:
+			var size := rng.randf_range(10, 17)
+			zem.put("fx_pebble%d" % (i % 2), river[i] + side * (63.0 if i % 28 == 1 else -63.0), Vector2(size, size * 0.75))
+	for spot: Array in [[0.34, -27.0, 56.0], [0.40, 25.0, 46.0], [0.47, -20.0, 40.0], [0.90, 22.0, 52.0]]:
+		var i := int(river.size() * spot[0])
+		if i < river.size() and _shallow(river[i].y) < 0.3:
+			zem.put("deco_lily", river[i] + Vector2(spot[1], 0), Vector2(spot[2], spot[2]))
+
+
+## Drobnosti na zemi: suchá tráva, hrstky kamínků, klacíky a kvítky.
+func _build_litter(zem: RefCounted, rng: RandomNumberGenerator, full: Rect2) -> void:
+	for i in 70:
+		var at := Vector2(rng.randf() * full.size.x, rng.randf() * full.size.y)
+		var cell := cell_at(at)
+		if path_tiles.has(cell) or _water.has(cell) or _ford.has(cell) or _bridge.has(cell) or _water.has(cell_at(at + Vector2(40, 0))) or _water.has(cell_at(at - Vector2(40, 0))):
+			continue
+		match i % 3:
+			0:
+				for k in 3:
+					zem.put("fx_tuft%d" % (k % 3), at + Vector2(k * 9 - 9, (k % 2) * 4), Vector2(20, 15), Color(1.0, 0.86, 0.45))
+			1:
+				for k in 4:
+					var size := rng.randf_range(5, 10)
+					zem.put("fx_pebble%d" % (k % 2), at + Vector2(rng.randf_range(-13, 13), rng.randf_range(-8, 8)), Vector2(size, size * 0.75))
+			2:
+				for k in 4:
+					zem.put("fx_dot", at + Vector2(rng.randf_range(-12, 12), rng.randf_range(-8, 8)), Vector2(5, 5), Color(0.98, 0.93, 0.7) if k % 2 else Color(0.93, 0.55, 0.3))
+
+
+## Proud: krátké čárky plující po řece; o povodni se brod zakalí a zrychlí.
+func _draw_river() -> void:
+	if flooded:
+		for i in range(0, river.size(), 2):
+			var high := _shallow(river[i].y)
+			if high > 0.02:
+				draw_circle(river[i], 57.0, Color(0.27, 0.55, 0.75).lerp(Color(0.2, 0.43, 0.62), high))
+	var last := river.size() - 2
+	for i in 34:
+		var t := fposmod(_clock * 0.045 + i * 0.6180339, 1.0)
+		var k := clampi(int(t * last), 0, last)
+		var way := (river[k + 1] - river[k]).normalized()
+		var fast := _shallow(river[k].y)
+		var at := river[k] + way.orthogonal() * (sin(i * 2.4) * 36.0 + sin(_clock * 1.7 + i) * 2.5)
+		if _bridge.has(cell_at(at - way * 8.0)) or _bridge.has(cell_at(at + way * 8.0)):
+			continue
+		draw_line(at - way * 7.0, at + way * 7.0, Color(0.88, 0.96, 1.0, 0.30 + 0.35 * fast + 0.15 * sin(_clock * 2.0 + i)), 2.0, true)
+	if info.has("frog") and not frog_gone:
+		var at := Vector2(info["frog"][0], info["frog"][1]) * TILE
+		draw_texture_rect(Art.named("deco_lily"), Rect2(at - Vector2(19, 13), Vector2(38, 38)), false)
+		draw_frog(self, at, 1.0, 1.0 + 0.08 * maxf(sin(_clock * 2.6), 0.0))
+
+
+static func draw_frog(on: CanvasItem, at: Vector2, grow: float, puff: float) -> void:
+	var green := Color(0.36, 0.62, 0.2)
+	var dark := Color(0.12, 0.2, 0.08)
+	for side in [-1.0, 1.0]:
+		on.draw_circle(at + Vector2(side * 9.0, 5.0) * grow, 5.5 * grow, dark)
+		on.draw_circle(at + Vector2(side * 9.0, 5.0) * grow, 4.0 * grow, green)
+	on.draw_circle(at, 10.5 * grow, dark)
+	on.draw_circle(at, 9.0 * grow, green)
+	on.draw_circle(at + Vector2(0, 4.0) * grow, 4.5 * grow * puff, Color(0.82, 0.85, 0.5))
+	for side in [-1.0, 1.0]:
+		var eye: Vector2 = at + Vector2(side * 5.0, -7.0) * grow
+		on.draw_circle(eye, 4.6 * grow, dark)
+		on.draw_circle(eye, 3.4 * grow, Color(0.95, 0.9, 0.55))
+		on.draw_circle(eye, 1.7 * grow, dark)
+
+
 func _draw_water() -> void:
 	var square := Vector2(TILE, TILE)
-	for cell: Vector2i in _water:
+	if not river.is_empty():
+		_draw_river()
+	for cell: Vector2i in _water if river.is_empty() else {}:
 		var at := Vector2(cell) * TILE
 		var wave := sin(_clock * 1.6 + cell.x * 1.3 + cell.y * 0.9)
 		draw_line(at + Vector2(14 + wave * 6.0, 22), at + Vector2(30 + wave * 6.0, 22), Color(0.82, 0.94, 1.0, 0.55), 2.5)
 		draw_line(at + Vector2(36 - wave * 6.0, 46), at + Vector2(50 - wave * 6.0, 46), Color(0.82, 0.94, 1.0, 0.4), 2.0)
-	for cell: Vector2i in _ford:
+	for cell: Vector2i in _ford if river.is_empty() else {}:
 		var at := Vector2(cell) * TILE
 		if flooded:
 			draw_rect(Rect2(at, square), Color(0.2, 0.43, 0.62, 0.88))
@@ -517,6 +643,9 @@ func obstacle_picture(cell: Vector2i) -> Array:
 		corner.y = minf(corner.y, 34.0 - size)
 	var shade := Vector2(0, size * 0.36) if planted or tight else Vector2(0, 22)
 	var look := art if planted else Art.varied(art, cell)
+	# V Brodě je holý strom vždy ten s dutinou.
+	if art == "drytree" and id == "brod":
+		look = "drytree_c"
 	# Balvan má na bojišti šest podob, pořád stejnou na stejném místě; počet balvanů se nemění.
 	if art == "rock":
 		look = ROCK_LOOKS[posmod(hash(Vector3i(cell.x, cell.y, int(info["seed"]))), ROCK_LOOKS.size())]
@@ -593,7 +722,10 @@ func _build_land() -> ArrayMesh:
 				zem.box(Rect2(rect.get_center() + Vector2(corner) * (TILE / 2.0 - 3.0) - Vector2(3, 3), Vector2(6, 6)), edge)
 	# Voda s pískovým břehem.
 	var square := Vector2(TILE, TILE)
-	for cell: Vector2i in _water:
+	if not river.is_empty():
+		_build_litter(zem, rng, full)
+		_build_river(zem, rng)
+	for cell: Vector2i in _water if river.is_empty() else {}:
 		var rect := Rect2(Vector2(cell) * TILE, square)
 		zem.box(rect, Color(0.27, 0.56, 0.75))
 		zem.put("fx_soft", rect.get_center(), Vector2(96, 96), Color(0.14, 0.36, 0.6, 0.5))
@@ -607,7 +739,7 @@ func _build_land() -> ArrayMesh:
 			if wet.call(cell + Vector2i(corner.x, 0)) and wet.call(cell + Vector2i(0, corner.y)) and is_inside(cell + corner) and not wet.call(cell + corner):
 				zem.box(Rect2(rect.get_center() + Vector2(corner) * (TILE / 2.0 - 4.5) - Vector2(4.5, 4.5), Vector2(9, 9)), Color(0.82, 0.72, 0.46))
 	# Brod: mělká voda s oblázky.
-	for cell: Vector2i in _ford:
+	for cell: Vector2i in _ford if river.is_empty() else {}:
 		var rect := Rect2(Vector2(cell) * TILE, square)
 		zem.box(rect, Color(0.36, 0.6, 0.72, 0.72))
 		for i in 7:

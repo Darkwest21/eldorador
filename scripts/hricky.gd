@@ -9,6 +9,8 @@ const Zvuk := preload("res://scripts/zvuk.gd")
 const Art := preload("res://scripts/art.gd")
 
 const TREE_TAPS := 3
+## Kolikrát rychle za sebou ťuknout na dutý strom, než v díře zasvítí oči.
+const HOLLOW_TAPS := 10
 const ROCK_TAPS := 5
 const FISH_TAPS := 20
 const CROC_TAPS := 12
@@ -26,7 +28,7 @@ const ROCKS := ["rock", "redrock"]
 const WOODEN := ["log", "deco_log", "stump"]
 const BUSHES := ["berry", "fern", "deco_fern", "deco_tall", "deco_reed"]
 const LONG := {"wob": 0.55, "apple": 4.0, "bits": 0.9, "worm": 4.2, "splash": 0.9, "bubbles": 1.1, "fish": 3.0,
-	"croc": 4.3, "dust": 0.6, "boulder": 3.2, "tumble": 4.3, "cone": 4.0, "monkey": 3.4, "crumble": 1.8}
+	"croc": 4.3, "dust": 0.6, "boulder": 3.2, "tumble": 4.3, "cone": 4.0, "monkey": 3.4, "crumble": 1.8, "eyes": 5.0, "frog": 9.0}
 const LINE := Color(0.14, 0.1, 0.07)
 const GREEN := [Color(0.45, 0.68, 0.24), Color(0.53, 0.68, 0.24), Color(0.62, 0.72, 0.28)]
 const TWIGS := [Color(0.34, 0.22, 0.12), Color(0.5, 0.34, 0.18), Color(0.62, 0.46, 0.27)]
@@ -39,6 +41,9 @@ var _rest := 0.0
 ## Pod kterým kamenem zrovna bydlí červík a jestli už opička vylezla.
 var _home := Vector2i(-1, -1)
 var _monkey_out := false
+var _hollow := 0
+var _hollow_at := 0
+var _hollow_cell := Vector2i(-1, -1)
 ## Okénko u napajedla: co je pod hladinou, není vidět.
 var _pool: Control
 var _beast: Node2D
@@ -64,6 +69,14 @@ func tap(cell: Vector2i, at: Vector2) -> void:
 		return
 	if _decor(at):
 		return
+	if map.info.has("frog") and not map.frog_gone:
+		var spot := Vector2(map.info["frog"][0], map.info["frog"][1]) * GameMap.TILE
+		if at.distance_to(spot) < 34.0:
+			map.frog_gone = true
+			_add("frog", {"from": spot, "to": spot + Vector2(40, -18), "down": false})
+			Zvuk.play("leap", -4.0)
+			map.queue_redraw()
+			return
 	var scenery: Array = map.info.get("scenery", [])
 	for i in scenery.size():
 		var item: Array = scenery[i]
@@ -123,7 +136,7 @@ func _count(key: Variant, needed: int) -> bool:
 
 
 func _busy(where: String) -> bool:
-	return _acts.any(func(a: Dictionary) -> bool: return a["kind"] in ["worm", "fish", "croc", "boulder"] and a["where"] == where)
+	return _acts.any(func(a: Dictionary) -> bool: return a["kind"] in ["worm", "fish", "croc", "boulder", "eyes"] and a["where"] == where)
 
 
 func _add(kind: String, data: Dictionary) -> void:
@@ -152,6 +165,20 @@ func _object(cell: Vector2i) -> void:
 	var middle := box.get_center()
 	var foot := Vector2(middle.x, box.end.y - box.size.y * 0.12)
 	var crown := middle - Vector2(0, box.size.y * 0.12)
+	if kind == "drytree" and (map.id == "brod" or Art.varied(kind, cell) == "drytree_c"):
+		var now := Time.get_ticks_msec()
+		_hollow = _hollow + 1 if _hollow_cell == cell and now - _hollow_at < 1500 else 1
+		_hollow_cell = cell
+		_hollow_at = now
+		if _hollow >= HOLLOW_TAPS and not _busy("hollow"):
+			_hollow = 0
+			_acts = _acts.filter(func(a: Dictionary) -> bool: return a["kind"] != "wob" or a["tag"] != str(cell))
+			map.wobbles.erase(cell)
+			_add("eyes", {"at": box.position + box.size * Vector2(0.5, 0.72), "wide": box.size.x, "where": "hollow", "cell": cell})
+			Zvuk.play("rustle")
+			return
+		if _busy("hollow"):
+			return
 	if kind in LEAFY or kind in TWIGGY:
 		_wobble(cell, "tree")
 		_add("bits", {"at": crown, "wide": box.size.x * 0.35, "shape": "leaf" if kind in LEAFY else "twig", "tints": GREEN if kind in LEAFY else TWIGS})
@@ -258,7 +285,7 @@ func _decor(at: Vector2) -> bool:
 
 ## Ryba potřebuje jezero aspoň 2×2 (to mají Údolí a Soutěska).
 func _lake() -> Dictionary:
-	var cells := Mapy.cells(map.info, "pond_cells")
+	var cells := Mapy.cells(map.info, "water" if map.info.has("river") else "pond_cells")
 	for cell: Vector2i in cells:
 		if cells.has(cell + Vector2i.RIGHT) and cells.has(cell + Vector2i.DOWN) and cells.has(cell + Vector2i.ONE):
 			return cells
@@ -277,6 +304,8 @@ func _water(cell: Vector2i, at: Vector2) -> void:
 	var middle := Vector2.ZERO
 	for spot: Vector2i in cells:
 		middle += map.cell_center(spot) / cells.size()
+	if map.info.has("river"):
+		middle = map.cell_center(cell)
 	if beast == "croc":
 		_add("croc", {"where": "lake", "middle": middle, "step": 0})
 		Zvuk.play("mud")
@@ -354,6 +383,13 @@ func _process(delta: float) -> void:
 		if kind == "fish" and not act["down"] and act["t"] > 1.5:
 			act["down"] = true
 			Zvuk.play("plunge", 3.0)
+		if kind == "frog" and not act["down"] and act["t"] > 0.6:
+			act["down"] = true
+			Zvuk.play("plunge", -4.0)
+		if kind == "frog" and act["t"] >= LONG[kind]:
+			map.frog_gone = false
+		if kind == "eyes" and (not map.obstacles.has(act["cell"]) or map.digging.has(act["cell"])):
+			continue
 		if kind == "croc":
 			_croc_step(act)
 		if kind == "monkey" and not act["climbing"] and act["t"] > 1.1:
@@ -402,6 +438,10 @@ func _draw() -> void:
 				_draw_bubbles(act["at"], t, act["tint"])
 			"fish":
 				_draw_fish(act, t)
+			"eyes":
+				_draw_eyes(act, t)
+			"frog":
+				_draw_frog_jump(act, t)
 			"croc":
 				_draw_croc_water(act, t)
 			"tumble":
@@ -673,6 +713,36 @@ func _splash(at: Vector2, t: float, tint: Color = Color(0.92, 0.98, 1.0), spread
 			var speed := 110.0 + (i * 37) % 80
 			var drop := at + Vector2(cos(angle) * speed * t, sin(angle) * speed * t * 1.5 + 260.0 * t * t)
 			Fx.dot(self, drop, 5.5 * (1.0 - k) + 1.5, Color(tint.darkened(0.08), 1.0 - k * 0.6))
+
+
+## Dvě žlutá očka v dutině: rozsvítí se, rozhlédnou se, dvakrát mrknou a zhasnou.
+func _draw_eyes(act: Dictionary, t: float) -> void:
+	var at: Vector2 = act["at"]
+	var k: float = float(act["wide"]) / 100.0
+	var seen := clampf(t / 0.5, 0.0, 1.0) * clampf((5.0 - t) / 0.5, 0.0, 1.0)
+	var open := 0.12 if absf(t - 1.9) < 0.09 or absf(t - 3.4) < 0.09 else 1.0
+	var look := Vector2(sin(t * 1.9) * 1.2, 0) * k
+	draw_set_transform(at, 0.0, Vector2(0.75, 1.0))
+	draw_circle(Vector2.ZERO, 7.5 * k, Color(0.07, 0.04, 0.02, seen))
+	draw_set_transform(Vector2.ZERO)
+	for side in [-1.0, 1.0]:
+		var eye: Vector2 = at + Vector2(side * 2.7 * k, -0.5 * k) + look
+		Fx.soft(self, eye, 8.0 * k, Color(1.0, 0.85, 0.2, 0.75 * seen * open))
+		draw_set_transform(eye, 0.0, Vector2(1.0, open))
+		draw_circle(Vector2.ZERO, 2.1 * k, Color(1.0, 0.93, 0.4, seen))
+		draw_circle(look * 0.4, 0.8 * k, Color(0.1, 0.05, 0.0, seen))
+		draw_set_transform(Vector2.ZERO)
+
+
+func _draw_frog_jump(act: Dictionary, t: float) -> void:
+	var from: Vector2 = act["from"]
+	var to: Vector2 = act["to"]
+	draw_texture_rect(Art.named("deco_lily"), Rect2(from - Vector2(19, 13), Vector2(38, 38)), false)
+	var k := t / 0.6
+	if k < 1.0:
+		GameMap.draw_frog(self, from.lerp(to, k) - Vector2(0, sin(k * PI) * 46.0), 1.0 + 0.25 * sin(k * PI), 1.0)
+	else:
+		_splash(to, t - 0.6, Color(0.92, 0.98, 1.0), 40.0)
 
 
 func _draw_fish(act: Dictionary, t: float) -> void:

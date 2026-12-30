@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[162, "Brod má plynulou řeku a víc detailů. Přibyla žába, ryba v řece a něco v dutém stromě."],
 	[161, "Pravěk má delší cestu a jeskyni. Brod je bez jeskyně, zvířata v něm jsou silnější."],
 	[160, "Historie her se vždy zkopíruje do schránky a soubor se ukládá do Stažených správnou cestou."],
 	[159, "Drobné úpravy."],

@@ -64,6 +64,9 @@ const MAPS := {
 		# Ochutnávka Pravěku: jen ti malí a jen málokdy (od které vlny, šance na vlnu).
 		"rare": {"compsognathus": [10, 0.05], "velociraptor": [16, 0.03]},
 		"bends": {4: [3, 4, 5], 13: [12, 13, 14]},
+		# Řeka se kreslí jako plynulý pás těmito body; políčka vody níž jen říkají, kde se nedá stavět.
+		"river": [[10.0, -0.6], [10.0, 0.6], [10.0, 2.0], [9.1, 3.4], [9.1, 4.3], [9.9, 5.4], [9.6, 6.8], [9.9, 8.2], [10.0, 9.6]],
+		"frog": [8.55, 4.45], "beast": "fish",
 		"water": [[9, 0], [10, 0], [8, 3], [9, 3], [8, 4], [9, 4], [9, 5], [10, 5], [9, 8], [10, 8], [0, 7], [1, 7], [0, 8], [1, 8], [0, 6]],
 		"ford": [[9, 1], [10, 1], [9, 2], [10, 2]],
 		"bridge": [[8, 6], [9, 6], [10, 6], [8, 7], [9, 7], [10, 7]],
@@ -202,6 +205,10 @@ static func _flip(info: Dictionary) -> void:
 		item[2] = 9.0 - float(item[2]) - 2.0 * low * float(item[3]) / 64.0
 	for blob: Array in info.get("pond", []):
 		blob[1] = 9.0 - float(blob[1])
+	for point: Array in info.get("river", []):
+		point[1] = 9.0 - float(point[1])
+	if info.has("frog"):
+		info["frog"][1] = 9.0 - float(info["frog"][1])
 	if info.has("geyser"):
 		info["geyser"][1] = 9.0 - float(info["geyser"][1])
 
