@@ -653,3 +653,10 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Dostřel: kámen 2,2, prak 2,4, atlatl 3,0, luk 3,6, kuše 4,3, mušketa 5,2.
 - Tlapky na Brodu ukazují obě větve.
 - Simulátor: Údolí i Soutěska výrazně těžší, hlídat po vyzkoušení.
+
+## Verze 164 (30. 12. 2026)
+- Brod: nová zvířata vydra (ve vodě +25 %), tapír (bahno ho nezpomalí), pakůň (ve stádě rychlejší), vodní buvol, obří rak a varan (schopnosti později), obří ropucha (skok o 4 pole), čáp, plameňák, obří orel (1–2 za hru), boss aligátor (zatím bez schopnosti).
+- Hroch a krokodýl se v brodu potopí: střely je netrefí, boj zblízka a pasti ano.
+- Soutěska: z létajících jen papoušek a marabu.
+- Brod hp 0.61 -> 0.46, aby byl s novými zvířaty zhruba stejně těžký jako dřív (simulace: 3 % výher vs. 4 %).
+- Simulátor umí nové schopnosti i vzácné hosty.

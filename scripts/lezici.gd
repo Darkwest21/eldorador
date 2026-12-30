@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 		if _tick <= 0.0:
 			_tick = 0.2
 			for enemy: Enemy in Enemy.all.duplicate():
-				if enemy.alive and not enemy.data.flying and enemy.position.distance_to(position) <= REACH:
+				if enemy.alive and not enemy.data.flying and not enemy.airborne and enemy.position.distance_to(position) <= REACH:
 					enemy.sicken(Schopnost.CARCASS_SLOW, 0.5, power * Schopnost.CARCASS_POISON)
 	queue_redraw()
 

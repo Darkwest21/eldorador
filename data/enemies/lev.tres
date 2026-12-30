@@ -16,4 +16,4 @@ base_count = 1
 count_per_wave = 0.35
 spawn_interval = 1.5
 every = 1
-home = "Brod"
+home = "-"

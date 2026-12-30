@@ -21,6 +21,17 @@ extends Resource
 @export var escort_count: int = 0
 ## Kolikrát rychleji běží zvířata poblíž, dokud žije. Kdo projde bahnem, už nezrychlí.
 @export var herd_boost: float = 0.0
+## Kolikrát rychleji jde brodem (0 = brod ho brzdí jako ostatní).
+@export var water_speed: float = 0.0
+## V brodu se potopí: střely ho netrefí, dosáhne na něj jen boj zblízka.
+@export var dives: bool = false
+## Bahno ho nezpomalí.
+@export var mud_proof: bool = false
+## Kolikrát rychleji běží, když jsou u něj aspoň dva další stejní (0 = stádo nedrží).
+@export var pack_boost: float = 0.0
+## Skočí o tolik polí cesty (0 = neskáče), jednou za "jump_every" sekund.
+@export var jump_tiles: float = 0.0
+@export var jump_every: float = 6.0
 ## Po poslední ráně z něj opadne maso a vydrží ještě jednu.
 @export var one_more_hit: bool = false
 ## Kolik padlých najednou oživí (0 = neumí to).

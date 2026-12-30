@@ -8,6 +8,14 @@ const Fx := preload("res://scripts/fx.gd")
 const SIZE := 3.7
 ## Délka kroku v pixelech, kolébání a natahování v trysku.
 const GAIT := {
+	"vydra": {"stride": 40.0, "sway": 0.07, "stretch": 0.09},
+	"tapir": {"stride": 58.0, "sway": 0.035, "stretch": 0.02},
+	"pakun": {"stride": 66.0, "sway": 0.02, "stretch": 0.07},
+	"buvol": {"stride": 76.0, "sway": 0.035, "stretch": 0.02},
+	"rak": {"stride": 34.0, "sway": 0.02, "stretch": 0.0},
+	"varan": {"stride": 58.0, "sway": 0.04, "stretch": 0.0},
+	"ropucha": {"stride": 96.0, "sway": 0.0, "stretch": 0.0, "hop": 9.0},
+	"aligator": {"stride": 96.0, "sway": 0.045, "stretch": 0.0},
 	"dingo": {"stride": 62.0, "sway": 0.0, "stretch": 0.08},
 	"hyena": {"stride": 54.0, "sway": 0.05, "stretch": 0.02},
 	"zirafa": {"stride": 112.0, "sway": 0.025, "stretch": 0.0, "shadow": 0.8},
@@ -77,7 +85,9 @@ static func draw(on: CanvasItem, data: EnemyData, at: Vector2, angle: float, tra
 	var half := radius * SIZE / 2.0
 	# Po zásahu krátce blikne a cukne dozadu.
 	var tint := Color.WHITE if hurt <= 0.0 else Color.WHITE.lerp(Color(2.4, 1.3, 1.2), clampf(hurt / 0.15, 0.0, 1.0))
-	on.draw_set_transform(at - ahead * hurt * 18.0, angle + wave * float(gait["sway"]), Vector2(1.0 + stretch, 1.0 - stretch * 0.6))
+	# Skokan se v půlce kroku odlepí od země, stín zůstane dole.
+	var lift := Vector2(0, -maxf(wave, 0.0) * float(gait.get("hop", 0.0)))
+	on.draw_set_transform(at - ahead * hurt * 18.0 + lift, angle + wave * float(gait["sway"]), Vector2(1.0 + stretch, 1.0 - stretch * 0.6))
 	on.draw_texture_rect(frames[int(cycle * frames.size())], Rect2(-half, -half, half * 2.0, half * 2.0), false, tint)
 	on.draw_set_transform(Vector2.ZERO)
 

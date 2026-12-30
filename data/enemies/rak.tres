@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Obří rak"
+max_hp = 1800.0
+speed = 0.45
+reward = 60
+base_damage = 5
+radius = 31.0
+first_wave = 0
+base_count = 1
+count_per_wave = 0.0
+spawn_interval = 3.0
+home = "Brod"
+every = 8
+body = Vector2(88, 70)

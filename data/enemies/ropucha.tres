@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Obří ropucha"
+max_hp = 900.0
+speed = 0.6
+reward = 70
+base_damage = 5
+radius = 34.0
+first_wave = 0
+base_count = 1
+count_per_wave = 0.2
+spawn_interval = 3.2
+home = "Brod"
+body = Vector2(84, 78)
+jump_tiles = 4.0
+jump_every = 6.0

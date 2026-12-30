@@ -30,7 +30,7 @@ func _process(delta: float) -> void:
 	_age += delta
 	var front := minf(_age * SPEED, _length())
 	for enemy: Enemy in Enemy.all.duplicate():
-		if not enemy.alive or enemy.covered or _hit.has(enemy.get_instance_id()):
+		if not enemy.alive or enemy.covered or enemy.under or _hit.has(enemy.get_instance_id()):
 			continue
 		var to := enemy.position - position
 		var far := to.length()

@@ -363,6 +363,7 @@ func _use_map() -> void:
 	var boss: String = map.info.get("boss", "")
 	waves.goal = int(map.info["goal"])
 	waves.boss = load("res://data/enemies/%s.tres" % boss) if boss != "" else null
+	waves.plan_visits(map.info.get("seldom", {}))
 	waves.growth = float(map.info.get("growth", -1.0))
 	waves.late_growth = float(map.info.get("late_growth", -1.0))
 	map.flood(waves.wave)
@@ -410,7 +411,7 @@ func _on_cleared(_kind: String, _at: Vector2) -> void:
 func _on_erupted(at: Vector2, reach: float) -> void:
 	Zvuk.play("boom", -8.0)
 	for enemy in Enemy.all.duplicate():
-		if enemy.alive and not enemy.data.flying and enemy.position.distance_to(at) <= reach:
+		if enemy.alive and not enemy.data.flying and not enemy.airborne and enemy.position.distance_to(at) <= reach:
 			enemy.take_damage(30.0 + waves.wave * 6.0)
 
 

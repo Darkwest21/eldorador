@@ -111,6 +111,28 @@ var _angle: float = 0.0
 var pace: float = 1.0
 ## V tunelu: nikdo na něj nedosáhne.
 var covered: bool = false
+## Potopený v brodu: kouká jen hlava, střely na něj nemůžou.
+var under: bool = false
+## Šplouchnutí při ponoření a vynoření: zbývá sekund.
+var _splash := 0.0
+const SPLASH_TIME := 0.45
+## Ropucha ve skoku: nad pastmi i zbraněmi na blízko.
+var airborne: bool = false
+var _jump_in := 2.5
+var _jump_t := 0.0
+var _jump_from := Vector2.ZERO
+var _jump_to := Vector2.ZERO
+var _jump_length := 0.0
+var _jump_next := 1
+var _thump := 0.0
+## Jak dlouho se krčí, jak dlouho letí a jak vysoko.
+const CROUCH_TIME := 0.35
+const JUMP_TIME := 0.75
+const JUMP_HIGH := 70.0
+const THUMP_TIME := 0.35
+## Stádo: od kolika dalších stejných poblíž a jak daleko.
+const PACK_MATES := 2
+const PACK_REACH := 3.0 * 64.0
 var _hurt: float = 0.0
 var _slow: float = 0.0
 var _slow_left: float = 0.0
@@ -221,6 +243,8 @@ func _process(delta: float) -> void:
 		if absf(angle_difference(_angle, wanted)) > 0.01:
 			_angle = lerp_angle(_angle, wanted, minf(delta * 10.0, 1.0))
 	_hurt = maxf(_hurt - delta, 0.0)
+	_splash = maxf(_splash - delta, 0.0)
+	_thump = maxf(_thump - delta, 0.0)
 	_guard = maxf(_guard - delta, 0.0)
 	if data.raises > 0 and _raise_left > 0:
 		_raise_in -= delta
@@ -252,6 +276,9 @@ func _process(delta: float) -> void:
 		return
 	if data.boss:
 		_pulse += delta
+	if data.jump_tiles > 0.0 and _jumps(delta):
+		queue_redraw()
+		return
 	if data.rams and _charging(delta):
 		queue_redraw()
 		return
@@ -441,7 +468,7 @@ func body_toward(from: Vector2) -> float:
 ## Nejsilnější bahno, kterého se zrovna dotýká (ptáci nad ním letí).
 func _mud_here() -> float:
 	var best := 0.0
-	if data.flying:
+	if data.flying or data.mud_proof or airborne:
 		return best
 	# Ocas a špičky hlavy se do dotyku nepočítají.
 	var half := _half_body() * 0.8
@@ -479,6 +506,81 @@ func _step(delta: float) -> float:
 	return step
 
 
+## Ropucha: přikrčí se, odrazí a dopadne o kus cesty dál (v zatáčce šikmo přes roh).
+## Vrací true, dokud skáče.
+func _jumps(delta: float) -> bool:
+	if _jump_t <= 0.0:
+		_jump_in -= delta
+		if _jump_in > 0.0 or not _aim_jump():
+			return false
+		_jump_t = CROUCH_TIME + JUMP_TIME
+		return true
+	_jump_t -= delta
+	var flight := JUMP_TIME - _jump_t
+	if flight < 0.0:
+		return true
+	if not airborne:
+		airborne = true
+		held.erase(self)
+		Zvuk.play("pop", -6.0)
+	position = _jump_from.lerp(_jump_to, clampf(flight / JUMP_TIME, 0.0, 1.0))
+	if _jump_t > 0.0:
+		return true
+	_land_jump()
+	return false
+
+
+## Kam dopadne: "jump_tiles" polí po cestě. Těsně před táborem už neskáče.
+func _aim_jump() -> bool:
+	var far := data.jump_tiles * GameMap.TILE
+	var at := position
+	var left := far
+	for i in range(_next, _points.size()):
+		var length := at.distance_to(_points[i])
+		if length >= left:
+			# Poslední kus cesty vede za okraj mapy, tam neskáče.
+			if i == _points.size() - 1 and length - left < GameMap.TILE:
+				return false
+			_jump_from = position
+			_jump_to = at.move_toward(_points[i], left)
+			_jump_next = i
+			_jump_length = far
+			_angle = (_jump_to - position).angle()
+			return true
+		left -= length
+		at = _points[i]
+	return false
+
+
+func _land_jump() -> void:
+	airborne = false
+	position = _jump_to
+	_next = _jump_next
+	travelled += _jump_length
+	_jump_t = 0.0
+	_jump_in = data.jump_every
+	_thump = THUMP_TIME
+	_angle = (_points[_next] - position).angle()
+	Zvuk.play("thud", -6.0)
+	_enter()
+
+
+## Skok nakreslený: stín zůstává na zemi, tělo letí obloukem a zvětší se.
+func _draw_jump() -> void:
+	var frames := Art.strip(Art.file_of(data) + "_")
+	var half := data.radius * Animal.SIZE / 2.0
+	var tint := Color.WHITE if _hurt <= 0.0 else Color.WHITE.lerp(Color(2.4, 1.3, 1.2), clampf(_hurt / 0.15, 0.0, 1.0))
+	var flight := clampf((JUMP_TIME - _jump_t) / JUMP_TIME, 0.0, 1.0)
+	var high := sin(PI * flight) if airborne else 0.0
+	var squat := 0.0 if airborne else sin(PI * clampf((JUMP_TIME + CROUCH_TIME - _jump_t) / CROUCH_TIME, 0.0, 1.0) / 2.0)
+	Fx.soft(self, Vector2(3, 6), data.radius * 1.25 * (1.0 - high * 0.35), Color(0, 0, 0, 0.42 - high * 0.14))
+	var size := Vector2.ONE * (1.0 + high * 0.3) * Vector2(1.0 - squat * 0.16, 1.0 + squat * 0.12)
+	draw_set_transform(Vector2(0, -high * JUMP_HIGH), _angle, size)
+	# V letu má zadní nohy natažené.
+	draw_texture_rect(frames[2 if airborne else 0], Rect2(-half, -half, half * 2.0, half * 2.0), false, tint)
+	draw_set_transform(Vector2.ZERO)
+
+
 ## Sprint a povzbuzení od vůdce (co z toho je rychlejší).
 func _hurry(delta: float) -> float:
 	var faster := 1.0
@@ -494,7 +596,31 @@ func _hurry(delta: float) -> float:
 				_boosted = true
 				faster = maxf(faster, leader.data.herd_boost)
 				break
+	if data.pack_boost > 0.0 and not _mired and _in_pack():
+		_boosted = true
+		faster = maxf(faster, data.pack_boost)
 	return faster * moon
+
+
+## Drží se u něj stádo?
+func _in_pack() -> bool:
+	var mates := 0
+	for other in all:
+		if other != self and other.data == data and position.distance_to(other.position) <= PACK_REACH:
+			mates += 1
+			if mates >= PACK_MATES:
+				return true
+	return false
+
+
+## Ponoří se, nebo vyleze z vody.
+func dive(down: bool) -> void:
+	if down == under:
+		return
+	under = down
+	_splash = SPLASH_TIME
+	Zvuk.play("splat", -10.0)
+	queue_redraw()
 
 
 ## Balvan v tomhle pruhu zastaví; další se řadí za sebe, ne přes sebe.
@@ -531,7 +657,7 @@ func clear_of(stone: Vector2) -> void:
 
 ## Odhození oštěpem. Vrací false, když ho to nedávno potkalo (ať nezůstane stát navěky).
 func knock_back(pixels: float) -> bool:
-	if _shove_rest > 0.0 or data.boss:
+	if _shove_rest > 0.0 or data.boss or _jump_t > 0.0:
 		return false
 	_shove = pixels
 	_shove_rest = 3.0
@@ -602,8 +728,9 @@ func to_save() -> Dictionary:
 	var route: Array = []
 	for point in _points:
 		route.append([point.x, point.y])
-	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": position.x, "y": position.y,
-		"next": _next, "route": route, "travelled": travelled, "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken,
+	var spot := _jump_to if _jump_t > 0.0 else position
+	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": spot.x, "y": spot.y,
+		"next": _jump_next if _jump_t > 0.0 else _next, "route": route, "travelled": travelled + (_jump_length if _jump_t > 0.0 else 0.0), "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken,
 		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier, "bounty": bounty, "wave": from_wave, "raises": _raise_left,
 		"charges": _charges, "judged": _judged}
 
@@ -675,7 +802,7 @@ func take_damage(amount: float) -> void:
 		# Dinosauři a novější zvířata vlastní zvuk nemají, půjčují si zvířecí.
 		kind = {"compsognathus": "boar", "velociraptor": "wolf", "stegosaurus": "hippo", "triceratops": "bear", "brachiosaurus": "mammoth", "tyrannosaurus": "mammoth", "parasaurolophus": "hippo", "dilophosaurus": "wolf",
 			"jelen": "boar", "zebra": "boar", "los": "hippo", "krokodyl": "hippo", "lev": "bear", "tygr": "bear", "bizon": "mammoth", "pizmon": "mammoth", "sob": "mammoth", "kostlivec": "bones", "zombivlk": "bones", "had": "hiss", "snek": "splat", "cerv": "splat", "larva": "splat",
-			"dingo": "wolf", "hyena": "wolf", "zirafa": "bear", "slon": "mammoth", "nosorozec": "mammoth", "svab": "splat", "zombie": "growl", "vdova": "splat", "sklipkan": "splat", "pavoucek": "splat"}.get(kind, "hippo" if kind.begins_with("turtle") else kind)
+			"dingo": "wolf", "hyena": "wolf", "zirafa": "bear", "slon": "mammoth", "nosorozec": "mammoth", "vydra": "boar", "tapir": "boar", "pakun": "boar", "buvol": "mammoth", "rak": "splat", "varan": "hiss", "ropucha": "splat", "aligator": "hiss", "svab": "splat", "zombie": "growl", "vdova": "splat", "sklipkan": "splat", "pavoucek": "splat"}.get(kind, "hippo" if kind.begins_with("turtle") else kind)
 		Zvuk.play("hiss" if kind == "smrtak" else "bird1" if data.flying else kind)
 		died.emit(self)
 		queue_free()
@@ -822,7 +949,22 @@ func _draw() -> void:
 		# Napřáhne se dozadu a vyrazí hlavou vpřed.
 		var t := 1.0 - _spit / SPIT_WIND
 		jerk = Vector2.from_angle(_angle) * (-16.0 * sin(PI * minf(t * 1.3, 1.0)) if t < 0.77 else 14.0)
-	Animal.draw(self, data, jerk, _angle + tumble, travelled + _calling * 90.0, _hurt)
+	if _thump > 0.0:
+		var k := 1.0 - _thump / THUMP_TIME
+		Fx.ring(self, Vector2.ZERO, data.radius * (0.9 + k * 1.4), Color(0.85, 0.75, 0.52, 1.0 - k))
+	if _jump_t > 0.0:
+		_draw_jump()
+	elif under:
+		_draw_under()
+	else:
+		Animal.draw(self, data, jerk, _angle + tumble, travelled + _calling * 90.0, _hurt)
+	if _splash > 0.0:
+		var k := 1.0 - _splash / SPLASH_TIME
+		for i in 2:
+			Fx.ring(self, Vector2.ZERO, data.radius * (0.7 + k * (1.1 + i * 0.6)), Color(0.9, 0.97, 1.0, (1.0 - k) * (0.9 - i * 0.3)))
+		for i in 7:
+			var drop := Vector2.from_angle(i * TAU / 7.0 + 0.4) * data.radius * (0.5 + k * 1.2)
+			Fx.dot(self, drop + Vector2(0, -sin(PI * k) * 18.0), 3.6 * (1.0 - k) + 1.0, Color(0.85, 0.95, 1.0, 1.0 - k))
 	if _toot > 0.0:
 		# Zvukové vlny od hlavy.
 		var mouth := Vector2.from_angle(_angle) * data.radius * 1.4
@@ -854,6 +996,19 @@ func _draw() -> void:
 	# Boss má pruh nahoře na obrazovce.
 	if (not data.boss or endless) and not covered:
 		Animal.bar(self, data, Vector2.ZERO, hp / max_hp)
+
+
+## Potopený: nad hladinou jen hlava a kruhy na vodě.
+func _draw_under() -> void:
+	var file := Art.file_of(data) + "_ponor"
+	var frames := Art.strip(file)
+	if frames.is_empty():
+		return
+	var half := data.radius * Animal.SIZE / 2.0
+	var tint := Color.WHITE if _hurt <= 0.0 else Color.WHITE.lerp(Color(2.4, 1.3, 1.2), clampf(_hurt / 0.15, 0.0, 1.0))
+	draw_set_transform(Vector2.ZERO, _angle)
+	draw_texture_rect(frames[int(fposmod(travelled / 44.0, 1.0) * frames.size())], Rect2(-half, -half, half * 2.0, half * 2.0), false, tint)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Rozzuřený nosorožec: rudá záře, praskající zem, hrabání, pára z nozder a rozběh se šmouhami.

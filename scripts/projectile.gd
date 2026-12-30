@@ -85,7 +85,8 @@ func remember() -> void:
 
 
 func _alive() -> bool:
-	return is_instance_valid(_target) and _target.alive
+	# Potopený (kouká jen hlava) se střelám ztratí.
+	return is_instance_valid(_target) and _target.alive and not _target.under
 
 
 func _fly_to(delta: float) -> void:
@@ -123,7 +124,7 @@ func _land() -> void:
 		_explode()
 	elif splash > 0.0:
 		for enemy: Enemy in Enemy.all.duplicate():
-			if enemy.alive and position.distance_to(enemy.position) <= splash * GameMap.TILE:
+			if enemy.alive and not enemy.under and position.distance_to(enemy.position) <= splash * GameMap.TILE:
 				enemy.take_damage(_damage)
 		burst(Castice.battle)
 		Zvuk.play("boom" if kind == "ball" or (kind == "boulder" and splash >= 0.7) else "pop" if kind == "rocket" else "hit")
@@ -153,7 +154,7 @@ func _land() -> void:
 func _explode() -> void:
 	var reach := Schopnost.BLAST_TILES * GameMap.TILE
 	for enemy: Enemy in Enemy.all.duplicate():
-		if not enemy.alive or enemy.covered or (enemy != _target and position.distance_to(enemy.position) > reach):
+		if not enemy.alive or enemy.covered or enemy.under or (enemy != _target and position.distance_to(enemy.position) > reach):
 			continue
 		if fire and enemy == _target:
 			enemy.afflict("fire", _damage * 0.5, 3.0)
@@ -214,7 +215,7 @@ func _fly_through(delta: float) -> void:
 	position += _dir * _speed * delta
 	_flown += _speed * delta
 	for enemy: Enemy in Enemy.all.duplicate():
-		if not enemy.alive or enemy.covered or _hit.has(enemy.get_instance_id()):
+		if not enemy.alive or enemy.covered or enemy.under or _hit.has(enemy.get_instance_id()):
 			continue
 		var nearest := Geometry2D.get_closest_point_to_segment(enemy.position, from, position)
 		if nearest.distance_to(enemy.position) > enemy.data.radius + 8.0:

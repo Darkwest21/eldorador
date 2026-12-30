@@ -16,4 +16,4 @@ base_count = 3
 count_per_wave = 0.4
 spawn_interval = 0.8
 every = 1
-home = "Údolí a Brod"
+home = "Údolí"

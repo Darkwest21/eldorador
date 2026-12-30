@@ -135,6 +135,9 @@ func map_out(id: String, seed_: int, M: GDScript) -> void:
 		line("mboss", [info["boss"]])
 	for name: String in info.get("rare", {}):
 		line("mrare", [name, info["rare"][name][0], info["rare"][name][1]])
+	for name: String in info.get("seldom", {}):
+		var rule: Array = info["seldom"][name]
+		line("mseldom", [name, rule[0], rule[1], rule[2], rule[3]])
 	for route: String in info["routes"]:
 		var points := " ".join((info["routes"][route] as Array).map(func(p: Array) -> String: return "%s,%s" % [p[0], p[1]]))
 		line("route", [route, points])

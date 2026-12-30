@@ -36,7 +36,14 @@ const ENEMY_INFO := {
 	"boar": "Zraněný vyrazí sprintem, bahno ho zastaví.",
 	"hyena": "Zraněná vyrazí sprintem, bahno ji zastaví.",
 	"nosorozec": "Finální boss Soutěsky. Kdykoli má před sebou stěnu, rozzuří se, vrazí do ní a na 2,5 s omráčí jednotky za ní.",
-	"hippo": "Tlustá kůže: jednotky mu uberou o třetinu méně, pasti stejně jako jiným.",
+	"hippo": "Tlustá kůže: jednotky mu uberou o třetinu méně, pasti stejně jako jiným. V brodu se potopí: střely ho netrefí.",
+	"krokodyl": "V brodu se potopí: střely ho netrefí, dosáhne na něj jen boj zblízka a pasti.",
+	"vydra": "V brodu běží o čtvrtinu rychleji, než běží po suchu.",
+	"tapir": "Bahno ho nezpomalí.",
+	"ropucha": "Občas skočí o 4 pole dopředu, v zatáčce šikmo přes roh. Ve vzduchu ji netrefí pasti ani boj zblízka.",
+	"pakun": "Když jsou spolu aspoň tři, běží rychleji.",
+	"obri_orel": "Velmi vzácný: za hru přiletí jednou nebo dvakrát.",
+	"aligator": "Finální boss Brodu.",
 	"sob": "Přibíhá s družinou a žene ji dopředu. Kdo projde bahnem, už nezrychlí.",
 	"turtle_": "Pomalá a tvrdá. Když praskne krunýř, běží mnohem rychleji.",
 }
@@ -327,7 +334,8 @@ func _data_rows(folder: String, known: Array) -> int:
 	var items: Array = []
 	for file: String in files:
 		var key := _tab + ":" + file.get_basename()
-		if key in known:
+		# Kdo už nikde nechodí (home "-"), se neukazuje.
+		if key in known and not (_tab == "e" and load(folder + file).home == "-"):
 			items.append([file.get_basename(), load(folder + file)])
 	if _tab == "t":
 		items.sort_custom(func(a: Array, b: Array) -> bool: return TRAP_ORDER.find(a[0]) < TRAP_ORDER.find(b[0]))
@@ -369,7 +377,9 @@ func _data_rows(folder: String, known: Array) -> int:
 			if data.flying:
 				when += " Letí: dosáhnou na něj jen střelci, pasti ho nezastaví."
 			_entry(item[0] + "_0", data.display_name, "Životy %d, rychlost %.1f, poškodí základnu o %d, odměna %d jídla. %s" % [data.max_hp, data.speed, data.base_damage, data.reward, when])
-	return files.size()
+	if _tab != "e":
+		return files.size()
+	return files.filter(func(file: String) -> bool: return load(folder + file).home != "-").size()
 
 
 func _order(data: Resource) -> float:

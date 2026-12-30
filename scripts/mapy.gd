@@ -51,8 +51,8 @@ const MAPS := {
 			["deco_reed", 0, 7, 40], ["deco_reed", 2, 8, 40], ["deco_lily", 1, 8, 30], ["deco_lily", 2, 7, 24]],
 	},
 	"brod": {
-		"name": "Brod", "info": "Brod zpomaluje. Každou 4. vlnu je povodeň a jdou přes most.",
-		"goal": 25, "hp": 0.61, "growth": 0.125, "late_growth": 0.064,
+		"name": "Brod", "info": "Brod zpomaluje a hroch s krokodýlem se v něm potopí. Každou 4. vlnu je povodeň. Na konci aligátor.",
+		"goal": 25, "hp": 0.46, "growth": 0.125, "late_growth": 0.064,
 		"routes": {
 			"main": [[0, 4], [4, 4], [4, 2], [13, 2], [13, 4], [17, 4], [17, 6], [20, 6]],
 			"bridge": [[0, 4], [4, 4], [4, 7], [13, 7], [13, 4], [17, 4], [17, 6], [20, 6]],
@@ -60,9 +60,10 @@ const MAPS := {
 		"camp": [18.6, 5.2],
 		"ground": "b89a4a", "blot": ["cdb05c", "97863a"], "path": "d6b67e", "worn": "e8cf9c", "edge": "8d6c42",
 		"tufts": true, "seed": 12,
-		"waves": {"zebra": 3, "krokodyl": 5, "lev": 9, "turtle_a": 0, "turtle_b": 8, "larva": 7, "lisaj": 12, "stegosaurus": 0, "triceratops": 0, "brachiosaurus": 0, "tyrannosaurus": 0, "compsognathus": 0, "velociraptor": 0},
-		# Ochutnávka Pravěku: jen ti malí a jen málokdy (od které vlny, šance na vlnu).
-		"rare": {"compsognathus": [10, 0.05], "velociraptor": [16, 0.03]},
+		"only": true,
+		"waves": {"vydra": 1, "tapir": 2, "pakun": 3, "buvol": 4, "plamenak": 4, "krokodyl": 5, "cap": 7, "hippo": 7, "rak": 8, "varan": 9, "ropucha": 10},
+		"seldom": {"obri_orel": [1, 2, 12, 24]},
+		"boss": "aligator",
 		"bends": {4: [3, 4, 5], 13: [12, 13, 14]},
 		# Řeka se kreslí jako plynulý pás těmito body; políčka vody níž jen říkají, kde se nedá stavět.
 		"river": [[10.0, -0.6], [10.0, 0.6], [10.0, 2.0], [9.1, 3.4], [9.1, 4.3], [9.9, 5.4], [9.6, 6.8], [9.9, 8.2], [10.0, 9.6]],
@@ -84,9 +85,9 @@ const MAPS := {
 		"tight": true,
 		"ground": "a9764c", "blot": ["bd8a5c", "87593a"], "path": "d2ad7a", "worn": "e2c394", "edge": "7b5434",
 		"tufts": false, "seed": 21,
-		"waves": {"wolf": 0, "boar": 0, "holub": 0, "bear": 0, "mammoth": 0, "vrana_kralovna": 0,
+		"waves": {"wolf": 0, "boar": 0, "holub": 0, "orel": 0, "sup": 0, "lisaj": 0, "kondor": 0, "bear": 0, "mammoth": 0, "vrana_kralovna": 0,
 			"dingo": 1, "hyena": 2, "papousek": 4, "zirafa": 4, "slon": 10, "marabu": 12,
-			"bizon": 5, "tygr": 8, "turtle_a": 0, "turtle_c": 8, "lisaj": 11, "stegosaurus": 0, "triceratops": 0, "brachiosaurus": 0, "tyrannosaurus": 0, "compsognathus": 0, "velociraptor": 0},
+			"bizon": 5, "tygr": 8, "turtle_a": 0, "turtle_c": 8, "stegosaurus": 0, "triceratops": 0, "brachiosaurus": 0, "tyrannosaurus": 0, "compsognathus": 0, "velociraptor": 0},
 		"boss": "nosorozec",
 		# Ochutnávka Pravěku: jen ti malí a jen málokdy (od které vlny, šance na vlnu).
 		"rare": {"compsognathus": [10, 0.05], "velociraptor": [16, 0.03]},

@@ -115,7 +115,8 @@ struct EnemyType {
 	double max_hp = 1, speed = 1, radius = 10, armor = 0, sprint = 0, herd_boost = 0, appear = 1, count_per_wave = 0, spawn_interval = 1, rare_chance = 0;
 	double summon_every = 7, trumpet_every = 0, spit_every = 0;
 	int reward = 0, base_damage = 1, escort_count = 0, raises = 0, summon_count = 3, first_wave = 0, base_count = 0, every = 1;
-	bool scales = true, one_more_hit = false, flying = false, boss = false;
+	bool scales = true, one_more_hit = false, flying = false, boss = false, dives = false, mud_proof = false;
+	double water_speed = 0, pack_boost = 0, jump_tiles = 0, jump_every = 0;
 	double screech = 0;
 	V2 body;
 	int becomes = -1, escort = -1, summons = -1, rare = -1, id = -1;
@@ -130,6 +131,8 @@ struct MapDef {
 	vector<std::pair<string, int>> waves;
 	struct Rare { string name; int from; double chance; };
 	vector<Rare> rare;
+	struct Visit { string name; int least, most, from, to; };
+	vector<Visit> seldom;
 	vector<std::pair<string, vector<V2>>> routes;
 	vector<int> free_cells, trap_cells, path_cells, ford, tar, tunnel, grave;
 	bool geyser = false;
@@ -224,6 +227,7 @@ static void load(Data &d, const string &path, const vector<std::pair<string, str
 		} else if (k == "mboss") m->boss = f[1];
 		else if (k == "mwave") m->waves.push_back({f[1], (int)num(f[2])});
 		else if (k == "mrare") m->rare.push_back({f[1], (int)num(f[2]), num(f[3])});
+		else if (k == "mseldom") m->seldom.push_back({f[1], (int)num(f[2]), (int)num(f[3]), (int)num(f[4]), (int)num(f[5])});
 		else if (k == "route") {
 			vector<V2> pts;
 			for (auto &p : split(f[2], ' ')) { auto xy = split(p, ','); pts.push_back(V2(num(xy[0]), num(xy[1]))); }
@@ -355,6 +359,8 @@ static void load(Data &d, const string &path, const vector<std::pair<string, str
 		e.summon_count = num(f["summon_count"]); e.first_wave = num(f["first_wave"]); e.base_count = num(f["base_count"]); e.every = num(f["every"]);
 		e.scales = num(f["scales"]) != 0; e.one_more_hit = num(f["one_more_hit"]) != 0; e.flying = num(f["flying"]) != 0;
 		e.boss = num(f["boss"]) != 0; e.screech = num(f["screech"]);
+		e.dives = num(f["dives"]) != 0; e.mud_proof = num(f["mud_proof"]) != 0; e.water_speed = num(f["water_speed"]);
+		e.pack_boost = num(f["pack_boost"]); e.jump_tiles = num(f["jump_tiles"]); e.jump_every = num(f["jump_every"]);
 		auto b = nums(f["body"]);
 		if (b.size() == 2) e.body = V2(b[0], b[1]);
 		e.becomes = ref(d.enemy_id, f["becomes"]); e.escort = ref(d.enemy_id, f["escort"]); e.summons = ref(d.enemy_id, f["summons"]); e.rare = ref(d.enemy_id, f["rare"]);
@@ -494,6 +500,10 @@ struct Enemy : Actor {
 	double slow = 0, slow_left = 0, call_in = 3, calling = 0, sprint = 0, rising = 0;
 	double burn_t = 0, burn_r = 0, poison_t = 0, poison_r = 0;
 	int spit_at = -1;
+	bool under = false, airborne = false;
+	double jump_in = 2.5, jump_t = 0, jump_length = 0;
+	int jump_next = 1;
+	V2 jump_from, jump_to;
 	V2 pos;
 	vector<V2> pts;
 };
@@ -588,6 +598,7 @@ struct Game {
 	double countdown = -1, gap = 0, pay = 1, carry = 0;
 	vector<Stream> streams;
 	int lane_wave = -1, lane_share = 0;
+	vector<std::pair<int, string>> visits;
 	vector<int> lanes;
 	// noc
 	bool full = false;
@@ -612,6 +623,14 @@ struct Game {
 		geyser_in = m.geyser_every;
 		actors.reserve(4096);
 		all.reserve(512);
+		// hosté (vzácný orel): kolikrát a ve kterých vlnách přijdou
+		for (auto &g : map.seldom) {
+			vector<int> open_waves;
+			for (int w = g.from; w <= g.to; w++) open_waves.push_back(w);
+			bot_rng.shuffle(open_waves);
+			int count = g.least + bot_rng.i(g.most - g.least + 1);
+			for (int n = 0; n < count && n < (int)open_waves.size(); n++) visits.push_back({open_waves[n], g.name});
+		}
 	}
 
 	template <class T> T *make() {
@@ -776,7 +795,7 @@ struct Game {
 	}
 	double mud_here(const Enemy &e) const {
 		double best = 0;
-		if (e.data->flying || muds.empty()) return best;
+		if (e.data->flying || e.data->mud_proof || e.airborne || muds.empty()) return best;
 		V2 h = half_body(*e.data) * 0.8f;
 		float reach = std::max(h.x, h.y) + 0.01f;
 		for (Trap *m : muds) {
@@ -863,7 +882,9 @@ struct Game {
 		if (e.data->flying) return;
 		bool in = x >= 0 && y >= 0 && x < COLS && y < ROWS;
 		int c = y * COLS + x;
-		e.pace = in && ford[c] ? 0.6f : in && tar[c] ? 0.5f : 1.0f;
+		bool wet = in && ford[c];
+		e.pace = wet ? (e.data->water_speed > 0 ? (float)e.data->water_speed : 0.6f) : in && tar[c] ? 0.5f : 1.0f;
+		if (e.data->dives) e.under = wet;
 		e.covered = in && tunnel[c];
 	}
 	void enter(Enemy &e) {
@@ -947,7 +968,60 @@ struct Game {
 			for (Enemy *l : leaders)
 				if (l != &e && e.pos.dist(l->pos) <= 384.0f) { faster = std::max(faster, l->data->herd_boost); break; }
 		}
+		if (e.data->pack_boost > 0 && !e.mired) {
+			int mates = 0;
+			for (Enemy *o : all)
+				if (o != &e && o->data == e.data && e.pos.dist(o->pos) <= 3.0f * TILE && ++mates >= 2) break;
+			if (mates >= 2) faster = std::max(faster, e.data->pack_boost);
+		}
 		return faster * moon;
+	}
+	bool aim_jump(Enemy &e) {
+		float far = (float)e.data->jump_tiles * TILE, left = far;
+		V2 at = e.pos;
+		int n = e.pts.size();
+		for (int i = e.next; i < n; i++) {
+			float len = at.dist(e.pts[i]);
+			if (len >= left) {
+				if (i == n - 1 && len - left < TILE) return false;
+				e.jump_from = e.pos;
+				e.jump_to = at.toward(e.pts[i], left);
+				e.jump_next = i;
+				e.jump_length = far;
+				e.angle = (e.jump_to - e.pos).angle();
+				return true;
+			}
+			left -= len;
+			at = e.pts[i];
+		}
+		return false;
+	}
+	bool jumps(Enemy &e) {
+		const double CROUCH = 0.35, JUMP = 0.75;
+		if (e.jump_t <= 0) {
+			e.jump_in -= dt;
+			if (e.jump_in > 0 || !aim_jump(e)) return false;
+			e.jump_t = CROUCH + JUMP;
+			return true;
+		}
+		e.jump_t -= dt;
+		double flight = JUMP - e.jump_t;
+		if (flight < 0) return true;
+		if (!e.airborne) {
+			e.airborne = true;
+			if (!held.empty()) erase(held, &e);
+		}
+		e.pos = e.jump_from + (e.jump_to - e.jump_from) * (float)std::clamp(flight / JUMP, 0.0, 1.0);
+		if (e.jump_t > 0) return true;
+		e.airborne = false;
+		e.pos = e.jump_to;
+		e.next = e.jump_next;
+		e.travelled += (float)e.jump_length;
+		e.jump_t = 0;
+		e.jump_in = e.data->jump_every;
+		e.angle = (e.pts[e.next] - e.pos).angle();
+		enter(e);
+		return false;
 	}
 	float behind_stone(Enemy &e, float step) {
 		float room = INFINITY;
@@ -978,7 +1052,7 @@ struct Game {
 		if (to.dot(way) > 0 && to.dot(way) < edge && std::fabs(to.cross(way)) < 30) e.shove = std::max(e.shove, (double)(edge - to.dot(way)));
 	}
 	bool knock_back(Enemy &e, double pixels) {
-		if (e.shove_rest > 0 || e.data->boss) return false;
+		if (e.shove_rest > 0 || e.data->boss || e.jump_t > 0) return false;
 		e.shove = pixels;
 		e.shove_rest = 3.0;
 		e.dizzy = 1.3;
@@ -1075,6 +1149,7 @@ struct Game {
 			walk_back(e, (float)back);
 			return;
 		}
+		if (e.data->jump_tiles > 0 && jumps(e)) return;
 		if (e.data->screech > 0) {
 			// SCREECH_TIME 1.2 s, SCREECH_REACH 5 polí (enemy.gd)
 			if (e.screeching > 0) {
@@ -1132,7 +1207,7 @@ struct Game {
 	}
 
 	// ----- jednotky: boj -----
-	bool can_hit(const Unit &u, const Enemy &e) const { return u.data->projectile_speed > 0 || !e.data->flying; }
+	bool can_hit(const Unit &u, const Enemy &e) const { return u.data->projectile_speed > 0 ? !e.under : !e.data->flying && !e.airborne; }
 	float reach_to(const Unit &u, const Enemy &e) const {
 		float reach = (float)(attack_range(u) * TILE);
 		if (u.data->projectile_speed > 0) return reach + (float)e.data->radius;
@@ -1152,7 +1227,7 @@ struct Game {
 		bool shooter = u.data->projectile_speed > 0, best_flies = false;
 		float range = (float)(attack_range(u) * TILE);
 		for (Enemy *e : all) {
-			if (!e->alive || e->covered || (!shooter && e->data->flying)) continue;
+			if (!e->alive || e->covered || !can_hit(u, *e)) continue;
 			float far = range + 64.0f;  // víc než poloměr i půl těla
 			float d2 = u.pos.dist2(e->pos);
 			if (d2 > (far + 64.0f) * (far + 64.0f)) continue;
@@ -1394,7 +1469,7 @@ struct Game {
 		if (approx(p.pos, p.aim)) { land(p); p.gone = true; }
 	}
 	void land(Shot &p) {
-		bool alive = p.target && p.target->alive;
+		bool alive = p.target && p.target->alive && !p.target->under;
 		if (p.slow > 0 && alive) slow_thrown(*p.target, p.slow, p.slow_time);
 		if (p.drop) leave_behind(p);
 		if (p.blast) explode(p);
@@ -1402,8 +1477,8 @@ struct Game {
 			vector<Enemy *> copy = all;
 			float r = (float)(p.splash * TILE);
 			for (Enemy *e : copy)
-				if (e->alive && p.pos.dist(e->pos) <= r) take_damage(*e, p.damage);
-		} else if (p.target && p.target->alive) {
+				if (e->alive && !e->under && p.pos.dist(e->pos) <= r) take_damage(*e, p.damage);
+		} else if (p.target && p.target->alive && !p.target->under) {
 			Enemy &v = *p.target;
 			if (p.fire) afflict(v, true, p.damage * 0.5, 3.0);
 			take_damage(v, p.damage);
@@ -1415,7 +1490,7 @@ struct Game {
 	void explode(Shot &p) {
 		vector<Enemy *> copy = all;
 		for (Enemy *e : copy) {
-			if (!e->alive || e->covered || (e != p.target && p.pos.dist(e->pos) > (float)TILE)) continue;
+			if (!e->alive || e->covered || e->under || (e != p.target && p.pos.dist(e->pos) > (float)TILE)) continue;
 			if (p.fire && e == p.target) afflict(*e, true, p.damage * 0.5, 3.0);
 			take_damage(*e, p.damage * (e == p.target ? 2.0 : 0.5));
 		}
@@ -1434,7 +1509,7 @@ struct Game {
 	}
 	void fly_through(Shot &p) {
 		auto was_hit = [&](Enemy *e) { return std::find(p.hit.begin(), p.hit.end(), e) != p.hit.end(); };
-		if (p.target && p.target->alive && !was_hit(p.target)) p.dir = p.pos.dir(p.target->pos);
+		if (p.target && p.target->alive && !p.target->under && !was_hit(p.target)) p.dir = p.pos.dir(p.target->pos);
 		else if (p.dir.x == 0 && p.dir.y == 0) p.dir = p.pos.dir(p.aim);
 		if (p.dir.x == 0 && p.dir.y == 0) { p.gone = true; return; }
 		V2 from = p.pos;
@@ -1442,7 +1517,7 @@ struct Game {
 		p.flown += p.speed * dt;
 		vector<Enemy *> copy = all;
 		for (Enemy *e : copy) {
-			if (!e->alive || e->covered || was_hit(e)) continue;
+			if (!e->alive || e->covered || e->under || was_hit(e)) continue;
 			if (closest_on_segment(e->pos, from, p.pos).dist(e->pos) > e->data->radius + 8.0) continue;
 			p.hit.push_back(e);
 			if (p.fire) afflict(*e, true, p.damage * 0.5, 3.0);
@@ -1464,7 +1539,7 @@ struct Game {
 				p.tick = 0.2;
 				vector<Enemy *> copy = all;
 				for (Enemy *e : copy)
-					if (e->alive && !e->data->flying && e->pos.dist(p.pos) <= 46.0f) sicken(*e, 0.4, 0.5, p.power * 0.08);
+					if (e->alive && !e->data->flying && !e->airborne && e->pos.dist(p.pos) <= 46.0f) sicken(*e, 0.4, 0.5, p.power * 0.08);
 			}
 		}
 	}
@@ -1474,7 +1549,7 @@ struct Game {
 		double front = std::min(k.age * 620.0, length);
 		vector<Enemy *> copy = all;
 		for (Enemy *e : copy) {
-			if (!e->alive || e->covered || std::find(k.hit.begin(), k.hit.end(), e) != k.hit.end()) continue;
+			if (!e->alive || e->covered || e->under || std::find(k.hit.begin(), k.hit.end(), e) != k.hit.end()) continue;
 			V2 to = e->pos - k.pos;
 			float far = to.len();
 			if (far > front + e->data->radius) continue;
@@ -1522,6 +1597,8 @@ struct Game {
 				for (int j = 0; j < e.escort_count; j++) queue.push_back(e.escort);
 			}
 		}
+		for (auto &v : visits)
+			if (v.first == wave) queue.insert(queue.begin() + rng.i(queue.size() + 1), d.enemy(v.second));
 		for (auto &g : map.rare)
 			if (wave >= g.from && rng.f() < g.chance) queue.insert(queue.begin() + rng.i(queue.size() + 1), d.enemy(g.name));
 		// vyřazení vlků a divočáků v pozdních vlnách
@@ -1695,7 +1772,7 @@ struct Game {
 				V2 at(map.geyser_x * TILE, map.geyser_y * TILE);
 				vector<Enemy *> copy = all;
 				for (Enemy *e : copy)
-					if (e->alive && !e->data->flying && e->pos.dist(at) <= map.geyser_reach * TILE) take_damage(*e, 30.0 + wave * 6.0);
+					if (e->alive && !e->data->flying && !e->airborne && e->pos.dist(at) <= map.geyser_reach * TILE) take_damage(*e, 30.0 + wave * 6.0);
 			}
 		}
 		// Uzly přidané během snímku se hýbou až od příštího (jako v Godotu).

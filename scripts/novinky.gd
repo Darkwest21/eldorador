@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[164, "Brod má nová zvířata: vydru, tapíra, pakoně, buvola, obřího raka, varana, obří ropuchu, čápy, plameňáky a vzácného orla. Boss je aligátor. Hroch a krokodýl se ve vodě potopí. V Soutěsce létá méně zvířat."],
 	[163, "Střelci mají kratší dostřel, hlavně kámen a prak. Na Brodu tlapky na začátku běží oběma cestami."],
 	[162, "Brod má plynulou řeku a víc detailů. Přibyla žába, ryba v řece a něco v dutém stromě."],
 	[161, "Pravěk má delší cestu a jeskyni. Brod je bez jeskyně, zvířata v něm jsou silnější."],

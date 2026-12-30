@@ -820,9 +820,11 @@ func _hit_around(center: Vector2, amount: float) -> void:
 			enemy.take_damage(amount)
 
 
-## Na letící dosáhnou jen ti, kdo střílejí nebo házejí.
+## Na letící dosáhnou jen ti, kdo střílejí nebo házejí; na potopené jen boj zblízka.
 func _can_hit(enemy: Enemy) -> bool:
-	return data.projectile_speed > 0.0 or not enemy.data.flying
+	if data.projectile_speed > 0.0:
+		return not enemy.under
+	return not enemy.data.flying and not enemy.airborne
 
 
 ## Vybere nepřítele v dosahu, který je nejblíž základně.

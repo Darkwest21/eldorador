@@ -32,7 +32,7 @@ var _extra := 0
 var _gap := 0.0
 const EXTRA := 2
 ## Od které vlny slabá zvířata přestanou chodit. Jejich odměny dostanou ta zbylá.
-const RETIRE := {"wolf": 12, "boar": 16, "dingo": 12, "hyena": 16}
+const RETIRE := {"wolf": 12, "boar": 16, "dingo": 12, "hyena": 16, "vydra": 12, "tapir": 16}
 const GAP := 0.3
 const ESCORT_GAP := 0.45
 ## Mapa může posunout, od které vlny kdo chodí (0 = vůbec).
@@ -47,6 +47,18 @@ const BOSS_WAIT := 5.0
 var growth := -1.0
 var late_growth := -1.0
 var rare: Dictionary = {}
+## Vzácní, kteří za hru přijdou jen párkrát: jméno -> čísla vln (losuje se na začátku).
+var visits: Dictionary = {}
+
+
+## Z mapy "seldom": jméno -> [nejméně, nejvíc, od vlny, do vlny].
+func plan_visits(seldom: Dictionary) -> void:
+	visits = {}
+	for name: String in seldom:
+		var rule: Array = seldom[name]
+		var free: Array = range(int(rule[2]), int(rule[3]) + 1)
+		free.shuffle()
+		visits[name] = free.slice(0, randi_range(int(rule[0]), int(rule[1])))
 
 
 func setup(config: GameConfig) -> void:
@@ -130,6 +142,10 @@ func _regular() -> Array[EnemyData]:
 	for guest: String in rare:
 		if wave >= int(rare[guest][0]) and randf() < float(rare[guest][1]):
 			queue.insert(randi() % (queue.size() + 1), load("res://data/enemies/%s.tres" % guest))
+	for guest: String in visits:
+		for at: Variant in visits[guest]:
+			if int(at) == wave:
+				queue.insert(randi() % (queue.size() + 1), load("res://data/enemies/%s.tres" % guest))
 	return queue
 
 
@@ -263,7 +279,7 @@ func hp_multiplier(number: int) -> float:
 
 
 func to_save() -> Dictionary:
-	return {"wave": wave, "countdown": countdown, "extra": _extra,
+	return {"wave": wave, "countdown": countdown, "extra": _extra, "visits": visits,
 		"streams": _streams.map(func(stream: Dictionary) -> Dictionary: return {
 			"wave": stream["wave"], "timer": stream["timer"], "quick": stream.get("quick", 0), "pay": stream.get("pay", 1.0),
 			"queue": stream["queue"].map(func(data: EnemyData) -> String: return data.resource_path)})}
@@ -273,6 +289,8 @@ func from_save(state: Dictionary) -> void:
 	wave = maxi(int(_number(state, "wave", wave)), 0)
 	countdown = _number(state, "countdown", countdown)
 	_extra = int(state.get("extra", 0))
+	if state.get("visits") is Dictionary:
+		visits = state["visits"]
 	if wave == 0:
 		countdown = -1.0
 	_streams.clear()

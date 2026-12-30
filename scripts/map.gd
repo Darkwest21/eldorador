@@ -210,7 +210,10 @@ func pick_route(wave: int, flying: bool) -> String:
 func apply_terrain(enemy: Enemy, cell: Vector2i) -> void:
 	if enemy.data.flying:
 		return
-	enemy.pace = 0.6 if _ford.has(cell) else 0.5 if _tar.has(cell) else 1.0
+	var wet := _ford.has(cell)
+	enemy.pace = (enemy.data.water_speed if enemy.data.water_speed > 0.0 else 0.6) if wet else 0.5 if _tar.has(cell) else 1.0
+	if enemy.data.dives:
+		enemy.dive(wet)
 	enemy.covered = _tunnel.has(cell)
 
 
