@@ -54,6 +54,8 @@ var game_over: bool = false
 var village: bool = false
 ## V téhle obraně už se výhra ukázala.
 var _won := false
+## Boss poslední vlny padl: vlny jdou posílat bez omezení, i když na poli ještě někdo je.
+var _beaten := false
 ## Hříčky na ťukání do mapy, na hru vliv nemají.
 var _hricky: Hricky
 var _quaking: Tween
@@ -662,7 +664,7 @@ func _process(delta: float) -> void:
 		hud.show_lost()
 	if _unsaved >= AUTOSAVE:
 		_save(true)
-	waves.last = 0 if _won else int(map.info["goal"])
+	waves.last = 0 if _won or _beaten else int(map.info["goal"])
 	Enemy.endless = waves.wave > waves.goal
 	_show_ways()
 	hud.set_wave(waves.wave, waves.countdown, not waves.can_send())
@@ -1220,6 +1222,7 @@ func _boss_test() -> void:
 	lives = _max_lives()
 	_show_lives()
 	_won = false
+	_beaten = false
 	waves.jump_to(int(map.info["goal"]))
 
 
@@ -1361,6 +1364,9 @@ func _offer_tips() -> void:
 
 
 func _on_enemy_died(enemy: Enemy) -> void:
+	if enemy.data.boss and waves.wave >= int(map.info["goal"]):
+		_beaten = true
+		waves.last = 0
 	hud.offer_tip("maso")
 	economy.add(enemy.bounty)
 	if enemy.bounty > 0:
@@ -1519,7 +1525,7 @@ func _save(aside: bool = false) -> void:
 	var state := {
 		"food": economy.food, "lives": lives, "placed": placed,
 		"enemies": Enemy.all.map(func(enemy: Enemy) -> Dictionary: return enemy.to_save()),
-		"waves": waves.to_save(), "eko": eko.to_save(), "battle": map.to_save(), "lines": line_steps, "won": _won,
+		"waves": waves.to_save(), "eko": eko.to_save(), "battle": map.to_save(), "lines": line_steps, "won": _won, "beaten": _beaten,
 		"night": _night.to_save(), "ranks": 2,
 	}
 	if aside:
@@ -1553,6 +1559,7 @@ func _load(state: Dictionary) -> void:
 		variant = _new_variant()
 	map.load_map(saved_map, variant)
 	_won = bool(state.get("won", false))
+	_beaten = bool(state.get("beaten", false))
 	map.restore(battle.get("cleared", []) if battle.get("cleared") is Array else [], battle.get("digging", []) if battle.get("digging") is Array else [])
 	lives = clampi(int(state.get("lives", lives)), 1, _max_lives())
 	_show_lives()

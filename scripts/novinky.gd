@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[152, "Drobné opravy."],
 	[151, "Drobné úpravy."],
 	[150, "Při přesunu se první ťuknutím ukáže duch s dosahem, druhým se přesune. Nové balvany na mapě a hezčí balvan od trebuchetu."],
 	[149, "Velké stroje jsou menší. Rakety se teď jmenují Vosí hnízdo."],

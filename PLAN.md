@@ -607,3 +607,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 151 (30. 12. 2026)
 - Po dohrání mapy (poražený boss) není limit na posílání vln. Hráči se to neoznamuje. Během mapy zůstávají nejvýš 2 vlny navíc.
+
+## Verze 152 (30. 12. 2026)
+- Oprava: limit vln mizí hned po poražení bosse poslední vlny (ne až po vyčištění pole). Uloženo jako "beaten".
