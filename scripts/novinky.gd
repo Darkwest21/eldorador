@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[158, "Rychlost je posuvná pilulka a přibyla rychlost 1,5×."],
 	[157, "Maso pod počítadlem ukazuje stejné číslo jako u padlého zvířete."],
 	[156, "Přesun: jednotka shoří na popel a na novém místě se objeví s bleskem."],
 	[155, "Přesouvaná jednotka je vidět jako duch. Po nové hře začínají stopy u vstupu."],

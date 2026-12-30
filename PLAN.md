@@ -630,3 +630,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 157 (30. 12. 2026)
 - +maso pod počítadlem se v boji nesčítá, je stejné jako u padlého zvířete.
+
+## Verze 158 (30. 12. 2026)
+- Rychlost: posuvná pilulka (posuvna_pilulka.gd), nová rychlost 1,5×.

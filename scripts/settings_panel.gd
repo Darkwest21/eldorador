@@ -1,5 +1,7 @@
 class_name SettingsPanel
 extends ColorRect
+
+const SpeedPill := preload("res://scripts/posuvna_pilulka.gd")
 ## Nastavení. Aktualizace jsou vždycky úplně dole.
 
 signal closed
@@ -21,7 +23,7 @@ var _game_row: HBoxContainer
 var _defence_again: Button
 var _sure := false
 var _pulse: Tween
-var _speed_buttons: Array[Button] = []
+var _speed_pill: SpeedPill
 var _graphics: PanelContainer
 var _fps_free: Button
 var _fps_field: LineEdit
@@ -74,18 +76,9 @@ func setup(updater: Updater) -> void:
 	var speeds := _line(box, "ico_set_speed", "Rychlost")
 	# Řádek sám není tlačítko, jinak po ťuknutí na slovo jen problikne.
 	speeds.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for value in Settings.SPEEDS:
-		var button := _button(speeds.get_child(0), ("%s×" % str(value).trim_suffix(".0")).replace(".", ","))
-		button.toggle_mode = true
-		button.custom_minimum_size = Vector2(68, 46)
-		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		button.add_theme_font_size_override("font_size", 22)
-		for state in ["normal", "hover", "pressed"]:
-			var style: StyleBoxFlat = button.get_theme_stylebox(state).duplicate()
-			style.set_content_margin_all(4)
-			button.add_theme_stylebox_override(state, style)
-		button.pressed.connect(_set_speed.bind(value))
-		_speed_buttons.append(button)
+	_speed_pill = SpeedPill.new()
+	_speed_pill.chosen.connect(_set_speed)
+	speeds.get_child(0).add_child(_speed_pill)
 	_set_speed(Settings.speed)
 	_switch_line(box, "ico_set_sound", "Zvuky", Settings.sound,
 		func(on: bool) -> void: Settings.sound = on)
@@ -336,8 +329,7 @@ func close() -> void:
 
 func _set_speed(value: float) -> void:
 	Settings.speed = value
-	for i in _speed_buttons.size():
-		_speed_buttons[i].button_pressed = is_equal_approx(Settings.SPEEDS[i], value)
+	_speed_pill.show_value(value)
 
 
 func _show_update() -> void:
