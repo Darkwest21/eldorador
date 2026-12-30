@@ -660,3 +660,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Soutěska: z létajících jen papoušek a marabu.
 - Brod hp 0.61 -> 0.46, aby byl s novými zvířaty zhruba stejně těžký jako dřív (simulace: 3 % výher vs. 4 %).
 - Simulátor umí nové schopnosti i vzácné hosty.
+
+## Verze 165 (30. 12. 2026)
+- Brod: nově nakreslená vydra a varan (chůze, ležící tělo, lebka).

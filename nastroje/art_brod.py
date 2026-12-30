@@ -37,8 +37,6 @@ def Q(coat, dark, light, body, legs, spread, face, hoof=False, tail='short', ear
 
 
 QUADS.update({
-    'vydra': Q('#6b4a30', '#3b2819', '#d9c4a0', [(16, 32), (19, 28), (27, 26.5), (37, 27), (43, 26.5), (47, 29)], (4.8, 3.5, 3.1), 0.82,
-               [(44, 28), (48, 26.2), (54, 26.6), (59, 28.4), (61, 30.6)], tail='long', ear=(6, 0.5)),
     'tapir': Q('#2e2a2c', '#17141a', '#e6e2da', [(10, 32), (12, 25), (20, 21), (30, 21.5), (39, 22), (45, 27)], (7.4, 4.5, 3.7), 1.02,
                [(43, 27), (48, 25), (54, 27), (58, 29), (60, 31)], hoof=True, ear=(7, 0.9), nose='#17141a'),
     'pakun': Q('#6c6e72', '#22201e', '#b9b9b4', [(12, 32), (14, 27), (21, 26), (29, 25.5), (36, 19.5), (43, 22), (47, 28)], (5.8, 3.0, 2.4), 1.0,
@@ -52,13 +50,6 @@ QUADS.update({
 def quad_extra(s, name, p):
     """Vrací (na těle, na hlavě)."""
     body = head = ''
-    if name == 'vydra':
-        body += shape(sym([(18, 32), (26, 30.2), (40, 30.6), (46, 31)]), '#8a6644', 0, o=0.7)
-        head += shape(sym([(52, 32), (55, 28.4), (60, 29.4), (61, 31.9)]), '#d9c4a0', 0)
-        head += ell(61, 32, 1.5, 1.9, '#1a130d', 0.4)
-        twitch = move(p, 0.0, 0.8)
-        for k in (-1, 1):
-            head += ''.join(line(f'M57 {32 + k * 3} l6 {k * (2 + i * 2 + twitch * .4):.2f}', '#efe6d0', 0.45) for i in range(3))
     if name == 'tapir':
         body += shape(sym([(17, 32), (18, 23.5), (26, 20.8), (34, 22.6), (33, 31.9)]), s.ball('#e6e2da'), 0.7)
         body += fur(sym([(19, 32), (20, 25), (27, 22.5), (32, 25)]), 30, ['#bdb7ab', '#f6f3ec'], 1.8, backward, 0.45, 5)
@@ -95,10 +86,6 @@ def brod_top(name, p):
 
 def brod_dead(name):
     s, o = quad_dead(name)
-    if name == 'vydra':
-        o += shape([(52, 44), (57, 42), (61, 45.5), (59, 48), (53, 47)], '#d9c4a0', 0)
-        o += ''.join(line(f'M58 46 l{dx} {dy}', '#efe6d0', 0.45) for dx, dy in ((5, -2), (5, 1), (4, 4)))
-        o += ell(60.6, 46, 1.6, 1.7, '#1a130d', 0.4)
     if name == 'tapir':
         o += shape([(20, 21.6), (33, 20.6), (35, 37.6), (22, 38.6)], s.ball('#e6e2da'), 0.7)
         o += shape(tube([(58, 45), (62, 49), (61, 53)], [5.6, 3.8, 2.4]), s.ball('#3a3438'), 0.8)
@@ -116,8 +103,6 @@ def brod_skull(name):
         o = ''.join(shape(side(tube([(27, 28), (24, 20), (27, 15.5), (33, 16)], [4.0, 3.0, 2.0, 0.6])), s.ball('#d6c8a8'), 0.8) for side in SIDES) + o
     if name == 'buvol':
         o = ''.join(shape(side(tube([(27, 28), (23, 19), (17, 13), (10, 12), (5, 16)], [6.4, 5.0, 3.6, 2.2, 0.7])), s.ball('#c4b79a'), 0.9) for side in SIDES) + o
-    if name == 'vydra':
-        o += both(lambda f: poly(f([(48, 29), (54, 27), (50, 30.6)]), IVORY, 0.5))
     if name == 'tapir':
         o += shape(tube([(55, 32), (59, 32)], [4.0, 2.0]), s.ball(BONE), 0.8)
     return s, o
@@ -198,62 +183,195 @@ def rak_skull():
     return s, o
 
 
+# ---------- VYDRA ----------
+OT, OT_DARK, OT_LIGHT, OT_CREAM = '#6e4a2c', '#34200f', '#a57a4e', '#e3cfa8'
+
+
+def otter_paw(s, x, y, ang, size=1.0):
+    """Plovací tlapka: blána a čtyři prsty."""
+    o = ''
+    pts = [(x - 1.8 * size, y)]
+    for k in (-48, -16, 16, 48):
+        a = math.radians(ang + k)
+        pts.append((x + math.cos(a) * 5.4 * size, y + math.sin(a) * 5.4 * size))
+        a2 = math.radians(ang + k + 16)
+        if k < 48:
+            pts.append((x + math.cos(a2) * 3.6 * size, y + math.sin(a2) * 3.6 * size))
+    o += poly(pts, s.ball('#3d2613'), 0.8)
+    for k in (-48, -16, 16, 48):
+        a = math.radians(ang + k)
+        o += line(f'M{x:.2f} {y:.2f} L{x + math.cos(a) * 4.6 * size:.2f} {y + math.sin(a) * 4.6 * size:.2f}', '#1f1208', 0.6, 0.8)
+        o += ell(x + math.cos(a) * 5.4 * size, y + math.sin(a) * 5.4 * size, 0.55, 0.55, '#efe6d0')
+    return o
+
+
+def vydra_top(p):
+    """Vlní celým tělem, tlustý ocas kormidluje, hlava zůstává rovně."""
+    s = Svg()
+    wave = lambda x: 0.0 if p is None else math.sin(p * math.tau + x * 0.105) * max(0.0, 48 - x) * 0.11
+    o = ''.join(ell(x, 33 + wave(x), rx, ry, '#000', 0, 0.16) for x, rx, ry in ((14, 14, 5), (33, 17, 12), (50, 11, 9)))
+    for hip, foot, ang, shift in (((43, 25), (47, 15.5), -38, 0.0), ((43, 39), (47, 48.5), 38, 0.5),
+                                  ((22, 25), (17, 15), -128, 0.5), ((22, 39), (17, 49), 128, 0.0)):
+        step = move(p, shift, 4.6)
+        yy = wave(hip[0])
+        knee = ((hip[0] + foot[0]) / 2 + step * .5 + 1, (hip[1] + foot[1]) / 2 + yy)
+        end = (foot[0] + step, foot[1] + yy * .6)
+        o += shape(tube([(hip[0], hip[1] + yy + (4 if hip[1] < 32 else -4)), knee, end], [9.0, 6.0, 4.2]), s.ball(shade(OT, -0.18)), 0.9)
+        o += otter_paw(s, end[0], end[1], ang, 1.05)
+    tail = [(x, 32 + wave(x)) for x in (22, 15, 8, 1, -5)]
+    o += shape(tube(tail, [14, 10, 6.8, 4.2, 1.6]), s.back(OT), 1.0)
+    o += line('M' + ' L'.join(f'{x} {y:.2f}' for x, y in tail), OT_DARK, 1.0, 0.55)
+    upper = [(17, 32), (20, 23.5), (27, 21.5), (33, 24.2), (40, 22.6), (46, 23), (50, 26)]
+    body = [(x, y + wave(x)) for x, y in sym(upper)]
+    o += shape(body, s.back(OT), 1.15)
+    o += fur(body, 150, [OT_DARK, OT_LIGHT], 2.6, backward, 0.5, 21)
+    # mokrý lesk na hřbetě
+    o += line(f'M22 {27.5 + wave(22):.2f} Q30 {25.5 + wave(30):.2f} 34 {27.6 + wave(34):.2f} M37 {26.6 + wave(37):.2f} Q42 {25.6 + wave(42):.2f} 46 {27 + wave(46):.2f}', '#e9d3b0', 1.1, 0.65)
+    bob = move(p, 0.15, 0.7)
+    head = ''
+    for side in (-1, 1):
+        y = 32 + side * 8.6
+        head += ell(47.5, y, 2.9, 2.9, s.ball(OT), 0.9) + ell(47.9, y, 1.4, 1.4, '#2a170a')
+    skull_shape = sym([(44, 32), (45, 25), (50, 22.8), (55.5, 24.6), (60, 27), (63.5, 29.4)])
+    head += shape(skull_shape, s.ball(OT), 1.1) + fur(skull_shape, 30, [OT_DARK, OT_LIGHT], 1.6, backward, 0.45, 4)
+    head += shape(sym([(54, 32), (54.5, 26), (58, 26.6), (62, 28.6), (64, 30.4)]), s.ball(OT_CREAM), 0, o=0.95)
+    for side in (-1, 1):
+        y = 32 + side * 4.6
+        head += ell(54.6, y, 1.9, 1.7, '#140c06', 0.5) + ell(55.2, y - 0.6, 0.6, 0.55, '#fff')
+        head += line(f'M52.4 {y - side * .2 - 2.0:.2f} q2.4 -0.8 4.4 0.6' if side < 0 else f'M52.4 {y + 2.0:.2f} q2.4 0.8 4.4 -0.6', OT_DARK, 0.8)
+    head += shape([(61, 29.4), (63.6, 29.2), (66, 32), (63.6, 34.8), (61, 34.6), (62, 32)], '#1c100a', 0.6) + ell(63.4, 30.6, 0.7, 0.45, '#8d7460')
+    twitch = move(p, 0.0, 1.2)
+    for side in (-1, 1):
+        for i, (dx, dy) in enumerate(((7.0, 4.6), (5.4, 7.4), (3.0, 9.4))):
+            x0, y0 = 60.5 - i * 1.0, 32 + side * (3.4 + i * .5)
+            head += line(f'M{x0} {y0} q{dx * .6:.1f} {side * dy * .35:.1f} {dx:.1f} {side * (dy + twitch * .4):.2f}', '#f4ecd8', 0.55, 0.95)
+            head += ell(x0, y0, 0.35, 0.35, OT_DARK)
+    return s, o + at(0, head, bob + wave(50) * .3)
+
+
+def vydra_dead():
+    s = Svg()
+    o = ell(29, 40, 32, 13, '#000', 0, 0.16)
+    for hip, foot, ang in (((22, 37), (15, 51), 100), ((41, 37), (47, 50), 80)):
+        o += shape(tube([hip, foot], [8.0, 4.2]), s.ball(shade(OT, -0.3)), 0.9) + otter_paw(s, foot[0], foot[1], ang)
+    o += shape(tube([(20, 31), (10, 31), (2, 35), (-4, 42)], [14, 9, 5.4, 1.8]), s.ball(OT), 1.0)
+    body = [(15, 27), (23, 21), (34, 23), (43, 21.5), (50, 28), (47, 39), (34, 41), (21, 39)]
+    o += shape(body, s.ball(OT), 1.1) + shape([(20, 35), (31, 33), (45, 34), (43, 39.4), (31, 40), (22, 38.4)], s.ball(OT_CREAM), 0)
+    o += fur(body, 90, [OT_DARK, OT_LIGHT], 2.4, lambda x, y: math.pi + 0.1, 0.5, 8)
+    for x, y in ((24, 16), (43, 17)):
+        o += shape(tube([(x + (3 if x < 30 else -3), 27), (x, y)], [7.0, 3.8]), s.ball(OT), 0.9) + otter_paw(s, x, y, -90, .9)
+    o += ell(47, 27, 2.8, 2.8, s.ball(OT), 0.9)
+    head = [(45, 30), (51, 27.5), (58, 31), (64, 38), (62.5, 43.5), (55, 43), (47, 39)]
+    o += shape(head, s.ball(OT), 1.1) + shape([(53, 41), (57, 37), (63, 39.4), (62, 43), (56, 43)], s.ball(OT_CREAM), 0)
+    o += closed_eye(53, 34, 1.2) + ell(63.4, 39.4, 1.8, 2.0, '#1c100a', 0.5) + line('M58 42.4 q2 3 5 2.6', '#d8607a', 1.3)
+    o += ''.join(line(f'M60 41 l{dx} {dy}', '#f4ecd8', 0.5) for dx, dy in ((6, -1), (6, 3), (4, 6)))
+    return s, o
+
+
+def vydra_skull():
+    s = Svg()
+    o = ell(33, 39, 25, 11, '#000', 0, 0.16)
+    head = sym([(14, 32), (15, 22), (25, 19), (36, 22), (45, 26), (54, 27), (58, 31.9)])
+    o += shape(head, s.ball(BONE), 1.3)
+    for side in (-1, 1):
+        o += ell(39, 32 + side * 5.6, 4.4, 3.6, '#2b1d12', 0.6) + ell(54.6, 32 + side * 1.6, 1.2, 0.9, '#2b1d12')
+        o += poly([(48, 32 + side * 5), (50, 32 + side * 9.4), (52, 32 + side * 4.4)], IVORY, 0.5)
+        o += poly([(43, 32 + side * 7), (44.4, 32 + side * 9.6), (46, 32 + side * 6.4)], IVORY, 0.4)
+    o += line('M17 32 L28 32 L31 34 L50 32', '#8d8266', 0.8)
+    return s, o
+
+
 # ---------- VARAN ----------
-VARAN, VARAN_DARK, VARAN_LIGHT = '#6f6a48', '#39361f', '#b9a85a'
+VARAN, VARAN_DARK, VARAN_LIGHT = '#4f5433', '#20230f', '#e2c552'
+
+
+def varan_claws(x, y, ang):
+    o = ''
+    for k in (-46, -15, 15, 46):
+        a = math.radians(ang + k)
+        mx, my = x + math.cos(a) * 4.4, y + math.sin(a) * 4.4
+        tx, ty = mx + math.cos(a + math.radians(24 if k > 0 else -24)) * 2.8, my + math.sin(a + math.radians(24 if k > 0 else -24)) * 2.8
+        o += line(f'M{x:.2f} {y:.2f} L{mx:.2f} {my:.2f}', O, 2.4) + line(f'M{x:.2f} {y:.2f} L{mx:.2f} {my:.2f}', '#5d6238', 1.2)
+        o += line(f'M{mx:.2f} {my:.2f} L{tx:.2f} {ty:.2f}', '#e8ddc0', 1.0)
+    return o
+
+
+def ocellus(x, y, r):
+    return ell(x, y, r, r * .9, VARAN_DARK) + ell(x, y, r * .66, r * .6, VARAN_LIGHT) + ell(x + r * .1, y, r * .24, r * .22, VARAN_DARK)
 
 
 def varan_top(p):
+    """Mohutný ještěr: tělo do S, silné nohy s drápy, dlouhý pruhovaný ocas a rozeklaný jazyk."""
     s = Svg()
-    o = ell(31, 36, 28, 11, '#000', 0, 0.18)
-    wave = lambda x: 0.0 if p is None else math.sin(p * math.tau + x * 0.11) * max(0.0, 40 - x) * 0.14
-    for hip, knee, foot, shift in (((38, 28), (43, 19), (50, 17), 0.0), ((38, 36), (40, 46), (47, 49), 0.5),
-                                   ((24, 28), (22, 18), (29, 15), 0.5), ((24, 36), (18, 45), (24, 49), 0.0)):
-        step, sway = move(p, shift, 5.0), wave(hip[0])
-        pts = [(hip[0], hip[1] + sway), (knee[0] + step * .5, knee[1] + sway * .5), (foot[0] + step, foot[1])]
-        o += shape(tube(pts, [6.6, 4.4, 3.2]), s.ball(shade(VARAN, -0.15)), 0.8)
-        for k in (-2.6, -0.4, 2.0):
-            o += line(f'M{pts[2][0]:.2f} {pts[2][1]:.2f} l4.2 {k}', O, 1.5) + line(f'M{pts[2][0]:.2f} {pts[2][1]:.2f} l3.6 {k * .9:.2f}', VARAN, 0.6)
-    tail = [(x, y + wave(x)) for x, y in ((24, 32), (16, 33), (9, 32), (1, 31))]
-    o += shape(tube(tail, [10, 6.4, 3.6, 0.8]), s.back(VARAN), 0.9)
-    body = [(x, y + wave(x)) for x, y in sym([(20, 32), (23, 26), (31, 23.5), (39, 25.5), (45, 28.5)])]
-    o += shape(body, s.back(VARAN), 1.05) + fur(body, 90, [VARAN_DARK, '#a9a374'], 1.0, lambda x, y: 1.7, 0.9, 6)
-    o += ''.join(ell(x, 32 + wave(x), 2.0, 3.6, VARAN_LIGHT, 0, 0.75) for x in (25, 31, 37))
-    o += ''.join(ell(x, 32 + wave(x), 1.3, 2.0, VARAN_LIGHT, 0, 0.65) for x in (11, 16))
-    bob = move(p, 0.15, 1.2)
-    head = shape(sym([(42, 31), (45, 28.5), (50, 27.4), (56, 29.4), (60, 31)]), s.ball(VARAN), 0.95)
-    head += line('M47 32 L57 32', VARAN_DARK, 0.6, 0.6) + both(lambda f: ell(*f([(58.4, 30.6)])[0], 0.5, 0.45, '#14110a'))
+    wave = lambda x: 0.0 if p is None else math.sin(p * math.tau + x * 0.12) * (max(0.0, 44 - x) * 0.13)
+    o = ''.join(ell(x, 34 + wave(x), rx, ry, '#000', 0, 0.16) for x, rx, ry in ((6, 14, 4), (30, 18, 13), (50, 13, 9)))
+    for hip, foot, ang, shift in (((40, 25), (47, 13), -40, 0.0), ((40, 39), (47, 51), 40, 0.5),
+                                  ((22, 25), (18, 12), -118, 0.5), ((22, 39), (18, 52), 118, 0.0)):
+        step, yy = move(p, shift, 5.0), wave(hip[0])
+        side = -1 if hip[1] < 32 else 1
+        knee = (hip[0] + (foot[0] - hip[0]) * .2 + step * .4 + (3 if foot[0] > hip[0] else -1), 32 + side * 15 + yy * .7)
+        end = (foot[0] + step, foot[1] + yy * .4)
+        o += shape(tube([(hip[0], 32 + side * 4 + yy), knee, end], [10.5, 7.0, 4.4]), s.ball(shade(VARAN, -0.08)), 1.0)
+        o += ell(knee[0], knee[1], 1.6, 1.4, VARAN_LIGHT, 0, 0.55) + varan_claws(end[0], end[1], ang)
+    tail = [(x, 32 + wave(x)) for x in (22, 15, 8, 1, -6, -12)]
+    o += shape(tube(tail, [13, 9, 6.4, 4.4, 2.6, 0.7]), s.back(VARAN), 1.0)
+    for x, w in ((14, 7.6), (6.5, 5.4), (0, 3.8), (-6, 2.2)):
+        o += line(f'M{x} {32 + wave(x) - w / 2:.2f} q2 {w / 2:.1f} 0 {w:.1f}', VARAN_LIGHT, 1.5, 0.9)
+    o += line('M' + ' L'.join(f'{x} {y:.2f}' for x, y in tail), VARAN_DARK, 1.1, 0.8)
+    upper = [(17, 32), (21, 23), (29, 20.4), (37, 22.4), (43, 25.8), (47, 27.2)]
+    body = [(x, y + wave(x)) for x, y in sym(upper)]
+    o += shape(body, s.back(VARAN), 1.2)
+    o += fur(body, 160, [VARAN_DARK, '#8b9158'], 0.6, lambda x, y: 1.6, 1.0, 6)
+    for x in (23, 29.5, 36):
+        for k in (-6.4, 0.0, 6.4):
+            o += ocellus(x + (2.2 if k == 0 else 0), 32 + k + wave(x), 1.7 if k else 2.0)
+    for x in (26.4, 33):
+        o += line(f'M{x} {22.4 + wave(x):.2f} q2.6 9.6 0 19.2', VARAN_DARK, 1.6, 0.75)
+    bob = move(p, 0.15, 1.3)
+    neck = shape(tube([(43, 32 + wave(43)), (50, 32 + bob * .5)], [11.5, 8.4]), s.back(VARAN), 1.0)
+    neck += line(f'M45.6 {27.4 + bob * .4:.2f} q1.6 4.6 0 9.2 M48.4 {28.2 + bob * .5:.2f} q1.4 3.8 0 7.6', VARAN_DARK, 0.8, 0.85)
     flick = 1.0 if p is None else max(0.0, math.sin(p * math.tau * 2))
+    head = ''
     if flick > 0.2:
-        t = 60 + 6 * flick
-        head += line(f'M59.5 32 L{t:.1f} 32 l2.2 -2.2 M{t:.1f} 32 l2.2 2.2', '#d8405a', 1.1)
-    head += eye(51, 28.8, '#e8b020', 1.0) + eye(51, 35.2, '#e8b020', 1.0)
-    return s, o + f'<g transform="translate(0 {bob:.2f})">{head}</g>'
+        t = 64.5 + 5.5 * flick
+        head += line(f'M63 32 L{t:.1f} 32 l3 -2.6 M{t:.1f} 32 l3 2.6', '#1c2250', 1.9) + line(f'M63 32 L{t:.1f} 32 l3 -2.6 M{t:.1f} 32 l3 2.6', '#5a63b8', 0.8)
+    skull_shape = sym([(47, 32), (48.5, 26.6), (53, 25), (58, 27.4), (62.6, 29), (65.4, 30.8)])
+    head += shape(skull_shape, s.ball(VARAN), 1.15)
+    head += shape(sym([(53, 32), (57, 30), (62, 30.6), (64.6, 31.9)]), s.ball('#6c7244'), 0, o=0.8)
+    for side in (-1, 1):
+        head += line(f'M50 {32 + side * 5.4} Q56 {32 + side * 4.6} 63 {32 + side * 2.4}', VARAN_LIGHT, 0.9, 0.9)
+        head += ell(53.4, 32 + side * 5.0, 2.3, 1.9, '#e8a21c', 0.7) + ell(53.8, 32 + side * 5.0, 0.8, 1.2, '#120c04') + ell(54.2, 32 + side * 4.6, 0.4, 0.35, '#fff')
+        head += line(f'M50.6 {32 + side * 6.2} q3 {side * 1.0} 6 {-side * 1.2}', VARAN_DARK, 1.1)
+        head += ell(61.6, 32 + side * 1.9, 0.75, 0.55, '#0e0c04')
+    return s, o + neck + at(0, head, bob)
 
 
 def varan_dead():
     s = Svg()
-    o = ell(32, 39, 30, 11, '#000', 0, 0.16)
-    for hip, foot in (((24, 37), (18, 50)), ((40, 37), (47, 49))):
-        o += shape(tube([hip, foot], [6.4, 3.0]), s.ball(shade(VARAN, -0.3)), 0.8)
-    o += shape(tube([(24, 31), (13, 31), (6, 36), (2, 43)], [11, 6.4, 3.4, 0.8]), s.ball(VARAN), 0.9)
-    body = [(18, 26), (27, 22), (39, 23), (46, 28), (44, 38), (32, 40), (21, 37)]
-    o += shape(body, s.ball(VARAN), 1.0) + shape([(21, 34), (32, 33), (43, 34), (40, 39), (29, 39.5), (22, 37)], s.ball('#c9bd8a'), 0)
-    o += fur(body, 60, [VARAN_DARK, '#a9a374'], 1.0, lambda x, y: 1.7, 0.9, 16)
-    for x, y in ((22, 18), (42, 19)):
-        o += shape(tube([(x + (3 if x < 30 else -3), 27), (x, y)], [5.6, 2.8]), s.ball(VARAN), 0.8)
-    o += shape([(43, 29), (49, 29), (55, 35), (61, 40), (59, 43.5), (51, 42), (45, 38)], s.ball(VARAN), 1.0)
-    o += closed_eye(49.4, 34) + line('M58 42 q3 4 7 3', '#d8405a', 1.1)
+    o = ell(29, 41, 34, 12, '#000', 0, 0.16)
+    for hip, foot, ang in (((23, 37), (15, 51), 100), ((40, 37), (47, 50), 80)):
+        o += shape(tube([hip, foot], [8.8, 4.2]), s.ball(shade(VARAN, -0.28)), 0.9) + varan_claws(foot[0], foot[1], ang)
+    tail = [(20, 31), (10, 30), (2, 34), (-4, 40), (-7, 47)]
+    o += shape(tube(tail, [13, 8.6, 5.4, 3.0, 0.8]), s.ball(VARAN), 1.0)
+    o += ''.join(line(f'M{x} {y} l1 7', VARAN_LIGHT, 1.4, 0.9) for x, y in ((9, 26.4), (2.6, 31), (-3, 37)))
+    body = [(17, 26), (27, 20.5), (39, 22), (47, 27), (45, 39), (32, 41), (20, 37)]
+    o += shape(body, s.ball(VARAN), 1.15) + shape([(20, 34), (32, 33), (44, 34), (41, 39.4), (29, 40.4), (22, 37.6)], s.ball('#d8cd92'), 0)
+    o += ''.join(ocellus(x, y, 1.6) for x, y in ((24, 26), (31, 24.4), (38, 26), (28, 30), (35, 30), (42, 30)))
+    for x, y in ((21, 16), (43, 17)):
+        o += shape(tube([(x + (4 if x < 30 else -4), 27), (x, y)], [8.0, 3.8]), s.ball(VARAN), 0.9) + varan_claws(x, y, -90)
+    o += shape([(43, 28), (50, 28), (56, 34), (65, 39), (63, 43.6), (54, 42.4), (45, 38)], s.ball(VARAN), 1.1)
+    o += closed_eye(51, 33.6, 1.2) + line('M49 37 L62 41', VARAN_LIGHT, 1.0) + line('M61 43 q3 5 8 4 l1.6 2 m-1.6 -2 l2.4 -0.4', '#4a539e', 1.2)
     return s, o
 
 
 def varan_skull():
     s = Svg()
-    o = ell(33, 38, 25, 10, '#000', 0, 0.16)
-    o += shape(sym([(12, 32), (13, 24), (21, 21.5), (29, 25), (42, 27), (52, 28.6), (57, 31)]), s.ball(BONE), 1.2)
+    o = ell(33, 39, 28, 11, '#000', 0, 0.16)
+    o += shape(sym([(8, 32), (10, 22), (19, 19.5), (28, 24), (42, 26), (54, 27.6), (62, 31)]), s.ball(BONE), 1.3)
     for side in (-1, 1):
-        o += ell(25, 32 + side * 5.2, 3.6, 2.8, '#2b1d12', 0.6) + ell(52, 32 + side * 1.4, 1.1, 0.7, '#2b1d12')
-        o += ''.join(poly([(x, 32 + side * 3.4), (x + 0.8, 32 + side * 5.6), (x + 1.6, 32 + side * 3.4)], IVORY, 0.4) for x in (33, 38, 43))
-    o += line('M15 32 L48 32', '#8d8266', 0.7)
+        o += ell(23, 32 + side * 6.2, 4.4, 3.4, '#2b1d12', 0.6) + ell(56, 32 + side * 1.7, 1.4, 0.8, '#2b1d12')
+        o += ''.join(poly([(x, 32 + side * d), (x + 0.6, 32 + side * (d + 3.0)), (x + 2.0, 32 + side * d)], IVORY, 0.45) for x, d in ((33, 6.0), (39, 5.8), (45, 5.4), (51, 4.6)))
+    o += line('M11 32 L30 32 L33 34 L54 32', '#8d8266', 0.8)
     return s, o
 
 
@@ -511,10 +629,11 @@ def walk(name, top, dead, skull, px):
     write(name + '_skull', *skull(), px=192)
 
 
-for _name, _px in (('vydra', 256), ('tapir', 320), ('pakun', 320), ('buvol', 384)):
+for _name, _px in (('tapir', 320), ('pakun', 320), ('buvol', 384)):
     walk(_name, lambda p, n=_name: brod_top(n, p), lambda n=_name: brod_dead(n), lambda n=_name: brod_skull(n), _px)
 walk('rak', rak_top, rak_dead, rak_skull, 384)
-walk('varan', varan_top, varan_dead, varan_skull, 320)
+walk('vydra', vydra_top, vydra_dead, vydra_skull, 320)
+walk('varan', varan_top, varan_dead, varan_skull, 384)
 walk('ropucha', toad_top, toad_dead, toad_skull, 384)
 walk('aligator', gator_top, gator_dead, gator_skull, 512)
 for _name, (_make, _px) in {'cap': (cap, 224), 'plamenak': (plamenak, 160), 'obri_orel': (obri_orel, 320)}.items():
