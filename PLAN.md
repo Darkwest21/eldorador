@@ -619,3 +619,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 154 (30. 12. 2026)
 - Stopy (varianta A): stojí, naskakují po 0,07 s, svítí 0,8 s, dva průchody.
 - Export her jako zip s hry.txt. Zpracovat skriptem, nečíst celé. Neověřeno, jestli appka zip přiloží.
+
+## Verze 155 (30. 12. 2026)
+- Duch přesunu: namodralý, bliká, čárkovaná cesta a rámeček.
+- Oprava: stopy po nové hře běžely za výběrem mapy.
+- Návrhy efektu přesunu (kouř, blesk, oheň) čekají na výběr.

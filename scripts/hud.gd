@@ -1858,6 +1858,10 @@ func hide_menu() -> void:
 	_appear(_stage)
 
 
+func chooser_open() -> bool:
+	return (_maps != null and _maps.visible) or (_chooser != null and _chooser.visible)
+
+
 func menu_open() -> bool:
 	return _menu.visible
 

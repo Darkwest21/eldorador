@@ -864,7 +864,12 @@ func _upgrade_all_picked() -> void:
 
 ## Na začátku mapy ukáže šipkami, kudy zvířata poběží.
 func _show_ways() -> void:
-	if not _started or village or waves.wave > 0 or not map.visible or hud.menu_open() or hud.lost_shown():
+	if not _started or village or waves.wave > 0 or not map.visible or hud.lost_shown():
+		return
+	# Za menu, výběrem mapy a načítáním stopy neběží, po odkrytí začnou od vstupu.
+	if hud.menu_open() or hud.chooser_open() or get_tree().root.has_node(Nacitam.NAME):
+		_smery.stop()
+		_shown_way = ""
 		return
 	var now := "%s:%d" % [map.id, map.variant]
 	if now != _shown_way:

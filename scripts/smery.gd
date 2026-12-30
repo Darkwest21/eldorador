@@ -50,7 +50,8 @@ func running() -> bool:
 func _process(delta: float) -> void:
 	if _age >= _time:
 		return
-	_age += delta
+	# Dlouhý snímek po načtení nesmí přeskočit začátek stopy.
+	_age += minf(delta, 0.05)
 	queue_redraw()
 
 

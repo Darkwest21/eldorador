@@ -75,10 +75,33 @@ func _draw() -> void:
 	var center := (Vector2(cell) + Vector2(0.5, 0.5)) * GameMap.TILE
 	if data is UnitData:
 		_range(center, (carried as Unit).attack_range() if carried is Unit else data.attack_range * Unit.boost_of(data), color, 0.2)
-	# Průhledný obrázek toho, co tu bude stát.
 	var size: float = data.draw_size if data is UnitData else 64.0
+	if carried != null:
+		_ghost(center, size, color)
+		return
+	# Průhledný obrázek toho, co tu bude stát.
 	draw_texture_rect(Art.of(data), Rect2(center - Vector2.ONE * size / 2.0, Vector2.ONE * size), false, Color(color, 0.7))
 	Fx.frame(self, Rect2(Vector2(cell) * GameMap.TILE, Vector2.ONE * GameMap.TILE), color, 3.0)
+
+
+## Duch přesouvané jednotky: namodralý, vznáší se a bliká, od jednotky k němu vede čárkovaná cesta.
+func _ghost(center: Vector2, size: float, color: Color) -> void:
+	var time := Time.get_ticks_msec() / 1000.0
+	var pulse := 0.5 + 0.5 * sin(time * 5.0)
+	var tint := Color(0.55, 0.85, 1.0) if valid else BAD_COLOR
+	draw_dashed_line(carried.position, center, Color(tint, 0.85), 3.0, 9.0, true, true)
+	var at := center + Vector2(0, -3.0 - 3.0 * pulse)
+	Fx.soft(self, center, 40.0, Color(tint, 0.35 + 0.2 * pulse))
+	draw_texture_rect(Art.of(data), Rect2(at - Vector2.ONE * size / 2.0, Vector2.ONE * size), false, Color(tint, 0.3 + 0.22 * pulse))
+	var half := GameMap.TILE / 2.0 - 3.0
+	var corners := [center + Vector2(-half, -half), center + Vector2(half, -half), center + Vector2(half, half), center + Vector2(-half, half)]
+	for i in 4:
+		draw_dashed_line(corners[i], corners[(i + 1) % 4], Color(color, 0.95), 3.0, 10.0, true, true)
+
+
+func _process(_delta: float) -> void:
+	if carried != null:
+		queue_redraw()
 
 
 func _range(center: Vector2, tiles: float, color: Color, alpha: float) -> void:
