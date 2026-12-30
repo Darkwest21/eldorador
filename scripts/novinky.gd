@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[157, "Maso pod počítadlem ukazuje stejné číslo jako u padlého zvířete."],
 	[156, "Přesun: jednotka shoří na popel a na novém místě se objeví s bleskem."],
 	[155, "Přesouvaná jednotka je vidět jako duch. Po nové hře začínají stopy u vstupu."],
 	[154, "Nové stopy zvířat: naskakují od vstupu a mizí. Historie her se ukládá zabalená (zip)."],

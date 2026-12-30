@@ -2453,7 +2453,8 @@ func gain(kind: String, amount: int) -> void:
 	if _gains.has(kind):
 		var last: Array = _gains[kind]
 		if is_instance_valid(last[0]):
-			if now - last[2] < 700:
+			# V boji se nesčítá: pod masem je stejné číslo jako u padlého zvířete.
+			if now - last[2] < 700 and not (kind == "food" and not _in_village):
 				amount += last[1]
 			last[0].queue_free()
 	var label := _label(_stage)

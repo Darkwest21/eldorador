@@ -627,3 +627,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 156 (30. 12. 2026)
 - Efekt přesunu E1 (efekt_presun.gd, art/ohen_presun.png z nastroje/art_ohen.py). Jednotka 0,7 s nestřílí.
+
+## Verze 157 (30. 12. 2026)
+- +maso pod počítadlem se v boji nesčítá, je stejné jako u padlého zvířete.
