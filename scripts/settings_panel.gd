@@ -25,6 +25,7 @@ var _sure := false
 var _pulse: Tween
 var _speed_pill: SpeedPill
 var _graphics: PanelContainer
+var _audio: PanelContainer
 var _fps_free: Button
 var _fps_field: LineEdit
 var _fps_note: Label
@@ -80,8 +81,10 @@ func setup(updater: Updater) -> void:
 	_speed_pill.chosen.connect(_set_speed)
 	speeds.get_child(0).add_child(_speed_pill)
 	_set_speed(Settings.speed)
-	_switch_line(box, "ico_set_sound", "Zvuky", Settings.sound,
-		func(on: bool) -> void: Settings.sound = on)
+	var audio := _line(box, "ico_set_sound", "Zvuk a hudba")
+	var more := _label(audio.get_child(0), "›", 40)
+	more.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	audio.pressed.connect(func() -> void: _audio.visible = true)
 	_switch_line(box, "ico_set_range", "Dosah jednotek", Settings.show_ranges,
 		func(on: bool) -> void: Settings.show_ranges = on)
 	_switch_line(box, "ico_set_test", "Testovací režim", Settings.test_mode,
@@ -149,6 +152,7 @@ func setup(updater: Updater) -> void:
 	_updater.changed.connect(_show_update)
 	_show_update()
 	_build_graphics()
+	_build_audio()
 
 
 ## Po prvním ťuknutí se restart roztáhne, zezlátne, pulzuje a řekne si o druhé.
@@ -232,6 +236,99 @@ func _switch_line(parent: Node, art: String, text: String, on: bool, action: Cal
 	button.toggled.connect(func(value: bool) -> void:
 		knob.queue_redraw()
 		action.call(value))
+
+
+## Podstránka se zvukem: dva posuvníky, na procenta se dá ťuknout a číslo napsat.
+func _build_audio() -> void:
+	_audio = PanelContainer.new()
+	_audio.position = Vector2(290, 8)
+	_audio.size = Vector2(700, 704)
+	_audio.visible = false
+	_audio.add_theme_stylebox_override("panel", _flat(Color(0.16, 0.19, 0.15)))
+	add_child(_audio)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24 if side in ["left", "right"] else 10)
+	_audio.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 26)
+	margin.add_child(box)
+	var head := _row(box)
+	_label(head, "Zvuk a hudba", 34).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var back := _button(head, "Zpět")
+	back.pressed.connect(func() -> void:
+		_audio.visible = false
+		Settings.save_all())
+	_volume(box, "Zvuky hry", Settings.volume_game, func(value: int) -> void: Settings.volume_game = value)
+	_volume(box, "Hudba", Settings.volume_music, func(value: int) -> void: Settings.volume_music = value)
+	var about := _label(box, "Hudba hraje v boji. Na procenta můžeš ťuknout a napsat číslo.", 22)
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _volume(parent: Node, text: String, value: int, action: Callable) -> void:
+	_label(parent, text, 28)
+	var row := _row(parent)
+	row.add_theme_constant_override("separation", 26)
+	var slider := HSlider.new()
+	slider.max_value = 100
+	slider.step = 1
+	slider.value = value
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.custom_minimum_size = Vector2(0, 60)
+	var track := _flat(Color(0.3, 0.35, 0.28))
+	var filled := _flat(Color(0.56, 0.84, 0.35))
+	for style: StyleBoxFlat in [track, filled]:
+		style.content_margin_top = 7
+		style.content_margin_bottom = 7
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", filled)
+	slider.add_theme_stylebox_override("grabber_area_highlight", filled)
+	for icon: String in ["grabber", "grabber_highlight"]:
+		slider.add_theme_icon_override(icon, _knob())
+	row.add_child(slider)
+	var field := LineEdit.new()
+	field.text = "%d %%" % value
+	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	field.max_length = 5
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.custom_minimum_size = Vector2(130, 60)
+	field.add_theme_font_size_override("font_size", 30)
+	row.add_child(field)
+	slider.value_changed.connect(func(number: float) -> void:
+		action.call(int(number))
+		if not field.has_focus():
+			field.text = "%d %%" % int(number))
+	# Při posouvání ťukne, ať je slyšet, jak to bude nahlas.
+	slider.drag_ended.connect(func(_changed: bool) -> void:
+		field.release_focus()
+		field.text = "%d %%" % int(slider.value)
+		Zvuk.play("tap")
+		Settings.save_all())
+	field.focus_entered.connect(func() -> void:
+		field.text = str(int(slider.value))
+		field.select_all.call_deferred())
+	field.text_changed.connect(func(written: String) -> void:
+		if written.strip_edges().trim_suffix("%").strip_edges().is_valid_int():
+			slider.value = clampi(written.to_int(), 0, 100))
+	var done := func() -> void:
+		field.text = "%d %%" % int(slider.value)
+		Settings.save_all()
+	field.text_submitted.connect(func(_written: String) -> void:
+		field.release_focus()
+		done.call()
+		Zvuk.play("tap"))
+	field.focus_exited.connect(done)
+
+
+## Velké kolečko na posuvníku, ať se dobře chytá prstem.
+func _knob() -> Texture2D:
+	var image := Image.create(44, 44, false, Image.FORMAT_RGBA8)
+	for y in 44:
+		for x in 44:
+			var far := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(22, 22))
+			image.set_pixel(x, y, Color(0.96, 0.92, 0.82, clampf(21.5 - far, 0.0, 1.0)))
+	return ImageTexture.create_from_image(image)
 
 
 ## Podstránka s grafikou přes celé nastavení.
@@ -318,6 +415,7 @@ func open(from_menu: bool = false, village: bool = false) -> void:
 	_game_row.visible = false
 	_menu_button.visible = not from_menu
 	_graphics.visible = false
+	_audio.visible = false
 	visible = true
 
 

@@ -723,10 +723,10 @@ func t_zvuky() -> void:
 		check(kind in Zvuk.NAMES, "zvíře bez hlasu: " + kind)
 	Zvuk.played.clear()
 	Zvuk.node._last.clear()
-	Settings.sound = false
+	Settings.volume_game = 0
 	Zvuk.play("horn")
 	check(not Zvuk.played.has("horn"), "vypnuté zvuky hrají")
-	Settings.sound = true
+	Settings.volume_game = 100
 	for i in 30:
 		Zvuk.play("horn")
 	check(int(Zvuk.played.get("horn", 0)) == 1, "stejný zvuk naráz %d×" % int(Zvuk.played.get("horn", 0)))

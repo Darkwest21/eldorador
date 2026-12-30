@@ -670,3 +670,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Příchod bosse (scripts/prichod.gd): hroch se štítem, stín a oči v tůňce, výpad, smrtící otočka, lebka a řev.
   Během scény na aligátora nikdo nedosáhne; pak vyrazí 2 pole od kraje, prostředkem cesty.
 - Simulátor začíná bosse taky o 2 pole dál (Brod vyšel na 3 % výher jako ve 164).
+
+## Verze 167 (30. 12. 2026)
+- Hudba v boji (scripts/hudba.gd, hudba/*.ogg podle id mapy): Údolí 1, Soutěska 1, Brod „Těžká stopa“, Pravěk „Kmenové bubny“, Temný les „Mlha“. Výběr se ještě může měnit.
+- Nastavení: „Zvuk a hudba“ – posuvníky pro zvuky hry a hudbu (výchozí 30 %), procenta jde napsat.
+- Hudba pro bosse zatím není (dodělat později), stejně jako tutoriál.

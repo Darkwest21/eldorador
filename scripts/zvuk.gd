@@ -47,7 +47,7 @@ func _exit_tree() -> void:
 
 
 func _play(sound: String, volume: float, tune: float = 1.0) -> void:
-	if not Settings.sound or not _streams.has(sound):
+	if Settings.volume_game <= 0 or not _streams.has(sound):
 		return
 	var now := Time.get_ticks_msec()
 	if now - int(_last.get(sound, -100000)) < int(GAP.get(sound, 60)):
@@ -59,7 +59,7 @@ func _play(sound: String, volume: float, tune: float = 1.0) -> void:
 		played[sound] = int(played.get(sound, 0)) + 1
 		# Kladivo má dva zvuky, ať to nezní pořád stejně.
 		voice.stream = _streams["hammer2" if sound == "hammer" and _rng.randf() < 0.5 else sound]
-		voice.volume_db = volume
+		voice.volume_db = volume + linear_to_db(Settings.volume_game / 100.0)
 		voice.pitch_scale = _rng.randf_range(0.93, 1.07) * tune
 		voice.play()
 		return
