@@ -133,8 +133,8 @@ func _regular() -> Array[EnemyData]:
 	return queue
 
 
-## Po dohrání: jen nejsilnější zvířata, která na mapě chodila, v počtu jako v poslední vlně.
-## Dál rostou už jen životy. Hosté z jiných map nechodí.
+## Po dohrání: jen nejsilnější zvířata, která na mapě chodila. Počet doroste na velikost poslední
+## vlny, pak rostou už jen životy. Hosté z jiných map nechodí.
 func _endless() -> Array[EnemyData]:
 	var pool: Array = []
 	for resource in _config.enemies:
@@ -151,9 +151,27 @@ func _endless() -> Array[EnemyData]:
 			for j in data.escort_count:
 				group.append(data.escort)
 			groups.append(group)
-	groups.shuffle()
+	# Vlna je stejně velká jako poslední vlna mapy: silná zvířata se opakují dokola.
+	var now := wave
+	wave = goal
+	var full := _regular()
+	_retire(full)
+	wave = now
 	var queue: Array[EnemyData] = []
-	for group: Array in groups:
+	var picked: Array = []
+	var next := 0
+	groups.shuffle()
+	# Prvních pár vln po dohrání přibývá postupně (od 30 % do 100 %), ať to neskočí naráz.
+	var size := roundi(full.size() * clampf(0.3 + 0.1 * (wave - goal - 1), 0.3, 1.0))
+	while not groups.is_empty() and queue.size() < size:
+		var group: Array = groups[next % groups.size()]
+		picked.append(group)
+		for data: EnemyData in group:
+			queue.append(data)
+		next += 1
+	picked.shuffle()
+	queue.clear()
+	for group: Array in picked:
 		for data: EnemyData in group:
 			queue.append(data)
 	return queue

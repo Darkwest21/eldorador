@@ -334,6 +334,8 @@ func setup(config: GameConfig, updater: Updater) -> void:
 	_evolve_lines.custom_minimum_size = Vector2(62, 56)
 	_evolve_lines.add_theme_constant_override("icon_max_width", 44)
 	_evolve_lines.pressed.connect(func() -> void: lines_toggled.emit())
+	# Vývoj řady je zatím schovaný.
+	_evolve_lines.visible = false
 
 	var bottom := _row(Vector2(16, 656))
 	_battle_row = bottom
@@ -2246,7 +2248,7 @@ func show_eko(on: bool) -> void:
 	if on:
 		close_lines()
 		hide_confirm()
-	for node in [_food.get_parent(), _wave, _next, _pick_button, _evolve_lines, _pouch, _battle_row, _hint] + _bars:
+	for node in [_food.get_parent(), _wave, _next, _pick_button, _pouch, _battle_row, _hint] + _bars:
 		node.visible = not on
 	_tray.visible = on
 	_people_box.visible = on

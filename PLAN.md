@@ -610,3 +610,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 152 (30. 12. 2026)
 - Oprava: limit vln mizí hned po poražení bosse poslední vlny (ne až po vyčištění pole). Uloženo jako "beaten".
+
+## Verze 153 (30. 12. 2026)
+- Oprava 148: vlny po dohrání měly jen 13 zvířat, teď tolik co poslední vlna mapy.
+- Vývoj řady schovaný.
+- Záznamy her do souboru vezar-hry-*.txt ve Stažených (záloha schránka). Neověřeno na telefonu.

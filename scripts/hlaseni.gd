@@ -110,6 +110,20 @@ func open(report: bool, paint: Callable) -> void:
 	visible = true
 
 
+## Záznamy jako jeden soubor do Stažených. Vrací jeho jméno, "" = nepovedlo se.
+func _save_games(text: String) -> String:
+	var stamp := Time.get_datetime_string_from_system().replace("-", "").replace(":", "").replace("T", "-")
+	var file_name := "vezar-hry-%s.txt" % stamp
+	var path := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS).path_join(file_name)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return ""
+	file.store_string(text)
+	var failed := file.get_error() != OK
+	file.close()
+	return "" if failed or not FileAccess.file_exists(path) else file_name
+
+
 func _build(paint: Callable) -> void:
 	_title = _label(self, 34, GOLD)
 	_title.position = Vector2(40, 26)
@@ -155,7 +169,7 @@ func _build(paint: Callable) -> void:
 		_said.text = "Zkopírováno. Teď ho vlož do chatu s Claudem.")
 	_said = _label(_form, 24, Color(0.55, 1.0, 0.4))
 	_said.position = Vector2(610, 362)
-	# Hodiny: zkopíruje záznamy nových her.
+	# Hodiny: uloží záznamy nových her do souboru.
 	_games = _button(_form, "", Vector2(480, 342), Vector2(100, 70))
 	paint.call(_games, true)
 	_games.draw.connect(_draw_games)
@@ -164,9 +178,14 @@ func _build(paint: Callable) -> void:
 		if out[1] == 0:
 			_said.text = "Zatím žádná zapsaná hra."
 			return
-		DisplayServer.clipboard_set(out[0])
 		DisplayServer.virtual_keyboard_hide()
-		_said.text = "Zkopírované hry: %d. Vlož je do chatu." % out[1]
+		var file := _save_games(out[0])
+		if file != "":
+			_said.text = "Uloženo ve Stažených:\n%s (her: %d)" % [file, out[1]]
+		else:
+			# Kdyby telefon zápis nedovolil, zbývá schránka.
+			DisplayServer.clipboard_set(out[0])
+			_said.text = "Soubor nešel uložit. Hry (%d) jsou zkopírované." % out[1]
 		_count = 0
 		_games.queue_redraw())
 	# Celé hlášení je vidět, ať si ho jde před odesláním projít.

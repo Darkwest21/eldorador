@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[153, "Po dohrání mapy jsou vlny zase velké. Historie her se ukládá jako soubor do Stažených."],
 	[152, "Drobné opravy."],
 	[151, "Drobné úpravy."],
 	[150, "Při přesunu se první ťuknutím ukáže duch s dosahem, druhým se přesune. Nové balvany na mapě a hezčí balvan od trebuchetu."],
