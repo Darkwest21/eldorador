@@ -648,3 +648,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Brod: řeka jako plynulý pás (mapy.gd "river"), mělký brod, rákos, lekníny, drobnosti na zemi.
 - Interakce: žába skočí do vody, ryba vyskočí z řeky, 10 ťuknutí na dutý strom = svítící oči.
 - Nové náhledy Brodu a Pravěku.
+
+## Verze 163 (30. 12. 2026)
+- Dostřel: kámen 2,2, prak 2,4, atlatl 3,0, luk 3,6, kuše 4,3, mušketa 5,2.
+- Tlapky na Brodu ukazují obě větve.
+- Simulátor: Údolí i Soutěska výrazně těžší, hlídat po vyzkoušení.

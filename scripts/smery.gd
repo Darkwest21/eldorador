@@ -21,8 +21,8 @@ var _ways: Array = []
 func start() -> void:
 	_ways.clear()
 	for route: String in map.info["routes"]:
-		# Most v Brodu a jeskyně se otevírají až později.
-		if route in ["bridge", "cave"]:
+		# Kde se cesta dělí k mostu, stopy se rozdvojí; jeskyně ožije až později.
+		if route == "cave":
 			continue
 		var points := PackedVector2Array()
 		for point: Array in map.info["routes"][route]:
