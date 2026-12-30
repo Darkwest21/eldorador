@@ -4,7 +4,7 @@ extends RefCounted
 
 const PATH := "user://hry.json"
 const KEEP := 50
-const LEGEND := "Záznam her Věžař. Řádek = vlna (m maso, z životy), před akcí vteřina: +stavba ^vylepšení e vývoj E vývoj řady -prodej m přesun s přeskočeno x odklizení, políčko x.y"
+const LEGEND := "Záznam her Věžař. Řádek = vlna (m maso, z životy), před akcí vteřina: +stavba ^vylepšení e vývoj E vývoj řady -prodej m přesun s přeskočeno x odklizení, políčko x.y; na konci řádku !40 = nejdál doběhlé zvíře v % cesty (100 = u stanu)"
 
 static var _data: Dictionary = {}
 
@@ -49,8 +49,27 @@ static func wave_started(map_id: String, variant: int, wave: int, version: int, 
 	var game := _game(map_id, variant, wave, version, gear)
 	game["wave"] = wave
 	game["lives"] = lives
+	_close_line(game)
 	game["lines"].append("%d m%d z%d:" % [wave, food, lives])
 	_write()
+
+
+## Nejdál, kam se za téhle vlny dostalo nějaké zvíře (v % cesty).
+static func far(share: int) -> void:
+	_read()
+	var now: Dictionary = _data["now"]
+	if now.is_empty() or share <= int(now.get("far", 0)):
+		return
+	now["far"] = share
+	_write()
+
+
+static func _close_line(game: Dictionary) -> void:
+	var share := int(game.get("far", 0))
+	if share > 0:
+		var lines: Array = game["lines"]
+		lines[lines.size() - 1] = "%s !%d" % [lines[lines.size() - 1], share]
+	game["far"] = 0
 
 
 static func won(wave: int) -> void:
@@ -79,7 +98,7 @@ static func _text(game: Dictionary) -> String:
 	if int(game["lives"]) > 0:
 		result += ", životy %d" % int(game["lives"])
 	return "# v%d %s s%d %s %s\n%s" % [int(game["v"]), game["map"], int(game["seed"]), game["date"], result,
-		"\n".join(PackedStringArray(game["lines"]))]
+		"\n".join(PackedStringArray(game["lines"])) + (" !%d" % int(game.get("far", 0)) if int(game.get("far", 0)) > 0 else "")]
 
 
 ## Počítá se každá hra, ve které hráč aspoň něco udělal, i restartovaná před první vlnou.

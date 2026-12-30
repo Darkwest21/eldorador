@@ -167,6 +167,19 @@ func _past_edge(points: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
+## Kolik procent cesty od jeskyně ke stanu má zvíře za sebou (do záznamu hry).
+func done_share() -> int:
+	if _points.size() < 2 or _next >= _points.size():
+		return 100
+	var total := 0.0
+	for i in range(1, _points.size()):
+		total += _points[i - 1].distance_to(_points[i])
+	var left := position.distance_to(_points[_next])
+	for i in range(_next + 1, _points.size()):
+		left += _points[i - 1].distance_to(_points[i])
+	return clampi(roundi(100.0 * (1.0 - left / maxf(total, 1.0))), 0, 100)
+
+
 func route() -> PackedVector2Array:
 	return _points
 

@@ -36,6 +36,8 @@ const AUTOSAVE := 5.0
 var _learn_in: float = 1.0
 ## Vteřiny od začátku vlny, do záznamu hry.
 var _wave_time: float = 0.0
+## Kdy se příště podívat, jak daleko zvířata jsou.
+var _far_in: float = 0.0
 
 var lives: int
 var _heart: Node2D
@@ -651,6 +653,13 @@ static func _short(data: Resource) -> String:
 func _process(delta: float) -> void:
 	if not village:
 		_wave_time += delta
+		_far_in -= delta
+		if _far_in <= 0.0 and not _testing and not Enemy.all.is_empty():
+			_far_in = 0.3
+			var share := 0
+			for enemy in Enemy.all:
+				share = maxi(share, enemy.done_share())
+			Zaznam.far(share)
 	_watch_unit_hold()
 	if _started:
 		_note_wave()
@@ -1473,6 +1482,8 @@ func _on_enemy_entered_cell(enemy: Enemy, cell: Vector2i) -> void:
 
 
 func _on_enemy_reached_base(enemy: Enemy) -> void:
+	if not _testing:
+		Zaznam.far(100)
 	lives = maxi(lives - enemy.data.base_damage, 0)
 	_show_lives()
 	_heart.hit()

@@ -633,3 +633,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 158 (30. 12. 2026)
 - Rychlost: posuvná pilulka (posuvna_pilulka.gd), nová rychlost 1,5×.
+
+## Verze 159 (30. 12. 2026)
+- Záznam her: u každé vlny !NN = nejdál doběhlé zvíře v % cesty.
