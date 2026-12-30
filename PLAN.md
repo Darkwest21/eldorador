@@ -604,3 +604,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Přesun: duch s dosahem, potvrzení druhým ťuknutím.
 - Balvany na bojišti: 6 podob (nastroje/art_kameny.py). Balvan trebuchetu = B bez oblázků, zužující se prasklina.
 - Otázka: limit 2 vln navíc jen u bosse?
+
+## Verze 151 (30. 12. 2026)
+- Po dohrání mapy (poražený boss) není limit na posílání vln. Hráči se to neoznamuje. Během mapy zůstávají nejvýš 2 vlny navíc.

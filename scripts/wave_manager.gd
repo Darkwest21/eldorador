@@ -69,6 +69,9 @@ func can_send() -> bool:
 	# Po poslední vlně mapy už není co posílat (dokud není mapa dohraná).
 	if last > 0 and wave >= last:
 		return false
+	# Po poražení posledního bosse (mapa dohraná) se vlny posílají bez omezení, na vlastní riziko.
+	if last == 0 and goal > 0 and wave >= goal:
+		return true
 	return _extra < EXTRA or not _busy()
 
 
