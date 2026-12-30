@@ -540,6 +540,19 @@ func _build_river(zem: RefCounted, rng: RandomNumberGenerator) -> void:
 			zem.put("deco_lily", river[i] + Vector2(spot[1], 0), Vector2(spot[2], spot[2]))
 
 
+## Tůňka, ve které číhá aligátor: kalnější než řeka, s rákosím.
+func _build_lair(zem: RefCounted, middle: Vector2) -> void:
+	var blobs := [[Vector2(-1, -14), Vector2(98, 130)], [Vector2(1, 2), Vector2(106, 140)], [Vector2(0, 20), Vector2(104, 132)]]
+	for pass_: Array in [[1.13, Color(0.6, 0.45, 0.26)], [1.02, Color(0.84, 0.74, 0.5)], [0.9, Color(0.4, 0.61, 0.62)], [0.62, Color(0.19, 0.41, 0.52)]]:
+		for blob: Array in blobs:
+			zem.put("fx_dot", middle + blob[0], (blob[1] as Vector2) * float(pass_[0]), pass_[1])
+	for blob: Array in blobs:
+		zem.put("fx_soft", middle + blob[0], (blob[1] as Vector2) * 0.6, Color(0.05, 0.14, 0.2, 0.55))
+	for spot: Array in [[Vector2(-40, 48), 46.0], [Vector2(36, 62), 40.0], [Vector2(-40, -34), 38.0]]:
+		zem.put("deco_reed", middle + spot[0], Vector2(spot[1], spot[1]))
+	zem.put("deco_lily", middle + Vector2(20, 34), Vector2(28, 28))
+
+
 ## Drobnosti na zemi: suchá tráva, hrstky kamínků, klacíky a kvítky.
 func _build_litter(zem: RefCounted, rng: RandomNumberGenerator, full: Rect2) -> void:
 	for i in 70:
@@ -819,6 +832,8 @@ func _build_land() -> ArrayMesh:
 		zem.box(Rect2(x * TILE - 0.5, 0, 1, full.size.y), Color(0, 0, 0, 0.07))
 	for y in range(1, ROWS):
 		zem.box(Rect2(0, y * TILE - 0.5, full.size.x, 1), Color(0, 0, 0, 0.07))
+	if info.has("lair"):
+		_build_lair(zem, Vector2(info["lair"][0], info["lair"][1]) * TILE)
 	var wet := func(at: Vector2) -> bool:
 		var cell := cell_at(at)
 		return path_tiles.has(cell) or _water.has(cell) or _blocked.has(cell) or _bridge.has(cell) or (info.has("pond") and Mapy.cells(info, "pond_cells").has(cell))

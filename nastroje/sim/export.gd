@@ -133,6 +133,8 @@ func map_out(id: String, seed_: int, M: GDScript) -> void:
 		line("mwave", [name, info["waves"][name]])
 	if info.get("boss", "") != "":
 		line("mboss", [info["boss"]])
+	if info.has("lair"):
+		line("mlair", [info["lair"][2]])
 	for name: String in info.get("rare", {}):
 		line("mrare", [name, info["rare"][name][0], info["rare"][name][1]])
 	for name: String in info.get("seldom", {}):

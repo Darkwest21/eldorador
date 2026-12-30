@@ -43,7 +43,7 @@ const ENEMY_INFO := {
 	"ropucha": "Občas skočí o 4 pole dopředu, v zatáčce šikmo přes roh. Ve vzduchu ji netrefí pasti ani boj zblízka.",
 	"pakun": "Když jsou spolu aspoň tři, běží rychleji.",
 	"obri_orel": "Velmi vzácný: za hru přiletí jednou nebo dvakrát.",
-	"aligator": "Finální boss Brodu.",
+	"aligator": "Finální boss Brodu. Číhá v tůňce u vstupu.",
 	"sob": "Přibíhá s družinou a žene ji dopředu. Kdo projde bahnem, už nezrychlí.",
 	"turtle_": "Pomalá a tvrdá. Když praskne krunýř, běží mnohem rychleji.",
 }

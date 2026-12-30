@@ -71,6 +71,7 @@ var _fallen: Array = []
 const Noc := preload("res://scripts/noc.gd")
 const Nacitam := preload("res://scripts/nacitam.gd")
 const ZOMBIE := preload("res://data/enemies/zombie.tres")
+const PRICHOD := preload("res://scripts/prichod.gd")
 var _night: Noc
 ## Testovací hra: drží se od startu scény, aby nikdy nepřepsala opravdové uložení.
 var _testing: bool = false
@@ -681,7 +682,7 @@ func _process(delta: float) -> void:
 	hud.set_wave(waves.wave, waves.countdown, not waves.can_send())
 	var chief: Enemy = null
 	for enemy in Enemy.all:
-		if enemy.data.boss and not Enemy.endless:
+		if enemy.data.boss and not Enemy.endless and enemy.intro < 0.0:
 			chief = enemy
 	hud.show_boss_test(Settings.test_mode and waves.boss != null and not village and not game_over)
 	hud.set_boss(chief.data.display_name if chief != null else "", chief.hp / chief.max_hp if chief != null else -1.0)
@@ -1207,13 +1208,20 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var enemy: Enemy = ENEMY.instantiate()
 	var route := map.pick_route(waves.wave, data.flying)
 	var points := map.lane_points(_next_lane(), route, randf_range(-0.18, 0.18))
+	# Finální boss s tůňkou u vstupu jde prostředkem cesty a má vlastní příchod.
+	var ambush: bool = data.boss and not Enemy.endless and map.info.has("lair")
+	if ambush:
+		points = map.lane_points(0, route, 0.5)
 	var multiplier := hp_multiplier * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]) if data.scales else 1.0
 	enemy.setup(data, points, multiplier)
 	enemy.bounty = waves.bounty_of(data.reward)
 	enemy.from_wave = waves.spawning_wave
+	if ambush:
+		var lair: Array = map.info["lair"]
+		enemy.ambush(Vector2(lair[0], lair[1]) * GameMap.TILE, float(lair[2]) * GameMap.TILE)
 	_add_enemy(enemy)
 	# Po dohrání přichází boss jako obyčejné zvíře, bez nápisu a otřesu.
-	if data.boss and not Enemy.endless:
+	if data.boss and not Enemy.endless and not ambush:
 		_announce_boss(data.display_name)
 	# Velká zvířata se ohlásí hned, jak vyběhnou.
 	var kind := data.resource_path.get_file().get_basename()
@@ -1283,6 +1291,15 @@ func _announce_boss(title: String) -> void:
 	shake.tween_property(map, "position", home, 0.07)
 
 
+## Aligátor dořval: zůstane po hrochovi krev a lebka a ohlásí se finální boss.
+func _on_ambushed(enemy: Enemy) -> void:
+	var trace := PRICHOD.new()
+	trace.position = enemy.position + PRICHOD.BITE
+	entities.add_child(trace)
+	entities.move_child(trace, traps.size())
+	_announce_boss(enemy.data.display_name)
+
+
 ## Z každých deseti zvířat jde do horní řady tolik, kolik určí vlna, v náhodném pořadí.
 func _next_lane() -> int:
 	if waves.wave != _lane_wave:
@@ -1304,6 +1321,7 @@ func _add_enemy(enemy: Enemy) -> void:
 	enemy.reached_base.connect(_on_enemy_reached_base)
 	enemy.entered_cell.connect(_on_enemy_entered_cell)
 	enemy.summoned.connect(_on_summon)
+	enemy.ambushed.connect(_on_ambushed)
 	enemy.raising.connect(_on_raise)
 	enemy.enraged.connect(_on_enraged)
 	enemy.rammed.connect(_on_rammed)

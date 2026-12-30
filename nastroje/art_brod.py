@@ -3,6 +3,7 @@ Spouštět z kořene projektu: python3 nastroje/art_brod.py  (pak nastroje/listy
 Pohled shora, hlava doprava; ležící zvíře je z boku."""
 import math
 import pathlib
+import random
 
 _read = lambda name: pathlib.Path('nastroje', name).read_text()
 exec(_read('art_zvirata.py').split('# ---------- VLK ----------')[0])
@@ -438,84 +439,239 @@ def toad_skull():
 GATOR, GATOR_DARK, GATOR_LIGHT, GATOR_BELLY = '#3c4a30', '#1c2416', '#6e7c4a', '#c2b878'
 
 
-def gator_top(p):
-    """Široká tlama, která při chůzi cvaká, hřbet ve třech řadách štítů a mlátící ocas."""
+# ---------- ALIGÁTOR (finální boss): černý stařec s jizvami, rudýma očima a zkrvavenou tlamou ----------
+OLD = dict(coat='#2b3128', dark='#10130e', light='#596150', belly='#8d8660', eye='#ff3218', glow='#ff2a10', tooth='#e3d39b',
+           spike='#1a1e16', spike_hi='#565e48', spike_h=1.0, moss=14, fang=1.0, extra='moss')
+
+
+def keel(x, y, l, w, st, lean=0.0):
+    """Hrbolatý štít: stín, tmavá půlka a světlá hrana, špička dozadu."""
+    h = st['spike_h']
+    tip = (x - l * h, y + lean)
+    front, up, dn = (x + l * .9, y), (x + l * .1, y - w), (x + l * .1, y + w)
+    o = poly([(p[0] + .7, p[1] + 1.3) for p in (tip, up, front, dn)], '#000', 0, o=0.32)
+    o += poly([tip, up, front, dn], st['spike'], 0.55)
+    o += poly([tip, up, front], st['spike_hi'], 0, o=0.85)
+    o += line(f'M{tip[0]:.2f} {tip[1]:.2f} L{front[0]:.2f} {front[1]:.2f}', O, 0.45, 0.8)
+    return o
+
+
+def jagged(pts, k, rnd):
+    """Obrys se zuby: mezi body vloží hrbolky."""
+    out = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+        n = max(int(math.hypot(x1 - x0, y1 - y0) / 2.6), 1)
+        dx, dy = x1 - x0, y1 - y0
+        L = math.hypot(dx, dy) or 1
+        for i in range(n):
+            t = i / n
+            side = k if i % 2 else -k * .3
+            out.append((x0 + dx * t + dy / L * side, y0 + dy * t - dx / L * side))
+    return out
+
+
+def scar2(x, y, dx, dy, st):
+    L = math.hypot(dx, dy)
+    nx, ny = -dy / L, dx / L
+    pale = '#8a685a' if st['extra'] != 'blood' else '#9a4438'
+    o = ''
+    for k, f in ((-2.0, .7), (0, 1.0), (2.0, .82)):
+        ax, ay = x + nx * k + dx * (1 - f) / 2, y + ny * k + dy * (1 - f) / 2
+        for w, col in ((.8, '#2a0d09'), (.28, pale)):
+            mid = (ax + dx * f * .45 + nx * w, ay + dy * f * .45 + ny * w)
+            mid2 = (ax + dx * f * .55 - nx * w, ay + dy * f * .55 - ny * w)
+            o += poly([(ax, ay), mid, (ax + dx * f, ay + dy * f), mid2], col, 0)
+    return o
+
+
+def splat(x, y, r, rnd, c='#8e1008', a=0.93):
+    pts = [(x + math.cos(t / 11 * math.tau) * r * rnd.uniform(.5, 1.5), y + math.sin(t / 11 * math.tau) * r * rnd.uniform(.5, 1.3)) for t in range(11)]
+    return shape(pts, c, 0, o=a)
+
+
+def clawed_leg(s, st, hip, knee, foot, ang, thick):
+    o = shape(tube([hip, knee, foot], [thick, thick * .66, thick * .5]), s.ball(st['coat']), 1.1)
+    o += fur(tube([hip, knee, foot], [thick * .8, thick * .5, thick * .36]), 24, [st['dark'], st['light']], 1.1, lambda x, y: 1.5, 1.2, 5)
+    x, y = foot
+    for k in (-52, -18, 16, 50):
+        a = math.radians(ang + k)
+        mx, my = x + math.cos(a) * 5.0, y + math.sin(a) * 5.0
+        o += line(f'M{x:.2f} {y:.2f} L{mx:.2f} {my:.2f}', O, 3.0) + line(f'M{x:.2f} {y:.2f} L{mx:.2f} {my:.2f}', st['coat'], 1.6)
+        b = a + math.radians(30 if k > 0 else -30)
+        tx, ty = mx + math.cos(b) * 3.8, my + math.sin(b) * 3.8
+        nx, ny = -math.sin(a) * .9, math.cos(a) * .9
+        o += poly([(mx + nx, my + ny), (tx, ty), (mx - nx, my - ny)], st['tooth'], 0.6)
+    return o
+
+
+def teeth_row(st, spec, side, out, rnd):
+    """Zuby podél okraje čelisti; spec = (x, y_od_osy, délka)."""
+    o = ''
+    for x, d, ln in spec:
+        ln *= st['fang']
+        y = 32 + side * d
+        o += poly([(x - 1.05, y - side * .9), (x + .55, y + side * ln * out), (x + 1.25, y - side * .7)], st['tooth'], 0.55)
+    return o
+
+
+def gator(bite=0.0, p=None):
+    """Černý stařec. bite = jak moc má rozevřené čelisti, p = fáze kroku."""
+    st = OLD
     s = Svg()
-    o = ell(30, 37, 32, 14, '#000', 0, 0.2)
-    for hip, knee, foot, shift in (((39, 26), (44, 17), (48, 14), 0.0), ((39, 38), (44, 47), (48, 50), 0.5),
-                                   ((22, 26), (17, 17), (21, 13), 0.5), ((22, 38), (17, 47), (21, 51), 0.0)):
-        step = move(p, shift, 4.5)
-        pts = [hip, (knee[0] + step * .5, knee[1]), (foot[0] + step, foot[1])]
-        o += shape(tube(pts, [9.0, 6.4, 4.8]), s.ball(shade(GATOR, -0.12)), 0.9)
-        for k in (-2.8, -0.4, 2.0):
-            x, y = pts[2]
-            o += line(f'M{x + 1:.2f} {y} l4.6 {k}', O, 1.9) + line(f'M{x + 1:.2f} {y} l4 {k * .9:.2f}', GATOR_LIGHT, 0.8)
-    a, b = move(p, 0.0, 4.0), move(p, 0.25, 6.2)
-    tail = [(20, 32), (11, 32 + a * 0.6), (3, 32 + a), (-6, 32 + b)]
-    o += shape(tube(tail, [15, 9.4, 5.2, 1.0]), s.back(GATOR), 1.0)
-    body = sym([(17, 32), (19, 23.5), (27, 20), (37, 21.5), (44, 24.5), (48, 28)])
-    o += shape(body, s.back(GATOR), 1.15)
-    o += fur(body, 80, [GATOR_DARK, GATOR_LIGHT], 1.4, lambda x, y: 1.6, 0.8, 71)
-    plate = lambda x, y, r: poly([(x - 2.2 * r, y), (x + 0.4 * r, y - 1.9 * r), (x + 2.2 * r, y), (x + 0.4 * r, y + 1.9 * r)], GATOR_DARK, 0.5) + \
-        line(f'M{x - 1.4 * r:.2f} {y} L{x + 1.4 * r:.2f} {y}', GATOR_LIGHT, 0.55, 0.9)
-    for x in range(21, 45, 5):
-        for k in (-5.2, 0.0, 5.2):
-            o += plate(x + (2 if k == 0 else 0), 32 + k, 1.15 if k == 0 else 0.95)
-    for x, y, r in ((14, 32 + a * 0.6, 1.2), (8, 32 + a * 0.85, 0.95), (2.6, 32 + a, 0.7)):
-        o += plate(x, y, r)
-    # stará jizva a mech na hřbetě
-    o += line('M25 24.5 l7 4.5 M27.5 23.8 l-1.4 3.6 M30.5 25.8 l-1.4 3.6', '#b9a880', 0.8, 0.85)
-    o += ''.join(ell(x, y, 2.4, 1.6, '#5f7a2e', 0, 0.55) for x, y in ((34, 39), (23, 36.5), (38, 25)))
-    bite = 0.0 if p is None else max(0.0, math.sin(p * math.tau * 2))
-    gape = bite * 4.2
+    rnd = random.Random(17)
+    wave = lambda x: 0.0 if p is None else math.sin(p * math.tau + x * 0.09) * max(0.0, 26 - x) * 0.17
+    o = ''.join(ell(x, 35 + wave(x), rx, ry, '#000', 0, 0.2) for x, rx, ry in ((0, 18, 6), (30, 22, 17), (60, 18, 11)))
+    # nohy
+    for hip, knee, foot, ang, shift in (((39, 24), (45, 13), (50, 9), -35, 0.0), ((39, 40), (45, 51), (50, 55), 35, 0.5),
+                                        ((19, 24), (13, 13), (19, 8), -60, 0.5), ((19, 40), (13, 51), (19, 56), 60, 0.0)):
+        step = move(p, shift, 4.0)
+        o += clawed_leg(s, st, hip, (knee[0] + step * .5, knee[1]), (foot[0] + step, foot[1]), ang, 13.0)
+    # ocas
+    bend = dict(zip((20, 11, 2, -7, -16, -25), (0, 0, 1.6, 3.6, 2.6, -1.6)))
+    wig = lambda x: wave(x) + np_bend(x)
+    def np_bend(x):
+        xs = sorted(bend)
+        for a, b in zip(xs, xs[1:]):
+            if a <= x <= b:
+                return bend[a] + (bend[b] - bend[a]) * (x - a) / (b - a)
+        return 0.0 if x > 0 else bend[xs[0]]
+    tail = [(x, 32 + wig(x)) for x in (20, 11, 2, -7, -16, -25)]
+    o += shape(tube(tail, [21, 15.5, 11.4, 7.8, 4.6, 1.0]), s.back(st['coat']), 1.3)
+    for i, x in enumerate((15, 11, 7, 3, -1, -5)):
+        d = 5.4 - i * .86
+        for k in (-1, 1):
+            o += keel(x, 32 + wig(x) + k * d, 2.7 - i * .16, 1.75 - i * .09, st)
+    for i, x in enumerate((-9, -12.6, -16.2, -19.6, -22.6)):
+        o += keel(x, 32 + wig(x), 2.6 - i * .3, 1.9 - i * .26, st)
+    # tělo
+    upper = [(13, 32), (15, 23.5), (21, 19.5), (29, 18.2), (37, 19.6), (42, 21.6), (48, 24.5)]
+    body = jagged(sym(upper), 0.9, rnd)
+    o += shape(body, s.back(st['coat']), 1.35)
+    o += fur(sym(upper), 260, [st['dark'], st['light']], 0.7, lambda x, y: 1.55, 0.8, 72)
+    for x in (18, 23, 28, 33, 38):
+        o += line(f'M{x} 20.5 q3.4 11.5 0 23', st['dark'], 0.9, 0.55)
+    for x in (18, 23, 28, 33, 38, 43):
+        big = 1.0 if x < 40 else .8
+        for k, size in ((-9.6, .62), (-4.0, 1.0), (4.0, 1.0), (9.6, .62)):
+            if x > 40 and abs(k) > 5:
+                continue
+            o += keel(x + (0 if abs(k) < 5 else 2.4), 32 + k, 2.7 * size * big + .4, 1.9 * size + .2, st)
+    for x in (20.5, 27, 33.5):
+        o += ell(x, 32, 1.1, .9, st['light'], 0, .8)
+    # hlava
     head = ''
-    if gape > 0.6:
-        head += shape([(48, 26.5), (62, 27.5 - gape), (65, 32), (62, 36.5 + gape), (48, 37.5)], '#7a2a2a', 0.6)
-        head += shape([(52, 30.5), (60, 30.8), (60, 33.2), (52, 33.5)], '#b8545a', 0)
+    wide = [(43, 32), (43.5, 20.5), (50, 19.6), (55, 22.8), (60, 24.8), (65, 23.8), (69.5, 24.2), (72.8, 27.4), (73.6, 31.9)]
+    jaw_edge = lambda d: [(44, 32 - 11), (50, 32 - 12.8 - d), (56, 32 - 9.6 - d), (61, 32 - 7.6 - d), (66, 32 - 9.0 - d), (71, 32 - 7.4 - d * .8), (74.6 + d * .5, 32 - 2.5), (74.8 + d * .5, 31.9)]
+    lower_teeth = []
+    if bite > 0:
+        g = bite * 4.6
+        low = sym(jaw_edge(g))
+        head += shape(low, s.ball(st['coat']), 1.2)
+        head += shape(sym([(x, y + 1.5) if y < 32 else (x, y) for x, y in jaw_edge(g - .4)]), '#6d0f0c', 0)
+        head += shape(sym([(x, y + 3.2) if y < 31 else (x, y) for x, y in jaw_edge(g - .8)]), '#a3231c', 0, o=.8)
+        for side in (-1, 1):
+            spec = [(53, 10.6 + g, 2.6), (58, 8.6 + g, 3.4), (62.5, 7.8 + g, 2.4), (66.5, 8.8 + g, 4.0), (70.5, 7.4 + g * .8, 2.6)]
+            head += teeth_row(st, spec, side, -1.0, rnd)
+    head += shape(sym(wide), s.ball(st['coat']), 1.35)
+    head += fur(sym(wide), 90, [st['dark'], st['light']], 0.6, lambda x, y: 1.55, 0.75, 10)
+    # zuby horní čelisti přes okraj
     for side in (-1, 1):
-        y = lambda d: 32 + side * d
-        jaw = [(46, y(0.4)), (45, y(7.6)), (50, y(8.2 + gape * .3)), (55, y(5.6 + gape * .6)), (61, y(5.8 + gape)), (65.5, y(3.4 + gape)), (66, y(0.3 + gape))]
-        head += shape(jaw, s.ball(GATOR), 1.1)
-        head += ''.join(poly([(x, y(edge + gape * k)), (x + 0.9, y(edge - 2.6 + gape * k)), (x + 1.8, y(edge + gape * k))], IVORY, 0.4)
-                        for x, edge, k in ((52.4, 6.4, 0.45), (56, 5.6, 0.75), (59.6, 5.9, 0.95), (63, 4.8, 1.0))) if gape > 0.6 else \
-            ''.join(poly([(x, y(edge)), (x + 0.9, y(edge + 2.0)), (x + 1.8, y(edge))], IVORY, 0.35) for x, edge in ((52.4, 6.4), (56, 5.4), (59.6, 5.6), (63, 4.6)))
-        head += ell(48.4, y(5.0), 3.4, 2.9, s.ball(shade(GATOR, -0.1)), 0.9) + ell(49.2, y(5.0), 1.9, 1.65, '#ffb21e') + ell(49.6, y(5.0), 0.5, 1.45, '#180a02')
-        head += ell(49.9, y(4.3), 0.45, 0.45, '#fff') + line(f'M45.6 {y(7.6)} q3.4 {side * 1.4} 7 {-side * 1.0}', GATOR_DARK, 1.2)
-        head += ell(63.2, y(1.9 + gape), 1.7, 1.4, s.ball(GATOR), 0.6) + ell(63.6, y(1.9 + gape), 0.75, 0.65, '#0d120a')
-        head += ''.join(ell(x, y(d + gape * .5), 0.7, 0.6, GATOR_DARK) for x, d in ((53, 2.6), (56.5, 3.2), (59, 2.0)))
-    if gape <= 0.6:
-        head += line('M47 32 L65.6 32', GATOR_DARK, 1.0)
-    return s, o + at(move(p, 0.1, 1.2), head)
+        spec = [(52.5, 10.6, 2.2), (56.5, 8.6, 4.2), (60, 7.2, 2.2), (63, 7.4, 2.8), (66, 8.0, 5.0), (69, 7.6, 2.6), (71.4, 6.0, 2.0)]
+        if side == 1:
+            spec = [t for t in spec if t[0] != 63]
+        head += teeth_row(st, spec, side, 1.0, rnd)
+    for i, x in enumerate((72.6, 73.6)):
+        for side in (-1, 1):
+            head += poly([(x - 1.0, 32 + side * (3.8 - i * 2.2)), (x + 2.2 * st['fang'], 32 + side * (4.4 - i * 2.4)), (x - .6, 32 + side * (2.2 - i * 1.6))], st['tooth'], 0.5)
+    # nozdry, hřeben čenichu, nadočnicové oblouky a oči
+    head += ell(69.4, 32, 3.6, 4.6, s.ball(st['coat']), 0.9)
+    for side in (-1, 1):
+        head += ell(70.2, 32 + side * 2.1, 1.25, .95, '#050302', 0.4, turn=side * 25)
+    head += line('M54 32 Q60 30.6 66 32 Q60 33.4 54 32', st['dark'], 0.9)
+    for x, y, r in ((55, 29, .9), (58, 35, 1.0), (61, 29.6, .8), (63.5, 34.2, .9), (57.5, 27.2, .7), (65, 28.4, .7), (52.5, 32, .8)):
+        head += ell(x + .5, y + .6, r, r * .8, '#000', 0, .35) + ell(x, y, r, r * .8, st['light'], 0, .9)
+    for side in (-1, 1):
+        ey = 32 + side * 7.2
+        brow = [(43.5, ey - side * 1.6), (46.5, ey + side * 4.6), (51.5, ey + side * 4.0), (55.5, ey + side * .4), (51, ey - side * 2.6), (46.5, ey - side * 3.4)]
+        head += shape(brow, s.ball(st['coat']), 1.0)
+        head += ell(50.2, ey, 4.2, 3.1, '#0b0705', 0.6, turn=side * -14)
+        head += ell(50.6, ey, 3.3, 2.3, st['glow'], 0, .45, turn=side * -14)
+        head += ell(50.8, ey, 2.5, 1.85, st['eye'], 0, turn=side * -14) + ell(51.2, ey, .5, 1.75, '#0c0200', turn=side * -14) + ell(52.1, ey - .7, .45, .4, '#fff')
+        head += shape([(45.6, ey - side * 1.0), (49.5, ey - side * 3.4), (55.6, ey - side * .2), (50.5, ey - side * 1.7)], st['dark'], 0.5)
+        head += keel(45, ey + side * 2.4, 2.6, 1.5, st) + keel(43.5, 32 + side * 3.4, 2.2, 1.3, st)
+    head += line('M47 27 l8 2.6 l6 -.6 M48 38 l7 -1.6', '#0a0c08', 0.8, 0.9)
+    head += scar2(45, 24, 13, 9, st)
+    # krev na čelistech
+    bl = random.Random(5)
+    for x, y, r in ((71.5, 25.4, 2.0), (72.5, 38.6, 2.3), (66, 41.6, 1.5), (57, 22.2, 1.3), (74, 33, 1.4)):
+        yy = y + (-1 if y < 32 else 1) * bite * 3.0
+        head += splat(x, yy, r, bl)
+        for _ in range(3):
+            head += splat(x + bl.uniform(-4, 3), yy + bl.uniform(-2.5, 2.5), bl.uniform(.35, .8), bl, '#b81a10')
+    for x, y in ((75.6, 29.5), (76.2, 35.5)):
+        for i, r in enumerate((1.0, .65, .4)):
+            head += splat(x + i * 2.0, y + i * .8, r, bl, '#9c140c')
+    lift = 1.0 + bite * 0.05
+    o += f'<g transform="translate(44 32) scale({lift:.3f}) translate(-44 -32)">{head}</g>'
+    # jizvy a mech na těle
+    for x, y, dx, dy in ((22, 22, 13, 10), (27, 41, 14, -7), (8, 30, 8, 5)):
+        o += scar2(x, y, dx, dy, st)
+    m = random.Random(3)
+    for _ in range(st['moss']):
+        x, y = m.uniform(14, 40), m.uniform(21, 43)
+        o += splat(x, y, m.uniform(1.2, 2.6), m, '#4d6a24', 0.62)
+    # O něco menší, ať se vejde na cestu.
+    o = f'<g transform="translate(32 32) scale(0.88) translate(-32 -32)">{o}</g>'
+    return s, o
+
+
+def gator_top(p):
+    # Při chůzi občas cvakne.
+    return gator(0.0 if p is None else max(0.0, math.sin(p * math.tau)) * 0.45, p)
 
 
 def gator_dead():
+    st = OLD
     s = Svg()
-    o = ell(32, 39, 33, 15, '#000', 0, 0.18)
-    for hip, foot in (((22, 37), (13, 52)), ((40, 37), (50, 52))):
-        o += shape(tube([hip, foot], [9.0, 4.4]), shade(GATOR, -0.3), 0.9)
-    o += shape(tube([(22, 30), (10, 29), (3, 35), (-2, 44)], [15, 9, 4.8, 1.0]), s.ball(GATOR), 1.0)
-    body = [(15, 24), (25, 19), (39, 20), (48, 26), (46, 39), (32, 43), (19, 39)]
-    o += shape(body, s.ball(GATOR_BELLY), 1.1)
+    r = random.Random(8)
+    o = ell(32, 40, 40, 16, '#000', 0, 0.2)
+    # Vzdálené nohy jsou schované za tělem, bližší leží natažené na zemi.
+    for hip, foot in (((25, 37), (18, 50)), ((42, 37), (47, 50))):
+        o += shape(tube([hip, foot], [8.0, 4.4]), shade(st['coat'], -0.35), 0.9)
+    o += shape(tube([(21, 30), (7, 29), (-3, 35), (-11, 45)], [17, 10, 5, 1.0]), s.ball(st['coat']), 1.1)
+    o += shape([(14, 23), (25, 17), (39, 18), (49, 26), (47, 40), (32, 45), (18, 40)], s.ball(st['belly']), 1.2)
     for x in range(21, 46, 5):
-        o += line(f'M{x} 22 q2.4 9 0 19', '#8a8648', 0.9)
-    for x, y in ((20, 14), (45, 14)):
-        o += shape(tube([(x + (4 if x < 30 else -4), 25), (x, y)], [8.4, 4.4]), s.ball(GATOR), 0.9)
-    o += shape([(44, 26), (52, 27), (58, 34), (66, 37), (65, 44), (55, 43), (46, 39)], s.ball(GATOR), 1.1)
-    o += closed_eye(50, 32.6, 1.3) + ''.join(poly([(x, 41), (x + 0.9, 44), (x + 1.8, 41.4)], IVORY, 0.35) for x in (52, 55.6, 59.2))
-    o += shape([(57, 42), (61, 46), (59, 50), (55.6, 46)], '#b8545a', 0.6)
-    return s, o
+        o += line(f'M{x} 21 q2.6 10 0 22', '#5f5c3a', 1.0)
+    for i, x in enumerate((-4, 2, 8, 14, 20, 27, 34, 41)):
+        y = (38, 30, 25, 23.5, 21, 17.5, 17.5, 20.5)[i]
+        o += shape([(x - 2.6, y + 2), (x - .8, y - 4.2), (x + 3, y + 1.4)], st['spike_hi'], 0.6)
+    for hip, foot in (((20, 40), (9, 52)), ((39, 41), (50, 53))):
+        o += shape(tube([hip, ((hip[0] + foot[0]) / 2, foot[1] - 2), foot], [10.0, 6.8, 5.0]), s.ball(st['coat']), 0.9)
+        way = 1 if foot[0] > hip[0] else -1
+        for k in (-2.4, 0.0, 2.4):
+            o += poly([(foot[0] + way * 1.2, foot[1] + k - 1), (foot[0] + way * 6.2, foot[1] + k * 1.3), (foot[0] + way * 1.2, foot[1] + k + 1)], st['tooth'], 0.4)
+    o += shape([(45, 25), (54, 26), (61, 33), (73, 36.5), (72, 45), (60, 44.5), (47, 39)], s.ball(st['coat']), 1.2)
+    o += closed_eye(52, 32, 1.6)
+    o += ''.join(poly([(x, 41), (x + 1.1, 46.5 if k % 2 else 44.5), (x + 2.2, 41.4)], st['tooth'], 0.4) for k, x in enumerate((55, 59, 63, 67.5)))
+    o += shape([(61, 43), (66, 48), (63, 53), (59, 48)], '#8c2a30', 0.6)
+    o += scar2(24, 26, 13, 10, st) + scar2(47, 30, 8, 6, st)
+    for x, y, rr in ((66, 47, 3.0), (71, 44, 2.0), (30, 41, 3.2)):
+        o += splat(x, y, rr, r)
+    return s, f'<g transform="translate(32 32) scale(0.88) translate(-32 -32)">{o}</g>'
 
 
 def gator_skull():
+    st = OLD
     s = Svg()
-    o = ell(33, 39, 31, 13, '#000', 0, 0.16)
-    head = sym([(8, 32), (8.5, 19), (19, 17.5), (28, 23), (40, 25.5), (50, 23), (60, 24), (65, 28), (66, 31.9)])
-    o += shape(head, s.ball(BONE), 1.3)
+    o = ell(33, 40, 36, 14, '#000', 0, 0.18)
+    head = sym([(2, 32), (3, 17), (16, 15.5), (27, 22), (40, 25), (50, 22), (62, 23.5), (69, 27.5), (70, 31.9)])
+    o += shape(head, s.ball(BONE), 1.4)
     for side in (-1, 1):
-        o += ell(19, 32 + side * 7, 4.2, 3.4, '#2b1d12', 0.6) + ell(60.5, 32 + side * 2.0, 1.5, 1.0, '#2b1d12')
-        o += ''.join(poly([(x, 32 + side * d), (x + 1.0, 32 + side * (d + 3.4)), (x + 2.0, 32 + side * d)], IVORY, 0.45) for x, d in ((31, 7.2), (36, 6.6), (41, 6.2), (47, 7.4), (53, 8.0), (59, 7.4)))
-    o += line('M10 32 L30 32 L34 34 L56 32', '#8d8266', 0.8)
-    return s, o
+        o += ell(15, 32 + side * 8, 5.0, 4.0, '#2b1d12', 0.6) + ell(64, 32 + side * 2.2, 1.7, 1.1, '#2b1d12')
+        o += ''.join(poly([(x, 32 + side * d), (x + 1.2, 32 + side * (d + ln)), (x + 2.4, 32 + side * d)], IVORY, 0.45)
+                     for x, d, ln in ((29, 7.4, 3.6), (35, 6.6, 5.0), (41, 6.2, 3.2), (48, 8.2, 5.6), (55, 8.8, 3.4), (61, 8.2, 4.4)))
+    o += line('M6 32 L28 32 L33 34.6 L58 32 M18 20 l4 6 l-2 3', '#8d8266', 0.9)
+    return s, f'<g transform="translate(32 32) scale(0.9) translate(-32 -32)">{o}</g>'
 
 
 # ---------- PTÁCI ----------
@@ -636,6 +792,9 @@ walk('vydra', vydra_top, vydra_dead, vydra_skull, 320)
 walk('varan', varan_top, varan_dead, varan_skull, 384)
 walk('ropucha', toad_top, toad_dead, toad_skull, 384)
 walk('aligator', gator_top, gator_dead, gator_skull, 512)
+# Výpad a trhání při příchodu: čelisti dokořán.
+for _i, _bite in enumerate((0.0, 0.55, 1.0)):
+    write(f'aligator_kous{_i}', *gator(_bite), px=512)
 for _name, (_make, _px) in {'cap': (cap, 224), 'plamenak': (plamenak, 160), 'obri_orel': (obri_orel, 320)}.items():
     for _i, _k in enumerate((1.0, 0.86, 0.66, 0.86)):
         FLAP = _k

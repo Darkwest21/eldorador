@@ -127,6 +127,7 @@ struct MapDef {
 	double hp = 1, growth = -1, late_growth = -1;
 	bool only = false, night = false;
 	string boss;
+	double lair = 0; // o kolik polí dál vyrazí boss z tůňky
 	float camp_x = 0, camp_y = 0;
 	vector<std::pair<string, int>> waves;
 	struct Rare { string name; int from; double chance; };
@@ -225,6 +226,7 @@ static void load(Data &d, const string &path, const vector<std::pair<string, str
 			m->id = f[1]; m->seed = (int)num(f[2]); m->goal = (int)num(f[3]); m->hp = num(f[4]); m->growth = num(f[5]); m->late_growth = num(f[6]);
 			m->only = num(f[7]) != 0; m->night = num(f[8]) != 0; m->camp_x = num(f[9]); m->camp_y = num(f[10]);
 		} else if (k == "mboss") m->boss = f[1];
+		else if (k == "mlair") m->lair = num(f[1]);
 		else if (k == "mwave") m->waves.push_back({f[1], (int)num(f[2])});
 		else if (k == "mrare") m->rare.push_back({f[1], (int)num(f[2]), num(f[3])});
 		else if (k == "mseldom") m->seldom.push_back({f[1], (int)num(f[2]), (int)num(f[3]), (int)num(f[4]), (int)num(f[5])});
@@ -1679,7 +1681,15 @@ struct Game {
 		float jitter = rng.range(-0.18f, 0.18f);
 		Enemy *e = make<Enemy>();
 		double m = t.scales ? mult_wave * map.hp * d.config.enemy_mult : 1.0;
-		setup_enemy(*e, type, lane_points(lane, *way, jitter), m);
+		// Boss z tůňky jde prostředkem cesty a začíná kousek za krajem.
+		bool ambush = t.boss && map.lair > 0;
+		setup_enemy(*e, type, lane_points(ambush ? 0 : lane, *way, ambush ? 0.5f : jitter), m);
+		if (ambush) {
+			V2 way_on = e->pts[1] - e->pts[0];
+			float far = (float)(map.lair * 64.0);
+			e->pos = e->pts[0] + way_on * (far / way_on.len());
+			e->travelled = far;
+		}
 		double exact = t.reward * pay + carry;
 		int whole = (int)std::floor(exact + 0.001);
 		carry = std::max(exact - whole, 0.0);

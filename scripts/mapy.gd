@@ -51,7 +51,7 @@ const MAPS := {
 			["deco_reed", 0, 7, 40], ["deco_reed", 2, 8, 40], ["deco_lily", 1, 8, 30], ["deco_lily", 2, 7, 24]],
 	},
 	"brod": {
-		"name": "Brod", "info": "Brod zpomaluje a hroch s krokodýlem se v něm potopí. Každou 4. vlnu je povodeň. Na konci aligátor.",
+		"name": "Brod", "info": "Brod zpomaluje a hroch s krokodýlem se v něm potopí. Každou 4. vlnu je povodeň. Na konci vyrazí z tůňky aligátor.",
 		"goal": 25, "hp": 0.46, "growth": 0.125, "late_growth": 0.064,
 		"routes": {
 			"main": [[0, 4], [4, 4], [4, 2], [13, 2], [13, 4], [17, 4], [17, 6], [20, 6]],
@@ -64,6 +64,8 @@ const MAPS := {
 		"waves": {"vydra": 1, "tapir": 2, "pakun": 3, "buvol": 4, "plamenak": 4, "krokodyl": 5, "cap": 7, "hippo": 7, "rak": 8, "varan": 9, "ropucha": 10},
 		"seldom": {"obri_orel": [1, 2, 12, 24]},
 		"boss": "aligator",
+		# Tůňka u vstupu: [sloupec, řádek, o kolik polí od začátku cesty aligátor vyrazí].
+		"lair": [1.0, 7.5, 2.0],
 		"bends": {4: [3, 4, 5], 13: [12, 13, 14]},
 		# Řeka se kreslí jako plynulý pás těmito body; políčka vody níž jen říkají, kde se nedá stavět.
 		"river": [[10.0, -0.6], [10.0, 0.6], [10.0, 2.0], [9.1, 3.4], [9.1, 4.3], [9.9, 5.4], [9.6, 6.8], [9.9, 8.2], [10.0, 9.6]],

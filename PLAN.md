@@ -663,3 +663,10 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 165 (30. 12. 2026)
 - Brod: nově nakreslená vydra a varan (chůze, ležící tělo, lebka).
+
+## Verze 166 (30. 12. 2026)
+- Aligátor: vzhled „Černý stařec“ (chůze, čelisti, ležící tělo, lebka), krvavá záře místo fialové.
+- Brod: tůňka u vstupu v levém dolním rohu (tam se stejně nedalo stavět).
+- Příchod bosse (scripts/prichod.gd): hroch se štítem, stín a oči v tůňce, výpad, smrtící otočka, lebka a řev.
+  Během scény na aligátora nikdo nedosáhne; pak vyrazí 2 pole od kraje, prostředkem cesty.
+- Simulátor začíná bosse taky o 2 pole dál (Brod vyšel na 3 % výher jako ve 164).

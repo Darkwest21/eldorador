@@ -5,6 +5,8 @@ signal died(enemy: Enemy)
 signal reached_base(enemy: Enemy)
 signal entered_cell(enemy: Enemy, cell: Vector2i)
 signal summoned(enemy: Enemy)
+## Aligátor dohrál svůj příchod a vyráží po cestě.
+signal ambushed(enemy: Enemy)
 ## Smrťák zvedá padlé.
 signal raising(enemy: Enemy)
 ## Nosorožec se rozzuřil a právě vrazil do strany cesty.
@@ -37,6 +39,7 @@ const SCREECH_REACH := 5.0 * 64.0
 const Zvuk := preload("res://scripts/zvuk.gd")
 const Animal := preload("res://scripts/animal.gd")
 const Fx := preload("res://scripts/fx.gd")
+const Prichod := preload("res://scripts/prichod.gd")
 ## Jak velký odstup drží ostatní od zvířete, které smrdí.
 const STINK_GAP := 34.0
 ## Hoření a otrava: Vector2(zbývá sekund, ztráta za sekundu).
@@ -99,6 +102,9 @@ var _sickly := false
 
 var data: EnemyData
 var max_hp: float
+## Příchod z tůňky: kolik vteřin scény uběhlo (-1 = žádná), kde je tůňka a odkud se pak jde.
+var intro := -1.0
+var _lair := Vector2.ZERO
 ## Kolik života už tomuhle zvířeti vzaly pasti.
 var trap_taken := 0.0
 var hp: float
@@ -173,6 +179,33 @@ func setup(enemy_data: EnemyData, points: PackedVector2Array, hp_multiplier: flo
 		z_index = 1
 
 
+## Finální boss nevyjde z kraje mapy, ale vyrazí z tůňky u vstupu. Během scény na něj nikdo
+## nedosáhne; pak vyrazí z místa "start" pixelů od začátku cesty.
+func ambush(pool: Vector2, start: float) -> void:
+	_lair = pool
+	intro = 0.0
+	covered = true
+	z_index = 1
+	position = _points[0] + (_points[1] - _points[0]).normalized() * start
+	travelled = start
+	_angle = (_points[1] - position).angle()
+
+
+func _ambush_tick(delta: float) -> void:
+	var before := intro
+	intro += delta
+	covered = true
+	for item: Array in Prichod.SOUNDS:
+		if before < float(item[0]) and intro >= float(item[0]):
+			Zvuk.play(item[1])
+	if intro >= Prichod.END:
+		intro = -1.0
+		covered = false
+		z_index = 0
+		ambushed.emit(self)
+	queue_redraw()
+
+
 ## Cesta končí na okraji mapy; protáhne se o půl těla, ať zvíře ubere životy, teprve když je celé pryč.
 func _past_edge(points: PackedVector2Array) -> PackedVector2Array:
 	var out := points.duplicate()
@@ -235,6 +268,9 @@ func _leave() -> void:
 
 func _process(delta: float) -> void:
 	if not alive:
+		return
+	if intro >= 0.0:
+		_ambush_tick(delta)
 		return
 	_shove_rest = maxf(_shove_rest - delta, 0.0)
 	_dizzy = maxf(_dizzy - delta, 0.0)
@@ -732,7 +768,7 @@ func to_save() -> Dictionary:
 	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": spot.x, "y": spot.y,
 		"next": _jump_next if _jump_t > 0.0 else _next, "route": route, "travelled": travelled + (_jump_length if _jump_t > 0.0 else 0.0), "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken,
 		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier, "bounty": bounty, "wave": from_wave, "raises": _raise_left,
-		"charges": _charges, "judged": _judged}
+		"charges": _charges, "judged": _judged, "intro": intro, "lair": [_lair.x, _lair.y]}
 
 
 func from_save(state: Dictionary) -> void:
@@ -761,6 +797,12 @@ func from_save(state: Dictionary) -> void:
 		slow(state["slow"], state["slow_left"], not state.get("muddy", false))
 	if _next < route.size():
 		_angle = (route[_next] - position).angle()
+	# Uložená hra uprostřed příchodu: scéna pokračuje.
+	if float(state.get("intro", -1.0)) >= 0.0:
+		intro = float(state["intro"])
+		_lair = Vector2(state["lair"][0], state["lair"][1])
+		covered = true
+		z_index = 1
 	# Ať past nezraní podruhé hned po načtení.
 	_cell = Vector2i((position / GameMap.TILE).floor())
 
@@ -905,6 +947,9 @@ func facing() -> float:
 
 
 func _draw() -> void:
+	if intro >= 0.0:
+		Prichod.paint(self, data, intro, _lair - position, -position.x - 70.0)
+		return
 	if _calling > 0.0:
 		# Rudé kruhy: volá posily.
 		var t := 1.0 - _calling / CALL_TIME
@@ -919,7 +964,9 @@ func _draw() -> void:
 	elif data.boss:
 		# Temná záře, aby bylo na první pohled jasné, kdo je tady šéf.
 		var beat := 0.5 + 0.5 * sin(_pulse * 3.0)
-		Fx.soft(self, Vector2.ZERO, data.radius * (1.9 + 0.25 * beat), Color(0.38, 0.05, 0.55, 0.55 + 0.2 * beat))
+		# Aligátor má záři krvavou, fialová by mu přebarvila černou kůži.
+		var glow := Color(0.42, 0.02, 0.0, 0.32 + 0.16 * beat) if Art.file_of(data) == "aligator" else Color(0.38, 0.05, 0.55, 0.55 + 0.2 * beat)
+		Fx.soft(self, Vector2.ZERO, data.radius * (1.9 + 0.25 * beat), glow)
 		for i in 5:
 			var t := fposmod(_pulse * 0.45 + i * 0.2, 1.0)
 			var at := Vector2.from_angle(i * 1.9 + t) * data.radius * (0.9 + t) + Vector2(0, t * 36.0)

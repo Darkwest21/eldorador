@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[166, "Nový aligátor na Brodu: černý stařec s rudýma očima. Na konci vyrazí z nové tůňky u vstupu a roztrhá hrocha."],
 	[165, "Vydra a varan na Brodu mají nové, lepší modely."],
 	[164, "Brod má nová zvířata: vydru, tapíra, pakoně, buvola, obřího raka, varana, obří ropuchu, čápy, plameňáky a vzácného orla. Boss je aligátor. Hroch a krokodýl se ve vodě potopí. V Soutěsce létá méně zvířat."],
 	[163, "Střelci mají kratší dostřel, hlavně kámen a prak. Na Brodu tlapky na začátku běží oběma cestami."],
