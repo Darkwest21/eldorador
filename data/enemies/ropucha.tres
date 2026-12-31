@@ -18,3 +18,4 @@ home = "Brod"
 body = Vector2(84, 78)
 jump_tiles = 4.0
 jump_every = 6.0
+threat = 1.8

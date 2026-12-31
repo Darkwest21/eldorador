@@ -20,3 +20,4 @@ home = "Temný les"
 flying = true
 raises = 3
 appear = 0.2
+threat = 2.25

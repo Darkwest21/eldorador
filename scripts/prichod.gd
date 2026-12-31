@@ -1,6 +1,7 @@
 extends Node2D
-## Příchod aligátora na Brodu: po cestě napochoduje hroch, ze kterého nejde ubírat, z tůňky
-## u vstupu vyrazí aligátor, smrtící otočkou ho roztrhá, zařve a jde dál sám.
+## Příchod aligátora na Brodu: napochoduje starý hroch a tváří se jako boss i s pruhem životů,
+## který jen na oko pomalu ubývá. Volavka na jeho hřbetě něco vycítí a uletí, z tůňky vyrazí
+## aligátor, smrtící otočkou hrocha roztrhá, zařve a jde dál sám.
 ## Kreslí to sám aligátor (paint), po scéně zůstane na cestě krev a lebka (tenhle uzel).
 
 const Art := preload("res://scripts/art.gd")
@@ -8,13 +9,18 @@ const Animal := preload("res://scripts/animal.gd")
 const Fx := preload("res://scripts/fx.gd")
 const HIPPO: EnemyData = preload("res://data/enemies/hippo.tres")
 ## Časy scény v herních vteřinách.
-const LURK := 1.1
-const LUNGE := 2.4
-const ROLL := 2.8
-const ROAR := 4.6
-const END := 5.8
+const LURK := 3.6
+const FLEE := 4.3
+const LUNGE := 5.4
+const ROLL := 5.8
+const ROAR := 7.6
+const END := 8.8
+const TITLE := "Starý hroch"
+## O kolik je starý hroch větší než obyčejný a jak dlouhý má krok (body).
+const GIANT := 1.35
+const STRIDE := 78.0
 ## Zvuky: ve kterou chvíli co zazní.
-const SOUNDS := [[0.2, "hippo"], [1.5, "hiss"], [2.4, "roar"], [2.9, "hippo"], [3.5, "hiss"], [4.0, "splat"], [4.7, "roar"]]
+const SOUNDS := [[0.3, "hippo"], [2.4, "hippo"], [3.9, "hiss"], [4.3, "bird1"], [5.4, "roar"], [5.9, "hippo"], [6.5, "hiss"], [7.0, "splat"], [7.7, "roar"]]
 ## Kolik zůstane stopa na cestě.
 const STAY := 9.0
 ## O kolik před místem, kde začíná boss, se odehraje otočka.
@@ -34,6 +40,18 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	_blood(self, Vector2.ZERO, 46, 92.0)
 	_skull(self, Vector2(-12, 20))
+
+
+## Kde je hroch za t vteřin proti místu, kam dojde (enter = odkud vychází, před krajem mapy).
+static func walk(t: float, enter: float) -> float:
+	var k := clampf(t / LUNGE, 0.0, 1.0)
+	return enter * (1.0 - k) * (1.0 + k * 0.25)
+
+
+## Pruh životů hrocha: jen na oko. Po kouskách ubývá, až ho aligátor roztrhá naráz.
+static func life(t: float) -> float:
+	var calm := 1.0 - 0.1 * floorf(minf(t, LUNGE) * 2.2) / (LUNGE * 2.2)
+	return calm * (1.0 - _smooth(ROLL, ROAR - 0.3, t))
 
 
 static func _smooth(from: float, to: float, value: float) -> float:
@@ -64,7 +82,7 @@ static func _blood(on: CanvasItem, middle: Vector2, count: int, spread: float) -
 
 
 static func _skull(on: CanvasItem, at: Vector2) -> void:
-	var half := HIPPO.radius * Animal.SIZE / 2.0 * 0.75
+	var half := HIPPO.radius * Animal.SIZE / 2.0 * 0.95
 	on.draw_set_transform(at, -0.32)
 	on.draw_texture_rect(Art.named("hippo_skull"), Rect2(-half, -half, half * 2.0, half * 2.0), false)
 	on.draw_set_transform(Vector2.ZERO)
@@ -84,11 +102,35 @@ static func _drops(on: CanvasItem, middle: Vector2, k: float, count: int, reach:
 		Fx.dot(on, at, size, Color(color, color.a * (1.0 - k)))
 
 
-## t = kolik vteřin scény uběhlo, pool = střed tůňky vůči místu, odkud boss vyrazí.
-static func paint(on: CanvasItem, boss: EnemyData, t: float, pool: Vector2, enter: float) -> void:
+## Volavka: veze se na hřbetě, před výpadem vzlétne pryč od tůňky.
+static func _bird(on: CanvasItem, t: float, enter: float) -> void:
+	var at := Vector2(-34, -4)
+	if t < FLEE:
+		# Občas se ohlédne.
+		_wing(on, "volavka_sed", at, 0.35 * signf(sin(t * 1.9)) * _smooth(0.55, 0.9, absf(sin(t * 1.9))), 1.0, 1.0)
+		return
+	var q := t - FLEE
+	if q > 2.2:
+		return
+	at.x += walk(FLEE, enter) - walk(t, enter)
+	var way := Vector2(0.86, -0.5)
+	at += way * (30.0 * q + 130.0 * q * q)
+	var high := _smooth(0.0, 1.2, q)
+	_wing(on, "volavka_%d" % [0, 1, 2, 1][int(q * 13.0) % 4], at + Vector2(10, 30) * high, way.angle(), 1.0, 0.3 * (1.0 - _smooth(1.5, 2.2, q)), Color.BLACK)
+	_wing(on, "volavka_%d" % [0, 1, 2, 1][int(q * 13.0) % 4], at, way.angle(), 1.15 + 0.35 * high, 1.0 - _smooth(1.6, 2.2, q))
+
+
+static func _wing(on: CanvasItem, file: String, at: Vector2, angle: float, size: float, alpha: float, tint: Color = Color.WHITE) -> void:
+	var half := 36.0
+	on.draw_set_transform(at, angle, Vector2(size, size))
+	on.draw_texture_rect(Art.named(file), Rect2(-half, -half, half * 2.0, half * 2.0), false, Color(tint, alpha))
+	on.draw_set_transform(Vector2.ZERO)
+
+
+## t = kolik vteřin scény uběhlo, pool = střed tůňky vůči zvířeti, to_path = směr z tůňky na cestu,
+## enter = odkud hroch vychází, hurt = čerstvý zásah (zčervená).
+static func paint(on: CanvasItem, boss: EnemyData, t: float, pool: Vector2, to_path: Vector2, enter: float, hurt: float) -> void:
 	var file := Art.file_of(boss)
-	var walk := Vector2(lerpf(enter, 0.0, _smooth(0.0, LUNGE, t)), 0)
-	var to_path := (-pool).normalized()
 	var turn := to_path.angle()
 	# Kruhy na hladině.
 	if t < ROLL + 0.6:
@@ -109,17 +151,17 @@ static func paint(on: CanvasItem, boss: EnemyData, t: float, pool: Vector2, ente
 				Fx.dot(on, eye, 5.0, Color(1.0, 0.2, 0.08))
 				Fx.dot(on, eye, 1.8, Color(0.1, 0.0, 0.0))
 	if t < ROLL:
-		# Hroch: chráněný, nikdo na něj nedosáhne (šedý pruh se štítem).
-		Animal.draw(on, HIPPO, walk, 0.0, walk.x - enter, 0.0)
-		if t < LUNGE:
-			var bar := walk + Vector2(-26, -58)
-			Fx.box(on, Rect2(bar, Vector2(56, 5)), Color(0.1, 0.11, 0.1))
-			Fx.box(on, Rect2(bar + Vector2(1, 1), Vector2(54, 3)), Color(0.75, 0.79, 0.83))
-			var shield := bar + Vector2(-13, 3)
-			on.draw_colored_polygon(PackedVector2Array([shield + Vector2(-8, -9), shield + Vector2(8, -9),
-				shield + Vector2(7, 2), shield + Vector2(0, 10), shield + Vector2(-7, 2)]), Color(0.1, 0.11, 0.1))
-			on.draw_colored_polygon(PackedVector2Array([shield + Vector2(-6, -7), shield + Vector2(6, -7),
-				shield + Vector2(5, 1), shield + Vector2(0, 7), shield + Vector2(-5, 1)]), Color(0.87, 0.9, 0.93))
+		# Starý hroch: těžký krok, prach od nohou a volavka na hřbetě.
+		var gone := walk(t, enter) - enter
+		var cycle := fposmod(gone / STRIDE, 1.0)
+		for i in 2:
+			var age := fposmod(cycle + i * 0.5, 1.0)
+			Fx.soft(on, Vector2(-62.0 - age * 26.0, 30.0 - 60.0 * i), 10.0 + age * 16.0, Color(0.62, 0.52, 0.36, 0.7 * (1.0 - age)))
+		on.draw_set_transform(Vector2(4, 9), 0.0, Vector2(1.45, 0.95))
+		Fx.soft(on, Vector2.ZERO, HIPPO.radius * 1.2 * GIANT, Color(0, 0, 0, 0.45))
+		on.draw_set_transform(Vector2.ZERO)
+		_sprite(on, HIPPO, "stary_hroch_%d" % (int(cycle * 10.0) % 10), Vector2.ZERO, 0.0, GIANT,
+			Color.WHITE.lerp(Color(1.7, 1.15, 1.1), clampf(hurt / 0.15, 0.0, 1.0)))
 	if t >= LUNGE and t < ROLL:
 		# Výpad z vody.
 		var k := _smooth(LUNGE, ROLL, t)
@@ -135,7 +177,7 @@ static func paint(on: CanvasItem, boss: EnemyData, t: float, pool: Vector2, ente
 		var jitter := Vector2(sin(t * 61.0), cos(t * 47.0)) * 4.0 * (1.0 - q / 1.8)
 		_sprite(on, boss, file + ("_kous2" if int(q * 9.0) % 2 else "_kous1"), BITE - way * 46.0 + jitter, angle, 1.0)
 		var roll := cos(q * 13.0)
-		_sprite(on, HIPPO, "hippo_%d" % (int(q * 14.0) % 10), BITE + way * 52.0 + jitter, angle + 2.3, 1.0 - 0.3 * _smooth(0.3, 1.8, q),
+		_sprite(on, HIPPO, "stary_hroch_%d" % (int(q * 14.0) % 10), BITE + way * 60.0 + jitter, angle + 2.3, GIANT * (1.0 - 0.35 * _smooth(0.3, 1.8, q)),
 			Color.WHITE.lerp(Color(1.0, 0.45, 0.4), _smooth(0.0, 1.0, q)), signf(roll) * maxf(absf(roll), 0.4))
 		var beat := fposmod(q * 2.2, 1.0)
 		_drops(on, BITE, beat, 26, 130.0, Color(0.68, 0.07, 0.06, 1.0), int(q * 2.2) + 3)
@@ -156,3 +198,4 @@ static func paint(on: CanvasItem, boss: EnemyData, t: float, pool: Vector2, ente
 		var shake := Vector2(sin(t * 57.0), cos(t * 43.0)) * 3.0 * roar
 		var jaws := "_kous2" if roar > 0.6 else "_kous1" if roar > 0.25 else "_kous0"
 		_sprite(on, boss, file + jaws, at + shake, angle, 1.0 + 0.08 * roar)
+	_bird(on, t, enter)

@@ -18,3 +18,4 @@ base_count = 1
 count_per_wave = 0.34
 spawn_interval = 2.6
 dives = true
+threat = 1.05

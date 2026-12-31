@@ -36,7 +36,7 @@ Spouští se `godot --headless --fixed-fps 30 --path . -s test/<jméno>.gd`:
 - `pravidla.gd` – náhodné hraní, při kterém musí pořád platit pravidla (dřevo se neztrácí, nikdo neprojde zdí…)
 - `pruchod.gd` – projde celou hru ťukáním na displej (bez `--headless` umí i fotit)
 - `stare_hry.gd` – načte hry uložené starší verzí
-- `vykon.gd` – čas snímku a počet kreslicích volání, `vyvazeni.gd` – robot hraje obranu
+- `vykon.gd` – čas snímku a počet kreslicích volání
 
 GitHub Actions („Test na Androidu“) nainstaluje na virtuální telefon verzi 39, nechá ji aktualizovat
 z větve `aktualizace-test` a výsledek i s obrázky uloží do větve `vysledky`.

@@ -17,3 +17,4 @@ count_per_wave = 0.5
 spawn_interval = 0.9
 every = 1
 home = "-"
+threat = 0.65

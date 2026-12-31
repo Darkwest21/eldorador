@@ -17,3 +17,4 @@ spawn_interval = 0.9
 home = "Brod"
 pack_boost = 1.3
 body = Vector2(64, 34)
+threat = 0.65

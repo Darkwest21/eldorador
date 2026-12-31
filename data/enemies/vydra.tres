@@ -17,3 +17,4 @@ spawn_interval = 0.8
 home = "Brod"
 water_speed = 1.25
 body = Vector2(46, 20)
+threat = 0.7

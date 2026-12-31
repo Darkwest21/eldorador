@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[169, "Nový balanc: začátek map je mírnější, konec těžší a každá pátá vlna (na Brodu čtvrtá) silnější. Bossové vydrží mnohem víc a po dohrání každá další vlna znatelně zesílí. Vosí hnízdo má dvojnásobné poškození, luk a kuše jsou silnější. Na Brodu přichází před aligátorem starý hroch."],
 	[168, "Historie her (tlačítko s hodinami) se ukládá jako obyčejný textový soubor a sám si vybereš kam."],
 	[167, "Hudba v boji, každá mapa má svou. V nastavení je nově „Zvuk a hudba“ se dvěma posuvníky, na procenta jde ťuknout a číslo napsat."],
 	[166, "Nový aligátor na Brodu: černý stařec s rudýma očima. Na konci vyrazí z nové tůňky u vstupu a roztrhá hrocha."],

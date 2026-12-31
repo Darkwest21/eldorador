@@ -17,3 +17,4 @@ spawn_interval = 3.0
 home = "Brod"
 every = 8
 body = Vector2(88, 70)
+threat = 1.35

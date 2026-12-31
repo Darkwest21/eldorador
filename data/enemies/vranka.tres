@@ -15,3 +15,4 @@ first_wave = 999
 base_count = 1
 count_per_wave = 0.0
 spawn_interval = 0.4
+threat = 3.1

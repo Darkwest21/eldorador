@@ -18,3 +18,4 @@ spawn_interval = 1.6
 every = 1
 home = "Pravěk"
 flying = true
+threat = 1.95

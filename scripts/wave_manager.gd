@@ -39,13 +39,18 @@ const ESCORT_GAP := 0.45
 var shift: Dictionary = {}
 ## Na mapě chodí jen ti, kdo jsou v "shift".
 var only := false
+## Rozpočet vln z mapy (viz Mapy: force, food, time, beat).
+var plan: Dictionary = {}
+## Kolikrát víc životů mají zvířata z naposledy puštěné vlny (berou si to i přivolaná a oživená).
+var strength := 1.0
+## Po dohrání je každá další vlna o tolik silnější. První začíná menší a na plný počet doroste.
+const MORE := 1.22
+const FIRST_SIZE := 0.6
+const SIZE_STEP := 0.1
 ## Finální boss mapy (null = žádný): přijde sám po chvilce za poslední vlnou.
 var boss: EnemyData
 const BOSS_WAIT := 5.0
 ## Vzácní hosté mapy: jméno -> [od které vlny, šance na vlnu]. Přijde vždy jen jeden.
-## Mapa může mít vlny tvrdší než obecné nastavení (-1 = podle game.tres).
-var growth := -1.0
-var late_growth := -1.0
 var rare: Dictionary = {}
 ## Vzácní, kteří za hru přijdou jen párkrát: jméno -> čísla vln (losuje se na začátku).
 var visits: Dictionary = {}
@@ -114,11 +119,13 @@ func start_next_wave() -> void:
 	wave += 1
 	countdown = -1.0
 	var queue: Array[EnemyData] = _endless() if goal > 0 and wave > goal else _regular()
-	var pay := _retire(queue)
+	_retire(queue)
+	var stream := _budget(queue)
+	strength = stream["mult"]
 	if boss != null and (wave == last or (goal > 0 and wave > goal and (wave - goal - 1) % BOSS_EVERY == 0)):
 		queue.append(boss)
 	if not queue.is_empty():
-		_streams.append({"queue": queue, "timer": 0.0, "wave": wave, "pay": pay})
+		_streams.append(stream)
 	wave_started.emit(wave)
 
 
@@ -177,8 +184,7 @@ func _endless() -> Array[EnemyData]:
 	var picked: Array = []
 	var next := 0
 	groups.shuffle()
-	# Prvních pár vln po dohrání přibývá postupně (od 30 % do 100 %), ať to neskočí naráz.
-	var size := roundi(full.size() * clampf(0.3 + 0.1 * (wave - goal - 1), 0.3, 1.0))
+	var size := roundi(full.size() * _size())
 	while not groups.is_empty() and queue.size() < size:
 		var group: Array = groups[next % groups.size()]
 		picked.append(group)
@@ -193,22 +199,63 @@ func _endless() -> Array[EnemyData]:
 	return queue
 
 
-## Vyřadí z vlny slabá zvířata a vrátí, kolikrát větší odměnu pak mají ostatní.
-func _retire(queue: Array[EnemyData]) -> float:
+## Jak velká je vlna proti poslední vlně mapy: po dohrání zvířat přibývá postupně, ať to neskočí naráz.
+func _size() -> float:
+	return clampf(FIRST_SIZE + SIZE_STEP * (wave - goal - 1), FIRST_SIZE, 1.0) if wave > goal else 1.0
+
+
+## Vyřadí z vlny slabá zvířata.
+func _retire(queue: Array[EnemyData]) -> void:
 	var keep: Array[EnemyData] = []
-	var lost := 0
-	var kept := 0
 	for data in queue:
 		var from: int = RETIRE.get(data.resource_path.get_file().get_basename(), 0)
 		if from > 0 and wave >= from:
-			lost += data.reward
-		else:
-			keep.append(data)
-			kept += data.reward
-	if keep.is_empty() or kept == 0:
-		return 1.0
-	queue.assign(keep)
-	return 1.0 + float(lost) / kept
+			continue
+		keep.append(data)
+	if not keep.is_empty():
+		queue.assign(keep)
+
+
+## Hodnota z šesti bodů mapy pro danou vlnu. Síla roste násobky, maso a čas po přímce.
+func _curve(key: String, number: int, steep: bool = false) -> float:
+	var points: Array = plan[key]
+	var x := clampf((number - 1.0) / maxf(goal - 1.0, 1.0), 0.0, 1.0) * 5.0
+	var i := mini(int(x), 4)
+	if steep:
+		return points[i] * pow(float(points[i + 1]) / points[i], x - i)
+	return lerpf(points[i], points[i + 1], x - i)
+
+
+## O kolik jsou vlny po dohrání silnější než poslední vlna mapy.
+func growth_after(number: int) -> float:
+	return pow(MORE, maxi(number - goal, 0))
+
+
+## Rozpočítá sílu, maso a čas vlny mezi zvířata, která v ní jdou (boss má životy zvlášť).
+func _budget(queue: Array[EnemyData]) -> Dictionary:
+	var stream := {"queue": queue, "timer": 0.0, "wave": wave, "pay": 1.0, "tempo": 1.0, "mult": 1.0}
+	var weight := 0.0
+	var reward := 0
+	var time := 0.0
+	var quick := 0
+	for data in queue:
+		if data.scales:
+			weight += data.max_hp / (1.0 - data.armor) * data.speed * data.threat
+		reward += data.reward
+		if data.escort_count > 0:
+			quick = data.escort_count + 1
+		time += ESCORT_GAP if quick > 1 else data.spawn_interval
+		quick = maxi(quick - 1, 0)
+	var beat: Array = plan["beat"]
+	var force := _curve("force", wave, true) * growth_after(wave)
+	if wave > 1 and wave < goal:
+		force *= float(beat[1]) if wave % int(beat[0]) == 0 else float(beat[2]) if wave % int(beat[0]) == 1 else 1.0
+	stream["mult"] = force * _size() / maxf(weight, 1.0)
+	if reward > 0:
+		stream["pay"] = _curve("food", wave) * _size() / reward
+	if time > 0.0:
+		stream["tempo"] = _curve("time", wave) * _size() / time
+	return stream
 
 
 func bounty_of(reward: int) -> int:
@@ -247,7 +294,7 @@ func _run_streams(delta: float) -> void:
 	# Družina vůdce vybíhá hned za ním, ať se drží pohromadě.
 	var quick := int(due.get("quick", 0))
 	due["quick"] = data.escort_count if data.escort_count > 0 else maxi(quick - 1, 0)
-	due["timer"] = ESCORT_GAP if int(due["quick"]) > 0 else data.spawn_interval
+	due["timer"] = ESCORT_GAP if int(due["quick"]) > 0 else data.spawn_interval * float(due.get("tempo", 1.0))
 	_gap = GAP
 	if due["queue"].is_empty():
 		_streams.erase(due)
@@ -256,7 +303,7 @@ func _run_streams(delta: float) -> void:
 		due["timer"] = BOSS_WAIT
 	_pay = float(due.get("pay", 1.0))
 	spawning_wave = int(due["wave"])
-	spawn_requested.emit(data, hp_multiplier(due["wave"]))
+	spawn_requested.emit(data, float(due["mult"]))
 	spawning_wave = 0
 	_pay = 1.0
 
@@ -270,18 +317,22 @@ func oldest_waiting() -> int:
 	return low
 
 
-## Kolikrát víc životů mají nepřátelé v dané vlně. Od pozdních vln roste čím dál rychleji.
-func hp_multiplier(number: int) -> float:
-	var late := maxi(number - _config.late_wave, 0)
-	var each := growth if growth >= 0.0 else _config.hp_growth_per_wave
-	var more := late_growth if late_growth >= 0.0 else _config.hp_late_growth
-	return 1.0 + each * (number - 1) + more * late * late
+## Obyčejná síla dané vlny (pro uložené hry ze starších verzí).
+func _strength_of(number: int) -> float:
+	var now := wave
+	wave = clampi(number, 1, maxi(goal, 1))
+	var queue := _regular()
+	_retire(queue)
+	var out: float = _budget(queue)["mult"] * growth_after(number)
+	wave = now
+	return out
 
 
 func to_save() -> Dictionary:
-	return {"wave": wave, "countdown": countdown, "extra": _extra, "visits": visits,
+	return {"wave": wave, "countdown": countdown, "extra": _extra, "visits": visits, "strength": strength,
 		"streams": _streams.map(func(stream: Dictionary) -> Dictionary: return {
 			"wave": stream["wave"], "timer": stream["timer"], "quick": stream.get("quick", 0), "pay": stream.get("pay", 1.0),
+			"mult": stream["mult"], "tempo": stream.get("tempo", 1.0),
 			"queue": stream["queue"].map(func(data: EnemyData) -> String: return data.resource_path)})}
 
 
@@ -293,6 +344,7 @@ func from_save(state: Dictionary) -> void:
 		visits = state["visits"]
 	if wave == 0:
 		countdown = -1.0
+	strength = float(state["strength"]) if state.has("strength") else _strength_of(maxi(wave, 1))
 	_streams.clear()
 	# Starší uložená hra měla jen jednu frontu.
 	var saved: Variant = state.get("streams", [state])
@@ -304,8 +356,10 @@ func from_save(state: Dictionary) -> void:
 			if path is String and ResourceLoader.exists(path):
 				queue.append(load(path))
 		if not queue.is_empty():
+			var from := int(stream.get("wave", wave))
 			_streams.append({"queue": queue, "timer": _number(stream, "timer", 0.0),
-				"wave": int(stream.get("wave", wave)), "quick": int(stream.get("quick", 0)), "pay": float(stream.get("pay", 1.0))})
+				"wave": from, "quick": int(stream.get("quick", 0)), "pay": float(stream.get("pay", 1.0)),
+				"mult": float(stream["mult"]) if stream.has("mult") else _strength_of(from), "tempo": float(stream.get("tempo", 1.0))})
 
 
 func _number(state: Dictionary, key: String, otherwise: float) -> float:

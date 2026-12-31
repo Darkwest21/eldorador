@@ -17,3 +17,4 @@ spawn_interval = 1.4
 home = "Brod"
 mud_proof = true
 body = Vector2(66, 34)
+threat = 0.85

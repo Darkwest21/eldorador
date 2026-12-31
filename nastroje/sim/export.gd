@@ -17,12 +17,14 @@ func _initialize() -> void:
 	var config: Resource = load("res://data/game.tres")
 	var main_consts: Dictionary = load("res://scripts/main.gd").get_script_constant_map()
 
-	for key in ["start_food", "food_per_second", "base_lives", "wave_pause", "hp_growth_per_wave", "late_wave", "hp_late_growth"]:
+	for key in ["start_food", "food_per_second", "base_lives", "wave_pause"]:
 		line("config", [key, config.get(key)])
-	line("config", ["enemy_mult", Z.DIFFICULTY[main_consts["DEFENCE"]]["enemy"]])
 	line("config", ["extra_waves", W.EXTRA])
 	line("config", ["gap", W.GAP])
 	line("config", ["escort_gap", W.ESCORT_GAP])
+	line("config", ["more", W.MORE])
+	line("config", ["first_size", W.FIRST_SIZE])
+	line("config", ["size_step", W.SIZE_STEP])
 	line("config", ["star_share", U.STAR_SHARE])
 	line("config", ["star_split", U.STAR_SPLIT])
 	line("config", ["beyond_power", U.BEYOND_POWER])
@@ -127,12 +129,17 @@ func map_out(id: String, seed_: int, M: GDScript) -> void:
 	var map: Node2D = load("res://scripts/map.gd").new()
 	map.load_map(id, seed_)
 	var info: Dictionary = map.info
-	line("map", [id, seed_, info["goal"], info.get("hp", 1.0), info.get("growth", -1.0), info.get("late_growth", -1.0),
+	line("map", [id, seed_, info["goal"],
 		info.get("only", false), info.get("night", false), info.get("camp")[0], info.get("camp")[1]])
 	for name: String in info.get("waves", {}):
 		line("mwave", [name, info["waves"][name]])
 	if info.get("boss", "") != "":
 		line("mboss", [info["boss"]])
+	line("mforce", info["force"])
+	line("mfood", info["food"])
+	line("mtime", info["time"])
+	line("mbeat", info["beat"])
+	line("mboss_hp", [info.get("boss_hp", 0), info.get("chief", info.get("boss", "-"))])
 	if info.has("lair"):
 		line("mlair", [info["lair"][2]])
 	for name: String in info.get("rare", {}):

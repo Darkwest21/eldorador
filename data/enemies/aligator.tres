@@ -17,3 +17,4 @@ spawn_interval = 3.0
 home = "Brod"
 boss = true
 body = Vector2(170, 72)
+threat = 0.8

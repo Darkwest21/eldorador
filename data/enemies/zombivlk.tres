@@ -20,3 +20,4 @@ every = 1
 home = "Temný les"
 one_more_hit = true
 becomes = ExtResource("2")
+threat = 0.7

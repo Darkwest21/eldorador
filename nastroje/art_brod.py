@@ -776,6 +776,96 @@ def krokodyl_ponor(k):
     return s, o
 
 
+# ---------- STARÝ HROCH: předchůdce bosse, sám vypadá jako boss ----------
+_zv = _read('art_zvirata.py')
+exec(_zv[_zv.index('HIPPO, HIPPO_DARK'):_zv.index('def hippo_dead')])
+exec(_zv[_zv.index('def walk_legs'):_zv.index('def bear_top')])
+OLD_HIPPO = ('#6d6266', '#352c31', '#a37f80')
+
+
+def moss(cx, cy, r, seed, flower=False):
+    """Mech a řasa přirostlé na kůži, občas leknín."""
+    g = random.Random(seed)
+    blob = [(cx + math.cos(k * math.tau / 11) * r * g.uniform(.72, 1.15), cy + math.sin(k * math.tau / 11) * r * .8 * g.uniform(.72, 1.15)) for k in range(11)]
+    o = shape(blob, '#4c6330', 0.6)
+    for _ in range(int(r * 7)):
+        a, f = g.uniform(0, math.tau), g.uniform(0, .82)
+        x, y = cx + math.cos(a) * r * f, cy + math.sin(a) * r * .8 * f
+        o += ell(x, y, g.uniform(.4, .8), g.uniform(.35, .65), g.choice(['#6f8a3c', '#87a24a', '#39501f']), 0, .9)
+    if flower:
+        o += ell(cx, cy, 2.7, 2.4, '#6b9a3f', 0.5) + poly([(cx, cy), (cx + 3, cy - .7), (cx + 3, cy + .7)], '#4c6330', 0)
+        o += ''.join(poly([(cx, cy), (cx + math.cos(t) * 2.1 - math.sin(t) * .6, cy + math.sin(t) * 2.1 + math.cos(t) * .6), (cx + math.cos(t) * 2.7, cy + math.sin(t) * 2.7),
+                           (cx + math.cos(t) * 2.1 + math.sin(t) * .6, cy + math.sin(t) * 2.1 - math.cos(t) * .6)], '#f4e9ee', 0.25) for t in (k * math.tau / 7 for k in range(7)))
+        o += ell(cx, cy, .8, .8, '#e8b93a', 0.2)
+    return o
+
+
+def broken_shaft(x, y, ang, length, rag='#a8322a'):
+    """Ulomené kopí zabodnuté v hřbetě: třísky na konci, omotávka s cárem látky."""
+    c, d = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    to = lambda f, w=0.0: (x + c * f - d * w, y + d * f + c * w)
+    o = ell(x, y, 2.0, 1.5, '#2a1214', 0, .85)
+    o += poly([to(0, -.95), to(length, -.8), to(length + 2.4, -.5), to(length + .6, -.1), to(length + 1.8, .4), to(length, .8), to(0, .95)], '#7a5530', 0.7)
+    o += path_line([to(1, -.2), to(length - .5, -.2)], '#a97d4a', 0.5)
+    o += poly([to(3, -1.3), to(5.6, -1.3), to(5.6, 1.3), to(3, 1.3)], rag, 0.5)
+    o += shape([to(4, 1.2), to(5.4, 1.2), to(5.0, 4.4), to(3.6, 5.8), to(3.4, 3.4)], shade(rag, -.12), 0.5)
+    return o
+
+
+def old_hippo(p):
+    global HIPPO, HIPPO_DARK, HIPPO_PINK
+    keep = HIPPO, HIPPO_DARK, HIPPO_PINK
+    HIPPO, HIPPO_DARK, HIPPO_PINK = OLD_HIPPO
+    s, whole = hippo_top(p)
+    HIPPO, HIPPO_DARK, HIPPO_PINK = keep
+    cut = whole.rindex('<g transform="translate(')
+    body, head = whole[:cut], whole[cut:-len('</g>')]
+    pale = '#b79a98'
+    # Starý kousanec od aligátora: oblouk zahojených zubů na boku.
+    o = ''.join(poly([(20 + k * 2.3, 40.6 + math.sin(k / 6 * math.pi) * 2.6), (21 + k * 2.3, 38.4 + math.sin(k / 6 * math.pi) * 2.6), (22 + k * 2.3, 40.8 + math.sin(k / 6 * math.pi) * 2.6)], pale, 0.35) for k in range(7))
+    o += moss(17, 25.5, 4.6, 3) + moss(33.5, 24.4, 4.2, 9, True) + moss(14.5, 36.5, 3.3, 5) + moss(37, 38.5, 2.8, 12)
+    for d in ('M22 21.5 l5 3.2', 'M24 20.6 l5 3.2', 'M29 34 l6 -1.4', 'M20.5 31 l3 3.4'):
+        o += line(d, '#3a2a2e', 1.5, .8) + line(d, pale, .7)
+    o += broken_shaft(24.5, 27.5, -118, 15.5) + broken_shaft(18, 38.5, 122, 14, '#d9b65a') + broken_shaft(31.5, 40.4, 70, 12.5, '#3f6f8f')
+    # Hlava: obří kel, druhý ulomený, slepé oko s jizvou, natržené ucho.
+    head += shape([(57.4, 41.6), (60.6, 42.2), (63.4, 45.8), (62.8, 50.4), (59.8, 46.8)], s.ball(IVORY), 0.8)
+    head += poly([(58.6, 21.8), (59.4, 18.6), (60.4, 19.6), (61.2, 18.2), (62.2, 22.2)], '#d8c79a', 0.7)
+    head += ell(47.9, 24.6, 1.7, 1.7, '#dfe3e0', 0.5) + line('M44.5 20.8 L51.5 28.2', '#3a2024', 1.5) + line('M44.8 21.1 L51.2 27.9', pale, .6)
+    head += ell(47.9, 39.4, 1.5, 1.5, '#f0a22a', 0.5) + ell(48.3, 39.4, .6, .9, '#140e0a')
+    head += moss(52.8, 32, 2.5, 21)
+    return s, body + o + head + '</g>'
+
+
+def volavka():
+    """Bílá volavka v letu: krk esovitě stažený, nohy natažené dozadu."""
+    s = Svg()
+    c = '#f6f5ef'
+    o = ''.join(line(f'M22 {32 + k * 1.6} L4 {32 + k * 3} l-3 {k * 1.4} M4 {32 + k * 3} l-3 0', '#2c2a28', 1.5) for k in (-1, 1))
+    o += wings(s, c, '#dcdcd4', 29, 15, 5, '#e6e6de', sweep=5, root=37)
+    o += shape(sym([(18, 32), (23, 27.4), (32, 26), (41, 29)]), s.ball(c), 0.9)
+    o += tail(s, '#e6e6de', 11, 9, 21)
+    o += shape(tube([(38, 32), (44, 30), (48, 33.6), (51, 32)], [5.4, 4, 3.6, 3.8]), s.ball(c), 0.8)
+    o += poly([(52.6, 30.7), (62.5, 32), (52.6, 33.3)], '#e3a92c', 0.6)
+    o += eye(52, 30.4, '#f2d02c', 0.7) + eye(52, 33.6, '#f2d02c', 0.7)
+    return s, o
+
+
+def volavka_sed():
+    """Volavka stojí na hřbetě, křídla složená."""
+    s = Svg()
+    c = '#f6f5ef'
+    o = ell(29, 34, 17, 9, '#000', 0, 0.22)
+    o += ''.join(line(f'M31 {32 + k * 3} L34 {32 + k * 7} M34 {32 + k * 7} l4 {k * .6} M34 {32 + k * 7} l3 {k * 2.6}', '#2c2a28', 1.5) for k in (-1, 1))
+    o += tail(s, '#e6e6de', 9, 9, 20)
+    for k in SIDES:
+        o += shape(k([(14, 31.4), (17, 26), (27, 23.4), (38, 25.6), (42, 30.6), (34, 31.8)]), s.ball(c), 0.9)
+    o += line('M19 28.6 q9 -2.4 17 -.6 M19 35.4 q9 2.4 17 .6', '#c9c9be', 0.7)
+    o += shape(tube([(39, 32), (45, 29.6), (49, 33.4), (52, 32)], [6, 4.4, 3.8, 4.2]), s.ball(c), 0.8)
+    o += poly([(53.6, 30.6), (63, 32), (53.6, 33.4)], '#e3a92c', 0.6)
+    o += eye(53, 30.2, '#f2d02c', 0.7) + eye(53, 33.8, '#f2d02c', 0.7)
+    return s, o
+
+
 # ---------- zápis ----------
 def walk(name, top, dead, skull, px):
     write(name, *top(None), px=px)
@@ -804,6 +894,13 @@ for _name, (_make, _px) in {'cap': (cap, 224), 'plamenak': (plamenak, 160), 'obr
     _s, _o = _make()
     write_bird(_name + '_dead', (_s, f'<g opacity="0.85">{_o}</g>' + ''.join(line(f'M{x} {y} l3 3 m0 -3 l-3 3', '#120c08', 1.0) for x, y in ((49, 27), (49, 34)))), _px)
     write_bird(_name + '_skull', skull_bird(), 128)
+for _i in range(10):
+    write(f'stary_hroch_{_i}', *old_hippo(_i / 10), px=512)
+for _i, _k in enumerate((1.0, 0.86, 0.66, 0.86)):
+    FLAP = _k
+    write_bird(f'volavka_{_i}', volavka(), 160)
+FLAP = 1.0
+write_bird('volavka_sed', volavka_sed(), 160)
 for _i in range(6):
     write(f'hippo_ponor{_i}', *hroch_ponor(_i / 6), px=256)
     write(f'krokodyl_ponor{_i}', *krokodyl_ponor(_i / 6), px=320)

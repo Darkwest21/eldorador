@@ -20,3 +20,4 @@ spawn_interval = 3.0
 boss = true
 rams = true
 home = "Soutěska"
+threat = 0.8

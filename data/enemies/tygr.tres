@@ -17,3 +17,4 @@ count_per_wave = 0.4
 spawn_interval = 1.2
 every = 1
 home = "Soutěska"
+threat = 0.6

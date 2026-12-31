@@ -19,3 +19,4 @@ spawn_interval = 3.0
 every = 8
 home = "Brod a Pravěk"
 becomes = ExtResource("2")
+threat = 1.75

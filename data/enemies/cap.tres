@@ -16,3 +16,4 @@ count_per_wave = 0.5
 spawn_interval = 1.0
 home = "Brod"
 flying = true
+threat = 1.65

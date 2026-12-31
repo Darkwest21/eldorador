@@ -79,14 +79,15 @@ static func won(wave: int) -> void:
 		_write()
 
 
-static func lost(wave: int) -> void:
+## cleared = poslední vlna, ze které už nikdo nezbyl (vlny jdou posílat dopředu).
+static func lost(wave: int, cleared: int) -> void:
 	_read()
 	var now: Dictionary = _data["now"]
 	if now.is_empty():
 		return
 	now["lives"] = 0
 	var after: String = "" if now["result"] == "" else str(now["result"]) + ", pak "
-	now["result"] = after + "prohra ve vlně %d" % wave
+	now["result"] = after + "prohra ve vlně %d (vyčištěno %d)" % [wave, cleared]
 	_close()
 	_write()
 

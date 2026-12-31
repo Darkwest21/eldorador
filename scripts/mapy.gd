@@ -28,11 +28,18 @@ const SIZE := {"tree": 104.0, "tree2": 104.0, "drytree": 100.0, "acacia": 112.0,
 	"stump": 52.0, "strasidlo_1": 100.0, "strasidlo_2": 100.0, "strasidlo_3": 100.0, "hrob_1": 70.0, "hrob_2": 70.0, "lebky": 56.0, "cycad": 92.0, "fern": 74.0, "rock": 70.0, "redrock": 72.0, "bones": 84.0, "ore": 66.0,
 	"birch": 100.0, "deco_log": 70.0, "berry": 60.0, "deco_fern": 66.0, "deco_tall": 66.0}
 
+## Rozpočet vln: po které vlně je dohráno ("goal") a kolik má vlna dohromady síly ("force" = životy × rychlost
+## × cena druhu), masa ("food") a jak dlouho vybíhá ("time", sekundy). Šest hodnot rovnoměrně od první do poslední
+## vlny. Životy zvířat se z toho dopočítají, takže nové zvíře mapu neulehčí ani neztíží.
+## "beat" = každá kolikátá vlna je silnější, kolikrát, a kolikrát slabší je ta po ní.
+## "boss_hp" = životy bosse v poslední vlně, "chief" = kdo je boss, když nejde o zvláštního finálního.
 const MAPS := {
 	"udoli": {
 		"name": "Údolí", "info": "Klidná louka s rybníkem. Jen pár překážek, které jdou rozbít, dobré na začátek.",
-		## Po které vlně je dohráno a kolikrát víc životů tu zvířata mají.
-		"goal": 20, "hp": 1.0, "growth": 0.074, "late_growth": 0.035,
+		"goal": 20,
+		"force": [230, 1250, 5300, 25500, 72000, 165000],
+		"food": [20, 115, 320, 625, 890, 1110], "time": [4, 19, 48, 65, 72, 90], "beat": [5, 1.12, 0.92],
+		"boss_hp": 42000,
 		## Kdo přiletí jako poslední v poslední vlně.
 		"boss": "vrana_prokleta",
 		"routes": {"main": [[0, 3], [6, 3], [6, 6], [13, 6], [13, 3], [20, 3]]},
@@ -52,7 +59,10 @@ const MAPS := {
 	},
 	"brod": {
 		"name": "Brod", "info": "Brod zpomaluje a hroch s krokodýlem se v něm potopí. Každou 4. vlnu je povodeň. Na konci vyrazí z tůňky aligátor.",
-		"goal": 25, "hp": 0.46, "growth": 0.125, "late_growth": 0.064,
+		"goal": 25,
+		"force": [112, 1520, 9000, 34000, 79000, 215000],
+		"food": [20, 155, 480, 820, 1100, 1435], "time": [4, 24, 56, 68, 79, 104], "beat": [4, 1.25, 0.85],
+		"boss_hp": 155000,
 		"routes": {
 			"main": [[0, 4], [4, 4], [4, 2], [13, 2], [13, 4], [17, 4], [17, 6], [20, 6]],
 			"bridge": [[0, 4], [4, 4], [4, 7], [13, 7], [13, 4], [17, 4], [17, 6], [20, 6]],
@@ -80,7 +90,10 @@ const MAPS := {
 	},
 	"soutez": {
 		"name": "Soutěska", "info": "Dlouhá klikatá cesta. V tunelu na zvířata nedosáhneš.",
-		"goal": 22, "hp": 0.97, "growth": 0.076, "late_growth": 0.038,
+		"goal": 22,
+		"force": [220, 1170, 7100, 23500, 73000, 190000],
+		"food": [20, 118, 300, 620, 850, 1080], "time": [4, 20, 37, 48, 53, 66], "beat": [5, 1.25, 0.85],
+		"boss_hp": 165000,
 		"routes": {"main": [[0, 2], [5, 2], [5, 7], [10, 7], [10, 2], [15, 2], [15, 6], [20, 6]]},
 		"camp": [18, 5], "camp_size": 2.0,
 		# Všechno sedí přesně do políček (hory, tunel, kameny i stan).
@@ -109,7 +122,9 @@ const MAPS := {
 	},
 	"pravek": {
 		"name": "Pravěk", "info": "Dinosauři už od 3. vlny. Dehtová jáma zpomaluje, gejzír zraňuje. Od 10. vlny lezou i z jeskyně.",
-		"goal": 28, "hp": 0.55, "growth": 0.047, "late_growth": 0.023,
+		"goal": 28,
+		"force": [125, 1600, 9300, 52000, 198000, 600000],
+		"food": [20, 195, 690, 1110, 1760, 2340], "time": [4, 28, 62, 84, 120, 164], "beat": [5, 1.25, 0.85],
 		"routes": {"main": [[0, 7], [5, 7], [5, 1], [8, 1], [8, 7], [12, 7], [12, 1], [15, 1], [15, 5], [18, 5], [18, 3], [20, 3]],
 			"cave": [[18, 7], [15, 7], [15, 5], [18, 5], [18, 3], [20, 3]]},
 		"camp": [18.6, 2.2],
@@ -127,7 +142,10 @@ const MAPS := {
 	},
 	"les": {
 		"name": "Temný les", "info": "Dva vchody. Za úplňku lezou z hrobů zombie, občas padne tma. Na konci obří had.",
-		"goal": 30, "hp": 0.63, "growth": 0.055, "late_growth": 0.025,
+		"goal": 30,
+		"force": [175, 1530, 14500, 40500, 83000, 155000],
+		"food": [16, 180, 385, 570, 800, 1150], "time": [3, 24, 46, 66, 87, 112], "beat": [5, 1.25, 0.85],
+		"boss_hp": 140000, "chief": "had",
 		"routes": {
 			"main": [[0, 1], [3, 1], [3, 4], [9, 4], [9, 2], [13, 2], [13, 7], [17, 7], [17, 3], [20, 3]],
 			"second": [[0, 7], [6, 7], [6, 4], [9, 4], [9, 2], [13, 2], [13, 7], [17, 7], [17, 3], [20, 3]],

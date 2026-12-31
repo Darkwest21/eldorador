@@ -18,3 +18,4 @@ spawn_interval = 1.2
 every = 1
 home = "-"
 flying = true
+threat = 2.05

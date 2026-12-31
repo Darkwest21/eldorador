@@ -20,3 +20,4 @@ every = 7
 escort_count = 8
 herd_boost = 1.5
 escort = ExtResource("2")
+threat = 0.8

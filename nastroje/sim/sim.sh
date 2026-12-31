@@ -6,6 +6,8 @@
 #   sim.sh over 3                                           nahraje 3 skutečné hry na taktiku a porovná
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
+# Kteří z vymyšlených hráčů hrají podobně dobře jako skutečný hráč (podle jeho her).
+export SIM_TY="$HERE/jako_ty.txt"
 ROOT=$(cd "$HERE/../.." && pwd)
 W=${SIM_WORK:-/tmp/vezar-sim}
 GODOT=${GODOT:-/tmp/gd47/Godot_v4.7.2-stable_linux.x86_64}

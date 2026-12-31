@@ -678,3 +678,13 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 168 (30. 12. 2026)
 - Historie her: místo zipu obyčejný .txt, otevře se systémové „Uložit jako“ (dál se kopíruje i do schránky).
+
+## Verze 169 (31. 12. 2026)
+- Rozpočet vlny (scripts/mapy.gd: force, food, time, beat; počítá WaveManager._budget): každá mapa má křivku síly, masa a délky vlny, životy zvířat se dopočítají podle toho, kdo ve vlně jde. Cena druhu = pole threat v data/enemies. Starý vzorec s růstem životů je pryč.
+- Boss má vlastní životy (boss_hp v mapy.gd): Údolí 42 000, Soutěska 165 000, Brod 155 000, Temný les (obří had ve 30. vlně) 140 000. Dřív se v simulaci nikdy nedostal přes půlku cesty.
+- Po dohrání: první vlna 60 % zvířat, pak +10 %, síla +22 % za vlnu (WaveManager.MORE).
+- Vosí hnízdo 2× poškození, luk +20 %, kuše +10 %.
+- Brod: před aligátorem jde starý hroch s pruhem životů na oko a volavkou (scripts/prichod.gd).
+- Historie her píše i poslední vyčištěnou vlnu. Rekord mapy se z vyčištěných vln počítal už dřív.
+- Simulátor má hráče, kteří přemýšlejí (nastroje/sim/README.md); skutečné hry z historie sedí tah po tahu.
+- Otevřené: Pravěk pořád nemá finálního bosse; krunýř (střely ubírají míň) až později.

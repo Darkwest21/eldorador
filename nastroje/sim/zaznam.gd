@@ -29,7 +29,7 @@ func play(id: String, number: int) -> void:
 	S.won = ["udoli", "soutez", "brod", "pravek"]
 	S.seen_star = true
 	S.speed = 1
-	S.sound = false
+	S.volume_game = 0
 	change_scene_to_file("res://scenes/main.tscn")
 	for i in 6:
 		await process_frame

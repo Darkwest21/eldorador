@@ -20,3 +20,4 @@ every = 1
 home = "Temný les"
 escort_count = 5
 escort = ExtResource("2")
+threat = 1.25

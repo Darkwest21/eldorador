@@ -17,3 +17,4 @@ count_per_wave = 0.15
 spawn_interval = 2.0
 first_wave = 0
 home = "Pravěk"
+threat = 1.25

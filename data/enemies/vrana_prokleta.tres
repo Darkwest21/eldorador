@@ -22,3 +22,4 @@ summon_every = 6.0
 boss = true
 screech = 3.0
 home = "Údolí"
+threat = 5.65

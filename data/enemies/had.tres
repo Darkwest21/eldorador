@@ -17,3 +17,4 @@ count_per_wave = 0.0
 spawn_interval = 4.0
 every = 10
 home = "Temný les"
+threat = 1.45

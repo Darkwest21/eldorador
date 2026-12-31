@@ -16,3 +16,4 @@ count_per_wave = 0.4
 spawn_interval = 2.0
 home = "Brod"
 body = Vector2(92, 52)
+threat = 1.0

@@ -739,13 +739,24 @@ func t_zvuky() -> void:
 	check(randi() == first, "zvuk změnil náhodu hry")
 
 
-## Do 8. vlny sílí nepřátelé o desetinu za vlnu, pak čím dál rychleji.
-func t_pozdni_vlny_pritvrdi() -> void:
+## Rozpočet: vlna má sílu, maso a délku podle mapy, ať v ní jde kdokoliv, a po dohrání sílí dál.
+func t_rozpocet_vlny() -> void:
 	var waves: Variant = main.waves
-	check(is_equal_approx(waves.hp_multiplier(1), 1.0) and is_equal_approx(waves.hp_multiplier(8), 1.7), "první vlny: %s, %s" % [waves.hp_multiplier(1), waves.hp_multiplier(8)])
-	for wave in range(9, 40):
-		var step: float = waves.hp_multiplier(wave) - waves.hp_multiplier(wave - 1)
-		check(step > 0.1 and step > waves.hp_multiplier(wave - 1) - waves.hp_multiplier(wave - 2) - 0.0001, "vlna %d sílí o %s" % [wave, step])
+	var before: int = waves.wave
+	for wave in range(1, waves.goal + 12):
+		waves.wave = wave
+		var queue: Array[EnemyData] = waves._endless() if wave > waves.goal else waves._regular()
+		waves._retire(queue)
+		var stream: Dictionary = waves._budget(queue)
+		var pay := 0.0
+		var force := 0.0
+		for data in queue:
+			pay += data.reward * float(stream["pay"])
+			force += data.max_hp / (1.0 - data.armor) * data.speed * data.threat * float(stream["mult"]) if data.scales else 0.0
+		check(absf(pay - waves._curve("food", wave) * waves._size()) < 0.5, "vlna %d: maso %s" % [wave, pay])
+		var want: float = waves._curve("force", wave, true) * waves.growth_after(wave) * waves._size()
+		check(force > want * 0.8 and force < want * 1.3, "vlna %d: síla %s místo %s" % [wave, force, want])
+	waves.wave = before
 
 
 ## Dva lidé u jedné práce nesmí stát přesně v sobě.

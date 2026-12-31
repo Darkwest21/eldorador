@@ -369,8 +369,7 @@ func _use_map() -> void:
 	waves.goal = int(map.info["goal"])
 	waves.boss = load("res://data/enemies/%s.tres" % boss) if boss != "" else null
 	waves.plan_visits(map.info.get("seldom", {}))
-	waves.growth = float(map.info.get("growth", -1.0))
-	waves.late_growth = float(map.info.get("late_growth", -1.0))
+	waves.plan = map.info
 	map.flood(waves.wave)
 
 
@@ -439,7 +438,6 @@ func _change_map(id: String) -> void:
 
 
 ## Obrana má jednu obtížnost pro všechny (mění ji jen mapa). Výběr obtížnosti platí pro osadu.
-const DEFENCE := "tezka"
 
 
 ## Životy základny a jídlo na začátku podle obtížnosti (jen u nové hry).
@@ -686,10 +684,14 @@ func _process(delta: float) -> void:
 	hud.set_wave(waves.wave, waves.countdown, not waves.can_send())
 	var chief: Enemy = null
 	for enemy in Enemy.all:
-		if enemy.data.boss and not Enemy.endless and enemy.intro < 0.0:
+		if enemy.data.boss and not Enemy.endless:
 			chief = enemy
 	hud.show_boss_test(Settings.test_mode and waves.boss != null and not village and not game_over)
-	hud.set_boss(chief.data.display_name if chief != null else "", chief.hp / chief.max_hp if chief != null else -1.0)
+	if chief != null and chief.intro >= 0.0:
+		# Příchod: za bosse se vydává starý hroch.
+		hud.set_boss(PRICHOD.TITLE, PRICHOD.life(chief.intro) if chief.intro < PRICHOD.ROAR else -1.0)
+	else:
+		hud.set_boss(chief.data.display_name if chief != null else "", chief.hp / chief.max_hp if chief != null else -1.0)
 	hud.set_night("moon" if _night.full else "dark" if _night.dark_left > 0.0 else "", _night.dark_left)
 	_check_victory()
 	_show_spots()
@@ -1216,8 +1218,11 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	var ambush: bool = data.boss and not Enemy.endless and map.info.has("lair")
 	if ambush:
 		points = map.lane_points(0, route, 0.5)
-	var multiplier := hp_multiplier * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]) if data.scales else 1.0
-	enemy.setup(data, points, multiplier)
+	enemy.setup(data, points, hp_multiplier if data.scales else 1.0)
+	# Boss má vlastní životy, ať je z něj opravdová výzva.
+	if map.info.has("boss_hp") and data.resource_path.get_file().get_basename() == map.info.get("chief", map.info.get("boss", "")) \
+			and (data.boss or waves.spawning_wave == waves.goal):
+		enemy.toughen(float(map.info["boss_hp"]) * waves.growth_after(waves.spawning_wave))
 	enemy.bounty = waves.bounty_of(data.reward)
 	enemy.from_wave = waves.spawning_wave
 	if ambush:
@@ -1454,7 +1459,7 @@ func _on_grave(cell: Vector2i) -> void:
 				walked = gone + lane[i].distance_to(join) - best
 			gone += lane[i].distance_to(lane[i + 1])
 	var zombie: Enemy = ENEMY.instantiate()
-	zombie.setup(ZOMBIE, way, waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]))
+	zombie.setup(ZOMBIE, way, waves.strength)
 	zombie.travelled = walked
 	_add_enemy(zombie)
 	zombie.rise_up()
@@ -1469,7 +1474,7 @@ func _on_raise(ghost: Enemy) -> void:
 	while raised < ghost.data.raises and not _fallen.is_empty():
 		var body: Node = _fallen.pop_back()
 		var enemy: Enemy = ENEMY.instantiate()
-		enemy.setup(body.data, ghost.route(), waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]))
+		enemy.setup(body.data, ghost.route(), waves.strength)
 		enemy.hp = enemy.max_hp * 0.5
 		enemy.bounty = 0
 		_add_enemy(enemy)
@@ -1493,7 +1498,7 @@ func _popup(amount: int, at: Vector2) -> void:
 func _on_summon(leader: Enemy) -> void:
 	for i in leader.data.summon_count:
 		var enemy: Enemy = ENEMY.instantiate()
-		enemy.setup(leader.data.summons, leader.route(), waves.hp_multiplier(waves.wave) * float(map.info["hp"]) * float(Zvirata.DIFFICULTY[DEFENCE]["enemy"]))
+		enemy.setup(leader.data.summons, leader.route(), waves.strength)
 		_add_enemy(enemy)
 		enemy.join(leader, i)
 
@@ -1522,7 +1527,7 @@ func _on_enemy_reached_base(enemy: Enemy) -> void:
 		if not _testing:
 			# Smaže se jen obrana: osada zůstane a obrana začne na stejné mapě znovu.
 			Save.write(_fresh_battle(eko.to_save()))
-			Zaznam.lost(waves.wave)
+			Zaznam.lost(waves.wave, _cleared_wave())
 		# Srdce vybouchne, smečka rozcupuje tábor a teprve pak se ukáže konec hry.
 		Engine.time_scale = 1.0
 		map.scale = Vector2.ONE

@@ -25,3 +25,13 @@ Po změně herních pravidel (skripty, ne jen čísla) je potřeba upravit `sim.
 Na to upozorní sám. Důležitou změnu je dobré před vydáním potvrdit i ve skutečné hře.
 
 Varianty vylepšení: `v:kyj:kamen` = jednotka, na které se řada kyje / kamene zastaví a bere hvězdy (`-` = vyvíjí se až nakonec). Po změnách balancu pusť všech 25 kombinací.
+
+## Hráči, kteří přemýšlejí (od verze 169)
+Staré taktiky hrají o dost hůř než skutečný hráč, na obtížnost proto používej tyhle příkazy:
+- `sim.sh lide --map brod --games 6` – 100 různých hráčů (LIDI=400 víc), kolik jich vyhraje, kde prohrávají a jak daleko dojde boss. JEN_TY=1 = jen ti, kdo hrají podobně dobře jako skutečný hráč (jako_ty.txt).
+- `sim.sh lide ... --endless --until 150` – kolik vln po dohrání vydrží.
+- `sim.sh hrac --log hry.txt --map brod` – přehraje tah po tahu hráčovy hry z historie ve hře.
+- `sim.sh plan / hledej` – jeden hráč / hledání nejlepší strategie (ZAKAZ=zblizka, strelci, hvezdy, pasti).
+- `sim.sh lavice --map brod --games 5000 --waves 14` – síla jednotek za stejné maso: podle toho nacenit nové jednotky.
+- `sim.sh zver` – cena druhů zvířat (pole threat v data/enemies): po přidání nového zvířete ji sem zapsat.
+- Zkouška čísel bez zásahu do hry: `--set map.brod.k5=250000` (k = síla, f = maso, d = čas, 0 až 5), `--set map.brod.boss_hp=...`.

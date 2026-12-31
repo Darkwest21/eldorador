@@ -18,3 +18,4 @@ spawn_interval = 1.8
 every = 1
 home = "Brod"
 dives = true
+threat = 1.05

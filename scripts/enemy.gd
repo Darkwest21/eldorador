@@ -179,22 +179,39 @@ func setup(enemy_data: EnemyData, points: PackedVector2Array, hp_multiplier: flo
 		z_index = 1
 
 
-## Finální boss nevyjde z kraje mapy, ale vyrazí z tůňky u vstupu. Během scény na něj nikdo
-## nedosáhne; pak vyrazí z místa "start" pixelů od začátku cesty.
+## Boss mapy: životy podle mapy, ne podle vlny.
+func toughen(amount: float) -> void:
+	max_hp = amount
+	hp = amount
+
+
+## Finální boss nevyjde z kraje mapy, ale vyrazí z tůňky u vstupu. Nejdřív jde po cestě starý hroch:
+## jednotky po něm střílejí, ale zranit se nedá. Boss pak vyrazí z místa "start" pixelů od začátku cesty.
 func ambush(pool: Vector2, start: float) -> void:
 	_lair = pool
 	intro = 0.0
 	covered = true
 	z_index = 1
-	position = _points[0] + (_points[1] - _points[0]).normalized() * start
 	travelled = start
-	_angle = (_points[1] - position).angle()
+	_angle = (_points[1] - _points[0]).angle()
+	position = _lair_home() + Vector2(Prichod.walk(0.0, _hippo_from()), 0)
+
+
+## Odkud boss po příchodu vyrazí a jak daleko před tím místem vychází hroch (celý za krajem mapy).
+func _lair_home() -> Vector2:
+	return _points[0] + (_points[1] - _points[0]).normalized() * travelled
+
+
+func _hippo_from() -> float:
+	return -_lair_home().x - 80.0
 
 
 func _ambush_tick(delta: float) -> void:
 	var before := intro
 	intro += delta
-	covered = true
+	_hurt = maxf(_hurt - delta, 0.0)
+	position = _lair_home() + Vector2(Prichod.walk(intro, _hippo_from()), 0)
+	covered = intro >= Prichod.LUNGE or position.x < 0.0
 	for item: Array in Prichod.SOUNDS:
 		if before < float(item[0]) and intro >= float(item[0]):
 			Zvuk.play(item[1])
@@ -202,6 +219,11 @@ func _ambush_tick(delta: float) -> void:
 		intro = -1.0
 		covered = false
 		z_index = 0
+		# Co na hrocha přiletělo, na aligátora neplatí.
+		_slow_left = 0.0
+		_burn = Vector2.ZERO
+		_poison = Vector2.ZERO
+		stinkers.erase(self)
 		ambushed.emit(self)
 	queue_redraw()
 
@@ -826,6 +848,9 @@ func is_slowed() -> bool:
 func take_damage(amount: float) -> void:
 	if not alive or covered or _guard > 0.0:
 		return
+	if intro >= 0.0:
+		_hurt = 0.15
+		return
 	amount *= 1.0 - data.armor
 	hp -= amount
 	_hurt = 0.15
@@ -948,7 +973,7 @@ func facing() -> float:
 
 func _draw() -> void:
 	if intro >= 0.0:
-		Prichod.paint(self, data, intro, _lair - position, -position.x - 70.0)
+		Prichod.paint(self, data, intro, _lair - position, _lair.direction_to(_lair_home()), _hippo_from(), _hurt)
 		return
 	if _calling > 0.0:
 		# Rudé kruhy: volá posily.

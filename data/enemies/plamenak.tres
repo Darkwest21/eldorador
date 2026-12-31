@@ -17,3 +17,4 @@ spawn_interval = 0.45
 home = "Brod"
 flying = true
 scales = false
+threat = 0.3

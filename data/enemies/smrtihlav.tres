@@ -18,3 +18,4 @@ spawn_interval = 3.0
 every = 10
 home = "Temný les"
 flying = true
+threat = 2.85
