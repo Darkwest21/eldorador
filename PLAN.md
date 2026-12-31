@@ -704,3 +704,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 172 (31. 12.)
 - U uživatele naběhla po aktualizaci nainstalovaná verze 52: stažená verze byla po dvou nepotvrzených startech zahozena (boot.gd). Potvrzení běhu zkráceno ze 3 s na 1 s.
+
+## Verze 173 (1. 1.)
+- Skutečná příčina pádu po aktualizaci: od verze 169 se při startu načítala uložená hra dřív, než vlny znaly mapu. Uložení bez pole "strength" (verze 168 a starší) pak sahalo do prázdného plánu vln; na telefonu to shodilo hru. Oprava: _use_map() v _load před waves.from_save.
+- Verze 52 po pádu přepsala nastavení bez dohraných map a rekordů: obnovují se z historie her.
+- Potvrzení běhu aktualizace vráceno na 3 s (zkrácení ve verzi 172 pád neřešilo).
+- Test test/stare_ulozeni.gd: všechny mapy a vlny, uložení ve starém tvaru, nesmí být žádná chyba skriptu.

@@ -117,6 +117,28 @@ static func _running() -> bool:
 	return not _data["now"].is_empty()
 
 
+## Z historie: mapa -> [někdy vyhraná, nejvyšší doložená vlna].
+static func results() -> Dictionary:
+	_read()
+	var heads: PackedStringArray = []
+	for game: Dictionary in _data["games"]:
+		heads.append(str(game["text"]).get_slice("\n", 0))
+	if _running():
+		heads.append(_text(_data["now"]).get_slice("\n", 0))
+	var proven := RegEx.create_from_string("(?:VÝHRA ve vlně|vyčištěno) (\\d+)")
+	var out := {}
+	for head in heads:
+		var id := head.get_slice(" ", 2)
+		if id == "":
+			continue
+		var known: Array = out.get(id, [false, 0])
+		known[0] = bool(known[0]) or head.contains("VÝHRA")
+		for hit in proven.search_all(head):
+			known[1] = maxi(int(known[1]), int(hit.get_string(1)))
+		out[id] = known
+	return out
+
+
 ## Kolik her ještě nebylo zkopírováno (i s tou rozehranou).
 static func fresh() -> int:
 	_read()

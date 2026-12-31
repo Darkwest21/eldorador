@@ -120,6 +120,7 @@ func _ready() -> void:
 	_smery = Smery.new()
 	_smery.map = map
 	map.add_child(_smery)
+	_recover_progress()
 	map.load_map(Settings.battle_map if Mapy.unlocked(Settings.battle_map) else "udoli", _new_variant())
 	map.cleared_obstacle.connect(_on_cleared)
 	map.broke.connect(func(kind: String, picture: Texture2D, box: Rect2) -> void: _hricky.crumble(kind, picture, box))
@@ -362,6 +363,24 @@ func _note_wave() -> void:
 
 
 ## Podle mapy chodí zvířata v jiných vlnách a mění se volná místa.
+## Dohrané mapy a rekordy z historie her. Stará verze (po neúspěšné aktualizaci) je z nastavení umazala.
+func _recover_progress() -> void:
+	if Settings.test_mode:
+		return
+	var changed := false
+	var found: Dictionary = Zaznam.results()
+	for id: String in found:
+		if bool(found[id][0]) and not id in Settings.won:
+			Settings.won.append(id)
+			changed = true
+		if int(found[id][1]) > int(Settings.records.get(id, 0)):
+			Settings.records[id] = int(found[id][1])
+			Settings.best_wave = maxi(Settings.best_wave, int(found[id][1]))
+			changed = true
+	if changed:
+		Settings.save_all()
+
+
 func _use_map() -> void:
 	waves.shift = map.info.get("waves", {})
 	waves.only = map.info.get("only", false)
@@ -1640,6 +1659,8 @@ func _load(state: Dictionary) -> void:
 	if not battle.has("seed") and untouched:
 		variant = _new_variant()
 	map.load_map(saved_map, variant)
+	# Vlny musí znát mapu dřív, než se načtou: starší uložené hře se síla vln dopočítává. Bez toho verze 169–172 na telefonu padaly.
+	_use_map()
 	_won = bool(state.get("won", false))
 	_beaten = bool(state.get("beaten", false))
 	map.restore(battle.get("cleared", []) if battle.get("cleared") is Array else [], battle.get("digging", []) if battle.get("digging") is Array else [])
