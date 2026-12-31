@@ -9,20 +9,24 @@ bash sim.sh run --map les --tactics mistr,nej --games 500
 bash sim.sh run --mul enemy.*.max_hp=0.9                     # zkouška jiných čísel (hru nemění)
 bash sim.sh run --rozmisteni nahodne                        # dobre (výchozí), nahodne, spatne
 bash sim.sh porovnej varianty.txt --games 200                # víc variant vedle sebe
-bash sim.sh over 1                                           # srovnání se skutečnou hrou (asi 4 min)
+bash sim.sh over 10                                          # stejné bitvy v simulátoru i ve skutečné hře (asi 25 min)
 ```
 
 `varianty.txt` má jednu variantu na řádek: `název: volby`, např. `slabší zvířata: --mul enemy.*.max_hp=0.9`.
 
-## Jak moc mu věřit (ověřeno 28. 12. 2026, verze 129)
+## Shoda se hrou (od verze 170)
 
-- Všech 21 jednotek, každá sama na mapě, vlny 1–9: ušlá vzdálenost zvířat se od hry liší nejvýš o 2,3 %.
-- Stejné tahy jako ve skutečných hrách (Údolí): dosažená vlna se liší v průměru o 1 vlnu,
-  simulátor je o něco přísnější (posun −0,5 až −0,7 vlny).
-- Ostatní mapy a vylepšené pasti a zvířata z pozdních vln nejsou ověřené zvlášť.
+`sim.sh over 10` odehraje na každé mapě 10 bitev (a 2 po dohrání, s přesouváním a prodejem) zároveň v simulátoru
+a ve skutečné hře puštěné naslepo, se stejnými tahy i stejnou náhodou, a porovná je snímek po snímku
+(`dvojce.sh`, `dvojce.py`). Odchylka nad 3 % = chyba a `overeno.txt` se nezapíše.
+
+- `kostka.gd` = stejná náhodná čísla jako `Dice` v `sim.cpp`; `zamek.py` je dosadí do **kopie** hry. Nová náhoda
+  v pravidlech se musí přidat na obě strany.
+- `dvojce.gd` přehraje tahy ve hře. Když se něco liší: `dvojce.sh` s `DETAIL=od-do` vypíše stav po snímcích.
+- Zkouší se pevný krok 20 snímků za vteřinu. Na telefonu je krok proměnlivý, to samo o sobě posune výsledky o pár procent.
 
 Po změně herních pravidel (skripty, ne jen čísla) je potřeba upravit `sim.cpp` a pustit `sim.sh over`.
-Na to upozorní sám. Důležitou změnu je dobré před vydáním potvrdit i ve skutečné hře.
+Na to upozorní sám.
 
 Varianty vylepšení: `v:kyj:kamen` = jednotka, na které se řada kyje / kamene zastaví a bere hvězdy (`-` = vyvíjí se až nakonec). Po změnách balancu pusť všech 25 kombinací.
 

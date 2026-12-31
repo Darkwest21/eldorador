@@ -63,11 +63,12 @@ static bool approx(float a, float b) {
 	return std::fabs(a - b) < tol;
 }
 static bool approx(V2 a, V2 b) { return approx(a.x, b.x) && approx(a.y, b.y); }
-static float angle_difference(float from, float to) {
-	float d = std::fmod(to - from, TAU_F);
-	return std::fmod(2.0f * d, TAU_F) - d;
+static double angle_difference(double from, double to) {
+	const double tau = 6.283185307179586;
+	double d = std::fmod(to - from, tau);
+	return std::fmod(2.0 * d, tau) - d;
 }
-static float lerp_angle(float from, float to, float w) { return from + angle_difference(from, to) * w; }
+static double lerp_angle(double from, double to, double w) { return from + angle_difference(from, to) * w; }
 static V2 closest_on_segment(V2 p, V2 a, V2 b) {
 	V2 ab = b - a;
 	float l = ab.len2();
@@ -95,6 +96,23 @@ struct Rng {
 };
 
 // ---------- data ----------
+// Náhoda v pravidlech hry: každé losování má druh, místo a pořadí. Stejný výpočet je v kostka.gd,
+// takže zkušební kopie hry a simulátor losují totéž a bitvy jdou porovnat snímek po snímku.
+struct Dice {
+	uint32_t number = 1;
+	uint32_t counts[21][180] = {};
+	uint32_t raw(int tag, int key) {
+		uint32_t n = counts[tag][key]++;
+		uint32_t x = number * 73856093u + tag * 19349663u + key * 83492791u + n * 2654435761u;
+		x ^= x >> 16; x *= 0x85ebca6bu; x ^= x >> 13; x *= 0xc2b2ae35u;
+		return x ^ (x >> 16);
+	}
+	double f(int tag, int key = 0) { return raw(tag, key) / 4294967296.0; }
+	double span(int tag, int key, double a, double b) { return a + (b - a) * f(tag, key); }
+	int i(int tag, int key, int n) { return n <= 0 ? 0 : (int)(raw(tag, key) % (uint32_t)n); }
+	template <class T> void mix(int tag, vector<T> &v) { for (int k = (int)v.size() - 1; k > 0; k--) std::swap(v[k], v[i(tag, 0, k + 1)]); }
+};
+
 struct UnitType {
 	string name, skill, shot;
 	int cost = 0, unlock_wave = 0, max_level = 4, upgrade_cost = 0, evolve_cost = 0, evolve_wave = 0, volley_min = 1, pierce = 0, skill_every = 0;
@@ -119,6 +137,7 @@ struct EnemyType {
 	bool scales = true, one_more_hit = false, flying = false, boss = false, dives = false, mud_proof = false;
 	double water_speed = 0, pack_boost = 0, jump_tiles = 0, jump_every = 0;
 	double screech = 0, threat = 1, hide = 0;
+	bool rams = false;
 	V2 body;
 	int becomes = -1, escort = -1, summons = -1, rare = -1, id = -1;
 };
@@ -131,6 +150,7 @@ struct MapDef {
 	double b_more = 1.06, k[6] = {0, 0, 0, 0, 0, 0}, food[6] = {0, 0, 0, 0, 0, 0}, dur[6] = {0, 0, 0, 0, 0, 0}, b_beat = 0, b_peak = 1.25, b_rest = 0.85; // rozpočet vlny: síla, maso, čas (šest bodů od první do poslední vlny)
 	double boss_hp = 0, b_first = 0.6, b_step = 0.1; // životy finálního bosse; první vlny po dohrání (velikost, přírůstek, síla)
 	double lair = 0; // o kolik polí dál vyrazí boss z tůňky
+	V2 pool;         // kde tůňka leží (body)
 	float camp_x = 0, camp_y = 0;
 	vector<std::pair<string, int>> waves;
 	struct Rare { string name; int from; double chance; };
@@ -233,7 +253,7 @@ static void load(Data &d, const string &path, const vector<std::pair<string, str
 		else if (k == "mbeat") { m->b_beat = num(f[1]); m->b_peak = num(f[2]); m->b_rest = num(f[3]); }
 		else if (k == "mboss_hp") { m->boss_hp = num(f[1]); m->chief = f[2]; }
 		else if (k == "mboss") m->boss = f[1];
-		else if (k == "mlair") m->lair = num(f[1]);
+		else if (k == "mlair") { m->lair = num(f[1]); m->pool = V2((float)(num(f[2]) * 64.0), (float)(num(f[3]) * 64.0)); }
 		else if (k == "mwave") m->waves.push_back({f[1], (int)num(f[2])});
 		else if (k == "mrare") m->rare.push_back({f[1], (int)num(f[2]), num(f[3])});
 		else if (k == "mseldom") m->seldom.push_back({f[1], (int)num(f[2]), (int)num(f[3]), (int)num(f[4]), (int)num(f[5])});
@@ -369,6 +389,7 @@ static void load(Data &d, const string &path, const vector<std::pair<string, str
 		e.boss = num(f["boss"]) != 0; e.screech = num(f["screech"]);
 		e.dives = num(f["dives"]) != 0; e.mud_proof = num(f["mud_proof"]) != 0; e.water_speed = num(f["water_speed"]);
 		e.pack_boost = num(f["pack_boost"]); e.jump_tiles = num(f["jump_tiles"]); e.jump_every = num(f["jump_every"]);
+		if (f.count("rams")) e.rams = num(f["rams"]) != 0;
 		if (f.count("threat")) e.threat = num(f["threat"]);
 		if (f.count("hide")) e.hide = num(f["hide"]);
 		auto b = nums(f["body"]);
@@ -501,14 +522,18 @@ struct Enemy : Actor {
 	Enemy() : Actor(ENEMY) {}
 	const EnemyType *data = nullptr;
 	double max_hp = 1, hp = 1, multiplier = 1, trap_taken = 0;
-	float travelled = 0, angle = 0, pace = 1;
+	long id = 0;
+	double travelled = 0, angle = 0, pace = 1;
 	bool alive = true, covered = false, mired = false, sprinted = false, sickly = false;
 	int bounty = 0, next = 1, cell = -1000000, raise_left = 2;
 	double guard = 0, raise_in = 4, shove = 0, hatch = 0, dizzy = 0, toot_in = 3, rush = 0, spit_in = 2, spit = 0, shove_rest = 0;
 	double screeching = 0;
+	double intro = -1, fury_t = 0, corner_at = 0;  // příchod aligátora, rozzuřený nosorožec
+	int fury = 0, judged = 0;
+	V2 from, to, edge;
 	int screeches = 0;
 	double slow = 0, slow_left = 0, call_in = 3, calling = 0, sprint = 0, rising = 0;
-	double burn_t = 0, burn_r = 0, poison_t = 0, poison_r = 0;
+	float burn_t = 0, burn_r = 0, poison_t = 0, poison_r = 0;  // ve hře ve Vector2 (float)
 	int spit_at = -1;
 	bool under = false, airborne = false;
 	double jump_in = 2.5, jump_t = 0, jump_length = 0;
@@ -521,9 +546,10 @@ struct Unit : Actor {
 	Unit() : Actor(UNIT) {}
 	const UnitType *data = nullptr;
 	int level = 1, stars = 0, cell = 0, paid = 0;
+	double away = -1;  // přesouvá se (0,7 s nebojuje)
 	double cooldown = 0, since = 99, loading = 0, look_in = 0, frenzy = 0, whirl = 0, hold = 0, cross = 0, blind = 0;
 	int attacks = 0, kills = 0, whirl_hits = 0;
-	float angle = 0;
+	double angle = 0;
 	Enemy *seen = nullptr, *second = nullptr;
 	V2 pos;
 };
@@ -582,8 +608,12 @@ struct Game {
 	const Data &d;
 	const Rules &R;
 	const MapDef &map;
-	Rng rng, bot_rng;
-	float dt;
+	Dice dice;
+	Rng bot_rng;
+	std::ostream *trace = nullptr;  // zápis bitvy pro porovnání se hrou (příkaz dvojce)
+	vector<string> *acts = nullptr;
+	void act(const char *what, const string &name, int cell) { if (acts) acts->push_back(std::to_string(frame) + "\t" + what + "\t" + name + "\t" + std::to_string(cell % COLS) + "\t" + std::to_string(cell / COLS)); }
+	double dt;  // jako delta v Godotu (double)
 
 	vector<std::unique_ptr<Actor>> store;
 	vector<Actor *> actors;          // pořadí jako strom uzlů
@@ -612,7 +642,7 @@ struct Game {
 	int wave = 0, extra = 0;
 	double countdown = -1, gap = 0, pay = 1, carry = 0;
 	vector<Stream> streams;
-	int lane_wave = -1, lane_share = 0;
+	int lane_wave = -1, lane_share = 5;
 	vector<std::pair<int, string>> visits;
 	vector<int> lanes;
 	// noc
@@ -625,7 +655,8 @@ struct Game {
 	vector<Enemy *> fallen;
 	std::map<int, int> line_steps;
 
-	Game(const Rules &rules, const MapDef &m, uint64_t seed, float delta) : d(rules.d), R(rules), map(m), rng(seed), bot_rng(seed * 31 + 7), dt(delta) {
+	Game(const Rules &rules, const MapDef &m, uint64_t seed, double delta) : d(rules.d), R(rules), map(m), bot_rng(seed * 31 + 7), dt(delta) {
+		dice.number = (uint32_t)(seed % 1000003);
 		lives = d.config.base_lives;
 		food = (int)d.config.start_food;
 		for (int c : m.free_cells) free_[c] = true;
@@ -642,8 +673,8 @@ struct Game {
 		for (auto &g : map.seldom) {
 			vector<int> open_waves;
 			for (int w = g.from; w <= g.to; w++) open_waves.push_back(w);
-			bot_rng.shuffle(open_waves);
-			int count = g.least + bot_rng.i(g.most - g.least + 1);
+			dice.mix(19, open_waves);
+			int count = g.least + dice.i(20, 0, g.most - g.least + 1);
 			for (int n = 0; n < count && n < (int)open_waves.size(); n++) visits.push_back({open_waves[n], g.name});
 		}
 	}
@@ -686,11 +717,13 @@ struct Game {
 
 	void upgrade(Unit &u) {
 		if (!can_upgrade(u)) return;
+		act("up", "-", u.cell);
 		if (u.paid > 0) u.paid += upgrade_price(u);
 		if (u.level < u.data->max_level) u.level++;
 		else { u.stars++; u.level = 1; }
 	}
 	void evolve(Unit &u) {
+		act("ev", "-", u.cell);
 		if (u.paid > 0) u.paid += u.data->evolve_cost;
 		u.data = &d.units[u.data->evolves_to];
 		u.level = 1; u.stars = 0; u.attacks = 0; u.kills = 0; u.frenzy = 0; u.whirl = 0; u.loading = 0; u.since = 99;
@@ -704,12 +737,13 @@ struct Game {
 	}
 	bool build_unit(int type, int cell) {
 		if (!can_place_unit(cell) || !spend(R.build[type])) return false;
+		act("unit", d.units[type].name, cell);
 		Unit *u = make<Unit>();
 		u->data = &d.units[type];
 		u->cell = cell;
 		u->pos = center(cell);
 		u->paid = R.build[type];
-		u->look_in = rng.f() * 0.12;
+		u->look_in = dice.f(1, cell) * 0.12;
 		u->angle = u->pos.y < ROWS * TILE / 2.0f ? PI_F / 2 : -PI_F / 2;
 		occupied[cell] = true;
 		actors.push_back(u);
@@ -717,10 +751,37 @@ struct Game {
 		unit_at[cell] = u;
 		return true;
 	}
+	static int nice_price(int v) {
+		if (v <= 0) return v;
+		int last = v % 10, tens = v - last;
+		return std::max(tens + (last <= 3 ? 0 : last <= 7 ? 5 : 10), 5);
+	}
+	bool move_unit(int from, int to) {
+		Unit *u = unit_at[from];
+		if (!u || !can_place_unit(to) || !spend(nice_price((u->paid * 15 + 99) / 100))) return false;
+		u->away = 0;
+		act("move", std::to_string(from), to);
+		occupied[from] = false; unit_at[from] = nullptr;
+		occupied[to] = true; unit_at[to] = u;
+		u->cell = to; u->pos = center(to);
+		return true;
+	}
+	bool sell(int cell) {
+		Unit *u = unit_at[cell];
+		Trap *t = trap_at[cell];
+		if (!u && !t) return false;
+		act("sell", "-", cell);
+		occupied[cell] = false;
+		if (u) { food += nice_price(u->paid * 7 / 10); unit_at[cell] = nullptr; u->gone = true; erase(units, u); }
+		else { food += nice_price(t->paid * 7 / 10); trap_at[cell] = nullptr; t->gone = true; erase(traps, t); if (t->data->slow > 0) erase(muds, t); }
+		return true;
+	}
 	bool build_trap(int type, int cell) {
 		if (!can_place_trap(cell) || !spend(d.traps[type].cost)) return false;
+		act("trap", d.traps[type].name, cell);
 		Trap *t = make<Trap>();
 		t->data = &d.traps[type];
+		t->paid = t->data->cost;
 		t->cell = cell;
 		t->pos = center(cell);
 		occupied[cell] = true;
@@ -732,7 +793,9 @@ struct Game {
 	}
 	bool upgrade_trap(Trap &t) {
 		if (!can_upgrade(t) || !spend(t.data->upgrade_costs[t.level - 1])) return false;
+		t.paid += t.data->upgrade_costs[t.level - 1];
 		t.level++;
+		act("up", "-", t.cell);
 		return true;
 	}
 	static double strength(const Trap &t) { return t.data->slow > 0 ? t.data->slows[t.level - 1] : 0.0; }
@@ -847,6 +910,7 @@ struct Game {
 		e.pos = e.pts[0];
 	}
 	void add_enemy(Enemy *e) {
+		e->id = ++next_id;
 		actors.push_back(e);
 		all.push_back(e);
 		if (e->data->herd_boost > 0) leaders.push_back(e);
@@ -854,7 +918,7 @@ struct Game {
 	void join(Enemy &e, const Enemy &leader, int number) {
 		float ring = leader.data->boss ? (float)leader.data->radius + 22.0f : 34.0f;
 		e.pos = leader.pos + from_angle(number * TAU_F / leader.data->summon_count) * ring;
-		e.travelled = std::max(leader.travelled - number * 6.0f, 0.0f);
+		e.travelled = std::max(leader.travelled - number * 6.0, 0.0);
 		e.next = leader.next;
 		e.angle = leader.angle;
 	}
@@ -873,7 +937,7 @@ struct Game {
 	int source = 0; // 0 zblízka a ostatní, 1 lehká střela, 2 těžký stroj
 	void take_damage(Enemy &e, double amount) {
 		if (source > 0 && e.data->hide > 0) amount *= 1.0 - e.data->hide * (source == 2 ? 0.4 : 1.0);
-		if (!e.alive || e.covered || e.guard > 0) return;
+		if (!e.alive || e.covered || e.guard > 0 || e.intro >= 0) return;
 		amount *= 1.0 - e.data->armor;
 		e.hp -= amount;
 		if (e.data->sprint > 0 && !e.sprinted && e.hp > 0 && e.hp < e.max_hp * 0.6 && mud_here(e) <= 0) {
@@ -900,7 +964,7 @@ struct Game {
 		bool in = x >= 0 && y >= 0 && x < COLS && y < ROWS;
 		int c = y * COLS + x;
 		bool wet = in && ford[c];
-		e.pace = wet ? (e.data->water_speed > 0 ? (float)e.data->water_speed : 0.6f) : in && tar[c] ? 0.5f : 1.0f;
+		e.pace = wet ? (e.data->water_speed > 0 ? e.data->water_speed : 0.6) : in && tar[c] ? 0.5 : 1.0;
 		if (e.data->dives) e.under = wet;
 		e.covered = in && tunnel[c];
 	}
@@ -934,9 +998,9 @@ struct Game {
 		if (fire) { e.burn_t = time; e.burn_r = total / time; }
 		else { e.poison_t = time; e.poison_r = total / time; }
 	}
-	void walk(Enemy &e, float step) {
+	void walk(Enemy &e, double step) {
 		while (e.alive && step > 0 && e.next < (int)e.pts.size()) {
-			float moved = std::min(std::min(step, e.pos.dist(e.pts[e.next])), 32.0f);
+			double moved = std::min(std::min(step, (double)e.pos.dist(e.pts[e.next])), 32.0);
 			e.pos = e.pos.toward(e.pts[e.next], moved);
 			e.travelled += moved;
 			step -= moved;
@@ -944,7 +1008,7 @@ struct Game {
 			enter(e);
 		}
 	}
-	void walk_back(Enemy &e, float step) {
+	void walk_back(Enemy &e, double step) {
 		while (e.alive && step > 0 && e.next > 0) {
 			V2 goal = e.pts[e.next - 1];
 			if (e.pos.dist(goal) < 0.01f) {
@@ -952,28 +1016,28 @@ struct Game {
 				e.next--;
 				continue;
 			}
-			float moved = std::min(std::min(step, e.pos.dist(goal)), 32.0f);
+			double moved = std::min(std::min(step, (double)e.pos.dist(goal)), 32.0);
 			e.pos = e.pos.toward(goal, moved);
-			e.travelled = std::max(e.travelled - moved, 0.0f);
+			e.travelled = std::max(e.travelled - moved, 0.0);
 			step -= moved;
 			enter(e);
 		}
 	}
-	float step_of(Enemy &e) {
-		float step = (float)(e.data->speed * TILE * dt * e.pace);
+	double step_of(Enemy &e) {
+		double step = e.data->speed * TILE * dt * e.pace;
 		double mud = mud_here(e);
 		if (mud > 0) { e.mired = true; e.sprint = 0; }
-		step *= (float)hurry(e);
+		step *= hurry(e);
 		double brake = mud;
 		if (e.slow_left > 0) brake = std::max(brake, e.slow);
-		step *= (float)(1.0 - brake);
+		step *= 1.0 - brake;
 		if (e.slow_left > 0) {
 			e.slow_left -= dt;
 			if (e.slow_left <= 0) { erase(stinkers, &e); e.sickly = false; }
 		}
 		for (Enemy *o : stinkers)
 			if (o != &e && !e.data->flying && !o->data->flying && o->travelled > e.travelled)
-				step = std::min(step, std::max(o->travelled - e.travelled - 34.0f, 0.0f));
+				step = std::min(step, std::max(o->travelled - e.travelled - 34.0, 0.0));
 		if (!e.data->flying && (!stones.empty() || !held.empty())) step = behind_stone(e, step);
 		return step;
 	}
@@ -994,7 +1058,7 @@ struct Game {
 		return faster * moon;
 	}
 	bool aim_jump(Enemy &e) {
-		float far = (float)e.data->jump_tiles * TILE, left = far;
+		double far = e.data->jump_tiles * TILE, left = far;
 		V2 at = e.pos;
 		int n = e.pts.size();
 		for (int i = e.next; i < n; i++) {
@@ -1033,30 +1097,30 @@ struct Game {
 		e.airborne = false;
 		e.pos = e.jump_to;
 		e.next = e.jump_next;
-		e.travelled += (float)e.jump_length;
+		e.travelled += e.jump_length;
 		e.jump_t = 0;
 		e.jump_in = e.data->jump_every;
 		e.angle = (e.pts[e.next] - e.pos).angle();
 		enter(e);
 		return false;
 	}
-	float behind_stone(Enemy &e, float step) {
-		float room = INFINITY;
+	double behind_stone(Enemy &e, double step) {
+		double room = INFINITY;
 		if (e.next < (int)e.pts.size() && !stones.empty()) {
 			V2 way = e.pos.dir(e.pts[e.next]);
 			for (Pile *s : stones) {
 				V2 to = s->pos - e.pos;
-				if (to.dot(way) > 0 && std::fabs(to.cross(way)) < 30) room = std::min(room, to.dot(way) - 30.0f - (float)e.data->radius * 1.5f);
+				if (to.dot(way) > 0 && std::fabs(to.cross(way)) < 30) room = std::min(room, (double)to.dot(way) - 30.0 - e.data->radius * 1.5);
 			}
 			for (Enemy *o : held) {
 				V2 to = o->pos - e.pos;
 				if (o != &e && o->travelled > e.travelled && to.dot(way) > 0 && std::fabs(to.cross(way)) < 30)
-					room = std::min(room, to.len() - (float)(o->data->radius + e.data->radius) * 1.35f);
+					room = std::min(room, (double)to.len() - (o->data->radius + e.data->radius) * 1.35);
 			}
 		}
-		if (room <= step + 0.5f) {
+		if (room <= step + 0.5) {
 			if (std::find(held.begin(), held.end(), &e) == held.end()) held.push_back(&e);
-			return std::max(room, 0.0f);
+			return std::max(room, 0.0);
 		}
 		if (!held.empty()) erase(held, &e);
 		return step;
@@ -1065,7 +1129,7 @@ struct Game {
 		if (e.data->flying || e.next >= (int)e.pts.size()) return;
 		V2 way = e.pos.dir(e.pts[e.next]);
 		V2 to = stone - e.pos;
-		float edge = 30.0f + (float)e.data->radius * 1.5f;
+		double edge = 30.0 + e.data->radius * 1.5;
 		if (to.dot(way) > 0 && to.dot(way) < edge && std::fabs(to.cross(way)) < 30) e.shove = std::max(e.shove, (double)(edge - to.dot(way)));
 	}
 	bool knock_back(Enemy &e, double pixels) {
@@ -1098,8 +1162,8 @@ struct Game {
 			e.slow = std::max(amount, e.slow_left > 0 ? e.slow : 0.0);
 			e.slow_left = std::max(e.slow_left, time);
 		}
-		double r = std::max(per_second, e.poison_t > 0 ? e.poison_r : 0.0);
-		e.poison_t = std::max(e.poison_t, time);
+		double r = std::max(per_second, e.poison_t > 0 ? (double)e.poison_r : 0.0);
+		e.poison_t = (float)std::max((double)e.poison_t, time);
 		e.poison_r = r;
 	}
 	bool spits(Enemy &e) {
@@ -1124,12 +1188,106 @@ struct Game {
 		e.angle = (units[e.spit_at]->pos - e.pos).angle();
 		return true;
 	}
+	// ----- příchod aligátora (prichod.gd): po cestě jde starý hroch, zranit se nedá -----
+	static constexpr double INTRO_LUNGE = 5.4, INTRO_END = 8.8, LEAP_STUN = 4.0, LEAP_REACH = 90.0;
+	static V2 lair_home(const Enemy &e) { return e.pts[0] + (e.pts[1] - e.pts[0]).normalized() * (float)e.travelled; }
+	static V2 hippo_at(const Enemy &e, double t) {
+		V2 home = lair_home(e);
+		double enter = -home.x - 80.0, k = std::clamp(t / INTRO_LUNGE, 0.0, 1.0);
+		return home + V2(enter * (1.0 - k) * (1.0 + k * 0.25), 0);
+	}
+	// Aligátor vyrazil z tůňky: jednotky, přes které proskočí, jsou omráčené.
+	void leap_stun(const Enemy &e) {
+		V2 from = map.pool, to = lair_home(e) + V2(26, 2);
+		V2 end = to + (from - to).normalized() * 32.0f;
+		V2 way = end - from;
+		for (Unit *u : units) {
+			V2 off = u->pos - from;
+			float k = std::clamp((off.x * way.x + off.y * way.y) / (way.x * way.x + way.y * way.y), 0.0f, 1.0f);
+			if (u->pos.dist(from + way * k) <= LEAP_REACH) u->blind = std::max(u->blind, LEAP_STUN);
+		}
+	}
+	void ambush_tick(Enemy &e) {
+		double before = e.intro;
+		e.intro += dt;
+		if (before < INTRO_LUNGE && e.intro >= INTRO_LUNGE) leap_stun(e);
+		e.pos = hippo_at(e, e.intro);
+		e.covered = e.intro >= INTRO_LUNGE || e.pos.x < 0;
+		if (e.intro >= INTRO_END) {
+			e.intro = -1;
+			e.covered = false;
+			e.slow_left = 0;
+			e.burn_t = e.burn_r = e.poison_t = e.poison_r = 0;
+			erase(stinkers, &e);
+		}
+	}
+	// ----- nosorožec: rozzuří se, v zatáčce nezabočí a vrazí do strany (enemy.gd _charging, _rouse) -----
+	bool rouse(Enemy &e) {
+		if (e.judged == e.next || e.next < 1 || e.next >= (int)e.pts.size() - 1) return false;
+		V2 corner = e.pts[e.next], way = (corner - e.pts[e.next - 1]).normalized(), turn = (e.pts[e.next + 1] - corner).normalized();
+		if (std::fabs(way.dot(turn)) > 0.5) return false;
+		double far = e.pos.dist(corner);
+		if (far > 2.4 * TILE) return false;
+		e.judged = e.next;
+		V2 hub(INFINITY, INFINITY);
+		for (const V2 &p : *route("main")) {
+			V2 at = p * (float)TILE;
+			if (at.dist2(corner) < hub.dist2(corner)) hub = at;
+		}
+		auto is_path = [&](V2 at) { int x = (int)std::floor(at.x / TILE), y = (int)std::floor(at.y / TILE); return x >= 0 && y >= 0 && x < COLS && y < ROWS && path[y * COLS + x]; };
+		V2 edge = hub;
+		while (is_path(edge + way * 4.0f)) edge = edge + way * 4.0f;
+		edge = edge + way * 4.0f;
+		e.edge = edge;
+		e.to = edge - way * (float)(half_body(*e.data).x - 6.0);
+		if ((e.to - e.pos).dot(way) < 24.0f) e.to = e.pos + way * 24.0f;
+		e.corner_at = e.travelled + far;
+		e.fury = 1;
+		e.fury_t = 0;
+		e.angle = way.angle();
+		return true;
+	}
+	bool charging(Enemy &e) {
+		if (e.fury == 0) return rouse(e);
+		e.fury_t += dt;
+		V2 way = (e.pts[e.next] - e.pts[e.next - 1]).normalized();
+		if (e.fury == 1) {
+			if (e.fury_t >= 1.3) { e.fury = 2; e.fury_t = 0; e.from = e.pos; }
+			return true;
+		}
+		if (e.fury == 2) {
+			double k = std::min(e.fury_t / 0.55, 1.0);
+			V2 next = e.from + (e.to - e.from) * (float)(k * k);
+			e.travelled = std::min(e.travelled + e.pos.dist(next), e.corner_at);
+			e.pos = next;
+			enter(e);
+			if (k >= 1.0) {
+				e.fury = 3;
+				e.fury_t = 0;
+				V2 middle = (e.edge + way * (float)TILE) / V2(TILE, TILE);
+				middle = V2(std::round(middle.x) * TILE, std::round(middle.y) * TILE);
+				for (Unit *u : units)
+					if (std::fabs(u->pos.x - middle.x) < TILE && std::fabs(u->pos.y - middle.y) < TILE) u->blind = std::max(u->blind, 2.5);
+			}
+			return true;
+		}
+		V2 corner = e.pts[e.next];
+		double far = e.pos.dist(corner);
+		e.pos = e.pos.toward(corner, (float)std::max(far * dt / std::max(0.45 - e.fury_t + dt, dt), 0.0));
+		enter(e);
+		if (e.fury_t < 0.45) return true;
+		e.pos = corner;
+		e.travelled = e.corner_at;
+		e.fury = 0;
+		return false;
+	}
 	void enemy_tick(Enemy &e) {
 		if (!e.alive) return;
+		if (e.intro >= 0) { ambush_tick(e); return; }
 		e.shove_rest = std::max(e.shove_rest - dt, 0.0);
 		if (e.next < (int)e.pts.size() && e.shove <= 0) {
 			float wanted = (e.pts[e.next] - e.pos).angle();
-			if (std::fabs(angle_difference(e.angle, wanted)) > 0.01f) e.angle = lerp_angle(e.angle, wanted, std::min(dt * 10.0f, 1.0f));
+			if (std::fabs(angle_difference(e.angle, wanted)) > 0.01) e.angle = lerp_angle(e.angle, wanted, std::min(dt * 10.0, 1.0));
 		}
 		e.guard = std::max(e.guard - dt, 0.0);
 		if (e.data->raises > 0 && e.raise_left > 0) {
@@ -1163,10 +1321,11 @@ struct Game {
 		if (e.shove > 0) {
 			double back = std::min(e.shove, 260.0 * dt);
 			e.shove -= back;
-			walk_back(e, (float)back);
+			walk_back(e, back);
 			return;
 		}
 		if (e.data->jump_tiles > 0 && jumps(e)) return;
+		if (e.data->rams && charging(e)) return;
 		if (e.data->screech > 0) {
 			// SCREECH_TIME 1.2 s, SCREECH_REACH 5 polí (enemy.gd)
 			if (e.screeching > 0) {
@@ -1225,9 +1384,9 @@ struct Game {
 
 	// ----- jednotky: boj -----
 	bool can_hit(const Unit &u, const Enemy &e) const { return u.data->projectile_speed > 0 ? !e.under : !e.data->flying && !e.airborne; }
-	float reach_to(const Unit &u, const Enemy &e) const {
-		float reach = (float)(attack_range(u) * TILE);
-		if (u.data->projectile_speed > 0) return reach + (float)e.data->radius;
+	double reach_to(const Unit &u, const Enemy &e) const {
+		double reach = attack_range(u) * TILE;
+		if (u.data->projectile_speed > 0) return reach + e.data->radius;
 		return reach + body_toward(e, u.pos) / 2.0f;
 	}
 	bool in_reach(const Unit &u, const Enemy &e) const {
@@ -1235,14 +1394,14 @@ struct Game {
 	}
 	void around(V2 c, double tiles, vector<Enemy *> &out) const {
 		out.clear();
-		float r = (float)(tiles * TILE), r2 = r * r * 1.0001f;
+		double r = tiles * TILE, r2 = r * r * 1.0001;
 		for (Enemy *e : all)
 			if (e->alive && !e->covered && c.dist2(e->pos) <= r2 && c.dist(e->pos) <= r) out.push_back(e);
 	}
 	Enemy *find_target(const Unit &u) const {
 		Enemy *best = nullptr;
 		bool shooter = u.data->projectile_speed > 0, best_flies = false;
-		float range = (float)(attack_range(u) * TILE);
+		double range = attack_range(u) * TILE;
 		for (Enemy *e : all) {
 			if (!e->alive || e->covered || !can_hit(u, *e)) continue;
 			float far = range + 64.0f;  // víc než poloměr i půl těla
@@ -1254,8 +1413,9 @@ struct Game {
 		}
 		return best;
 	}
-	int volley_size(const UnitType &t) {
-		double roll = rng.f();
+	int volley_size(const Unit &u) {
+		const UnitType &t = *u.data;
+		double roll = dice.f(4, u.cell);
 		for (size_t i = 0; i < t.volley_chances.size(); i++) {
 			roll -= t.volley_chances[i];
 			if (roll < 0) return t.volley_min + (int)i;
@@ -1269,7 +1429,7 @@ struct Game {
 		around(target->pos, 1.2, near);
 		V2 ahead = from_angle(u.angle);
 		V2 mouth = ahead * (float)(t.muzzle > 0 ? t.muzzle : t.draw_size * 0.35);
-		int count = volley_size(t);
+		int count = volley_size(u);
 		if (skill == "twin") {
 			count = 2;
 			if (near.size() > 1) erase(near, target);
@@ -1277,7 +1437,7 @@ struct Game {
 		if (skill == "boulder") hit *= 1.5;
 		for (int i = 0; i < count; i++) {
 			Shot *p = make<Shot>();
-			Enemy *aim = i == 0 || near.empty() ? target : near[rng.i(near.size())];
+			Enemy *aim = i == 0 || near.empty() ? target : near[dice.i(5, u.cell, near.size())];
 			p->target = aim;
 			p->damage = hit;
 			p->speed = t.projectile_speed * TILE;
@@ -1290,11 +1450,11 @@ struct Game {
 			if (special) { p->slow = t.special_slow; p->slow_time = t.special_slow_time; }
 			if (t.volley_min > 1 && t.splash > 0 && t.shot == "stone" && i > 0) p->scatter = from_angle(i * 2.4f + u.angle) * (TILE * 0.7f);
 			V2 jit;
-			if (i != 0) { float jx = rng.range(-18, 18), jy = rng.range(-18, 18); jit = V2(jx, jy); }
+			if (i != 0) { float jx = dice.span(6, u.cell, -18, 18), jy = dice.span(6, u.cell, -18, 18); jit = V2(jx, jy); }
 			p->pos = u.pos + mouth + jit;
 			if (t.shot == "rocket") {
 				p->delay = i * 0.07;
-				float sx = rng.range(-16, 16), sy = rng.range(-16, 16);
+				float sx = dice.span(7, u.cell, -16, 16), sy = dice.span(7, u.cell, -16, 16);
 				p->scatter = V2(sx, sy);
 			}
 			if (skill == "twin") p->delay = i * 0.14;
@@ -1363,7 +1523,7 @@ struct Game {
 		actors.push_back(k);
 	}
 	bool skill_ready(Unit &u) {
-		if (u.data->skill_chance > 0) return rng.f() < u.data->skill_chance;
+		if (u.data->skill_chance > 0) return dice.f(3, u.cell) < u.data->skill_chance;
 		if (u.data->skill_every <= 0) return false;
 		if (++u.attacks < u.data->skill_every) return false;
 		u.attacks = 0;
@@ -1391,7 +1551,7 @@ struct Game {
 			u.cooldown = 1.7;
 			return;
 		}
-		bool special = rng.f() < t.special_chance;
+		bool special = dice.f(2, u.cell) < t.special_chance;
 		double hit = damage(u) * (special ? t.special_damage : 1.0);
 		if (t.projectile_speed > 0) shoot(u, target, hit, special, *skill);
 		else if (*skill == "thrust") thrust(u, target, hit);
@@ -1407,6 +1567,7 @@ struct Game {
 		}
 	}
 	void unit_tick(Unit &u) {
+		if (u.away >= 0 || u.gone) return;
 		if (u.blind > 0) {
 			u.blind -= dt;
 			u.since += dt;
@@ -1442,7 +1603,7 @@ struct Game {
 		}
 		if (u.seen && u.hold <= 0) {
 			float wanted = (u.seen->pos - u.pos).angle();
-			if (std::fabs(angle_difference(u.angle, wanted)) > 0.01f) u.angle = lerp_angle(u.angle, wanted, std::min(dt * 12.0f, 1.0f));
+			if (std::fabs(angle_difference(u.angle, wanted)) > 0.01) u.angle = lerp_angle(u.angle, wanted, std::min(dt * 12.0, 1.0));
 		}
 		fight(u);
 	}
@@ -1492,7 +1653,7 @@ struct Game {
 		if (p.blast) explode(p);
 		else if (p.splash > 0) {
 			vector<Enemy *> copy = all;
-			float r = (float)(p.splash * TILE);
+			double r = p.splash * TILE;
 			for (Enemy *e : copy)
 				if (e->alive && !e->under && p.pos.dist(e->pos) <= r) take_damage(*e, p.damage);
 		} else if (p.target && p.target->alive && !p.target->under) {
@@ -1530,7 +1691,7 @@ struct Game {
 		else if (p.dir.x == 0 && p.dir.y == 0) p.dir = p.pos.dir(p.aim);
 		if (p.dir.x == 0 && p.dir.y == 0) { p.gone = true; return; }
 		V2 from = p.pos;
-		p.pos = p.pos + p.dir * (float)p.speed * dt;
+		p.pos = p.pos + p.dir * (float)p.speed * (float)dt;
 		p.flown += p.speed * dt;
 		vector<Enemy *> copy = all;
 		for (Enemy *e : copy) {
@@ -1547,8 +1708,7 @@ struct Game {
 		p.age += dt;
 		if (p.age >= (p.rock ? 5.0 : 6.0)) {
 			p.gone = true;
-			if (p.rock) erase(stones, &p);
-			return;
+			return; // ve hře zmizí až na konci snímku, do té doby cestu drží
 		}
 		if (!p.rock) {
 			p.tick -= dt;
@@ -1595,16 +1755,16 @@ struct Game {
 				if (w.first == e.name) first = w.second;
 			if (first == 0 || wave < first || (wave - first) % std::max(e.every, 1) != 0) continue;
 			int count = e.base_count + (int)(e.count_per_wave * (wave - first));
-			if (e.appear < 1.0 && rng.f() > e.appear) continue;
+			if (e.appear < 1.0 && dice.f(8) > e.appear) continue;
 			for (int i = 0; i < count; i++) {
-				queue.push_back(e.rare >= 0 && wave > first && rng.f() < e.rare_chance ? e.rare : id);
+				queue.push_back(e.rare >= 0 && wave > first && dice.f(9) < e.rare_chance ? e.rare : id);
 				for (int j = 0; j < e.escort_count; j++) queue.push_back(e.escort);
 			}
 		}
-		for (auto &v : visits)
-			if (v.first == wave) queue.insert(queue.begin() + rng.i(queue.size() + 1), d.enemy(v.second));
 		for (auto &g : map.rare)
-			if (wave >= g.from && rng.f() < g.chance) queue.insert(queue.begin() + rng.i(queue.size() + 1), d.enemy(g.name));
+			if (wave >= g.from && dice.f(10) < g.chance) queue.insert(queue.begin() + dice.i(11, 0, queue.size() + 1), d.enemy(g.name));
+		for (auto &v : visits)
+			if (v.first == wave) queue.insert(queue.begin() + dice.i(11, 0, queue.size() + 1), d.enemy(v.second));
 		// vyřazení vlků a divočáků v pozdních vlnách
 		vector<int> keep;
 		int lost = 0, kept = 0;
@@ -1633,12 +1793,12 @@ struct Game {
 		}
 		double pay_full = 1.0;
 		int full_size = regular(map.goal, pay_full).size();
-		rng.shuffle(groups);
+		dice.mix(12, groups);
 		int size = (int)std::lround(full_size * std::min(std::max(map.b_first + map.b_step * (wave - map.goal - 1), 0.3), 1.0));
 		vector<vector<int>> picked;
 		int have = 0;
 		for (size_t n = 0; !groups.empty() && have < size; n++) { picked.push_back(groups[n % groups.size()]); have += picked.back().size(); }
-		rng.shuffle(picked);
+		dice.mix(13, picked);
 		vector<int> queue;
 		for (auto &g : picked) for (int id : g) queue.push_back(id);
 		return queue;
@@ -1737,12 +1897,12 @@ struct Game {
 			lane_wave = wave;
 			vector<int> choices = {3, 4, 5, 6, 7};
 			erase(choices, lane_share);
-			lane_share = choices[rng.i(choices.size())];
+			lane_share = choices[dice.i(16, 0, choices.size())];
 			lanes.clear();
 		}
 		if (lanes.empty()) {
 			for (int i = 0; i < 10; i++) lanes.push_back(i < lane_share ? 0 : 1);
-			rng.shuffle(lanes);
+			dice.mix(17, lanes);
 		}
 		int lane = lanes.back();
 		lanes.pop_back();
@@ -1751,11 +1911,11 @@ struct Game {
 	void spawn(int type, double mult_wave) {
 		const EnemyType &t = d.enemies[type];
 		const vector<V2> *way = route("main");
-		if (route("second")) way = rng.f() < 0.5 ? route("second") : route("main");
-		else if (route("cave") && wave >= 10 && !t.flying && rng.f() < 0.2) way = route("cave");
-		else if (route("bridge") && (flooded || rng.f() < 0.3)) way = route("bridge");
+		if (route("second")) way = dice.f(14) < 0.5 ? route("second") : route("main");
+		else if (route("cave") && wave >= 10 && !t.flying && dice.f(14) < 0.2) way = route("cave");
+		else if (route("bridge") && (flooded || dice.f(14) < 0.3)) way = route("bridge");
 		int lane = next_lane();
-		float jitter = rng.range(-0.18f, 0.18f);
+		float jitter = dice.span(15, 0, -0.18, 0.18);
 		Enemy *e = make<Enemy>();
 		double m = t.scales ? mult_wave : 1.0;
 		// Boss z tůňky jde prostředkem cesty a začíná kousek za krajem.
@@ -1763,10 +1923,11 @@ struct Game {
 		setup_enemy(*e, type, lane_points(ambush ? 0 : lane, *way, ambush ? 0.5f : jitter), m);
 		if (map.boss_hp > 0 && t.name == boss_name() && (from_wave_now == map.goal || (t.boss && from_wave_now > map.goal))) { e->max_hp = map.boss_hp * std::pow(map.b_more, std::max(0, from_wave_now - map.goal)); e->hp = e->max_hp; }
 		if (ambush) {
-			V2 way_on = e->pts[1] - e->pts[0];
-			float far = (float)(map.lair * 64.0);
-			e->pos = e->pts[0] + way_on * (far / way_on.len());
-			e->travelled = far;
+			e->travelled = map.lair * 64.0;
+			e->intro = 0;
+			e->covered = true;
+			e->angle = (e->pts[1] - e->pts[0]).angle();
+			e->pos = hippo_at(*e, 0);
 		}
 		double exact = t.reward * pay + carry;
 		int whole = (int)std::floor(exact + 0.001);
@@ -1815,7 +1976,7 @@ struct Game {
 		vector<V2> way;
 		for (auto &r : map.routes) {
 			int which = next_lane();
-			float jitter = rng.range(-0.18f, 0.18f);
+			float jitter = dice.span(15, 0, -0.18, 0.18);
 			vector<V2> lane = lane_points(which, r.second, jitter);
 			float gone = 0;
 			for (size_t i = 0; i + 1 < lane.size(); i++) {
@@ -1851,6 +2012,28 @@ struct Game {
 	}
 
 	// ----- jeden snímek -----
+	// ----- zápis bitvy pro porovnání se hrou -----
+	long seen_id = 0;
+	void note() {
+		if (!trace) return;
+		for (Enemy *e : all) if (e->id > seen_id) {
+			char b[160]; snprintf(b, sizeof b, "S\t%ld\t%s\t%.2f\t%.1f\n", frame, e->data->name.c_str(), e->max_hp, e->pos.y); *trace << b;
+		}
+		seen_id = next_id;
+		static const char *span = getenv("DETAIL"); // "od-do": každé zvíře a jednotka v každém snímku
+		static const long from = span ? atol(span) : 1 << 30, to = span ? atol(strchr(span, '-') + 1) : 0;
+		if (frame >= from && frame <= to) {
+			char b[200];
+			for (Enemy *e : all) { snprintf(b, sizeof b, "E\t%ld\t%ld\t%s\t%.3f\t%.3f\t%.3f\t%.4f\t%.3f\t%.4f\t%.4f\t%.4f\n", frame, e->id, e->data->name.c_str(), e->pos.x, e->pos.y, e->travelled, e->hp, e->angle, std::max(e->poison_t, 0.0f), std::max(e->burn_t, 0.0f), std::max(e->slow_left, 0.0)); *trace << b; }
+			for (Unit *u : units) { snprintf(b, sizeof b, "U\t%ld\t%d\t%s\t%.4f\t%.3f\t%.4f\t%ld\n", frame, u->cell, u->data->name.c_str(), u->cooldown, u->angle, u->look_in, u->seen && u->seen->alive ? u->seen->id : 0); *trace << b; }
+		}
+		if (frame % 20 == 0) {
+			double hp = 0, gone = 0;
+			for (Enemy *e : all) { hp += e->hp; gone += e->travelled; }
+			char b[160]; snprintf(b, sizeof b, "H\t%ld\t%zu\t%.1f\t%.1f\t%d\n", frame, all.size(), hp, gone, (int)food); *trace << b;
+		}
+	}
+	long next_id = 0;
 	void step() {
 		frame++;
 		if (!won && wave >= map.goal && !spawning() && all.empty() && lives > 0) won = true;
@@ -1886,6 +2069,8 @@ struct Game {
 			}
 		}
 		if (over) return;
+		stones.erase(std::remove_if(stones.begin(), stones.end(), [](Pile *p) { return p->gone; }), stones.end());
+		for (Unit *u : units) if (u->away >= 0 && (u->away += dt) >= 0.7) u->away = -1;
 		night_tick();
 		if (running) {
 			partial += d.config.food_per_second * dt;
@@ -2331,7 +2516,7 @@ static Result finish(Game &g, vector<int> lives_at, std::chrono::steady_clock::t
 	return res;
 }
 
-static Result play(const Rules &R, const MapDef &m, const string &style, uint64_t seed, float dt, vector<Action> *log) {
+static Result play(const Rules &R, const MapDef &m, const string &style, uint64_t seed, double dt, vector<Action> *log) {
 	auto t0 = std::chrono::steady_clock::now();
 	Game g(R, m, seed, dt);
 	Bot bot(g, style);
@@ -2360,75 +2545,6 @@ static Result play(const Rules &R, const MapDef &m, const string &style, uint64_
 }
 
 // Přehrání zapsaných tahů: stejné nákupy ve stejný čas (a když zrovna nejsou peníze, hned jak budou).
-static Result replay(const Rules &R, const MapDef &m, const vector<Action> &acts, uint64_t seed, float dt) {
-	auto t0 = std::chrono::steady_clock::now();
-	Game g(R, m, seed, dt);
-	const Data &d = R.d;
-	size_t at = 0;
-	auto apply = [&](const Action &a) -> bool {
-		int cell = a.y * COLS + a.x;
-		if (a.what == "unit") {
-			int type = d.unit_id.at(a.a);
-			if (g.food < R.build[type]) return false;
-			g.build_unit(type, cell);
-			return true;
-		}
-		if (a.what == "trap") {
-			int type = d.trap_id.at(a.a);
-			if (g.food < d.traps[type].cost) return false;
-			g.build_trap(type, cell);
-			return true;
-		}
-		if (a.what == "up") {
-			Unit *u = g.unit_at[cell];
-			if (!u || !Game::can_upgrade(*u)) return true;
-			if (!g.spend(g.upgrade_price(*u))) return false;
-			g.upgrade(*u);
-			return true;
-		}
-		if (a.what == "ev") {
-			Unit *u = g.unit_at[cell];
-			if (!u || u->data->evolves_to < 0) return true;
-			if (g.wave < u->data->evolve_wave) return false;
-			if (!g.spend(u->data->evolve_cost)) return false;
-			g.evolve(*u);
-			return true;
-		}
-		if (a.what == "uptrap") {
-			Trap *t = g.trap_at[cell];
-			if (!t || !Game::can_upgrade(*t)) return true;
-			return g.upgrade_trap(*t);
-		}
-		if (a.what == "line") {
-			int base = d.unit_id.at(a.a);
-			for (const Game::Line &l : g.lines())
-				if (l.unit && l.base == base && l.open) return g.evolve_line(true, base);
-			return false;
-		}
-		return true;
-	};
-	while (at < acts.size() && acts[at].wave == 0) {
-		if (!apply(acts[at])) break;
-		at++;
-	}
-	g.start_next_wave();
-	vector<int> lives_at;
-	int wave = 1;
-	long frame = 0, limit = std::lround(3000.0 / dt);
-	double step_ratio = dt / 0.05;
-	while (!g.over && !g.won && g.wave <= m.goal && frame < limit) {
-		frame++;
-		while (at < acts.size() && acts[at].frame <= (long)(frame * step_ratio) && apply(acts[at])) at++;
-		g.step();
-		if (g.wave != wave) {
-			lives_at.push_back((int)g.lives);
-			wave = g.wave;
-		}
-	}
-	Result res = finish(g, lives_at, t0);
-	res.left = (int)(acts.size() - at);
-	return res;
-}
 
 static double route_len(const Enemy &e) { double n = 0; for (size_t i = 0; i + 1 < e.pts.size(); i++) n += e.pts[i].dist(e.pts[i + 1]); return n; }
 static double d_wait(const Game &g) { return g.d.config.wave_pause - 1.5; }
@@ -2564,7 +2680,7 @@ struct Planner {
 		if (wave >= p[11] && stakes < (int)p[10] && g.food >= d.traps[stake].cost) { if (place_trap(stake)) return true; }
 		if (wave >= p[9] + 4) for (Trap *t : g.traps) if (Game::can_upgrade(*t) && g.food >= 3 * t->data->upgrade_costs[t->level - 1]) return g.upgrade_trap(*t);
 		if (wave >= p[11] + 6) for (Trap *t : g.traps) if (!Game::can_upgrade(*t) && t->data->evolves_to >= 0 && wave >= t->data->evolve_wave && g.food >= 3 * t->data->evolve_cost) {
-			g.food -= t->data->evolve_cost; t->data = &d.traps[t->data->evolves_to]; t->level = 1; return true; }
+			g.food -= t->data->evolve_cost; t->paid += t->data->evolve_cost; t->data = &d.traps[t->data->evolves_to]; t->level = 1; g.act("ev", "-", t->cell); return true; }
 		double best = 0; Step step;
 		auto consider = [&](Unit *u, int type, int count, int cell, double now, double spent, Step first, double w) {
 			// projde řetěz kroků dopředu a zapamatuje si nejlepší poměr zisk/cena
@@ -2628,16 +2744,28 @@ struct Planner {
 		return best >= 0 && g.build_trap(type, best);
 	}
 };
+// Vymyšlený hráč: každý má svůj styl.
+static Params random_player(Rng &r) {
+	Params p = DEFAULT_P;
+	for (int i = 0; i < 4; i++) p[i] = std::exp((r.f() * 2 - 1) * 1.1);
+	p[4] = r.f() * 1.2; p[5] = r.f() * 1.2; p[6] = 0.2 + r.f(); p[7] = 0.3 + r.f() * 1.1; p[8] = r.i(9); p[9] = 2 + r.i(14); p[10] = r.i(8); p[11] = 3 + r.i(14);
+	p[12] = 1 + r.i(3); p[13] = 8 + r.i(22); p[14] = r.i(5); p[15] = 4 - p[14]; p[16] = r.i(6); p[17] = 0.8 + r.f() * 1.2; p[18] = (r.f() - 0.4) * 1.5;
+	return p;
+}
+static vector<Params> make_people(int n) { Rng r(4242); vector<Params> v; for (int i = 0; i < n; i++) v.push_back(random_player(r)); return v; }
 struct PRes { int wave = 0; bool won = false; double lives = 0; vector<double> far, food, lv; string army; double secs = 0; vector<int> dmg_by; int left = 0; double boss_far = -1; bool boss_got = false; };
-static PRes plan_play(const Rules &R, const MapDef &m, const Params &p, uint64_t seed, float dt) {
+static PRes plan_play(const Rules &R, const MapDef &m, const Params &p, uint64_t seed, double dt, std::ostream *trace = nullptr, vector<string> *acts = nullptr, bool restless = false) {
 	Game g(R, m, seed, dt);
+	g.trace = trace; g.acts = acts;
 	Planner bot(g, p);
 	for (int i = 0; i < 8; i++) if (!bot.buy()) break;
+	g.act("send", "-", 0);
 	g.start_next_wave();
 	PRes out;
 	string bn = g.boss_name();
 	g.gone_hook = [&](const Enemy &e, bool reached) { if (g.wave >= m.goal && !g.won && e.data->name == bn) { out.boss_far = std::max(out.boss_far, reached ? 1.0 : (double)e.travelled / route_len(e)); out.boss_got |= reached; if (getenv("BOSSHP")) fprintf(stderr, "HP %.0f\n", e.max_hp); } };
-	int wave = 0; long frame = 0; double far = 0;
+	int wave = 0, told = 0; long frame = 0; double far = 0;
+	if (trace) { auto before = g.gone_hook; g.gone_hook = [&, before](const Enemy &e, bool reached) { before(e, reached); char b[120]; snprintf(b, sizeof b, "%c\t%ld\t%s\t%.0f\n", reached ? 'R' : 'D', g.frame - 1, e.data->name.c_str(), e.travelled); *trace << b; }; }
 	long every = std::lround(1.0 / dt);
 	while (!g.over && frame < (long)(40000 / dt)) {
 		if (!g_endless && g.won) break;
@@ -2645,11 +2773,22 @@ static PRes plan_play(const Rules &R, const MapDef &m, const Params &p, uint64_t
 		frame++;
 		if (frame % every == 0) for (int k = 0; k < 10; k++) if (!bot.buy()) break;
 		if (g.wave != wave) { if (wave > 0) out.far.push_back(far); far = 0; wave = g.wave; out.food.push_back(g.food); out.lv.push_back(g.lives); }
+		// Neposeda (jen pro porovnání se hrou): občas něco přesune nebo prodá.
+		if (restless && frame % 170 == 0 && !g.units.empty()) {
+			Unit *u = g.units[g.bot_rng.i(g.units.size())];
+			if (g.bot_rng.i(4) == 0) g.sell(g.bot_rng.i(3) == 0 && !g.traps.empty() ? g.traps[g.bot_rng.i(g.traps.size())]->cell : u->cell);
+			else g.move_unit(u->cell, bot.best_cell(bot.base_of(u->data->id), true));
+			bot.cache_units = 99999;
+		}
 		// po vyčištění pole hned další vlna (jako hráč)
-		if (g.countdown >= 0 && g.countdown < d_wait(g) && g.wave < g_until) g.start_next_wave();
+		if (g.countdown >= 0 && g.countdown < d_wait(g) && g.wave < g_until) { g.act("send", "-", 0); g.start_next_wave(); }
+		g.note();
+		if (trace && g.wave != told) { told = g.wave; *trace << "W\t" << g.frame << "\t" << g.wave << "\t" << (int)g.food << "\t" << (int)g.lives << "\n"; }
 		g.step();
 		if (frame % 10 == 0) for (Enemy *e : g.all) if (e->alive) far = std::max(far, e->travelled / route_len(*e));
 	}
+	g.note();
+	if (trace) *trace << "K\t" << g.frame << "\t" << g.wave << "\t" << (int)g.lives << "\t" << g.won << "\n";
 	out.far.push_back(g.over ? 1.0 : far);
 	out.wave = g.wave; out.won = g.won; out.lives = g.lives; out.left = g.food; out.secs = frame * dt;
 	std::map<string, int> army;
@@ -2705,7 +2844,7 @@ static vector<HGame> read_human(const string &path) {
 	return out;
 }
 struct HTrace { vector<double> lives, food, far; int wave = 0; bool won = false; int left = 0; string army; };
-static HTrace human(const Rules &R, const MapDef &m, const HGame &h, uint64_t seed, float dt, bool rich, double speedup) {
+static HTrace human(const Rules &R, const MapDef &m, const HGame &h, uint64_t seed, double dt, bool rich, double speedup) {
 	const Data &d = R.d;
 	Game g(R, m, seed, dt);
 	HTrace out;
@@ -2745,27 +2884,15 @@ static HTrace human(const Rules &R, const MapDef &m, const HGame &h, uint64_t se
 			if (Trap *t = g.trap_at[cell]) {
 				if (t->data->evolves_to < 0) return -1;
 				if (!g.spend(t->data->evolve_cost)) return 0;
-				t->data = &d.traps[t->data->evolves_to]; t->level = 1; return 1;
+				t->paid += t->data->evolve_cost; t->data = &d.traps[t->data->evolves_to]; t->level = 1; return 1;
 			}
 			return -1;
 		}
-		if (a.what == '-') {
-			if (Unit *u = g.unit_at[cell]) {
-				g.food += u->paid * 7 / 10; g.occupied[cell] = false; g.unit_at[cell] = nullptr; u->gone = true;
-				Game::erase(g.units, u); return 1;
-			}
-			if (Trap *t = g.trap_at[cell]) {
-				g.food += t->data->cost * 7 / 10; g.occupied[cell] = false; g.trap_at[cell] = nullptr; t->gone = true;
-				Game::erase(g.traps, t); if (t->data->slow > 0) Game::erase(g.muds, t); return 1;
-			}
-			return -1;
-		}
+		if (a.what == '-') return g.sell(cell) ? 1 : -1;
 		if (a.what == 'm') {
-			Unit *u = g.unit_at[cell]; int to = a.y2 * COLS + a.x2;
-			if (!u || !g.can_place_unit(to)) return -1;
-			if (!g.spend(u->paid * 15 / 100)) return 0;
-			g.occupied[cell] = false; g.unit_at[cell] = nullptr; g.occupied[to] = true; g.unit_at[to] = u; u->cell = to; u->pos = Game::center(to);
-			return 1;
+			int to = a.y2 * COLS + a.x2;
+			if (!g.unit_at[cell] || !g.can_place_unit(to)) return -1;
+			return g.move_unit(cell, to) ? 1 : 0;
 		}
 		if (a.what == 'E') { int base = d.unit_id.at(a.name); return g.evolve_line(true, base) ? 1 : -1; }
 		return -1;
@@ -2817,7 +2944,7 @@ static HTrace human(const Rules &R, const MapDef &m, const HGame &h, uint64_t se
 }
 
 // ---------- sonda: jedno rozestavění, osud každého zvířete ----------
-static void probe(const Rules &R, const MapDef &m, const string &layout, int runs, int waves, float dt) {
+static void probe(const Rules &R, const MapDef &m, const string &layout, int runs, int waves, double dt) {
 	const Data &d = R.d;
 	for (int r = 0; r < runs; r++) {
 		Game g(R, m, r + 1, dt);
@@ -2902,14 +3029,14 @@ static int check(const Data &d, const Rules &R) {
 
 int main(int argc, char **argv) {
 	if (argc < 2) {
-		printf("sim run|replay|check --data data.tsv [--map udoli] [--tactics a,b|vse] [--games N] [--set k=v] [--mul k=v] [--dt 0.05] [--log soubor] [--threads N] [--seed N] [--tsv] [--rozmisteni dobre|nahodne|spatne]\n");
+		printf("sim run|lide|dvojce|hrac|check --data data.tsv [--map udoli] [--tactics a,b|vse] [--games N] [--set k=v] [--mul k=v] [--dt 0.05] [--log soubor] [--threads N] [--seed N] [--tsv] [--rozmisteni dobre|nahodne|spatne]\n");
 		return 2;
 	}
 	string cmd = argv[1], data_path = "data.tsv", map_id = "udoli", tactics = "vse", log_path, layout;
 	int waves = 5, map_seed = 5;
 	int games = 100, threads = std::max(1u, std::thread::hardware_concurrency());
 	uint64_t seed = 1;
-	float dt = 0.05f;
+	double dt = 0.05;
 	bool tsv = false, detail = false;
 	vector<std::pair<string, string>> sets;
 	vector<std::pair<string, double>> muls;
@@ -2950,6 +3077,24 @@ int main(int argc, char **argv) {
 	load(d, data_path, sets, muls);
 	Rules R(d);
 	if (cmd == "check") return check(d, R);
+	if (cmd == "dvojce") { // bitvy chytrých hráčů i s tahy, aby je šlo přehrát ve skutečné hře (dvojce.gd)
+		vector<const MapDef *> maps;
+		for (auto &m : d.maps) if (m.id == map_id && m.seed <= 60) maps.push_back(&m);
+		vector<Params> people = make_people(400);
+		vector<int> like; { std::ifstream f(getenv("SIM_TY") ? getenv("SIM_TY") : "nastroje/sim/jako_ty.txt"); int x; while (f >> x) like.push_back(x); }
+		parallel(games, threads, [&](int i) {
+			int n = seed + i;
+			const MapDef &m = *maps[n % maps.size()];
+			std::ostringstream out; vector<string> acts;
+			// Dva ze tří hrají jako skutečný hráč, třetí je kdokoliv.
+			const Params &p = people[n % 3 == 2 ? (n * 37) % 400 : like[(n * 5) % like.size()]];
+			plan_play(R, m, p, 1000 + n, dt, &out, &acts, n % 4 == 0);
+			string base = log_path + "/" + map_id + "_" + std::to_string(n);
+			std::ofstream a(base + ".tahy"); a << "mapa\t" << map_id << "\t" << m.seed << "\t" << 1000 + n << "\t" << (g_endless ? g_until : 0) << "\n"; for (auto &x : acts) a << x << "\n";
+			std::ofstream(base + ".sim") << out.str();
+		});
+		return 0;
+	}
 	if (cmd == "krivka") {
 		for (auto &m : d.maps) if (m.seed == 1) {
 			printf("%s sila vlny (zivoty x rychlost) / maso za vlnu / kusu / delka vybihani\n", m.id.c_str());
@@ -3069,10 +3214,7 @@ int main(int argc, char **argv) {
 			double dead[2][4] = {}, tot[2] = {}; vector<double> lost(400, 0), alive(400, 0), left_t(1, 0);
 			bool only_ty = getenv("JEN_TY") != nullptr;
 			for (int k = 0; k < people; k++) {
-				Params p = DEFAULT_P;
-				for (int i = 0; i < 4; i++) p[i] = std::exp((r.f() * 2 - 1) * 1.1);
-				p[4] = r.f() * 1.2; p[5] = r.f() * 1.2; p[6] = 0.2 + r.f(); p[7] = 0.3 + r.f() * 1.1; p[8] = r.i(9); p[9] = 2 + r.i(14); p[10] = r.i(8); p[11] = 3 + r.i(14);
-				p[12] = 1 + r.i(3); p[13] = 8 + r.i(22); p[14] = r.i(5); p[15] = 4 - p[14]; p[16] = r.i(6); p[17] = 0.8 + r.f() * 1.2; p[18] = (r.f() - 0.4) * 1.5;
+				Params p = random_player(r);
 				if (only_ty && !like[k]) continue;
 				fix(p);
 				vector<PRes> all; measure(p, games, seed, &all);
@@ -3172,84 +3314,6 @@ int main(int argc, char **argv) {
 		return 0;
 	}
 	auto t0 = std::chrono::steady_clock::now();
-	if (cmd == "replay") {
-		// Soubor od záznamníku: řádky map/route/cells jedné mapy, pak "act" a "end" za každou hru skutečné hry.
-		struct Recorded { MapDef map; vector<Action> acts; string style; int wave = 0; bool won = false; vector<int> lives; };
-		std::ifstream in(log_path);
-		if (!in) { fprintf(stderr, "Nejde otevřít %s\n", log_path.c_str()); return 2; }
-		vector<Recorded> list;
-		string line;
-		while (std::getline(in, line)) {
-			auto f = split(line, '\t');
-			if (f[0] == "game") {
-				list.emplace_back();
-				list.back().style = f[1];
-				for (auto &m : d.maps)
-					if (m.id == f[2]) { list.back().map = m; break; }
-			} else if (list.empty()) continue;
-			else if (f[0] == "route") {
-				vector<V2> pts;
-				for (auto &p : split(f[2], ' ')) { auto xy = split(p, ','); pts.push_back(V2(num(xy[0]), num(xy[1]))); }
-				bool found = false;
-				for (auto &r : list.back().map.routes)
-					if (r.first == f[1]) { r.second = pts; found = true; }
-				if (!found) list.back().map.routes.push_back({f[1], pts});
-			} else if (f[0] == "cells") {
-				MapDef &m = list.back().map;
-				auto cl = cell_list(f.size() > 2 ? f[2] : "");
-				if (f[1] == "free") m.free_cells = cl;
-				else if (f[1] == "trap") m.trap_cells = cl;
-				else if (f[1] == "path") m.path_cells = cl;
-				else if (f[1] == "ford") m.ford = cl;
-				else if (f[1] == "tar") m.tar = cl;
-				else if (f[1] == "tunnel") m.tunnel = cl;
-				else if (f[1] == "grave") m.grave = cl;
-			} else if (f[0] == "act") {
-				Action a{atol(f[1].c_str()), atoi(f[2].c_str()), f[3], f[4], "", atoi(f[5].c_str()), atoi(f[6].c_str())};
-				list.back().acts.push_back(a);
-			} else if (f[0] == "end") {
-				list.back().wave = atoi(f[1].c_str());
-				list.back().won = atoi(f[2].c_str()) != 0;
-				if (f.size() > 3 && !f[3].empty())
-					for (auto &v : split(f[3], ',')) list.back().lives.push_back(atoi(v.c_str()));
-			}
-		}
-		printf("%-18s %18s %34s\n", "taktika", "skutečná hra", "simulátor (stejné tahy)");
-		double err = 0, bias = 0;
-		int win_real = 0;
-		double win_sim = 0;
-		for (size_t k = 0; k < list.size(); k++) {
-			Recorded &rec = list[k];
-			vector<Result> res(games);
-			parallel(games, threads, [&](int i) { res[i] = replay(R, rec.map, rec.acts, seed + i * 7919 + k, dt); });
-			Summary s;
-			for (auto &r : res) s.add(r);
-			double mean = 0;
-			for (int w : s.waves) mean += w;
-			mean /= std::max(1, s.games);
-			printf("%-18s vlna %2d %-8s     vlna %5.1f (%2.0f–%2.0f), výhry %3.0f %%\n", rec.style.c_str(), rec.wave, rec.won ? "výhra" : "prohra", mean, s.q(0.1), s.q(0.9), 100.0 * s.wins / s.games);
-			err += std::fabs(mean - rec.wave);
-			bias += mean - rec.wave;
-			win_real += rec.won;
-			win_sim += (double)s.wins / s.games;
-			if (detail) {
-				// Životy po každé vlně: ve hře / průměr simulátoru; (kolik tahů zbylo neprovedených).
-				printf("   životy");
-				for (size_t w = 0; w < rec.lives.size(); w++) {
-					auto it = s.lives_at.find(w);
-					double sim = it == s.lives_at.end() ? 0 : it->second.first / it->second.second;
-					printf(" %d/%.0f", rec.lives[w], sim);
-				}
-				double left = 0;
-				for (auto &r : res) left += r.left;
-				printf("  (neprovedeno %.1f z %zu)\n", left / res.size(), rec.acts.size());
-			}
-		}
-		if (!list.empty())
-			printf("\nHer: %zu. Průměrná odchylka dosažené vlny %.2f (posun %+.2f). Výhry: skutečná hra %d, simulátor %.1f.\n",
-					list.size(), err / list.size(), bias / list.size(), win_real, win_sim);
-		return 0;
-	}
 	// run
 	vector<const MapDef *> maps;
 	for (auto &m : d.maps)

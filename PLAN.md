@@ -688,3 +688,10 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Historie her píše i poslední vyčištěnou vlnu. Rekord mapy se z vyčištěných vln počítal už dřív.
 - Simulátor má hráče, kteří přemýšlejí (nastroje/sim/README.md); skutečné hry z historie sedí tah po tahu.
 - Otevřené: Pravěk pořád nemá finálního bosse; krunýř (střely ubírají míň) až později.
+
+## Verze 170 (31. 12.)
+- Brod: pruh starého hrocha ubývá až od prvního zásahu. Aligátor skočí z tůňky, jednotky v dráze (do 90 bodů) omráčí na 4 s, hrocha chňapne, mlátí s ním a roztrhne ho vejpůl; obě půlky (kresby stary_hroch_predek / zadek) leží do konce vlny.
+- Zkouška bosse (testovací režim) staví vyvinuté jednotky místo kyjů a praků.
+- Prodaná jednotka nebo past už v posledním snímku nic neudělá.
+- Simulátor a hra sedí snímek po snímku (nastroje/sim: dvojce.sh, sim.sh over). Přidáno chybějící rozzuření nosorožce, proto boss Soutěsky 165 000 → 98 000 životů (čísla u verze 169 pro Soutěsku nebyla správná).
+- Otevřené: na telefonu je délka snímku proměnlivá, takže stejná hra může dopadnout o pár procent jinak; pevný krok boje jen po domluvě.

@@ -150,7 +150,7 @@ def main():
     # Pátý list mají zvířata z osady na bojišti a bossové.
     beasts = re.compile(r'(krok_hlava|krok_celist|chmyri|chmyri_b|dingo|hyena|zirafa|slon|nosorozec|marabu|jelen|los|sob|zebra|krokodyl|lev|bizon|tygr|pizmon|turtle_[abc](_bare)?|kostlivec|zombivlk|pavoucek|vdova|sklipkan|snek|cerv|svab|netopyr|upir|komar|smrtak|smrtihlav|had|lisaj|larva|srsen|zombie|strasidlo_[123]|hrob_[12]|houby|lebky)(_\d|_zuri\d|_dead|_skull)?$')
     # Šestý list mají zvířata Brodu.
-    brod = re.compile(r'((vydra|tapir|pakun|buvol|rak|varan|ropucha|aligator|cap|plamenak|obri_orel)(_\d|_dead|_skull|_kous\d)?|(hippo|krokodyl)_ponor\d|stary_hroch_\d|volavka_(\d|sed))$')
+    brod = re.compile(r'((vydra|tapir|pakun|buvol|rak|varan|ropucha|aligator|cap|plamenak|obri_orel)(_\d|_dead|_skull|_kous\d)?|(hippo|krokodyl)_ponor\d|stary_hroch_(\d|predek|zadek)|volavka_(\d|sed))$')
     sheet_of = lambda item: 5 if brod.match(item[0]) else 4 if beasts.match(item[0]) else 2 if item[0].startswith(trees) else 1 if item[0].startswith(('field', 'farm', 'stf_', 'cow')) else 3 if jobs_art.search(item[0]) else 0
     lines = []
     for page, part in enumerate([i for i in items if sheet_of(i) == n] for n in range(6)):

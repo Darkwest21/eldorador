@@ -73,6 +73,7 @@ const Noc := preload("res://scripts/noc.gd")
 const Nacitam := preload("res://scripts/nacitam.gd")
 const ZOMBIE := preload("res://data/enemies/zombie.tres")
 const PRICHOD := preload("res://scripts/prichod.gd")
+var _remains: Node2D = null
 var _night: Noc
 ## Testovací hra: drží se od startu scény, aby nikdy nepřepsala opravdové uložení.
 var _testing: bool = false
@@ -689,10 +690,13 @@ func _process(delta: float) -> void:
 	hud.show_boss_test(Settings.test_mode and waves.boss != null and not village and not game_over)
 	if chief != null and chief.intro >= 0.0:
 		# Příchod: za bosse se vydává starý hroch.
-		hud.set_boss(PRICHOD.TITLE, PRICHOD.life(chief.intro) if chief.intro < PRICHOD.ROAR else -1.0)
+		hud.set_boss(PRICHOD.TITLE, PRICHOD.life(chief.intro, chief.intro_hit) if chief.intro < PRICHOD.ROAR else -1.0)
 	else:
 		hud.set_boss(chief.data.display_name if chief != null else "", chief.hp / chief.max_hp if chief != null else -1.0)
 	hud.set_night("moon" if _night.full else "dark" if _night.dark_left > 0.0 else "", _night.dark_left)
+	# Po konci vlny zbytky po hrochovi zmizí.
+	if is_instance_valid(_remains) and not waves.is_spawning() and Enemy.all.is_empty():
+		_remains.over = true
 	_check_victory()
 	_show_spots()
 
@@ -947,6 +951,8 @@ func _sell_armed_unit() -> void:
 	_log("-" + _spot(cell))
 	if unit is Unit:
 		unit.remove_from_group("units")
+	# Prodaná už nic neudělá (zmizí až na konci snímku).
+	unit.process_mode = Node.PROCESS_MODE_DISABLED
 	unit.queue_free()
 	economy.add(price)
 	hud.gain("food", price)
@@ -1245,7 +1251,7 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 
 
 ## Zkouška bosse: [jednotka, stupeň, hvězdy, kolik kusů].
-const BOSS_ARMY := [["club", 3, 1, 12], ["sling", 4, 0, 18]]
+const BOSS_ARMY := [["knight", 4, 0, 4], ["spear", 4, 0, 4], ["crossbow", 3, 0, 4], ["atlatl", 4, 0, 4], ["balista", 2, 0, 2], ["trebuchet", 1, 0, 2], ["cannon", 1, 0, 1], ["musket", 2, 0, 3]]
 
 
 ## Testovací režim: hned poslední vlna s bossem, a když nic nestojí, i hotová armáda.
@@ -1300,12 +1306,30 @@ func _announce_boss(title: String) -> void:
 	shake.tween_property(map, "position", home, 0.07)
 
 
-## Aligátor dořval: zůstane po hrochovi krev a lebka a ohlásí se finální boss.
+## Aligátor proskočil z tůňky: jednotky, přes které letěl, jsou omráčené.
+func _on_leapt(from: Vector2, to: Vector2) -> void:
+	var end := to + (from - to).normalized() * 32.0
+	for unit: Node2D in get_tree().get_nodes_in_group("units"):
+		if unit.position.distance_to(Geometry2D.get_closest_point_to_segment(unit.position, from, end)) <= PRICHOD.STUN_REACH:
+			unit.blind(PRICHOD.STUN, true)
+			unit.drop_in()
+
+
+func _on_tore() -> void:
+	_quake(16.0, 0.7, 0.0)
+
+
+## Obě půlky hrocha a krev na cestě, do konce vlny.
+func _leave_remains(at: Vector2) -> void:
+	_remains = PRICHOD.new()
+	_remains.position = at
+	entities.add_child(_remains)
+	entities.move_child(_remains, traps.size())
+
+
+## Aligátor dořval: po hrochovi zůstanou obě půlky a ohlásí se finální boss.
 func _on_ambushed(enemy: Enemy) -> void:
-	var trace := PRICHOD.new()
-	trace.position = enemy.position + PRICHOD.BITE
-	entities.add_child(trace)
-	entities.move_child(trace, traps.size())
+	_leave_remains(enemy.position + PRICHOD.BITE)
 	_announce_boss(enemy.data.display_name)
 
 
@@ -1331,6 +1355,8 @@ func _add_enemy(enemy: Enemy) -> void:
 	enemy.entered_cell.connect(_on_enemy_entered_cell)
 	enemy.summoned.connect(_on_summon)
 	enemy.ambushed.connect(_on_ambushed)
+	enemy.leapt.connect(_on_leapt)
+	enemy.tore.connect(_on_tore)
 	enemy.raising.connect(_on_raise)
 	enemy.enraged.connect(_on_enraged)
 	enemy.rammed.connect(_on_rammed)
@@ -1659,6 +1685,11 @@ func _load(state: Dictionary) -> void:
 			enemy.from_save(item)
 			_add_enemy(enemy)
 			map.apply_terrain(enemy, map.cell_at(enemy.position))
+			# Uložené uprostřed boje s aligátorem: půlky hrocha na cestě zůstávají.
+			if enemy.data.boss and enemy.intro < 0.0 and map.info.has("lair") and waves.wave == int(map.info["goal"]) and not is_instance_valid(_remains):
+				var lair: Array = map.info["lair"]
+				var route := map.lane_points(0, "main", 0.5)
+				_leave_remains(route[0] + (route[1] - route[0]).normalized() * float(lair[2]) * GameMap.TILE + PRICHOD.BITE)
 	eko.from_save(state["eko"])
 	_on_gear(eko.stock, [])
 	# Obrana začatá od nuly: životy a jídlo podle obtížnosti osady.

@@ -836,6 +836,60 @@ def old_hippo(p):
     return s, body + o + head + '</g>'
 
 
+# Trhlina starého hrocha: kudy se rozpůlil (shora dolů, klikatě).
+TEAR = [(29, 10), (31.5, 17), (27.2, 21.5), (32.4, 26.5), (27.8, 31.5), (31.8, 36.5), (26.8, 42), (30.8, 47.5), (28, 54)]
+
+
+def old_hippo_half(front):
+    """Polovina roztrženého hrocha: maso, tuk, páteř, žebra a vyhřezlá střeva."""
+    s, whole = old_hippo(None)
+    key = 'trhF' if front else 'trhB'
+    far = 76 if front else -12
+    edge = ' '.join(f'{x},{y}' for x, y in TEAR)
+    s.defs[key] = f'<clipPath id="{key}"><polygon points="{edge} {far},54 {far},10"/></clipPath>'
+    out = f'<g clip-path="url(#{key})">{whole}</g>'
+    side = -1 if front else 1  # kam rána kouká
+    rnd = random.Random(41 if front else 57)
+    # Čerstvá rána: celý průřez tělem, po obvodu kůže a tuk, uvnitř maso.
+    body = [(x, y) for x, y in TEAR[1:-1]]
+
+    def face(grow):
+        """Ovál řezu: trhlina na jedné straně, vyklenutý obrys na druhé."""
+        rim = []
+        for k in range(13):
+            y = 17 + k * 2.5
+            rim.append((29.4 + side * grow * max(0.12, math.sin(math.pi * k / 12)) ** 0.6 + rnd.uniform(-.5, .5), y))
+        inner = [(29.4 + (x - 29.4) * 0.45 - side * (2.4 if 18 < y < 46 else 0.6), y) for x, y in body]
+        return inner + rim[::-1]
+    for grow, color, stroke in ((9.2, '#2a1512', 0.0), (8.4, '#e3b6a0', 0.0), (7.0, '#5e0806', 0.0), (6.0, '#a81913', 0.0)):
+        out += poly(face(grow), color, stroke)
+    # Vlákna masa a mokré lesky.
+    for k in range(26):
+        x, y = 29.4 + side * rnd.uniform(.4, 5.2), rnd.uniform(21, 43)
+        out += line(f'M{x:.1f} {y:.1f} l{side * rnd.uniform(.6, 2.2):.1f} {rnd.uniform(-1.8, 1.8):.1f}', rnd.choice(['#d9473b', '#6d0a08', '#c22d22']), rnd.uniform(.6, 1.2))
+    # Zlomená páteř a žebra trčí ven.
+    for y, turn in ((21.6, -2.4), (25.8, -1.0), (38.4, 1.2), (42.4, 2.6)):
+        x = 29.6 + side * 2.2
+        d = f'M{x:.1f} {y} q{side * 3.4:.1f} {turn * .3:.1f} {side * 7.2:.1f} {turn:.1f}'
+        out += line(d, '#3a1a14', 2.1) + line(d, '#f1e7cf', 1.2)
+    cx = 29.6 + side * 2.8
+    out += ell(cx, 32, 3.2, 3.4, '#efe4c8', 0.8) + ell(cx, 32, 1.2, 1.3, '#7c1710')
+    out += poly([(cx + side * 2.4, 30.6), (cx + side * 8.2, 31.2), (cx + side * 6.6, 32.2), (cx + side * 8.6, 33.4), (cx + side * 2.4, 33.4)], '#efe4c8', 0.7)
+    # Vyhřezlá střeva: tmavší, zamotaná.
+    for y, dx, dy in ((36.0, 9.5, 7.0), (39.5, 6.0, 10.5)):
+        x = 29.4 + side * 3
+        d = (f'M{x} {y} c{side * dx * .9:.1f} {-2.5} {side * dx:.1f} {dy * .5:.1f} {side * dx * .45:.1f} {dy * .55:.1f} '
+             f's{side * -1.5:.1f} {dy * .6:.1f} {side * dx * .55:.1f} {dy * .45:.1f}')
+        out += line(d, '#3d0d10', 3.4) + line(d, '#b0535a', 2.3) + line(d, '#e08a8c', 0.7, 0.8)
+    # Cáry kůže na okrajích.
+    for y, long in ((18.5, 4.6), (23, 2.6), (41, 3.0), (46, 4.2)):
+        x = 30.4 + side * 1.0
+        out += shape([(x, y - 1.4), (x + side * long, y + rnd.uniform(-1.6, 1.6)), (x + side * long * .5, y + .4), (x, y + 1.6)], OLD_HIPPO[1], 0.6)
+    out += ''.join(splat(29.4 + side * rnd.uniform(-8, 10), rnd.uniform(19, 46), rnd.uniform(0.7, 1.7), rnd) for _ in range(9))
+    # Půlka se posune doprostřed obrázku, ať se točí kolem svého středu.
+    return s, f'<g transform="translate({-13 if front else 13} 0)">{out}</g>'
+
+
 def volavka():
     """Bílá volavka v letu: krk esovitě stažený, nohy natažené dozadu."""
     s = Svg()
@@ -896,6 +950,8 @@ for _name, (_make, _px) in {'cap': (cap, 224), 'plamenak': (plamenak, 160), 'obr
     write_bird(_name + '_skull', skull_bird(), 128)
 for _i in range(10):
     write(f'stary_hroch_{_i}', *old_hippo(_i / 10), px=512)
+write('stary_hroch_predek', *old_hippo_half(True), px=512)
+write('stary_hroch_zadek', *old_hippo_half(False), px=512)
 for _i, _k in enumerate((1.0, 0.86, 0.66, 0.86)):
     FLAP = _k
     write_bird(f'volavka_{_i}', volavka(), 160)

@@ -7,6 +7,9 @@ signal entered_cell(enemy: Enemy, cell: Vector2i)
 signal summoned(enemy: Enemy)
 ## Aligátor dohrál svůj příchod a vyráží po cestě.
 signal ambushed(enemy: Enemy)
+## Aligátor vyrazil z tůňky (od, kam) a roztrhl hrocha.
+signal leapt(from: Vector2, to: Vector2)
+signal tore
 ## Smrťák zvedá padlé.
 signal raising(enemy: Enemy)
 ## Nosorožec se rozzuřil a právě vrazil do strany cesty.
@@ -104,6 +107,8 @@ var data: EnemyData
 var max_hp: float
 ## Příchod z tůňky: kolik vteřin scény uběhlo (-1 = žádná), kde je tůňka a odkud se pak jde.
 var intro := -1.0
+## Kdy při příchodu dostal hroch první ránu (od té chvíle mu jen na oko ubývají životy).
+var intro_hit := -1.0
 var _lair := Vector2.ZERO
 ## Kolik života už tomuhle zvířeti vzaly pasti.
 var trap_taken := 0.0
@@ -190,6 +195,7 @@ func toughen(amount: float) -> void:
 func ambush(pool: Vector2, start: float) -> void:
 	_lair = pool
 	intro = 0.0
+	intro_hit = -1.0
 	covered = true
 	z_index = 1
 	travelled = start
@@ -215,6 +221,10 @@ func _ambush_tick(delta: float) -> void:
 	for item: Array in Prichod.SOUNDS:
 		if before < float(item[0]) and intro >= float(item[0]):
 			Zvuk.play(item[1])
+	if before < Prichod.LUNGE and intro >= Prichod.LUNGE:
+		leapt.emit(_lair, _lair_home() + Prichod.BITE)
+	if before < Prichod.TEAR and intro >= Prichod.TEAR:
+		tore.emit()
 	if intro >= Prichod.END:
 		intro = -1.0
 		covered = false
@@ -790,7 +800,7 @@ func to_save() -> Dictionary:
 	return {"data": data.resource_path, "hp": hp, "max_hp": max_hp, "x": spot.x, "y": spot.y,
 		"next": _jump_next if _jump_t > 0.0 else _next, "route": route, "travelled": travelled + (_jump_length if _jump_t > 0.0 else 0.0), "slow": _slow, "slow_left": _slow_left, "muddy": _muddy or _sickly, "trap_taken": trap_taken,
 		"mired": _mired, "sprinted": _sprinted, "multiplier": _multiplier, "bounty": bounty, "wave": from_wave, "raises": _raise_left,
-		"charges": _charges, "judged": _judged, "intro": intro, "lair": [_lair.x, _lair.y]}
+		"charges": _charges, "judged": _judged, "intro": intro, "intro_hit": intro_hit, "lair": [_lair.x, _lair.y]}
 
 
 func from_save(state: Dictionary) -> void:
@@ -822,6 +832,7 @@ func from_save(state: Dictionary) -> void:
 	# Uložená hra uprostřed příchodu: scéna pokračuje.
 	if float(state.get("intro", -1.0)) >= 0.0:
 		intro = float(state["intro"])
+		intro_hit = float(state.get("intro_hit", -1.0))
 		_lair = Vector2(state["lair"][0], state["lair"][1])
 		covered = true
 		z_index = 1
@@ -850,6 +861,8 @@ func take_damage(amount: float) -> void:
 		return
 	if intro >= 0.0:
 		_hurt = 0.15
+		if intro_hit < 0.0:
+			intro_hit = intro
 		return
 	amount *= 1.0 - data.armor
 	hp -= amount

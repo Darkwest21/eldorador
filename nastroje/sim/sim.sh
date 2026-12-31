@@ -3,7 +3,7 @@
 #   sim.sh run --map udoli --games 200                      všechny taktiky
 #   sim.sh run --tactics mistr,nej --mul unit.*.damage=1.1  zkouška jiných čísel
 #   sim.sh porovnej varianty.txt [--games 200 ...]          víc variant vedle sebe
-#   sim.sh over 3                                           nahraje 3 skutečné hry na taktiku a porovná
+#   sim.sh over 6                                           6 bitev na mapu ve hře i v simulátoru, snímek po snímku
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 # Kteří z vymyšlených hráčů hrají podobně dobře jako skutečný hráč (podle jeho her).
@@ -47,20 +47,18 @@ case "$1" in
 		exec python3 "$HERE/porovnej.py" "$W/sim" "$W/data.tsv" "$@"
 		;;
 	over)
+		# Stejné bitvy v simulátoru a ve skutečné hře. Smí se lišit nejvýš o 3 %.
 		shift
-		N=${1:-3}
-		P=$(project)
-		cp "$HERE/zaznam.gd" "$W/zaznam.gd"
-		D=$(mktemp -d "$W/zaznamXXXXXX")
-		printf '%s\n' mistr nej hvezdy strelci kamen_na_praky vyvazene vetsinou_zblizka pasti pul_napul sirka_pak_sipky male cela_rada nahodne zblizka |
-			xargs -P "$(nproc)" -I{} bash -c 'H=$(mktemp -d '"$W"'/homeXXXXXX); HOME=$H timeout 3000 '"$GODOT"' --headless --fixed-fps 20 --path '"$P"' -s '"$W"'/zaznam.gd -- udoli {} '"$N"' '"$D"'/{}.log 2>&1 | grep --line-buffered "VYSLEDEK\|SCRIPT ERROR\|Parse"'
-		cat "$D"/*.log >"$W/zaznam.log"
-		"$W/sim" replay --data "$W/data.tsv" --log "$W/zaznam.log" --games 100 | tee "$W/replay.txt"
-		ODCHYLKA=$(grep -o 'odchylka dosažené vlny [0-9.]*' "$W/replay.txt" | grep -o '[0-9.]*$')
-		if awk -v d="$ODCHYLKA" 'BEGIN { exit !(d != "" && d <= 1.5) }'; then
+		N=${1:-6}
+		D=$(mktemp -d "$W/overXXXXXX")
+		for m in udoli soutez brod pravek les; do
+			bash "$HERE/dvojce.sh" "$D" $m $N 1
+			bash "$HERE/dvojce.sh" "$D" $m 2 901 --endless --until 34
+		done
+		if python3 "$HERE/dvojce.py" "$D"; then
 			echo "$RULES" >"$HERE/overeno.txt"
 		else
-			echo "Simulátor se od hry liší o víc než 1,5 vlny: oprav sim.cpp, výsledkům zatím nevěř." >&2
+			echo "Simulátor se od hry liší o víc než 3 %: oprav sim.cpp, výsledkům zatím nevěř." >&2
 			exit 1
 		fi
 		;;
