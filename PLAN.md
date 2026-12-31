@@ -710,3 +710,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Verze 52 po pádu přepsala nastavení bez dohraných map a rekordů: obnovují se z historie her.
 - Potvrzení běhu aktualizace vráceno na 3 s (zkrácení ve verzi 172 pád neřešilo).
 - Test test/stare_ulozeni.gd: všechny mapy a vlny, uložení ve starém tvaru, nesmí být žádná chyba skriptu.
+
+## Verze 174 (31. 12.)
+- Ikonky v nabídce se ořezávaly na rámeček kresby (Presah.get_image), přesah se ztrácel. Teď se berou celé z listu (Art.whole_image).
+- Zvířata v boji uříznutá nebyla, to udělal jen obrázek pro ukázku (stejná příčina).
+- Nový test test/orez_ikon.gd.

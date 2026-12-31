@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[174, "Ikonky v nabídce už nejsou na kraji uříznuté (kamenolom, důl, stan, balista, oštěp, kladivo)."],
 	[173, "Opravený pád po aktualizaci, když byla rozehraná hra ze starší verze. Dohrané mapy a rekordy se obnoví z historie her."],
 	[171, "Obtížnost map jde popořadě: Údolí je nejlehčí, pak Soutěska, Brod, znatelně těžší Pravěk a nejtěžší Temný les."],
 	[170, "Aligátor na Brodu hrocha roztrhne vejpůl a půlky zůstanou ležet do konce vlny. Jednotky, přes které z tůňky skočí, jsou 4 vteřiny omráčené. Prodaná jednotka už nevystřelí a boss Soutěsky vydrží o něco míň."],

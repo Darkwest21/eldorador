@@ -1012,8 +1012,7 @@ func _icon_square(parent: Node, icon: String) -> Button:
 ## Obrázek bez prázdných okrajů, ať jsou všechny na dlaždicích stejně velké.
 func _trimmed(kind: String) -> Texture2D:
 	if not _cropped.has(kind):
-		var whole := Art.named(kind).get_image()
-		_cropped[kind] = ImageTexture.create_from_image(whole.get_region(whole.get_used_rect()))
+		_cropped[kind] = ImageTexture.create_from_image(Art.whole_image(kind))
 	return _cropped[kind]
 
 

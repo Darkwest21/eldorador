@@ -60,6 +60,15 @@ static func strip(prefix: String) -> Array:
 	return _strips[prefix]
 
 
+## Celá kresba bez prázdných okrajů, i s tím, co přesahuje rámeček. get_image textury by přesah uřízl.
+static func whole_image(file: String) -> Image:
+	var spot: Array = Listy.MAP[file]
+	var sheet := _sheet(spot).get_image()
+	if sheet.is_compressed():
+		sheet.decompress()
+	return sheet.get_region(Rect2i(spot[0], spot[1], spot[2], spot[3]))
+
+
 ## Který kousek listu to je (bez průhledných okrajů).
 static func region(file: String) -> Rect2:
 	var spot: Array = Listy.MAP[file]
