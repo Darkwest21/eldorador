@@ -701,3 +701,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Životy bosse: Údolí 33 000, Soutěska 74 000, Brod 166 000. Pravěk: síla posledních dvou bodů křivky ×1,3.
 - Na obtížnost se počítá 30 hráčů; 12 slabých (vyhrávali méně než 3 hry z 10) vyřazeno z jako_ty.txt.
 - Rozbor taktik (ZAKAZ=...): rozhodují pasti a vývoj řady kamene až k mušketýrovi; samotný boj zblízka 0 %; samotní střelci stejně dobří jako kombinace; hvězdy nic nepřidávají. Otevřené, čeká na rozhodnutí.
+
+## Verze 172 (31. 12.)
+- U uživatele naběhla po aktualizaci nainstalovaná verze 52: stažená verze byla po dvou nepotvrzených startech zahozena (boot.gd). Potvrzení běhu zkráceno ze 3 s na 1 s.

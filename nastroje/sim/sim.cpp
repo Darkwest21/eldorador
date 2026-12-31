@@ -2681,6 +2681,15 @@ struct Planner {
 		if (wave >= p[9] + 4) for (Trap *t : g.traps) if (Game::can_upgrade(*t) && g.food >= 3 * t->data->upgrade_costs[t->level - 1]) return g.upgrade_trap(*t);
 		if (wave >= p[11] + 6) for (Trap *t : g.traps) if (!Game::can_upgrade(*t) && t->data->evolves_to >= 0 && wave >= t->data->evolve_wave && g.food >= 3 * t->data->evolve_cost) {
 			g.food -= t->data->evolve_cost; t->paid += t->data->evolve_cost; t->data = &d.traps[t->data->evolves_to]; t->level = 1; g.act("ev", "-", t->cell); return true; }
+		// HVEZDA_KONEC=N: hráč na posledním stupni nejdřív našetří na N hvězd, až pak dělá cokoli dalšího s jednotkami.
+		static const char *fin_env = getenv("HVEZDA_KONEC");
+		if (fin_env) for (Unit *u : g.units) {
+			int ml = u->data->max_level;
+			if (u->data->evolves_to >= 0 || !Game::can_upgrade(*u) || g.steps(*u) < ml - 1 || g.steps(*u) >= atoi(fin_env) * ml + ml - 1) continue;
+			int pr = g.upgrade_price(*u);
+			if (g.food < pr) { need_wave = g.wave; need = pr; return false; }
+			g.spend(pr); g.upgrade(*u); return true;
+		}
 		double best = 0; Step step;
 		auto consider = [&](Unit *u, int type, int count, int cell, double now, double spent, Step first, double w) {
 			// projde řetěz kroků dopředu a zapamatuje si nejlepší poměr zisk/cena
@@ -2693,13 +2702,23 @@ struct Planner {
 					if (gain > best) { best = gain; step = first; }
 				}
 				bool full = c == ut.max_level - 1;
-				if (full && ut.evolves_to >= 0 && wave >= ut.evolve_wave && evolutions < (int)p[12]) {
+				// HVEZDY=club,sling: tyhle jednotky se dál nevyvíjejí a berou hvězdy (rozbor kombinací).
+				static const char *hv_env = getenv("HVEZDY");
+				static const string hv = hv_env ? "," + string(hv_env) + "," : "";
+				bool stays = !hv.empty() && hv.find("," + ut.name + ",") != string::npos;
+				// PODPORA=atlatl,catapult: od každé z nich si hráč nechá 2 kusy kvůli schopnosti, zbytek vyvíjí dál.
+				static const char *su_env = getenv("PODPORA");
+				static const string su = su_env ? "," + string(su_env) + "," : "";
+				if (!stays && !su.empty() && su.find("," + ut.name + ",") != string::npos) { int same = 0; for (Unit *o : g.units) same += o->data->name == ut.name; stays = same <= 2; }
+				if (!stays && full && ut.evolves_to >= 0 && wave >= ut.evolve_wave && evolutions < (int)p[12]) {
 					if (first.what == 0) first = {2, u, t, cell, ut.evolve_cost};
 					cost += ut.evolve_cost; t = ut.evolves_to; c = 0; evolutions++;
 				} else {
-					if (c >= 3 * ut.max_level) break;
-					if (full && ut.evolves_to >= 0 && wave < 40) break; // hvězdy až na konci řady
-					if (c >= ut.max_level - 1) w = w * (c == ut.max_level - 1 ? p[6] : 1.0);
+					if (c >= 3 * ut.max_level || (stays && full && p[6] < 0.001)) break;
+					static const bool nostar = getenv("BEZ_HVEZD") != nullptr;
+					if (nostar && c >= ut.max_level - 1) break;
+					if (!stays && full && ut.evolves_to >= 0 && wave < 40) break; // hvězdy až na konci řady
+					if (c >= ut.max_level - 1) w = w * (c == ut.max_level - 1 ? (stays ? (p[6] < 0.001 ? p[6] : 2.0) : p[6]) : 1.0);
 					int pr = R.price(t, c);
 					if (first.what == 0) first = {1, u, t, cell, pr};
 					cost += pr; c++;
@@ -3182,7 +3201,7 @@ int main(int argc, char **argv) {
 		}
 		return 0;
 	}
-	if (cmd == "plan" || cmd == "hledej" || cmd == "lide") {
+	if (cmd == "plan" || cmd == "hledej" || cmd == "lide" || cmd == "nekonecno") {
 		vector<const MapDef *> maps;
 		for (auto &m : d.maps) if (m.id == map_id && m.seed <= 60) maps.push_back(&m);
 		Params base = DEFAULT_P;
@@ -3205,7 +3224,21 @@ int main(int argc, char **argv) {
 			if (ban == "bezsite") p[2] = 0;
 			if (ban == "bezkamene") p[1] = 0.06;
 			if (ban == "bezbalisty") p[3] = 0;
+			if (getenv("KAPACITA")) p[13] = atoi(getenv("KAPACITA")); // nekonečno: silnější hráči, stavějí víc jednotek
 		};
+		if (cmd == "nekonecno") { // silné strategie (P=... na řádek) v nekonečných vlnách: kolik vln navíc po výhře
+			std::ifstream f(getenv("SILNI")); string line; vector<int> extra; int games_all = 0;
+			while (std::getline(f, line)) {
+				auto parts = split(line, ','); if ((int)parts.size() < 18) continue;
+				Params p = DEFAULT_P; for (size_t i = 0; i < parts.size() && (int)i < PN; i++) p[i] = atof(parts[i].c_str());
+				fix(p);
+				vector<PRes> all; measure(p, games, seed, &all);
+				for (auto &x : all) { games_all++; if (x.won) extra.push_back(x.wave - maps[0]->goal); }
+			}
+			std::sort(extra.begin(), extra.end()); int n = extra.size();
+			printf("%d %d %d %d %d\n", n ? 100 * n / games_all : 0, n ? extra[n / 10] : 0, n ? extra[n / 2] : 0, n ? extra[n * 9 / 10] : 0, n ? extra[n - 1] : 0);
+			return 0;
+		}
 		if (cmd == "lide") { // 100 různých hráčů: každý má svůj styl, výsledek = jak často vyhrávají
 			int people = getenv("LIDI") ? atoi(getenv("LIDI")) : 100; Rng r(4242);
 			vector<std::pair<double, double>> out; vector<double> ends;

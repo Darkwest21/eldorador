@@ -32,7 +32,7 @@ func _ready() -> void:
 	DirAccess.remove_absolute(TEMP)
 	DirAccess.remove_absolute(APK)
 	# Hra se rozběhla, stažená verze je tedy v pořádku.
-	get_tree().create_timer(3.0, true, false, true).timeout.connect(_confirm_running)
+	get_tree().create_timer(1.0, true, false, true).timeout.connect(_confirm_running)
 	var now := int(Time.get_unix_time_from_system())
 	if is_supported() and Settings.auto_update and absi(now - Settings.last_check) > DAY:
 		check()
