@@ -3224,6 +3224,8 @@ int main(int argc, char **argv) {
 					if (like[k]) { for (size_t i = 0; i + 1 < x.lv.size(); i++) lost[i] += x.lv[i] - x.lv[i + 1]; if (!x.lv.empty()) lost[x.lv.size() - 1] += x.lv.back() - x.lives; for (size_t i = 0; i < x.lv.size(); i++) alive[i]++; left_t[0] += x.won ? x.left : 0; }
 				}
 				out.push_back({100.0 * w / all.size(), e / all.size()});
+				// ARMADA=1: s jakou armádou hra skončila (na rozbor vítězných taktik).
+				if (getenv("ARMADA")) for (auto &x : all) fprintf(stderr, "AR %d %d %s\n", k, (int)x.won, x.army.c_str());
 				if (getenv("PARAMY")) { fprintf(stderr, "PP"); for (int i = 0; i < 19; i++) fprintf(stderr, " %.4g", p[i]); fprintf(stderr, " %.4g %.4g\n", (double)w / all.size(), e / all.size() / maps[0]->goal); }
 			}
 			if (tsv) { for (auto &o : out) printf("%.0f\t%.1f\n", o.first, o.second); return 0; }

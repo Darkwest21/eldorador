@@ -695,3 +695,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Prodaná jednotka nebo past už v posledním snímku nic neudělá.
 - Simulátor a hra sedí snímek po snímku (nastroje/sim: dvojce.sh, sim.sh over). Přidáno chybějící rozzuření nosorožce, proto boss Soutěsky 165 000 → 98 000 životů (čísla u verze 169 pro Soutěsku nebyla správná).
 - Otevřené: na telefonu je délka snímku proměnlivá, takže stejná hra může dopadnout o pár procent jinak; pevný krok boje jen po domluvě.
+
+## Verze 171 (31. 12.)
+- Pořadí obtížnosti podle zadání (výhry simulovaných hráčů): Údolí 75, Soutěska 64, Brod 52, Pravěk 40, Les 32 %.
+- Životy bosse: Údolí 33 000, Soutěska 74 000, Brod 166 000. Pravěk: síla posledních dvou bodů křivky ×1,3.
+- Na obtížnost se počítá 30 hráčů; 12 slabých (vyhrávali méně než 3 hry z 10) vyřazeno z jako_ty.txt.
+- Rozbor taktik (ZAKAZ=...): rozhodují pasti a vývoj řady kamene až k mušketýrovi; samotný boj zblízka 0 %; samotní střelci stejně dobří jako kombinace; hvězdy nic nepřidávají. Otevřené, čeká na rozhodnutí.

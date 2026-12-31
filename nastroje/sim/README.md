@@ -32,7 +32,7 @@ Varianty vylepšení: `v:kyj:kamen` = jednotka, na které se řada kyje / kamene
 
 ## Hráči, kteří přemýšlejí (od verze 169)
 Staré taktiky hrají o dost hůř než skutečný hráč, na obtížnost proto používej tyhle příkazy:
-- `sim.sh lide --map brod --games 6` – 100 různých hráčů (LIDI=400 víc), kolik jich vyhraje, kde prohrávají a jak daleko dojde boss. JEN_TY=1 = jen ti, kdo hrají podobně dobře jako skutečný hráč (jako_ty.txt).
+- `sim.sh lide --map brod --games 6` – 100 různých hráčů (LIDI=400 víc), kolik jich vyhraje, kde prohrávají a jak daleko dojde boss. JEN_TY=1 = jen ti, kdo hrají podobně dobře jako skutečný hráč (jako_ty.txt, 30 hráčů; kdo vyhrával méně než 3 hry z 10, ten se nepočítá). ARMADA=1 vypíše armády na konci her.
 - `sim.sh lide ... --endless --until 150` – kolik vln po dohrání vydrží.
 - `sim.sh hrac --log hry.txt --map brod` – přehraje tah po tahu hráčovy hry z historie ve hře.
 - `sim.sh plan / hledej` – jeden hráč / hledání nejlepší strategie (ZAKAZ=zblizka, strelci, hvezdy, pasti).
