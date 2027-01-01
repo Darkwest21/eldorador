@@ -218,7 +218,7 @@ func apply_terrain(enemy: Enemy, cell: Vector2i) -> void:
 
 
 func flood(wave: int) -> void:
-	flooded = info["routes"].has("bridge") and wave % 4 == 0
+	flooded = info["routes"].has("bridge") and wave > 0 and wave % 4 == 0
 	queue_redraw()
 
 

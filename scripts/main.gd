@@ -1676,6 +1676,7 @@ func _load(state: Dictionary) -> void:
 	if not state.has("food"):
 		_apply_difficulty()
 	waves.from_save(state["waves"])
+	map.flood(waves.wave)
 	_night.from_save(state["night"] if state.get("night") is Dictionary else {})
 	economy.running = waves.wave > 0
 	line_steps = state["lines"].duplicate() if state.get("lines") is Dictionary else {}

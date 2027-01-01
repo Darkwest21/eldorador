@@ -732,3 +732,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Místo panelu nad lištou jsou čísla ve spodní liště, vidět po celou dobu výběru (varianta 1: „456 +137“). Bez teček a hvězd, ty ukazují hodnosti.
 - Podržení vývoje nebo „naplno“ ukáže jeho čísla.
 - Test test/lista.gd.
+
+## Verze 179 (1. 1.)
+- Brod: povodeň se zapínala i ve vlně 0 (0 % 4 == 0), proto kruhy v řece. Po načtení uložené hry se stav povodně nastaví podle vlny. Test test/povoden.gd.
