@@ -1,12 +1,12 @@
 {
- "build": 176,
- "name": "176",
- "file": "Vezar-176.pck",
+ "build": 177,
+ "name": "177",
+ "file": "Vezar-177.pck",
  "news": "",
- "size": 26926096,
+ "size": 26926320,
  "apk_size": 54381319,
- "sha256": "661307b1effb0f10e5d0c18a77b23b279757581988c7ac0e734393fa5ab302ca",
+ "sha256": "c0579f43150e3a3944112521d133d4cb3b586890fa2cb92bd6b8f0060027bbc0",
  "apk_min": 23,
- "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-176.apk",
- "apk_sha256": "a76ea5232b18a2596ff85d1f0b65ebb53180878604b96ef1217572173b9f92e1"
+ "apk_url": "https://github.com/Darkwest21/eldorador/raw/apk/Vezar-177.apk",
+ "apk_sha256": "798e4ecaf9960feb278f11e0152d711bcedd113e8a6689d2f33f1fa37a2eb9fc"
 }
