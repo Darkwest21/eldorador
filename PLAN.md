@@ -740,3 +740,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Čísla jednotky ve spodní liště jen při podržení (178 je ukazovala pořád, to nechtěl).
 - Přesun: 95 % obláček (návrh A), 5 % oheň a blesk. Doba bez střelby 0,7 s beze změny.
 - Překážky se vedle jednotky stáhnou do políčka. Ryba se vejde do vody. Řeka se překresluje každý snímek.
+
+## Verze 181 (1. 1.)
+- Voda na Brodu je shader (návrh 2 „tekoucí proud“), vzor z textury 256×256, posuny se točí dokola. Povodeň: brod plynule potemní a zpění. Drobnosti a most se kreslí nad vodou.

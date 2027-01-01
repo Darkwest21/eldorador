@@ -64,6 +64,48 @@ var _blocked: Dictionary = {}
 ## Pod výzdobou se nestaví (uložené jednotky tam ale zůstanou).
 var _scenery: Dictionary = {}
 var _land: ArrayMesh
+## Řeka: pod vodou země, nad ní drobnosti v řečišti. Vodu kreslí shader.
+var _top: ArrayMesh
+var _over: RefCounted
+var _bed: Node2D
+var _water_face: MeshInstance2D
+var _flow := 0.0
+var _flood_shown := 0.0
+const RIVER := """
+shader_type canvas_item;
+uniform sampler2D grain : repeat_enable, filter_linear;
+// Posuny vzoru se počítají ve hře a točí se dokola, ať ani po hodině neztratí přesnost.
+uniform float warp_a = 0.0;
+uniform float warp_b = 0.0;
+uniform float long_a = 0.0;
+uniform float long_b = 0.0;
+uniform float foam_way = 0.0;
+uniform float flood = 0.0;
+varying float shallow;
+float noise(vec2 p) { return texture(grain, p / 64.0).r; }
+void vertex() { shallow = COLOR.r; }
+void fragment() {
+	float x = UV.x;
+	float y = UV.y;
+	vec2 px = vec2(x * 58.0, y);
+	float edge = 1.0 - abs(x);
+	float depth = smoothstep(0.0, 0.85, edge + (noise(vec2(x * 3.0, y / 22.0 - warp_a)) - 0.5) * 0.08);
+	vec3 col = mix(vec3(0.44, 0.69, 0.72), vec3(0.13, 0.37, 0.59), depth);
+	vec2 warp = vec2(noise(px / 38.0 - vec2(0.0, warp_a)), noise(px / 38.0 + vec2(9.0, -warp_b))) * 16.0;
+	float n1 = noise(vec2((px.x + warp.x) / 13.0, (y + warp.y) / 52.0 - long_a));
+	float n2 = noise(vec2((px.x - warp.x) / 21.0 + 5.0, (y - warp.y) / 80.0 - long_b));
+	col += (n1 - 0.5) * 0.10 + (n2 - 0.5) * 0.08;
+	col = mix(col, vec3(0.80, 0.94, 0.98), smoothstep(0.66, 0.86, n1 * 0.6 + n2 * 0.5) * 0.55);
+	col = mix(col, vec3(0.62, 0.76, 0.70), shallow * 0.45 * (1.0 - flood));
+	// Povodeň: brod potemní a zpění se.
+	col = mix(col, vec3(0.17, 0.38, 0.55), shallow * flood * 0.7);
+	float rush = smoothstep(0.55, 0.8, noise(vec2(x * 5.0, y / 14.0 - foam_way))) * shallow * flood;
+	float foam = (1.0 - smoothstep(0.03, 0.17, edge)) * smoothstep(0.35, 0.65, noise(vec2(x * 9.0, y / 11.0 - foam_way)));
+	col = mix(col, vec3(0.95, 0.98, 0.97), max(foam, rush * 0.7));
+	COLOR = vec4(col, smoothstep(0.0, 0.03, edge));
+}
+"""
+static var _grain: ImageTexture
 var _roof: Node2D
 ## Zvíře ve skále není vidět vůbec, ať je sebevětší: co z něj (i z pruhu životů) zasahuje do tunelu, se nekreslí.
 var rock_cover: ShaderMaterial
@@ -143,7 +185,16 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	_top = null
+	_over = null
+	for old: Node in [_bed, _water_face]:
+		if old != null:
+			old.queue_free()
+	_bed = null
+	_water_face = null
 	_land = _build_land()
+	if not river.is_empty():
+		_build_water()
 	if _roof != null:
 		_roof.queue_free()
 		_roof = null
@@ -367,6 +418,7 @@ func _process(delta: float) -> void:
 		_update_cover()
 	_clock += delta
 	_fit_obstacles(delta)
+	_run_water(delta)
 	if _shake > 0.0:
 		_shake = maxf(_shake - delta * 2.0, 0.0)
 		queue_redraw()
@@ -387,8 +439,7 @@ func _process(delta: float) -> void:
 	# Voda, dým a dělníci se hýbou; stačí 15× za sekundu.
 	_redraw_in -= delta
 	if _redraw_in <= 0.0 and (id != "udoli" or not digging.is_empty()):
-		# Řeka se překresluje každý snímek, jinak se proud seká.
-		_redraw_in = 0.066 if river.is_empty() else 0.0
+		_redraw_in = 0.066
 		queue_redraw()
 
 
@@ -407,7 +458,11 @@ func _fit_obstacles(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_mesh(_land, Art.SHEET)
+	# U řeky leží země a voda v potomcích pod mapou, tady jen to, co je nad hladinou.
+	if _top != null:
+		draw_mesh(_top, Art.SHEET)
+	else:
+		draw_mesh(_land, Art.SHEET)
 	_draw_water()
 	var shift := Vector2(sin(_shake * 40.0) * 5.0 * _shake, 0)
 	if not camp_torn:
@@ -532,14 +587,12 @@ func _shallow(y: float) -> float:
 
 
 func _build_river(zem: RefCounted, rng: RandomNumberGenerator) -> void:
-	# Břeh, mokrý písek, mělčina a hloubka: každá vrstva jeden hladký pás.
-	for layer: Array in [[140.0, Color(0.82, 0.71, 0.46), Color(0.86, 0.76, 0.52)], [126.0, Color(0.66, 0.57, 0.38), Color(0.72, 0.64, 0.45)],
-			[114.0, Color(0.42, 0.66, 0.77), Color(0.56, 0.71, 0.70)], [84.0, Color(0.27, 0.55, 0.75), Color(0.50, 0.68, 0.71)]]:
+	# Břeh a mokrý písek: každá vrstva jeden hladký pás. Vodu nad nimi kreslí shader.
+	for layer: Array in [[140.0, Color(0.82, 0.71, 0.46), Color(0.86, 0.76, 0.52)], [126.0, Color(0.66, 0.57, 0.38), Color(0.72, 0.64, 0.45)]]:
 		for i in river.size():
 			var wide: float = layer[0] + sin(i * 0.21) * 5.0 + sin(i * 0.077 + 2.0) * 4.0
 			zem.put("fx_dot", river[i], Vector2(wide, wide), (layer[1] as Color).lerp(layer[2], _shallow(river[i].y)))
-	for i in range(0, river.size(), 6):
-		zem.put("fx_soft", river[i], Vector2(74, 74), Color(0.12, 0.33, 0.58, 0.28 * (1.0 - _shallow(river[i].y))))
+	var top := Zem.new()
 	for i in range(3, river.size() - 3, 2):
 		var side := (river[i + 1] - river[i - 1]).normalized().orthogonal()
 		var shallow := _shallow(river[i].y)
@@ -547,17 +600,96 @@ func _build_river(zem: RefCounted, rng: RandomNumberGenerator) -> void:
 			# Brod: kameny pod hladinou.
 			if rng.randf() < 0.75:
 				var size := rng.randf_range(9, 19)
-				zem.put("fx_pebble%d" % (i % 2), river[i] + side * rng.randf_range(-48, 48), Vector2(size, size * 0.72), Color(1, 1, 1, 0.85))
+				top.put("fx_pebble%d" % (i % 2), river[i] + side * rng.randf_range(-48, 48), Vector2(size, size * 0.72), Color(1, 1, 1, 0.85))
 		elif i % 16 == 5 and not _bridge.has(cell_at(river[i])):
 			var out := 1.0 if (i / 16) % 2 == 0 else -1.0
-			zem.put("deco_reed", river[i] + side * out * 55.0 + Vector2(0, -12), Vector2(56, 56))
+			top.put("deco_reed", river[i] + side * out * 55.0 + Vector2(0, -12), Vector2(56, 56))
 		elif i % 14 == 1:
 			var size := rng.randf_range(10, 17)
-			zem.put("fx_pebble%d" % (i % 2), river[i] + side * (63.0 if i % 28 == 1 else -63.0), Vector2(size, size * 0.75))
+			top.put("fx_pebble%d" % (i % 2), river[i] + side * (63.0 if i % 28 == 1 else -63.0), Vector2(size, size * 0.75))
 	for spot: Array in [[0.34, -27.0, 56.0], [0.40, 25.0, 46.0], [0.47, -20.0, 40.0], [0.90, 22.0, 52.0]]:
 		var i := int(river.size() * spot[0])
 		if i < river.size() and _shallow(river[i].y) < 0.3:
-			zem.put("deco_lily", river[i] + Vector2(spot[1], 0), Vector2(spot[2], spot[2]))
+			top.put("deco_lily", river[i] + Vector2(spot[1], 0), Vector2(spot[2], spot[2]))
+	_over = top
+
+
+## Nahodilý, ale navazující vzor pro vodu: 64 × 64 polí šumu.
+static func _noise_grain() -> ImageTexture:
+	if _grain != null:
+		return _grain
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var knots := PackedFloat32Array()
+	for i in 64 * 64:
+		knots.append(rng.randf())
+	var image := Image.create(256, 256, false, Image.FORMAT_L8)
+	for py in 256:
+		for px in 256:
+			var x := px / 4.0
+			var y := py / 4.0
+			var ix := int(x)
+			var iy := int(y)
+			var fx := smoothstep(0.0, 1.0, x - ix)
+			var fy := smoothstep(0.0, 1.0, y - iy)
+			var v := lerpf(lerpf(knots[iy * 64 + ix], knots[iy * 64 + (ix + 1) % 64], fx),
+					lerpf(knots[(iy + 1) % 64 * 64 + ix], knots[(iy + 1) % 64 * 64 + (ix + 1) % 64], fx), fy)
+			image.set_pixel(px, py, Color(v, v, v))
+	_grain = ImageTexture.create_from_image(image)
+	return _grain
+
+
+func _build_water() -> void:
+	_bed = Node2D.new()
+	_bed.show_behind_parent = true
+	var ground := _land
+	var bed := _bed
+	bed.draw.connect(func() -> void: bed.draw_mesh(ground, Art.SHEET))
+	add_child(_bed)
+	var verts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var along := 0.0
+	for i in river.size():
+		if i > 0:
+			along += river[i].distance_to(river[i - 1])
+		var side := (river[mini(i + 2, river.size() - 1)] - river[maxi(i - 2, 0)]).normalized().orthogonal()
+		var half := (114.0 + sin(i * 0.21) * 5.0 + sin(i * 0.077 + 2.0) * 4.0) * 0.5
+		for k: float in [-1.0, 1.0]:
+			verts.append(river[i] + side * k * half)
+			uvs.append(Vector2(k, along))
+			colors.append(Color(_shallow(river[i].y), 0, 0))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
+	var shader := Shader.new()
+	shader.code = RIVER
+	var paint := ShaderMaterial.new()
+	paint.shader = shader
+	paint.set_shader_parameter("grain", _noise_grain())
+	_water_face = MeshInstance2D.new()
+	_water_face.mesh = mesh
+	_water_face.material = paint
+	_water_face.show_behind_parent = true
+	add_child(_water_face)
+	_flood_shown = 1.0 if flooded else 0.0
+	_run_water(0.0)
+
+
+## Posuv vody: za povodně teče rychleji a brod se plynule zavře.
+func _run_water(delta: float) -> void:
+	if _water_face == null:
+		return
+	_flow += delta * (1.7 if flooded else 1.0)
+	_flood_shown = move_toward(_flood_shown, 1.0 if flooded else 0.0, delta * 0.7)
+	var paint := _water_face.material as ShaderMaterial
+	for item: Array in [["warp_a", 0.8], ["warp_b", 0.6], ["long_a", 48.0 / 52.0], ["long_b", 27.0 / 80.0], ["foam_way", 20.0 / 11.0]]:
+		paint.set_shader_parameter(item[0], fposmod(_flow * float(item[1]), 64.0))
+	paint.set_shader_parameter("flood", _flood_shown)
 
 
 ## Tůňka, ve které číhá aligátor: kalnější než řeka, s rákosím.
@@ -593,23 +725,8 @@ func _build_litter(zem: RefCounted, rng: RandomNumberGenerator, full: Rect2) -> 
 					zem.put("fx_dot", at + Vector2(rng.randf_range(-12, 12), rng.randf_range(-8, 8)), Vector2(5, 5), Color(0.98, 0.93, 0.7) if k % 2 else Color(0.93, 0.55, 0.3))
 
 
-## Proud: krátké čárky plující po řece; o povodni se brod zakalí a zrychlí.
+## Co plave nad hladinou. Samotný proud i povodeň kreslí shader.
 func _draw_river() -> void:
-	if flooded:
-		for i in range(0, river.size(), 2):
-			var high := _shallow(river[i].y)
-			if high > 0.02:
-				draw_circle(river[i], 57.0, Color(0.27, 0.55, 0.75).lerp(Color(0.2, 0.43, 0.62), high))
-	var last := river.size() - 2
-	for i in 34:
-		var t := fposmod(_clock * 0.045 + i * 0.6180339, 1.0)
-		var k := clampi(int(t * last), 0, last)
-		var way := (river[k + 1] - river[k]).normalized()
-		var fast := _shallow(river[k].y)
-		var at := river[k] + way.orthogonal() * (sin(i * 2.4) * 36.0 + sin(_clock * 1.7 + i) * 2.5)
-		if _bridge.has(cell_at(at - way * 8.0)) or _bridge.has(cell_at(at + way * 8.0)):
-			continue
-		draw_line(at - way * 7.0, at + way * 7.0, Color(0.88, 0.96, 1.0, 0.30 + 0.35 * fast + 0.15 * sin(_clock * 2.0 + i)), 2.0, true)
 	if info.has("frog") and not frog_gone:
 		var at := Vector2(info["frog"][0], info["frog"][1]) * TILE
 		draw_texture_rect(Art.named("deco_lily"), Rect2(at - Vector2(19, 13), Vector2(38, 38)), false)
@@ -788,15 +905,16 @@ func _build_land() -> ArrayMesh:
 			var at := rect.position + Vector2(rng.randf_range(8, 56), rng.randf_range(8, 56))
 			var size := rng.randf_range(12, 20)
 			zem.put("fx_pebble%d" % (i % 2), at, Vector2(size, size * 0.75))
-	# Most z prken.
+	# Most z prken. Nad řekou patří nad vodu.
+	var deck: RefCounted = _over if _over != null else zem
 	for cell: Vector2i in _bridge:
 		var rect := Rect2(Vector2(cell) * TILE, square)
-		zem.box(rect, Color(0.4, 0.26, 0.14))
+		deck.box(rect, Color(0.4, 0.26, 0.14))
 		for i in 5:
-			zem.box(Rect2(rect.position + Vector2(i * 13 + 1, 0), Vector2(10, TILE)), Color(0.63, 0.44, 0.24) if i % 2 else Color(0.57, 0.39, 0.21))
+			deck.box(Rect2(rect.position + Vector2(i * 13 + 1, 0), Vector2(10, TILE)), Color(0.63, 0.44, 0.24) if i % 2 else Color(0.57, 0.39, 0.21))
 		for side in [-1, 1]:
 			if not _bridge.has(cell + Vector2i(0, side)):
-				zem.box(Rect2(Vector2(rect.position.x, rect.get_center().y + side * (TILE / 2.0 - 3.0) - 3.0), Vector2(TILE, 6)), Color(0.32, 0.2, 0.1))
+				deck.box(Rect2(Vector2(rect.position.x, rect.get_center().y + side * (TILE / 2.0 - 3.0) - 3.0), Vector2(TILE, 6)), Color(0.32, 0.2, 0.1))
 	if not _tar.is_empty():
 		var pit := Vector2.ZERO
 		for cell: Vector2i in _tar:
@@ -878,4 +996,6 @@ func _build_land() -> ArrayMesh:
 	for route: Array in info["routes"].values():
 		if route[0][0] == 0:
 			zem.put("fx_soft", Vector2(-6, route[0][1] * TILE), Vector2(90, 210), Color(0.05, 0.05, 0.04, 0.95))
+	if _over != null:
+		_top = _over.mesh()
 	return zem.mesh()

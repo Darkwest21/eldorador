@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[181, "Brod má novou vodu: tekoucí proud s pěnou u břehů, za povodně potemní a zpění se."],
 	[180, "Čísla vylepšení se ukážou jen při podržení. Přesun má jemný obláček prachu, oheň a blesk jen občas. Stromy nelezou přes jednotky, ryba skáče v rybníku, řeka se neseká."],
 	[179, "Brod: povodeň už se neukazuje před první vlnou (ty kruhy v řece)."],
 	[178, "Čísla jednotky jsou přímo ve spodní liště: poškození, rychlost útoku a dosah, zeleně to, co přibude. Bez hvězdiček a puntíků."],
