@@ -78,8 +78,14 @@ static func draw(on: CanvasItem, data: EnemyData, at: Vector2, angle: float, tra
 		Fx.soft(on, at - ahead * (radius * 1.2 + age * 16.0) + side * (1 - i * 2), (3.0 + age * 6.0) * radius / 18.0,
 			Color(0.62, 0.52, 0.36, 0.7 * (1.0 - age)))
 	# Stín protažený po délce těla.
-	on.draw_set_transform(at + Vector2(3, 6), angle, Vector2(1.45, 0.95))
-	Fx.soft(on, Vector2.ZERO, radius * 1.15 * float(gait.get("shadow", 1.0)), Color(0, 0, 0, 0.42))
+	# Velká zvířata stín ve svém tvaru, malá ovál; stejný směr jako u jednotek.
+	if radius >= 22.0:
+		var h := radius * SIZE / 2.0
+		on.draw_set_transform(at + Vector2(7, 11), angle)
+		on.draw_texture_rect(frames[int(cycle * frames.size())], Rect2(-h, -h, h * 2.0, h * 2.0), false, Color(0, 0, 0, 0.32))
+	else:
+		on.draw_set_transform(at + Vector2(6, 9), angle, Vector2(1.45, 0.95))
+		Fx.soft(on, Vector2.ZERO, radius * 1.2 * float(gait.get("shadow", 1.0)), Color(0, 0, 0, 0.6))
 	var wave := sin(cycle * TAU)
 	var stretch: float = wave * float(gait["stretch"])
 	var half := radius * SIZE / 2.0

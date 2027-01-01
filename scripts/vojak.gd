@@ -103,7 +103,9 @@ static func draw(on: CanvasItem, data: UnitData, at: Vector2, angle: float, sinc
 		on.draw_texture_rect(shade, rect, false)
 		on.draw_set_transform(Vector2.ZERO)
 	elif data.draw_size <= 84.0:
-		Fx.soft(on, at + Vector2(3, 6), 27.0, Color(0, 0, 0, 0.42))
+		on.draw_set_transform(at + Vector2(7, 11), 0.0, Vector2(1.0, 0.85))
+		Fx.soft(on, Vector2.ZERO, 34.0, Color(0, 0, 0, 0.62))
+		on.draw_set_transform(Vector2.ZERO)
 	on.draw_set_transform(at + ahead * push, angle, scale)
 	on.draw_texture_rect(_frame(data, of, since, left, aims, loading), rect, false)
 	if of.slash and since < 0.17:

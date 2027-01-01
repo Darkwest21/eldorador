@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[183, "Lepší stíny: jednotky a malá zvířata mají zřetelný ovál, velká zvířata stín ve svém tvaru."],
 	[182, "Brod: o 60 % méně čápů a plameňáků, místo nich víc pakoňů a buvolů. Tlapky se na společné cestě neskládají přes sebe."],
 	[181, "Brod má novou vodu: tekoucí proud s pěnou u břehů, za povodně potemní a zpění se."],
 	[180, "Čísla vylepšení se ukážou jen při podržení. Přesun má jemný obláček prachu, oheň a blesk jen občas. Stromy nelezou přes jednotky, ryba skáče v rybníku, řeka se neseká."],
