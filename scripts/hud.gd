@@ -2864,6 +2864,8 @@ func set_boss(title: String, ratio: float) -> void:
 		# Hned nad lištami, ať ho nabídky a výběr map překryjí.
 		_stage.move_child(_boss_box, _tray.get_index())
 		_boss_box.draw.connect(func() -> void:
+			# O 15 % menší, střed zůstává na místě.
+			_boss_box.draw_set_transform(Vector2(45, 4.5), 0.0, Vector2(0.85, 0.85))
 			_boss_box.draw_rect(Rect2(0, 30, 600, 24), Color(0.95, 0.85, 0.6))
 			_boss_box.draw_rect(Rect2(3, 33, 594, 18), Color(0.14, 0.03, 0.08))
 			_boss_box.draw_rect(Rect2(3, 33, 594.0 * _boss_left, 18), Color(0.72, 0.12, 0.3))

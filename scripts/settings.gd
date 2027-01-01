@@ -24,7 +24,7 @@ static var auto_update: bool = true
 static var last_check: int = 0
 ## Hlasitost zvuků hry a hudby v procentech.
 static var volume_game: int = 100
-static var volume_music: int = 30
+static var volume_music: int = 15
 ## Grafika: nejvýš tolik snímků za sekundu (0 = bez omezení) a úsporné kreslení v nižším rozlišení.
 static var fps_limit: int = 60
 static var light_picture: bool = true
@@ -61,7 +61,10 @@ static func load_all() -> void:
 	# Kdo měl dřív zvuky vypnuté, má dál ticho.
 	var muted: bool = not file.get_value("hra", "sound", true)
 	volume_game = clampi(int(file.get_value("zvuk", "game", 0 if muted else 100)), 0, 100)
-	volume_music = clampi(int(file.get_value("zvuk", "music", 0 if muted else 30)), 0, 100)
+	volume_music = clampi(int(file.get_value("zvuk", "music", 0 if muted else 15)), 0, 100)
+	# Starý výchozí stupeň 30 % se jednou ztiší na nový. Kdo si pak 30 nastaví sám, tomu zůstane.
+	if not file.get_value("zvuk", "music_15", false) and volume_music == 30:
+		volume_music = 15
 	fps_limit = int(file.get_value("grafika", "fps_limit", 60))
 	light_picture = bool(file.get_value("grafika", "light_picture", true))
 	known = file.get_value("hra", "known", [])
@@ -83,6 +86,7 @@ static func save_all() -> void:
 	file.set_value("hra", "last_check", last_check)
 	file.set_value("zvuk", "game", volume_game)
 	file.set_value("zvuk", "music", volume_music)
+	file.set_value("zvuk", "music_15", true)
 	file.set_value("grafika", "fps_limit", fps_limit)
 	file.set_value("grafika", "light_picture", light_picture)
 	file.set_value("hra", "known", known)

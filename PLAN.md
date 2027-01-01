@@ -715,3 +715,9 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Ikonky v nabídce se ořezávaly na rámeček kresby (Presah.get_image), přesah se ztrácel. Teď se berou celé z listu (Art.whole_image).
 - Zvířata v boji uříznutá nebyla, to udělal jen obrázek pro ukázku (stejná příčina).
 - Nový test test/orez_ikon.gd.
+
+## Verze 175 (1. 1.)
+- Údolí: hudba „Pastýř“. Menu: ptáci (8 druhů po 3), od 3,5 s řeka, od 9 s smyčce (scripts/menu_zvuk.gd, nastroje/hudba_menu.py).
+- Ukazatele životů nepřátel o 15 % menší (i velký pruh bosse).
+- Výchozí hudba 15 %, starých 30 % se jednou ztiší.
+- Oštěp (odhození) zatím beze změny, čeká na rozhodnutí.

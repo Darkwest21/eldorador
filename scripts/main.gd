@@ -12,6 +12,7 @@ const Srdce := preload("res://scripts/srdce.gd")
 const Porazka := preload("res://scripts/porazka.gd")
 const Zvuk := preload("res://scripts/zvuk.gd")
 const Hudba := preload("res://scripts/hudba.gd")
+const MenuZvuk := preload("res://scripts/menu_zvuk.gd")
 const Priblizeni := preload("res://scripts/priblizeni.gd")
 ## Bojiště se vejde celé; přiblížit se dá až na dvojnásobek.
 const BATTLE_ZOOM := 2.0
@@ -131,6 +132,9 @@ func _ready() -> void:
 	var music := Hudba.new()
 	music.map = map
 	add_child(music)
+	var menu_sound := MenuZvuk.new()
+	menu_sound.hud = hud
+	add_child(menu_sound)
 	var pinch := Priblizeni.new()
 	pinch.zoomed.connect(_on_zoom)
 	add_child(pinch)

@@ -107,12 +107,17 @@ static func _fly(on: CanvasItem, data: EnemyData, file: String, at: Vector2, ang
 	on.draw_set_transform(Vector2.ZERO)
 
 
+## Velikost pruhu životů proti původní.
+const BAR_SCALE := 0.85
+
+
 ## Pruh životů, jen u zraněných.
 static func bar(on: CanvasItem, data: EnemyData, at: Vector2, left: float) -> void:
 	if left >= 1.0:
 		return
 	# U obrů by pruh nad celým tělem byl moc vysoko a dlouhý.
-	var half := minf(data.radius, 46.0)
-	var top := at + Vector2(-half, -half * 1.45 - 6.0)
-	Fx.box(on, Rect2(top, Vector2(half * 2.0, 4)), Color(0.2, 0, 0))
-	Fx.box(on, Rect2(top, Vector2(half * 2.0 * maxf(left, 0.0), 4)), Color(0.2, 0.9, 0.2))
+	var reach := minf(data.radius, 46.0)
+	var half := reach * BAR_SCALE
+	var top := at + Vector2(-half, -reach * 1.45 - 6.0)
+	Fx.box(on, Rect2(top, Vector2(half * 2.0, 4.0 * BAR_SCALE)), Color(0.2, 0, 0))
+	Fx.box(on, Rect2(top, Vector2(half * 2.0 * maxf(left, 0.0), 4.0 * BAR_SCALE)), Color(0.2, 0.9, 0.2))
