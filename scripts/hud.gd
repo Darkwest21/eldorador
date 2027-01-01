@@ -1119,8 +1119,12 @@ func _process(_delta: float) -> void:
 		_blink = 0
 		_paint_prices()
 	_watch_hold()
-	if _power != null and _power.visible and not _peeking and Time.get_ticks_msec() > _peek_until:
-		_power.visible = false
+	# Náhled vývoje nebo velkého vylepšení po chvíli vrátí obyčejná čísla.
+	if (_peek_evolve or _peek_all) and not _peeking and Time.get_ticks_msec() > _peek_until:
+		_peek_evolve = false
+		_peek_all = false
+		if is_instance_valid(_shown):
+			_show_power()
 	_place_power()
 
 
@@ -1194,7 +1198,6 @@ func _watch_hold() -> void:
 			_peek_evolve = _hold == _evolve
 			_peek_all = _hold == _upgrade_all
 			_show_power()
-			_power.visible = true
 		else:
 			var what := _hold_what
 			if what.size() > 3:
@@ -2140,20 +2143,28 @@ func explain_star(unit: Unit) -> void:
 
 
 ## Čísla vybrané jednotky nebo pasti.
-## Proužek s čísly je vždy na stejném místě: vpravo nad spodní lištou a stejně široký.
-const POWER_WIDE := 660.0
+## Čísla stojí ve spodní liště vždy na stejném místě: vedle vývoje a velkého vylepšení.
+const POWER_AT := 356.0
+## Kde začíná tlačítko s hvězdou. Dlouhá čísla se radši trochu zmenší, než aby na něj vlezla.
+const POWER_END := 964.0
 
 
 func _place_power() -> void:
-	if _power == null or not _power.visible:
+	if _power == null:
 		return
-	if not _battle_row.visible:
-		_power.visible = false
+	_power.visible = _shown != null and is_instance_valid(_shown) and _battle_row.visible
+	if not _power.visible:
 		return
 	if _power.get_parent() != _stage:
 		_power.reparent(_stage, false)
-	_power.size = Vector2(maxf(POWER_WIDE, _power.custom_minimum_size.x), _power.custom_minimum_size.y)
-	_power.position = Vector2(1264.0 - _power.size.x, _battle_row.position.y - _power.size.y - 8.0)
+	# V testovacím režimu můžou být vlevo tři tlačítka, pak čísla ustoupí za ně.
+	var left := POWER_AT
+	for button: Button in [_upgrade, _evolve, _upgrade_all]:
+		if button.visible and button.position.x < 600.0:
+			left = maxf(left, _battle_row.position.x + button.position.x + button.size.x + 16.0)
+	var small := minf(1.0, (POWER_END - left) / maxf(_power.size.x, 1.0))
+	_power.scale = Vector2(small, small)
+	_power.position = Vector2(left, _battle_row.position.y + (_battle_row.size.y - 64.0 * small) / 2.0)
 
 
 func _show_power() -> void:
@@ -2174,7 +2185,6 @@ func _refresh_evolve() -> void:
 	if _shown != null and not is_instance_valid(_shown):
 		_shown = null
 		soldier = false
-	_power.visible = _shown != null and (_peeking or Time.get_ticks_msec() < _peek_until)
 	if _shown != null:
 		_show_power()
 	# Tři šipky jen tehdy, když zvládnou aspoň dva kroky (jeden udělá obyčejné tlačítko za stejnou cenu).

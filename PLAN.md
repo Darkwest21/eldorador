@@ -727,3 +727,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 177 (1. 1.)
 - Menu: ptáci jen prvních 11 s (od 6. s slábnou), řeka nabíhá 4–9 s, hudba 8–14 s, pak už bez ptáků.
+
+## Verze 178 (1. 1.)
+- Místo panelu nad lištou jsou čísla ve spodní liště, vidět po celou dobu výběru (varianta 1: „456 +137“). Bez teček a hvězd, ty ukazují hodnosti.
+- Podržení vývoje nebo „naplno“ ukáže jeho čísla.
+- Test test/lista.gd.
