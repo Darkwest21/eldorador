@@ -724,3 +724,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 176 (1. 1.)
 - Menu: vždy jen jeden pták, pauza se počítá po dozpívání (1,5–2,5 s před hudbou, 7–12 s potom), tišeji.
+
+## Verze 177 (1. 1.)
+- Menu: ptáci jen prvních 11 s (od 6. s slábnou), řeka nabíhá 4–9 s, hudba 8–14 s, pak už bez ptáků.

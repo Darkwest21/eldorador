@@ -1,12 +1,16 @@
 extends Node
-## Zvuk hlavního menu: hned zpívají ptáci, pak se přidá řeka a nakonec hudba.
+## Zvuk hlavního menu: chvilku zpívají ptáci a plynule to přejde do řeky a hudby.
 ## Soubory vyrábí nastroje/hudba_menu.py. Ptáci a řeka patří ke zvukům hry, hudba k hudbě.
 
 const BIRDS: Array[String] = ["sykora", "vrabec", "skrivan", "kos", "kukacka", "hrdlicka", "slavik", "datel"]
 const VARIANTS := 3
-const RIVER_AT := 3.5
-const MUSIC_AT := 9.0
-const FADE := 3.0
+const RIVER_AT := 4.0
+const RIVER_FADE := 5.0
+const MUSIC_AT := 8.0
+const MUSIC_FADE := 6.0
+## Do kdy ptáci začínají zpívat; od BIRDS_QUIET do té doby slábnou.
+const BIRDS_QUIET := 6.0
+const BIRDS_END := 11.0
 
 ## Říká, jestli je menu otevřené.
 var hud: Node
@@ -66,10 +70,12 @@ func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.01)
 	_t += real
 	var game := Settings.volume_game / 100.0
-	_fade(_river, clampf((_t - RIVER_AT) / FADE, 0.0, 1.0), game * db_to_linear(-4.0 if _t < MUSIC_AT else -10.0))
-	_fade(_music, clampf((_t - MUSIC_AT) / FADE, 0.0, 1.0), Settings.volume_music / 100.0)
+	# S nástupem hudby řeka pomalu ustoupí do pozadí.
+	var under := clampf((_t - MUSIC_AT) / MUSIC_FADE, 0.0, 1.0)
+	_fade(_river, smoothstep(0.0, 1.0, (_t - RIVER_AT) / RIVER_FADE), game * db_to_linear(lerpf(-4.0, -10.0, under)))
+	_fade(_music, smoothstep(0.0, 1.0, (_t - MUSIC_AT) / MUSIC_FADE), Settings.volume_music / 100.0)
 	# Pauza se počítá až po dozpívání, takže se ptáci nikdy nepřekrývají.
-	if _voice.playing or game <= 0.0:
+	if _voice.playing or game <= 0.0 or _t >= BIRDS_END:
 		return
 	_wait -= real
 	if _wait <= 0.0:
@@ -89,10 +95,9 @@ func _fade(player: AudioStreamPlayer, level: float, volume: float) -> void:
 
 
 func _sing(game: float) -> void:
-	# Než nastoupí hudba, ozývají se častěji a hlasitěji, potom jen občas.
-	var early := _t < MUSIC_AT
-	_wait = _rng.randf_range(1.5, 2.5) if early else _rng.randf_range(7.0, 12.0)
+	_wait = _rng.randf_range(1.5, 2.5)
 	_voice.stream = load("res://zvuky/menu/%s%d.ogg" % [pick(), _rng.randi() % VARIANTS])
-	_voice.volume_db = linear_to_db(game) + _rng.randf_range(-5.0, 0.0) - (8.0 if early else 14.0)
+	var quieter := 12.0 * clampf((_t - BIRDS_QUIET) / (BIRDS_END - BIRDS_QUIET), 0.0, 1.0)
+	_voice.volume_db = linear_to_db(game) + _rng.randf_range(-5.0, 0.0) - 8.0 - quieter
 	_voice.pitch_scale = _rng.randf_range(0.92, 1.08)
 	_voice.play()

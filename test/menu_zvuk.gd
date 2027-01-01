@@ -1,5 +1,5 @@
 extends SceneTree
-## Zvuk menu: všechny soubory existují, druh se hned neopakuje, pořadí je ptáci, řeka, hudba.
+## Zvuk menu: všechny soubory existují, druh se hned neopakuje, pořadí je ptáci, řeka, hudba, a ptáci po chvilce přestanou.
 
 const MenuZvuk := preload("res://scripts/menu_zvuk.gd")
 const Settings := preload("res://scripts/settings.gd")
@@ -51,12 +51,19 @@ func _process(_delta: float) -> bool:
 	if frame == 120:
 		_check(not sound._river.playing and not sound._music.playing, "ve 2. s smí zpívat jen ptáci")
 		_check(sound._voice.stream != null, "ptáci nezpívají")
-	if frame == 360:
-		_check(sound._river.playing and not sound._music.playing, "v 6. s má téct řeka bez hudby")
-	if frame == 840:
-		_check(sound._river.playing and sound._music.playing, "ve 14. s má hrát hudba")
+	if frame == 420:
+		_check(sound._river.playing and not sound._music.playing, "v 7. s má téct řeka bez hudby")
+	# Po 17. s už nikdo nezpívá.
+	# Pták se utne a dostane šanci začít znovu (zvuk tu běží ve skutečném čase).
+	if frame == 1000:
+		sound._voice.stop()
+		sound._wait = 0.0
+	if frame == 1010:
+		_check(not sound._voice.playing, "ptáci po chvilce mlčí")
+	if frame == 2400:
+		_check(sound._river.playing and sound._music.playing, "ve 40. s má hrát hudba")
 		hud.open = false
-	if frame == 845:
+	if frame == 2405:
 		_check(not sound._river.playing and not sound._music.playing, "po zavření menu je ticho")
 		print("menu zvuk, chyb: ", bad)
 		quit(1 if bad > 0 else 0)
