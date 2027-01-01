@@ -304,13 +304,33 @@ func _water(cell: Vector2i, at: Vector2) -> void:
 	var middle := Vector2.ZERO
 	for spot: Vector2i in cells:
 		middle += map.cell_center(spot) / cells.size()
+	# Kolik místa má voda do stran (polovina šířky v pixelech).
+	var room := 55.0
 	if map.info.has("river"):
+		var lair: Array = map.info.get("lair", [])
 		middle = map.cell_center(cell)
+		if not lair.is_empty() and middle.distance_to(Vector2(lair[0], lair[1]) * GameMap.TILE) < GameMap.TILE * 2.0:
+			middle = Vector2(lair[0], lair[1]) * GameMap.TILE
+			room = 50.0
+		else:
+			for point: Vector2 in map.river:
+				if absf(point.y - map.cell_center(cell).y) < absf(point.y - middle.y) or middle == map.cell_center(cell):
+					middle = point
+	elif map.info.has("pond"):
+		var low := Vector2(1e9, 1e9)
+		var high := Vector2(-1e9, -1e9)
+		for blob: Array in map.info["pond"]:
+			var spot := Vector2(blob[0], blob[1]) * GameMap.TILE
+			var half := Vector2(blob[2], blob[3]) / 2.0
+			low = low.min(spot - half)
+			high = high.max(spot + half)
+		middle = (low + high) / 2.0
+		room = (high.x - low.x) / 2.0
 	if beast == "croc":
 		_add("croc", {"where": "lake", "middle": middle, "step": 0})
 		Zvuk.play("mud")
 	else:
-		_add("fish", {"where": "lake", "middle": middle, "down": false})
+		_add("fish", {"where": "lake", "middle": middle, "room": room, "down": false})
 		Zvuk.play("leap", 3.0)
 
 
@@ -747,17 +767,21 @@ func _draw_frog_jump(act: Dictionary, t: float) -> void:
 
 func _draw_fish(act: Dictionary, t: float) -> void:
 	var middle: Vector2 = act["middle"]
-	var high := clampf(middle.y - 36.0, 54.0, 190.0)
-	var from := middle + Vector2(-58, 4)
-	var to := middle + Vector2(70, 4)
-	_splash(from, t)
-	_splash(to, t - 1.5)
+	# Ryba i šplouchnutí se vejdou do vody: podle její šířky je ryba velká a skok dlouhý.
+	var room: float = act["room"]
+	var fit := clampf(room / 150.0, 0.34, 0.62)
+	var span := maxf(room - 86.0 * fit, 8.0)
+	var high := clampf(room * 1.3, 54.0, maxf(middle.y - 36.0, 54.0))
+	var from := middle + Vector2(-span, 4)
+	var to := middle + Vector2(span, 4)
+	_splash(from, t, Color(0.92, 0.98, 1.0), room * 0.7)
+	_splash(to, t - 1.5, Color(0.92, 0.98, 1.0), room * 0.7)
 	var k := (t - 0.1) / 1.45
 	if k <= 0.0 or k >= 1.0:
 		return
 	var at := from.lerp(to, k) - Vector2(0, sin(k * PI) * high)
 	var speed := Vector2(to.x - from.x, -cos(k * PI) * PI * high)
-	var grow := 1.05 * clampf(k / 0.12, 0.3, 1.0) * clampf((1.0 - k) / 0.12, 0.3, 1.0)
+	var grow := fit * clampf(k / 0.12, 0.3, 1.0) * clampf((1.0 - k) / 0.12, 0.3, 1.0)
 	draw_set_transform(at, clampf(speed.angle(), -1.2, 1.2), Vector2(grow, grow))
 	var wag := sin(t * 22.0) * 8.0
 	var tail := PackedVector2Array([Vector2(-48, -8), Vector2(-86, -34 + wag), Vector2(-72, wag), Vector2(-86, 34 + wag), Vector2(-48, 8)])

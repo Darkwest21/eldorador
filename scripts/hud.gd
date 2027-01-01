@@ -2143,7 +2143,7 @@ func explain_star(unit: Unit) -> void:
 
 
 ## Čísla vybrané jednotky nebo pasti.
-## Čísla stojí ve spodní liště vždy na stejném místě: vedle vývoje a velkého vylepšení.
+## Čísla se ukážou ve spodní liště vždy na stejném místě: vedle vývoje a velkého vylepšení.
 const POWER_AT := 356.0
 ## Kde začíná tlačítko s hvězdou. Dlouhá čísla se radši trochu zmenší, než aby na něj vlezla.
 const POWER_END := 964.0
@@ -2152,7 +2152,9 @@ const POWER_END := 964.0
 func _place_power() -> void:
 	if _power == null:
 		return
-	_power.visible = _shown != null and is_instance_valid(_shown) and _battle_row.visible
+	# Čísla jsou vidět jen při podržení vylepšení nebo vývoje a chvilku po puštění.
+	_power.visible = _shown != null and is_instance_valid(_shown) and _battle_row.visible \
+		and (_peeking or Time.get_ticks_msec() < _peek_until)
 	if not _power.visible:
 		return
 	if _power.get_parent() != _stage:

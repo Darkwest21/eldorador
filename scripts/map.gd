@@ -34,6 +34,9 @@ var camp := Rect2()
 var camp_torn := false
 var path_tiles: Dictionary = {}
 var occupied: Dictionary = {}
+## Překážky, které se zrovna zmenšují, aby nelezly přes sousední jednotku (0 až 1).
+var _snug: Dictionary = {}
+const NEAR := [Vector2i(0, 1), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(1, 0)]
 ## Pole -> obrázek překážky.
 var obstacles: Dictionary = {}
 ## Odstraňované překážky: pole -> kolik sekund ještě zbývá.
@@ -119,6 +122,7 @@ func load_map(map_id: String, seed_: int = 0) -> void:
 	_scenery = Mapy.cells(info, "pond_cells")
 	for item: Array in info.get("scenery", []):
 		_scenery[Vector2i(item[1], item[2])] = true
+	_snug.clear()
 	obstacles.clear()
 	for item: Array in info.get("obstacles", []):
 		obstacles[Vector2i(item[1], item[2])] = item[0]
@@ -362,6 +366,7 @@ func _process(delta: float) -> void:
 	if rock_cover != null:
 		_update_cover()
 	_clock += delta
+	_fit_obstacles(delta)
 	if _shake > 0.0:
 		_shake = maxf(_shake - delta * 2.0, 0.0)
 		queue_redraw()
@@ -382,8 +387,23 @@ func _process(delta: float) -> void:
 	# Voda, dým a dělníci se hýbou; stačí 15× za sekundu.
 	_redraw_in -= delta
 	if _redraw_in <= 0.0 and (id != "udoli" or not digging.is_empty()):
-		_redraw_in = 0.066
+		# Řeka se překresluje každý snímek, jinak se proud seká.
+		_redraw_in = 0.066 if river.is_empty() else 0.0
 		queue_redraw()
+
+
+## Kolem stojí jednotka: velký strom se plynule stáhne do svého políčka.
+func _fit_obstacles(delta: float) -> void:
+	for cell: Vector2i in obstacles:
+		var want := 0.0
+		for side: Vector2i in NEAR:
+			if occupied.has(cell + side):
+				want = 1.0
+				break
+		var now: float = _snug.get(cell, 0.0)
+		if now != want:
+			_snug[cell] = move_toward(now, want, delta * 5.0)
+			queue_redraw()
 
 
 func _draw() -> void:
@@ -662,6 +682,12 @@ func obstacle_picture(cell: Vector2i) -> Array:
 	# V Brodě je holý strom vždy ten s dutinou.
 	if art == "drytree" and id == "brod":
 		look = "drytree_c"
+	var snug: float = _snug.get(cell, 0.0)
+	if snug > 0.0 and size > TILE:
+		var small := float(TILE)
+		corner = corner.lerp(Vector2(-small / 2.0, -small / 2.0), snug)
+		shade = shade.lerp(Vector2(0, small * 0.36), snug)
+		size = lerpf(size, small, snug)
 	# Balvan má na bojišti šest podob, pořád stejnou na stejném místě; počet balvanů se nemění.
 	if art == "rock":
 		look = ROCK_LOOKS[posmod(hash(Vector3i(cell.x, cell.y, int(info["seed"]))), ROCK_LOOKS.size())]

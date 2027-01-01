@@ -735,3 +735,8 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 179 (1. 1.)
 - Brod: povodeň se zapínala i ve vlně 0 (0 % 4 == 0), proto kruhy v řece. Po načtení uložené hry se stav povodně nastaví podle vlny. Test test/povoden.gd.
+
+## Verze 180 (1. 1.)
+- Čísla jednotky ve spodní liště jen při podržení (178 je ukazovala pořád, to nechtěl).
+- Přesun: 95 % obláček (návrh A), 5 % oheň a blesk. Doba bez střelby 0,7 s beze změny.
+- Překážky se vedle jednotky stáhnou do políčka. Ryba se vejde do vody. Řeka se překresluje každý snímek.
