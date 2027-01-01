@@ -15,6 +15,8 @@ var _age := 0.0
 var _time := 0.0
 var _pass := 0.0
 var _ways: Array = []
+## Hotové stopy {"at", "angle", "step"}; kde se cesty potkají, je jen jedna řada.
+var _prints: Array = []
 
 
 ## Spustí ukázku pro právě načtenou mapu.
@@ -32,6 +34,7 @@ func start() -> void:
 	for points: PackedVector2Array in _ways:
 		longest = maxf(longest, _length(points))
 	_pass = longest / SPACING * EVERY + SHOWN
+	_lay()
 	_time = _pass * PASSES
 	_age = 0.0
 	queue_redraw()
@@ -62,34 +65,48 @@ func _length(points: PackedVector2Array) -> float:
 	return total
 
 
-func _draw() -> void:
-	if _age >= _time:
-		return
-	var now := fmod(_age, _pass)
+## Rozmístí stopy. Na společném úseku rozhoduje první cesta, druhá tam už nic nepřidá.
+func _lay() -> void:
+	_prints.clear()
+	var taken: Array = []
 	for points: PackedVector2Array in _ways:
 		var total := _length(points)
 		var far := 36.0
 		var step := 0
+		var mine: Array = []
 		while far < total - 40.0:
-			var age := now - step * EVERY
-			if age >= 0.0 and age < SHOWN:
-				_paw(points, far, step, minf(age / 0.06, 1.0) * minf((SHOWN - age) / FADE, 1.0))
+			var left := far
+			for i in range(1, points.size()):
+				var length := points[i - 1].distance_to(points[i])
+				if left <= length:
+					var way := points[i - 1].direction_to(points[i])
+					var middle := points[i - 1] + way * left
+					if not taken.any(func(other: Vector2) -> bool: return other.distance_to(middle) < SPACING * 0.85):
+						# Střídavě vlevo a vpravo od středu.
+						_prints.append({"at": middle + way.orthogonal() * (13.0 if step % 2 == 0 else -13.0), "angle": way.angle(), "step": step})
+						mine.append(middle)
+					break
+				left -= length
 			far += SPACING
 			step += 1
+		taken.append_array(mine)
 
 
-## Jedna stopa: střídavě vlevo a vpravo od středu, prsty ukazují směr.
-func _paw(points: PackedVector2Array, far: float, step: int, alpha: float) -> void:
-	for i in range(1, points.size()):
-		var length := points[i - 1].distance_to(points[i])
-		if far <= length:
-			var way := points[i - 1].direction_to(points[i])
-			var at := points[i - 1] + way * far + way.orthogonal() * (13.0 if step % 2 == 0 else -13.0)
-			var dark := Color(0.27, 0.15, 0.06, 0.92 * alpha)
-			draw_set_transform(at, way.angle())
-			draw_circle(Vector2(-3, 0), 8.0, dark, true, -1.0, true)
-			for toe: Vector2 in [Vector2(5, -9.5), Vector2(10, -3.5), Vector2(10, 3.5), Vector2(5, 9.5)]:
-				draw_circle(toe, 3.2, dark, true, -1.0, true)
-			draw_set_transform(Vector2.ZERO)
-			return
-		far -= length
+func _draw() -> void:
+	if _age >= _time:
+		return
+	var now := fmod(_age, _pass)
+	for paw: Dictionary in _prints:
+		var age: float = now - int(paw["step"]) * EVERY
+		if age >= 0.0 and age < SHOWN:
+			_paw(paw["at"], paw["angle"], minf(age / 0.06, 1.0) * minf((SHOWN - age) / FADE, 1.0))
+
+
+## Jedna stopa, prsty ukazují směr.
+func _paw(at: Vector2, angle: float, alpha: float) -> void:
+	var dark := Color(0.27, 0.15, 0.06, 0.92 * alpha)
+	draw_set_transform(at, angle)
+	draw_circle(Vector2(-3, 0), 8.0, dark, true, -1.0, true)
+	for toe: Vector2 in [Vector2(5, -9.5), Vector2(10, -3.5), Vector2(10, 3.5), Vector2(5, 9.5)]:
+		draw_circle(toe, 3.2, dark, true, -1.0, true)
+	draw_set_transform(Vector2.ZERO)

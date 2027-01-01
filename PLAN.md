@@ -743,3 +743,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 181 (1. 1.)
 - Voda na Brodu je shader (návrh 2 „tekoucí proud“), vzor z textury 256×256, posuny se točí dokola. Povodeň: brod plynule potemní a zpění. Drobnosti a most se kreslí nad vodou.
+
+## Verze 182 (1. 1.)
+- Brod: plameňák 2 + 0,24/vlnu, čáp 1 + 0,2, pakůň 0,75/vlnu, buvol 0,6/vlnu (orel beze změny). Sim (hráč jako on, 80 her): 78 % -> 83 %.
+- Tlapky: kde se cesty potkají, zůstane jedna řada (smery.gd).
