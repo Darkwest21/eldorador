@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[184, "Dýka: dvě dýky. Meč: obouruční ocelový. Obří orel dá vždy celých 90 masa."],
 	[183, "Lepší stíny: jednotky a malá zvířata mají zřetelný ovál, velká zvířata stín ve svém tvaru."],
 	[182, "Brod: o 60 % méně čápů a plameňáků, místo nich víc pakoňů a buvolů. Tlapky se na společné cestě neskládají přes sebe."],
 	[181, "Brod má novou vodu: tekoucí proud s pěnou u břehů, za povodně potemní a zpění se."],

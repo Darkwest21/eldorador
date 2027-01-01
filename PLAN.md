@@ -750,3 +750,7 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 
 ## Verze 183 (1. 1.)
 - Stíny jednotek a nepřátel sjednocené (vojak.gd, animal.gd): posun (7,11), ovál pro lidi a malá zvířata, silueta pro radius >= 22.
+
+## Verze 184 (1. 1.)
+- Dýka = dvě dýky (návrh B), meč = široký obouruční (návrh D), art.py.
+- EnemyData.fixed_meat: obří orel dá vždy 90 masa, nepočítá se do rozpočtu vlny (i sim.cpp). sim.sh over po této změně neběžel.

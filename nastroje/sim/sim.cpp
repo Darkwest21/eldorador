@@ -134,7 +134,7 @@ struct EnemyType {
 	double max_hp = 1, speed = 1, radius = 10, armor = 0, sprint = 0, herd_boost = 0, appear = 1, count_per_wave = 0, spawn_interval = 1, rare_chance = 0;
 	double summon_every = 7, trumpet_every = 0, spit_every = 0;
 	int reward = 0, base_damage = 1, escort_count = 0, raises = 0, summon_count = 3, first_wave = 0, base_count = 0, every = 1;
-	bool scales = true, one_more_hit = false, flying = false, boss = false, dives = false, mud_proof = false;
+	bool scales = true, one_more_hit = false, flying = false, boss = false, dives = false, mud_proof = false, fixed_meat = false;
 	double water_speed = 0, pack_boost = 0, jump_tiles = 0, jump_every = 0;
 	double screech = 0, threat = 1, hide = 0;
 	bool rams = false;
@@ -387,7 +387,7 @@ static void load(Data &d, const string &path, const vector<std::pair<string, str
 		e.summon_count = num(f["summon_count"]); e.first_wave = num(f["first_wave"]); e.base_count = num(f["base_count"]); e.every = num(f["every"]);
 		e.scales = num(f["scales"]) != 0; e.one_more_hit = num(f["one_more_hit"]) != 0; e.flying = num(f["flying"]) != 0;
 		e.boss = num(f["boss"]) != 0; e.screech = num(f["screech"]);
-		e.dives = num(f["dives"]) != 0; e.mud_proof = num(f["mud_proof"]) != 0; e.water_speed = num(f["water_speed"]);
+		e.fixed_meat = num(f["fixed_meat"]) != 0; e.dives = num(f["dives"]) != 0; e.mud_proof = num(f["mud_proof"]) != 0; e.water_speed = num(f["water_speed"]);
 		e.pack_boost = num(f["pack_boost"]); e.jump_tiles = num(f["jump_tiles"]); e.jump_every = num(f["jump_every"]);
 		if (f.count("rams")) e.rams = num(f["rams"]) != 0;
 		if (f.count("threat")) e.threat = num(f["threat"]);
@@ -1847,7 +1847,7 @@ struct Game {
 				if (map.food[0] > 0) {
 					double at = std::min(1.0, (wave - 1.0) / (map.goal - 1.0)) * 5; int i = std::min(4, (int)at);
 					double want = (map.food[i] + (map.food[i + 1] - map.food[i]) * (at - i)) * size, have = 0;
-					for (int id : queue) if (!d.enemies[id].boss) have += d.enemies[id].reward;
+					for (int id : queue) if (!d.enemies[id].boss && !d.enemies[id].fixed_meat) have += d.enemies[id].reward;
 					if (have > 0) s.pay = want / have;
 					if (map.dur[0] > 0) {
 						double need = (map.dur[i] + (map.dur[i + 1] - map.dur[i]) * (at - i)) * size, takes = 0; int quick = 0;
@@ -1929,7 +1929,7 @@ struct Game {
 			e->angle = (e->pts[1] - e->pts[0]).angle();
 			e->pos = hippo_at(*e, 0);
 		}
-		double exact = t.reward * pay + carry;
+		double exact = t.fixed_meat ? t.reward + carry : t.reward * pay + carry;
 		int whole = (int)std::floor(exact + 0.001);
 		carry = std::max(exact - whole, 0.0);
 		e->bounty = whole;

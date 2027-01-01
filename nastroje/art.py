@@ -131,10 +131,39 @@ fighter('club', '#a86a3a', lambda s: path('M41 41 L58 20 Q63 16 63 23 Q63 30 56 
 fighter('axe', '#8f6a44', lambda s: rod('M38 46 L55 22', WOOD, 3.5) + stone_head(s, [(48, 18), (59, 13), (62, 27), (55, 28)]), fur=True, hair='#2e2018')
 fighter('spear', '#9a4f3a', lambda s: rod('M1 52 L57 35', WOOD, 3) + stone_head(s, [(53, 31), (65, 32), (56, 40)]), hat='cap', hands=((42, 24), (40, 40)), thrust=True,
         extra=ell(40, 16, 9, 9, '#b98d55') + ell(40, 16, 5.5, 5.5, '#9a4f3a') + ell(40, 16, 2.2, 2.2, '#d8d0c0'))
-fighter('dagger', '#8a3434', lambda s: blade(s, BRONZE, [(45, 38), (61, 36), (63, 40), (46, 44)]) + rod('M45 36 L45 46', DARK, 2.5), hat='cap',
-        extra=ell(40, 16, 7, 7, '#8a5a34') + ell(40, 16, 2.5, 2.5, BRONZE), thrust=True)
-fighter('sword', '#7a2a30', lambda s: blade(s, BRONZE, [(45, 37), (61, 32), (64, 35), (62, 39), (46, 44)]) + line('M47 40 L60 36', 1.0, shade(BRONZE, -0.4)) + rod('M44 35 L46 47', DARK, 3), hat='helmet',
-        extra=ell(41, 14, 9, 9, '#a2432f') + ell(41, 14, 6, 6, '#c9a06a') + ell(41, 14, 2.6, 2.6, BRONZE))
+def dagger_blade(s, x, y):
+    """Krátká dýka od ruky dopředu: čepel, záštita, hlavice."""
+    return (blade(s, BRONZE, [(x + 2, y - 3.6), (x + 10, y - 2), (x + 15, y), (x + 10, y + 2), (x + 2, y + 3.6)])
+            + line(f'M{x + 3} {y} L{x + 10} {y}', 0.9, shade(BRONZE, -0.4)) + rod(f'M{x + 1.5} {y - 5} L{x + 1.5} {y + 5}', DARK, 2.2)
+            + ell(x - 3, y, 2, 2, BRONZE))
+
+
+def two_daggers():
+    """Dvě dýky: nápřah oběma, údery se střídají."""
+    for suffix, (up, down) in zip(('', '_a0', '_a1', '_a2', '_b0', '_b1', '_b2'),
+                                  ((0, 0), (-4, -4), (-7, -7), (-9, -9), (5, -4), (3, 5), (-4, 5))):
+        s = Svg()
+        weapon = dagger_blade(s, 42 + up, 23) + dagger_blade(s, 42 + down, 41)
+        save('dagger' + suffix, s, man(s, '#8a3434', weapon, hat='cap', hands=((41 + up, 23), (41 + down, 41))))
+
+
+def great_sword():
+    """Obouruční meč: klid, tři snímky nápřahu a tři úderu; u každého úhel, místo jílce a délka čepele."""
+    steel = '#c3c9ce'
+    for suffix, (angle, x, y, long) in zip(('', '_a0', '_a1', '_a2', '_b0', '_b1', '_b2'),
+                                           ((50, 44, 30, 29), (72, 43, 31, 29), (100, 40, 32, 29), (125, 38, 33, 29),
+                                            (10, 34, 32, 29), (-35, 37, 34, 29), (-12, 34, 33, 29))):
+        s = Svg()
+        tip = x + long
+        sword = (blade(s, steel, [(x + 2, y - 5), (tip - 6, y - 5), (tip, y), (tip - 6, y + 5), (x + 2, y + 5)])
+                 + line(f'M{x + 4} {y} L{tip - 7} {y}', 0.9, shade(steel, -0.4)) + rod(f'M{x + 1} {y - 10} L{x + 1} {y + 10}', DARK, 2.8)
+                 + rod(f'M{x - 8} {y} L{x} {y}', DARK, 2.6) + ell(x - 9.5, y, 2.4, 2.4, steel))
+        back = around(x - 7, y, angle, x, y)
+        save('sword' + suffix, s, man(s, '#7a2a30', turned(sword, angle, x, y), hat='helmet', hands=(back, (x, y))))
+
+
+two_daggers()
+great_sword()
 
 
 def held_stone(dx, dy):

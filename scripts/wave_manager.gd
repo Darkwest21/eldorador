@@ -241,7 +241,8 @@ func _budget(queue: Array[EnemyData]) -> Dictionary:
 	for data in queue:
 		if data.scales:
 			weight += data.max_hp / (1.0 - data.armor) * data.speed * data.threat
-		reward += data.reward
+		if not data.fixed_meat:
+			reward += data.reward
 		if data.escort_count > 0:
 			quick = data.escort_count + 1
 		time += ESCORT_GAP if quick > 1 else data.spawn_interval
