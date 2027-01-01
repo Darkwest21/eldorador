@@ -46,10 +46,11 @@ func _process(_delta: float) -> bool:
 			picks.append(one)
 			seen[one] = true
 		_check(seen.size() >= 6, "málo druhů")
+	_check(sound.get_children().filter(func(c: Node) -> bool: return c is AudioStreamPlayer).size() == 3, "jen řeka, hudba a jeden pták")
 	# --fixed-fps 60: snímek je šedesátina vteřiny.
 	if frame == 120:
 		_check(not sound._river.playing and not sound._music.playing, "ve 2. s smí zpívat jen ptáci")
-		_check(sound._voices.any(func(v: AudioStreamPlayer) -> bool: return v.stream != null), "ptáci nezpívají")
+		_check(sound._voice.stream != null, "ptáci nezpívají")
 	if frame == 360:
 		_check(sound._river.playing and not sound._music.playing, "v 6. s má téct řeka bez hudby")
 	if frame == 840:

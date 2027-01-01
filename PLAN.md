@@ -721,3 +721,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 - Ukazatele životů nepřátel o 15 % menší (i velký pruh bosse).
 - Výchozí hudba 15 %, starých 30 % se jednou ztiší.
 - Oštěp (odhození) zatím beze změny, čeká na rozhodnutí.
+
+## Verze 176 (1. 1.)
+- Menu: vždy jen jeden pták, pauza se počítá po dozpívání (1,5–2,5 s před hudbou, 7–12 s potom), tišeji.

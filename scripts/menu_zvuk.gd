@@ -20,7 +20,8 @@ var _last: Array[String] = []
 var _rng := RandomNumberGenerator.new()
 var _river := AudioStreamPlayer.new()
 var _music := AudioStreamPlayer.new()
-var _voices: Array[AudioStreamPlayer] = []
+## Zpívá vždy jen jeden pták.
+var _voice := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
@@ -30,10 +31,7 @@ func _ready() -> void:
 	_music.stream = _looped("res://hudba/menu.ogg")
 	add_child(_river)
 	add_child(_music)
-	for i in 3:
-		var voice := AudioStreamPlayer.new()
-		add_child(voice)
-		_voices.append(voice)
+	add_child(_voice)
 
 
 static func _looped(path: String) -> AudioStreamOggVorbis:
@@ -62,8 +60,7 @@ func _process(delta: float) -> void:
 		if not open:
 			_river.stop()
 			_music.stop()
-			for voice in _voices:
-				voice.stop()
+			_voice.stop()
 	if not open:
 		return
 	var real := delta / maxf(Engine.time_scale, 0.01)
@@ -71,8 +68,11 @@ func _process(delta: float) -> void:
 	var game := Settings.volume_game / 100.0
 	_fade(_river, clampf((_t - RIVER_AT) / FADE, 0.0, 1.0), game * db_to_linear(-4.0 if _t < MUSIC_AT else -10.0))
 	_fade(_music, clampf((_t - MUSIC_AT) / FADE, 0.0, 1.0), Settings.volume_music / 100.0)
+	# Pauza se počítá až po dozpívání, takže se ptáci nikdy nepřekrývají.
+	if _voice.playing or game <= 0.0:
+		return
 	_wait -= real
-	if _wait <= 0.0 and game > 0.0:
+	if _wait <= 0.0:
 		_sing(game)
 
 
@@ -89,14 +89,10 @@ func _fade(player: AudioStreamPlayer, level: float, volume: float) -> void:
 
 
 func _sing(game: float) -> void:
-	# Než nastoupí hudba, zpívají hustěji a hlasitěji.
+	# Než nastoupí hudba, ozývají se častěji a hlasitěji, potom jen občas.
 	var early := _t < MUSIC_AT
-	_wait = _rng.randf_range(0.5, 1.4) if early else _rng.randf_range(1.6, 4.0)
-	for voice in _voices:
-		if voice.playing:
-			continue
-		voice.stream = load("res://zvuky/menu/%s%d.ogg" % [pick(), _rng.randi() % VARIANTS])
-		voice.volume_db = linear_to_db(game) + _rng.randf_range(-7.0, 0.0) - (6.0 if early else 12.0)
-		voice.pitch_scale = _rng.randf_range(0.92, 1.08)
-		voice.play()
-		return
+	_wait = _rng.randf_range(1.5, 2.5) if early else _rng.randf_range(7.0, 12.0)
+	_voice.stream = load("res://zvuky/menu/%s%d.ogg" % [pick(), _rng.randi() % VARIANTS])
+	_voice.volume_db = linear_to_db(game) + _rng.randf_range(-5.0, 0.0) - (8.0 if early else 14.0)
+	_voice.pitch_scale = _rng.randf_range(0.92, 1.08)
+	_voice.play()

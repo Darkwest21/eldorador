@@ -2,6 +2,7 @@ extends RefCounted
 ## Poznámky k verzím. Při každém vydání přidat nahoru řádek [číslo, "text"].
 
 const LIST := [
+	[176, "V menu zpívá méně ptáků: vždy jen jeden a mezi nimi pauza."],
 	[175, "Nová hudba v Údolí. Menu začíná zpěvem ptáků (8 druhů, pokaždé jinak), přidá se řeka a pak smyčce. Ukazatele životů nepřátel jsou o 15 % menší. Výchozí hlasitost hudby je 15 %."],
 	[174, "Ikonky v nabídce už nejsou na kraji uříznuté (kamenolom, důl, stan, balista, oštěp, kladivo)."],
 	[173, "Opravený pád po aktualizaci, když byla rozehraná hra ze starší verze. Dohrané mapy a rekordy se obnoví z historie her."],
