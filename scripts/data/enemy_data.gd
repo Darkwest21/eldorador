@@ -11,8 +11,6 @@ extends Resource
 ## Dlaždice za sekundu.
 @export var speed: float = 1.0
 @export var reward: int = 1
-## Maso dá vždy celé: nepočítá se do rozpočtu vlny, takže ho pozdní vlny neořežou.
-@export var fixed_meat: bool = false
 @export var base_damage: int = 1
 @export var radius: float = 16.0
 ## Kolik z poškození od jednotek kůže pohltí (pasti berou pořád stejně).

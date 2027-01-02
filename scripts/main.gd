@@ -1252,7 +1252,7 @@ func _spawn_enemy(data: EnemyData, hp_multiplier: float) -> void:
 	if map.info.has("boss_hp") and data.resource_path.get_file().get_basename() == map.info.get("chief", map.info.get("boss", "")) \
 			and (data.boss or waves.spawning_wave == waves.goal):
 		enemy.toughen(float(map.info["boss_hp"]) * waves.growth_after(waves.spawning_wave))
-	enemy.bounty = data.reward if data.fixed_meat else waves.bounty_of(data.reward)
+	enemy.bounty = waves.bounty_of(data.reward)
 	enemy.from_wave = waves.spawning_wave
 	if ambush:
 		var lair: Array = map.info["lair"]

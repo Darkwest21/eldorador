@@ -754,3 +754,6 @@ Nápad (nedomyšlený): 3 šipky, hvězda, 3 šipky, druhá hvězda, 3 šipky, t
 ## Verze 184 (1. 1.)
 - Dýka = dvě dýky (návrh B), meč = široký obouruční (návrh D), art.py.
 - EnemyData.fixed_meat: obří orel dá vždy 90 masa, nepočítá se do rozpočtu vlny (i sim.cpp). sim.sh over po této změně neběžel.
+
+## Verze 185 (2. 1.)
+- Vrácen fixed_meat u obřího orla (na jeho přání). Maso se zas počítá z rozpočtu vlny.
